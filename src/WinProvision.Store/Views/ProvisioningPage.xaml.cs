@@ -96,8 +96,6 @@ public sealed partial class ProvisioningPage : Page
         string variant = light ? "light" : "dark";
         SvgImageSource Vector(string asset) => new(new Uri($"ms-appx:///Assets/FigmaTaskbar/{asset}-{variant}.svg"));
         PreviewStartIcon.Source = Vector("start");
-        PreviewSearchIconGlyph.Source = Vector("search");
-        PreviewSearchBoxGlyph.Source = Vector("search");
         PreviewSearchGleam.Source = Vector("gleam");
         PreviewOverflowIcon.Source = Vector("overflow");
         PreviewStoreIcon.Source = new BitmapImage(new Uri($"ms-appx:///Assets/FigmaTaskbar/app4-{variant}.png"));

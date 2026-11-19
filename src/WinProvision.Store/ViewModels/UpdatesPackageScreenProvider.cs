@@ -138,7 +138,7 @@ public sealed partial class UpdatesPackageScreenProvider : IPackageScreenProvide
             if (section.Id.Equals("sources", StringComparison.OrdinalIgnoreCase))
             {
                 foreach (PackageScreenSource source in _sources.GetSources())
-                    Filters.Add(new($"source:{source.Id}", source.Name, "source", source.IconGlyph,
+                    Filters.Add(new($"source:{source.Id}", source.Name, "source", source.IconKey,
                         GetSourceState(source.Id), command: SetFilterCommand, iconUri: source.IconUri));
                 continue;
             }
@@ -378,7 +378,7 @@ public sealed partial class UpdatesPackageScreenProvider : IPackageScreenProvide
         string sourceId = SourceIconId(package);
         PackageScreenIconSources sourceIcons = _sources.GetIconSources(sourceId);
         row.SourceIconUri = sourceIcons.Light; row.SourceIconUriDark = sourceIcons.Dark;
-        row.SourceGlyph = _sources.GetSources().FirstOrDefault(source => source.Id.Equals(sourceId, StringComparison.OrdinalIgnoreCase))?.IconGlyph
+        row.SourceIconKey = _sources.GetSources().FirstOrDefault(source => source.Id.Equals(sourceId, StringComparison.OrdinalIgnoreCase))?.IconKey
             ?? (sourceId == "winprovision" ? "\uE80F" : sourceId == "other" ? "\uE71D" : string.Empty);
         row.IsSelected = package.IsSelectedForUpdate;
         row.IsWorking = package.IsUpdating;

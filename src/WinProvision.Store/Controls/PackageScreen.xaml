@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:WinProvision.Store.Controls"
     xmlns:vm="using:WinProvision.Store.ViewModels"
-    xmlns:ic="using:FluentIcons.WinUI"
+    xmlns:icons="using:WinProvision.Store.Icons"
     x:Name="Root"
     FontFamily="{StaticResource StoreFontFamily}"
     FontSize="13">
@@ -40,7 +40,7 @@
 
         <Grid Grid.Row="0" Margin="{StaticResource PageHeaderMargin}">
             <Grid.ColumnDefinitions><ColumnDefinition Width="40" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-            <Border x:Name="TitleIconContainer" Style="{StaticResource PageHeaderIconTileStyle}"><ic:FluentIcon x:Name="TitleIcon" IconVariant="Regular" IconSize="Size24" /></Border>
+            <Border x:Name="TitleIconContainer" Style="{StaticResource PageHeaderIconTileStyle}"><icons:AppIconElement x:Name="TitleIcon" Key="" /></Border>
             <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                 <TextBlock x:Name="TitleText" Style="{StaticResource FluentPageTitleStyle}" />
                 <TextBlock x:Name="SubtitleText" Style="{StaticResource FluentPageSubtitleStyle}" Text="{Binding Provider.Subtitle, ElementName=Root}" />
@@ -51,17 +51,17 @@
             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
                     <ToggleButton x:Name="FiltersButton" Style="{StaticResource PageToolbarToggleButtonStyle}" Click="FiltersButton_Click">
-                        <StackPanel Orientation="Horizontal" Spacing="6"><ic:FluentIcon Icon="Filter" IconVariant="Regular" IconSize="Size16" /><TextBlock x:Name="FiltersText" Text="Filtros" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement Key="action.filter" /><TextBlock x:Name="FiltersText" Text="Filtros" /></StackPanel>
                     </ToggleButton>
                     <SplitButton x:Name="PrimaryActionButton" Height="34" MinHeight="34" Padding="10,0" Style="{StaticResource UpdatesPrimarySplitButtonStyle}" AutomationProperties.Name="Ação principal" Click="PrimaryAction_Click">
-                        <StackPanel Orientation="Horizontal" Spacing="6"><ic:FluentIcon x:Name="PrimaryActionIcon" IconVariant="Regular" IconSize="Size16" /><TextBlock x:Name="PrimaryActionText" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement x:Name="PrimaryActionIcon" Key="" /><TextBlock x:Name="PrimaryActionText" /></StackPanel>
                         <SplitButton.Flyout><MenuFlyout x:Name="PrimaryFlyout" /></SplitButton.Flyout>
                     </SplitButton>
                     <Button x:Name="ReloadButton" Height="34" Padding="10,0" Command="{Binding Provider.RefreshCommand, ElementName=Root}">
-                        <StackPanel Orientation="Horizontal" Spacing="6"><ic:FluentIcon Icon="ArrowClockwise" IconVariant="Regular" IconSize="Size16" /><TextBlock x:Name="ReloadText" Text="Recarregar" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement Key="action.refresh" /><TextBlock x:Name="ReloadText" Text="Recarregar" /></StackPanel>
                     </Button>
                     <Button x:Name="MoreButton" Height="34" Padding="10,0" AutomationProperties.Name="Mais ações">
-                        <StackPanel Orientation="Horizontal" Spacing="6"><ic:FluentIcon Icon="MoreHorizontal" IconVariant="Regular" IconSize="Size16" /><TextBlock x:Name="MoreText" Text="Mais" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement Key="action.more" /><TextBlock x:Name="MoreText" Text="Mais" /></StackPanel>
                         <Button.Flyout><MenuFlyout x:Name="OverflowFlyout" /></Button.Flyout>
                     </Button>
                 </StackPanel>
@@ -72,7 +72,7 @@
             <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <TextBlock x:Name="StatusCardText" TextWrapping="Wrap" Style="{StaticResource FluentPageSubtitleStyle}" VerticalAlignment="Center" />
                 <Button x:Name="StatusRefreshButton" Grid.Column="1" Visibility="Collapsed" Click="StatusRefresh_Click" Style="{StaticResource PageToolbarButtonStyle}" AutomationProperties.Name="Verificar novamente">
-                    <StackPanel Orientation="Horizontal" Spacing="6"><ic:FluentIcon Icon="ArrowClockwise" IconVariant="Regular" IconSize="Size16" /><TextBlock x:Name="StatusRefreshText" Text="Verificar novamente" /></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement Key="action.refresh" /><TextBlock x:Name="StatusRefreshText" Text="Verificar novamente" /></StackPanel>
                 </Button>
             </Grid>
         </Border>
@@ -109,9 +109,9 @@
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"><TextBlock Text="ⓘ" /><TextBlock x:Name="SelectionSummary" FontWeight="SemiBold" /><TextBlock x:Name="StatusSeparator" Text="·" Visibility="Collapsed" /><TextBlock x:Name="StatusText" Style="{StaticResource PageStatusTextStyle}" TextTrimming="CharacterEllipsis" /></StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="8,0"><TextBlock x:Name="SortLabel" Text="Classificar por:" VerticalAlignment="Center" /><ComboBox x:Name="SortSelector" Height="32" Width="144" SelectionChanged="SortSelector_SelectionChanged" /></StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                    <ToggleButton x:Name="ListModeButton" Tag="list" Click="ViewMode_Click" Style="{StaticResource PageViewModeToggleStyle}" AutomationProperties.Name="Visualização em lista"><ic:FluentIcon Icon="TextBulletList" IconVariant="Regular" IconSize="Size20" Width="18" Height="18" /></ToggleButton>
-                    <ToggleButton x:Name="DetailsModeButton" Tag="details" Click="ViewMode_Click" Style="{StaticResource PageViewModeToggleStyle}" AutomationProperties.Name="Visualização detalhada"><ic:FluentIcon Icon="AppsList" IconVariant="Regular" IconSize="Size20" Width="18" Height="18" /></ToggleButton>
-                    <ToggleButton x:Name="GridModeButton" Tag="grid" Click="ViewMode_Click" Style="{StaticResource PageViewModeToggleStyle}" AutomationProperties.Name="Visualização em grade"><ic:FluentIcon Icon="Grid" IconVariant="Regular" IconSize="Size20" Width="18" Height="18" /></ToggleButton>
+                    <ToggleButton x:Name="ListModeButton" Tag="list" Click="ViewMode_Click" Style="{StaticResource PageViewModeToggleStyle}" AutomationProperties.Name="Visualização em lista"><icons:AppIconElement Key="action.list" /></ToggleButton>
+                    <ToggleButton x:Name="DetailsModeButton" Tag="details" Click="ViewMode_Click" Style="{StaticResource PageViewModeToggleStyle}" AutomationProperties.Name="Visualização detalhada"><icons:AppIconElement Key="action.apps-list" /></ToggleButton>
+                    <ToggleButton x:Name="GridModeButton" Tag="grid" Click="ViewMode_Click" Style="{StaticResource PageViewModeToggleStyle}" AutomationProperties.Name="Visualização em grade"><icons:AppIconElement Key="action.grid" /></ToggleButton>
                 </StackPanel>
             </Grid>
         </Border>

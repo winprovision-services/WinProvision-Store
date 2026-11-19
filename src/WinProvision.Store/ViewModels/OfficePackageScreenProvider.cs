@@ -328,9 +328,22 @@ public sealed partial class OfficePackageScreenProvider : IPackageScreenProvider
         "projectplans" => _office.ProjectProductOptions.Cast<object>().ToArray(),
         _ => []
     };
-    private static string GetOptionId(object option) => ReadMember(option, "ProductId") ?? ReadMember(option, "Id") ?? string.Empty;
-    private static string GetOptionTitle(object option) => ReadMember(option, "DisplayName") ?? ReadMember(option, "Label") ?? GetOptionId(option);
-    private static string? ReadMember(object value, string member) => value.GetType().GetProperty(member)?.GetValue(value)?.ToString();
+    private static string GetOptionId(object option) => option switch
+    {
+        OfficePlan plan => plan.ProductId,
+        OfficeChannelOption channel => channel.Id,
+        OfficeSelectorOption selector => selector.Id,
+        OfficeCategoryOption category => category.Category.ToString(),
+        _ => string.Empty
+    };
+    private static string GetOptionTitle(object option) => option switch
+    {
+        OfficePlan plan => plan.DisplayName,
+        OfficeChannelOption channel => channel.Label,
+        OfficeSelectorOption selector => selector.Label,
+        OfficeCategoryOption category => category.Label,
+        _ => GetOptionId(option)
+    };
     private string? GetSelectedId(string? storageKey)
     {
         if (storageKey is null) return null;

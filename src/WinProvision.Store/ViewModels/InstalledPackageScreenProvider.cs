@@ -127,7 +127,7 @@ public sealed partial class InstalledPackageScreenProvider : IPackageScreenProvi
                 foreach (PackageScreenSource source in enabledSources)
                 {
                     string sourceId = source.Id.ToLowerInvariant();
-                    Filters.Add(new($"source:{sourceId}", source.Name, "source", source.IconGlyph, GetSourceFilterState(sourceId), command: SetFilterCommand, iconUri: source.IconUri));
+                    Filters.Add(new($"source:{sourceId}", source.Name, "source", source.IconKey, GetSourceFilterState(sourceId), command: SetFilterCommand, iconUri: source.IconUri));
                 }
                 foreach (PackageScreenSidebarItemDefinition item in section.Items)
                 {
@@ -346,7 +346,7 @@ public sealed partial class InstalledPackageScreenProvider : IPackageScreenProvi
         };
         PackageScreenIconSources sourceIcons = _sources.GetIconSources(sourceId);
         row.SourceIconUri = sourceIcons.Light; row.SourceIconUriDark = sourceIcons.Dark;
-        row.SourceGlyph = _sources.GetSources().FirstOrDefault(source => source.Id.Equals(sourceId, StringComparison.OrdinalIgnoreCase))?.IconGlyph
+        row.SourceIconKey = _sources.GetSources().FirstOrDefault(source => source.Id.Equals(sourceId, StringComparison.OrdinalIgnoreCase))?.IconKey
             ?? PackageScreenCatalog.Default.ResolveIcon(sourceId == "local" ? Definition.Icon : sourceId);
         row.IsSelected = package.IsSelected; row.IsInstalled = true;
         row.CanSelect = package.CanSelect;

@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.Extensions.DependencyInjection;
 using WinProvision.Core.Models;
 using WinProvision.Store.Services;
+using WinProvision.Store.Icons;
 using WinProvision.Store.ViewModels;
 
 namespace WinProvision.Store.Controls;
@@ -159,8 +160,8 @@ public sealed partial class OperationsQueuePanel : UserControl
     {
         var fallback = FindFallback(root);
         if (image is null || fallback is null) return;
-        if (fallback is FluentIcons.WinUI.FluentIcon stateIcon)
-            stateIcon.Icon = OperationActionIconRegistry.GetIcon(model.StatePresentation.IconId);
+        if (fallback is AppIconElement stateIcon)
+            stateIcon.Key = OperationActionIconRegistry.GetIconKey(model.StatePresentation.IconId);
         if (image.Tag is OperationIconRequest loaded && loaded.OperationId == model.Id) return;
         image.Tag = new OperationIconRequest(model.Id, root, fallback, false);
         image.Source = null;
@@ -243,7 +244,7 @@ public sealed partial class OperationsQueuePanel : UserControl
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
         {
             var child = VisualTreeHelper.GetChild(root, i);
-            if (child is FluentIcons.WinUI.FluentIcon icon) return icon;
+            if (child is AppIconElement icon) return icon;
             if (FindFallback(child) is { } nested) return nested;
         }
         return null;

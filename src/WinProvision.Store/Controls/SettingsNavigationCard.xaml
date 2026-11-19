@@ -3,7 +3,7 @@
     x:Name="Root"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:ic="using:FluentIcons.WinUI">
+    xmlns:icons="using:WinProvision.Store.Icons">
   <Button x:Name="NavigationButton"
           Style="{StaticResource SettingsNavigationCardButtonStyle}"
           Click="NavigationButton_Click"
@@ -20,9 +20,7 @@
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
                    Visibility="{Binding HasDescription, ElementName=Root, Converter={StaticResource BoolVisibility}}" />
       </StackPanel>
-      <ic:FluentIcon Grid.Column="1" Icon="ChevronRight" IconVariant="Regular" IconSize="Size16"
-                     Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center"
-                     AutomationProperties.AccessibilityView="Raw" />
+      <icons:AppIconElement Grid.Column="1" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" Key="action.chevron-right" />
     </Grid>
   </Button>
 </UserControl>

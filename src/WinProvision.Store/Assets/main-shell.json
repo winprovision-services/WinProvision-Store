@@ -35,27 +35,159 @@
     }
   },
   "navigation": {
-    "pane": { "openLength": 300, "startsOpen": true },
+    "pane": {
+      "openLength": 300,
+      "startsOpen": true
+    },
     "items": [
-      { "id": "discover", "label": "shell.navigation.discover", "icon": "discover", "target": { "type": "screen", "id": "discover" }, "placement": "top", "visible": true },
-      { "id": "updates", "label": "shell.navigation.updates", "icon": "updates", "target": { "type": "screen", "id": "updates" }, "placement": "top", "visible": true },
-      { "id": "installed", "label": "shell.navigation.installed", "icon": "installed", "target": { "type": "screen", "id": "installed" }, "placement": "top", "visible": true },
-      { "id": "collections", "label": "shell.navigation.collections", "icon": "collections", "target": { "type": "screen", "id": "collections" }, "placement": "top", "visible": true },
-      { "id": "office", "label": "shell.navigation.office", "icon": "office", "iconUriLight": "ms-appx:///Assets/Icons/microsoft-office.svg", "iconUriDark": "ms-appx:///Assets/Icons/microsoft-office.svg", "target": { "type": "page", "id": "office" }, "placement": "top", "visible": true },
-      { "id": "settings", "label": "shell.navigation.settings", "icon": "settings", "target": { "type": "page", "id": "settings" }, "placement": "bottom", "visible": true },
-      { "id": "package-managers", "label": "shell.navigation.packageManagers", "icon": "installed", "target": { "type": "page", "id": "package-managers" }, "placement": "bottom", "visible": true },
-      { "id": "more-menu", "kind": "flyout", "label": "Mais", "icon": "details", "placement": "bottom", "items": [
-        { "type": "command", "id": "logs-folder", "label": "Abrir pasta de logs", "icon": "openFolder", "commandId": "open-logs" },
-            { "type": "navigation", "id": "history", "label": "Histórico de operações", "icon": "history", "target": { "type": "page", "id": "operation-history" } },
-        { "type": "separator", "id": "separator-updates" },
-        { "type": "info", "id": "version", "label": "WinProvision Store · Versão {version}" },
-        { "type": "command", "id": "release-notes", "label": "Notas de lançamento", "icon": "megaphone", "commandId": "open-release" },
-        { "type": "command", "id": "check-updates", "label": "Verificar atualizações", "icon": "update", "commandId": "check-updates" },
-        { "type": "separator", "id": "separator-exit" },
-        { "type": "command", "id": "about", "label": "Sobre", "icon": "infoCircle", "commandId": "open-about" },
-        { "type": "separator", "id": "separator-before-exit" },
-        { "type": "command", "id": "exit", "label": "Sair do WinProvision Store", "icon": "dismissCircle", "commandId": "exit" }
-      ] }
+      {
+        "id": "discover",
+        "label": "shell.navigation.discover",
+        "icon": "action.apps",
+        "target": {
+          "type": "screen",
+          "id": "discover"
+        },
+        "placement": "top",
+        "visible": true
+      },
+      {
+        "id": "updates",
+        "label": "shell.navigation.updates",
+        "icon": "action.sync",
+        "target": {
+          "type": "screen",
+          "id": "updates"
+        },
+        "placement": "top",
+        "visible": true
+      },
+      {
+        "id": "installed",
+        "label": "shell.navigation.installed",
+        "icon": "action.box",
+        "target": {
+          "type": "screen",
+          "id": "installed"
+        },
+        "placement": "top",
+        "visible": true
+      },
+      {
+        "id": "collections",
+        "label": "shell.navigation.collections",
+        "icon": "action.collections",
+        "target": {
+          "type": "screen",
+          "id": "collections"
+        },
+        "placement": "top",
+        "visible": true
+      },
+      {
+        "id": "office",
+        "label": "shell.navigation.office",
+        "icon": "action.apps",
+        "target": {
+          "type": "page",
+          "id": "office"
+        },
+        "placement": "top",
+        "visible": true
+      },
+      {
+        "id": "settings",
+        "label": "shell.navigation.settings",
+        "icon": "action.settings",
+        "target": {
+          "type": "page",
+          "id": "settings"
+        },
+        "placement": "bottom",
+        "visible": true
+      },
+      {
+        "id": "package-managers",
+        "label": "shell.navigation.packageManagers",
+        "icon": "action.box",
+        "target": {
+          "type": "page",
+          "id": "package-managers"
+        },
+        "placement": "bottom",
+        "visible": true
+      },
+      {
+        "id": "more-menu",
+        "kind": "flyout",
+        "label": "Mais",
+        "icon": "action.info",
+        "placement": "bottom",
+        "items": [
+          {
+            "type": "command",
+            "id": "logs-folder",
+            "label": "Abrir pasta de logs",
+            "icon": "action.open-folder",
+            "commandId": "open-logs"
+          },
+          {
+            "type": "navigation",
+            "id": "history",
+            "label": "Histórico de operações",
+            "icon": "action.history",
+            "target": {
+              "type": "page",
+              "id": "operation-history"
+            }
+          },
+          {
+            "type": "separator",
+            "id": "separator-updates"
+          },
+          {
+            "type": "info",
+            "id": "version",
+            "label": "WinProvision Store · Versão {version}"
+          },
+          {
+            "type": "command",
+            "id": "release-notes",
+            "label": "Notas de lançamento",
+            "icon": "action.info",
+            "commandId": "open-release"
+          },
+          {
+            "type": "command",
+            "id": "check-updates",
+            "label": "Verificar atualizações",
+            "icon": "action.sync",
+            "commandId": "check-updates"
+          },
+          {
+            "type": "separator",
+            "id": "separator-exit"
+          },
+          {
+            "type": "command",
+            "id": "about",
+            "label": "Sobre",
+            "icon": "action.info",
+            "commandId": "open-about"
+          },
+          {
+            "type": "separator",
+            "id": "separator-before-exit"
+          },
+          {
+            "type": "command",
+            "id": "exit",
+            "label": "Sair do WinProvision Store",
+            "icon": "action.dismiss",
+            "commandId": "exit"
+          }
+        ]
+      }
     ]
   }
 }

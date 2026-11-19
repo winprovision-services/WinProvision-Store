@@ -3,17 +3,15 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Input;
 using Microsoft.Windows.BadgeNotifications;
 using Microsoft.UI.Windowing;
 using Windows.Graphics;
-using FluentIcons.Common;
-using FluentIcons.WinUI;
 using WinProvision.Core.Models;
 using WinProvision.Core.Services;
 using WinProvision.Store.Services;
+using WinProvision.Store.Icons;
 using WinProvision.Store.ViewModels;
 using WinProvision.Store.Views;
 namespace WinProvision.Store;
@@ -28,7 +26,6 @@ public sealed partial class MainWindow : Window
     private readonly ToastMessageService _toastMessages;
     private readonly MainShellDefinition _shell;
     private readonly MainShellCommandRegistry _shellCommands;
-    private readonly Dictionary<NavigationViewItem, (MainShellNavigationItem Definition, Icon Fallback)> _themedNavigationIcons = [];
     private Controls.AppDetailsOverlay? _details;
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _cacheBudgetTimer;
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _searchDebounceTimer;
@@ -100,12 +97,10 @@ public sealed partial class MainWindow : Window
             QueuePanel.RequestedTheme = Root.ActualTheme;
             _windowBackdrop.RefreshTheme();
             EnqueueWhileWindowOpen(ApplyNavigationPaneBackground);
-            EnqueueWhileWindowOpen(UpdateThemedNavigationIcons);
         };
         RootNavigation.ActualThemeChanged += (_, _) =>
         {
             EnqueueWhileWindowOpen(ApplyNavigationPaneBackground);
-            EnqueueWhileWindowOpen(UpdateThemedNavigationIcons);
         };
         services.GetRequiredService<PresentationService>().DetailsPresenter = ShowDetailsAsync;
         services.GetRequiredService<PresentationService>().AppUpdatesPresenter = () =>
@@ -289,8 +284,8 @@ public sealed partial class MainWindow : Window
         foreach (MainShellNavigationItem definition in _shell.Items)
         {
             string label = PackageScreenCatalog.Default.GetText(definition.Label, definition.Label);
-            string iconName = PackageScreenCatalog.Default.ResolveIcon(definition.Icon);
-            if (!Enum.TryParse(iconName, true, out Icon icon))
+            string iconKey = PackageScreenCatalog.Default.ResolveIcon(definition.Icon);
+            if (string.IsNullOrWhiteSpace(iconKey))
                 continue;
 
             if (definition.Kind == "flyout")
@@ -310,10 +305,8 @@ public sealed partial class MainWindow : Window
             {
                 Content = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis },
                 Tag = GetNavigationRoute(definition),
-                Icon = CreateNavigationIcon(definition, icon)
+                Icon = CreateNavigationIcon(iconKey)
             };
-            if (definition.IconUriLight is not null || definition.IconUriDark is not null)
-                _themedNavigationIcons[item] = (definition, icon);
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(item, $"Navigate{ToAutomationSuffix(definition)}");
             SetNavigationToolTip(item, label);
             if (definition.Placement == "top")
@@ -323,27 +316,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private IconElement CreateNavigationIcon(MainShellNavigationItem definition, Icon fallback)
-    {
-        string? iconUri = Root.ActualTheme == ElementTheme.Dark
-            ? definition.IconUriDark ?? definition.IconUriLight
-            : definition.IconUriLight ?? definition.IconUriDark;
-        if (iconUri is not null)
-            return new ImageIcon
-            {
-                Width = 20,
-                Height = 20,
-                Source = new SvgImageSource { UriSource = new Uri(iconUri) }
-            };
-        return new FluentIcon { Icon = fallback, IconVariant = IconVariant.Regular, IconSize = IconSize.Size20 };
-    }
-
-    private void UpdateThemedNavigationIcons()
-    {
-        if (_isClosing) return;
-        foreach ((NavigationViewItem item, (MainShellNavigationItem definition, Icon fallback)) in _themedNavigationIcons)
-            item.Icon = CreateNavigationIcon(definition, fallback);
-    }
+    private static IconElement CreateNavigationIcon(string iconKey) => AppIconFactory.Create(iconKey);
 
     private void SetNavigationToolTip(NavigationViewItem item, string label)
     {
@@ -387,9 +360,8 @@ public sealed partial class MainWindow : Window
                 infoRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
                 infoRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 infoRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                if (definition.Icon is not null
-                    && Enum.TryParse(PackageScreenCatalog.Default.ResolveIcon(definition.Icon), true, out Icon infoIcon))
-                    infoRow.Children.Add(new FluentIcon { Icon = infoIcon, IconVariant = IconVariant.Regular, IconSize = IconSize.Size16, VerticalAlignment = VerticalAlignment.Center, Opacity = 0.6 });
+                if (definition.Icon is not null)
+                    infoRow.Children.Add(AppIconFactory.Create(PackageScreenCatalog.Default.ResolveIcon(definition.Icon)));
                 var infoLabel = new TextBlock { Text = definition.Label, Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"], TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
                 Grid.SetColumn(infoLabel, 1);
                 infoRow.Children.Add(infoLabel);
@@ -411,8 +383,7 @@ public sealed partial class MainWindow : Window
                 if (definition.Icon is not null)
                 {
                     string iconKey = PackageScreenCatalog.Default.ResolveIcon(definition.Icon);
-                    if (Enum.TryParse(iconKey, true, out Icon childIcon))
-                        row.Children.Add(new FluentIcon { Icon = childIcon, IconVariant = IconVariant.Regular, IconSize = IconSize.Size16, VerticalAlignment = VerticalAlignment.Center });
+                    if (!string.IsNullOrWhiteSpace(iconKey)) row.Children.Add(AppIconFactory.Create(iconKey));
                 }
                 var label = new TextBlock { Text = definition.Label, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
                 Grid.SetColumn(label, 1); row.Children.Add(label);

@@ -115,14 +115,16 @@
       "displayName": "WinGet",
       "displayNameKey": "manager.winget.name",
       "descriptionKey": "manager.winget.description",
-      "iconKey": "winget",
-      "iconGlyph": "",
+      "iconKey": "action.apps",
       "iconUri": "ms-appx:///Assets/Icons/winget.png",
       "showInSettings": true,
       "canToggle": true,
       "hasDetailsPage": true,
       "sortOrder": 0,
-      "check": { "kind": "executable", "probe": "winget" },
+      "check": {
+        "kind": "executable",
+        "probe": "winget"
+      },
       "commandLabel": "Prévia do comando WinGet",
       "manifestLabel": "Manifesto",
       "versionOptionsLabel": "Versão do WinGet",
@@ -131,11 +133,28 @@
       "optionsUnavailableMessage": "O WinGet não oferece opções reutilizáveis para este pacote.",
       "loadsExtendedMetadata": true,
       "capabilities": {
-        "interactiveInstall": true, "skipHashCheck": true, "customVersion": false, "versionSelector": true, "overrideArguments": true,
-        "versionOperations": ["install", "update"], "runAsAdministrator": true,
-        "installerInfo": true, "manifestLink": true, "customArgs": true, "preInstallScripts": true,
-        "postInstallScripts": true, "closeRunningApps": true, "selectArchitecture": true, "selectScope": true,
-        "selectInstallLocation": true, "uninstallPrevious": true, "packageOptions": true, "globalOptions": true
+        "interactiveInstall": true,
+        "skipHashCheck": true,
+        "customVersion": false,
+        "versionSelector": true,
+        "overrideArguments": true,
+        "versionOperations": [
+          "install",
+          "update"
+        ],
+        "runAsAdministrator": true,
+        "installerInfo": true,
+        "manifestLink": true,
+        "customArgs": true,
+        "preInstallScripts": true,
+        "postInstallScripts": true,
+        "closeRunningApps": true,
+        "selectArchitecture": true,
+        "selectScope": true,
+        "selectInstallLocation": true,
+        "uninstallPrevious": true,
+        "packageOptions": true,
+        "globalOptions": true
       }
     },
     {
@@ -144,15 +163,16 @@
       "source": "msstore",
       "displayName": "Microsoft Store",
       "displayNameKey": "manager.msstore.name",
-      "iconKey": "store",
-      "iconGlyph": "",
+      "iconKey": "action.apps",
       "iconUri": "ms-appx:///Assets/Icons/microsoft-store.svg",
       "parentId": "winget",
       "showInSettings": false,
       "canToggle": false,
       "hasDetailsPage": false,
       "sortOrder": 1,
-      "check": { "kind": "inherit" },
+      "check": {
+        "kind": "inherit"
+      },
       "commandLabel": "Prévia do comando Microsoft Store no PowerShell",
       "manifestLabel": "Manifesto",
       "versionOptionsLabel": "Versão do produto",
@@ -160,7 +180,10 @@
       "customArgumentsDescription": "A Microsoft Store não aceita argumentos personalizados para este pacote.",
       "optionsUnavailableMessage": "As opções de instalação da Microsoft Store são definidas pelo WinGet.",
       "loadsExtendedMetadata": true,
-      "capabilities": { "installerInfo": true, "manifestLink": true }
+      "capabilities": {
+        "installerInfo": true,
+        "manifestLink": true
+      }
     },
     {
       "schemaVersion": 1,
@@ -169,27 +192,47 @@
       "displayName": "Chocolatey",
       "displayNameKey": "manager.chocolatey.name",
       "descriptionKey": "manager.chocolatey.description",
-      "iconKey": "chocolatey",
-      "iconGlyph": "",
+      "iconKey": "action.box",
       "iconUri": "ms-appx:///Assets/Icons/chocolatey.png",
       "showInSettings": true,
       "canToggle": true,
       "hasDetailsPage": true,
       "sortOrder": 2,
-      "check": { "kind": "executable", "probe": "choco" },
+      "check": {
+        "kind": "executable",
+        "probe": "choco"
+      },
       "commandLabel": "Prévia do comando Chocolatey",
       "manifestLabel": "Manifesto",
       "versionOptionsLabel": "Versão do Chocolatey",
       "globalOptionsLabel": "Seguir opções padrão do Chocolatey para este pacote",
       "customArgumentsDescription": "Repassados ao comando Chocolatey da operação. Confira os argumentos na prévia antes de executar.",
       "optionsUnavailableMessage": "O Chocolatey não oferece opções reutilizáveis para este pacote.",
-      "supportedArchitectures": ["x86"],
+      "supportedArchitectures": [
+        "x86"
+      ],
       "capabilities": {
-        "interactiveInstall": true, "skipHashCheck": true, "customVersion": false, "versionSelector": true,
-        "versionOperations": ["install", "update"], "runAsAdministrator": true,
-        "installerInfo": false, "manifestLink": false, "customArgs": true, "preInstallScripts": false,
-        "postInstallScripts": false, "closeRunningApps": false, "selectArchitecture": true, "selectScope": false,
-        "selectInstallLocation": false, "uninstallPrevious": false, "packageOptions": true, "globalOptions": true
+        "interactiveInstall": true,
+        "skipHashCheck": true,
+        "customVersion": false,
+        "versionSelector": true,
+        "versionOperations": [
+          "install",
+          "update"
+        ],
+        "runAsAdministrator": true,
+        "installerInfo": false,
+        "manifestLink": false,
+        "customArgs": true,
+        "preInstallScripts": false,
+        "postInstallScripts": false,
+        "closeRunningApps": false,
+        "selectArchitecture": true,
+        "selectScope": false,
+        "selectInstallLocation": false,
+        "uninstallPrevious": false,
+        "packageOptions": true,
+        "globalOptions": true
       }
     },
     {
@@ -199,13 +242,15 @@
       "displayNameKey": "manager.winprovisionStore.name",
       "descriptionKey": "manager.winprovisionStore.description",
       "disabledReasonKey": "manager.winprovisionStore.comingSoon",
-      "iconKey": "winprovision-api",
+      "iconKey": "action.apps",
       "iconUri": "ms-appx:///Assets/Icons/winprovision-api.jpg",
       "showInSettings": true,
       "canToggle": false,
       "hasDetailsPage": true,
       "sortOrder": 3,
-      "check": { "kind": "none" },
+      "check": {
+        "kind": "none"
+      },
       "capabilities": {}
     },
     {
@@ -225,11 +270,23 @@
       "customArgumentsDescription": "Repassados ao comando WinGet da operação selecionada. Confira os argumentos na prévia antes de executar.",
       "optionsUnavailableMessage": "O catálogo WinProvision não oferece opções reutilizáveis para este pacote.",
       "capabilities": {
-        "interactiveInstall": true, "skipHashCheck": true, "customVersion": true, "versionSelector": false,
-        "installerInfo": true, "manifestLink": true, "customArgs": true, "preInstallScripts": true,
-        "postInstallScripts": true, "closeRunningApps": true, "selectArchitecture": true, "selectScope": true,
-        "selectInstallLocation": true, "packageOptions": true, "globalOptions": true
-      }
+        "interactiveInstall": true,
+        "skipHashCheck": true,
+        "customVersion": true,
+        "versionSelector": false,
+        "installerInfo": true,
+        "manifestLink": true,
+        "customArgs": true,
+        "preInstallScripts": true,
+        "postInstallScripts": true,
+        "closeRunningApps": true,
+        "selectArchitecture": true,
+        "selectScope": true,
+        "selectInstallLocation": true,
+        "packageOptions": true,
+        "globalOptions": true
+      },
+      "iconKey": "action.apps"
     },
     {
       "schemaVersion": 1,
@@ -242,7 +299,8 @@
       "hasDetailsPage": false,
       "sortOrder": 101,
       "optionsUnavailableMessage": "Este gerenciador não oferece opções reutilizáveis para o pacote.",
-      "capabilities": {}
+      "capabilities": {},
+      "iconKey": "action.apps"
     }
   ]
 }

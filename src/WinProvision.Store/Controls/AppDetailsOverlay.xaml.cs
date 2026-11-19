@@ -98,7 +98,7 @@ public sealed partial class AppDetailsOverlay : UserControl
         var session = _session = new Session();
         _model.SetApp(app, currentVersion, availableVersion);
         _model.IsOptionsBodyPanelVisible = false;
-        OptionsChevronIcon.IconName = "chevron_down";
+        OptionsChevronIcon.Key = "chevron_down";
         ScreenshotLightbox.Visibility = Visibility.Collapsed;
         ScreenshotLightboxImage.Source = null;
         UpdateScreenshots(session, false);
@@ -280,7 +280,7 @@ public sealed partial class AppDetailsOverlay : UserControl
                 CloseLightbox();
         }
         if (args.PropertyName == nameof(AppDetailsViewModel.IsOptionsBodyPanelVisible))
-            OptionsChevronIcon.IconName = _model.IsOptionsBodyPanelVisible ? "chevron_up" : "chevron_down";
+            OptionsChevronIcon.Key = _model.IsOptionsBodyPanelVisible ? "chevron_up" : "chevron_down";
         if (args.PropertyName is nameof(AppDetailsViewModel.CustomArguments)
             or nameof(AppDetailsViewModel.OverrideArguments)
             or nameof(AppDetailsViewModel.UpdateArguments)
@@ -294,12 +294,12 @@ public sealed partial class AppDetailsOverlay : UserControl
     internal void ToggleOptions()
     {
         _model.IsOptionsBodyPanelVisible = !_model.IsOptionsBodyPanelVisible;
-        OptionsChevronIcon.IconName = _model.IsOptionsBodyPanelVisible ? "chevron_up" : "chevron_down";
+        OptionsChevronIcon.Key = _model.IsOptionsBodyPanelVisible ? "chevron_up" : "chevron_down";
     }
     internal void SetOptionsVisible(bool visible)
     {
         _model.IsOptionsBodyPanelVisible = visible;
-        OptionsChevronIcon.IconName = visible ? "chevron_up" : "chevron_down";
+        OptionsChevronIcon.Key = visible ? "chevron_up" : "chevron_down";
     }
     private void OptionsHeader_Click(object sender, TappedRoutedEventArgs args)
     {
@@ -307,7 +307,7 @@ public sealed partial class AppDetailsOverlay : UserControl
         ToggleOptions(); args.Handled = true;
     }
     private void OptionsToggle_Click(object sender, RoutedEventArgs args) => ToggleOptions();
-    private void SaveOptionsButton_Click(object sender, RoutedEventArgs args) { _model.SaveOptions(); _model.IsOptionsBodyPanelVisible = false; OptionsChevronIcon.IconName = "chevron_down"; }
+    private void SaveOptionsButton_Click(object sender, RoutedEventArgs args) { _model.SaveOptions(); _model.IsOptionsBodyPanelVisible = false; OptionsChevronIcon.Key = "chevron_down"; }
     private void SaveGlobalOptionsButton_Click(object sender, RoutedEventArgs args) => _model.SaveGlobalOptions();
     private void InstallOptions_Changed(object sender, RoutedEventArgs args)
     {

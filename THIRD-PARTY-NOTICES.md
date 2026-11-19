@@ -9,7 +9,7 @@ O código do WinProvision Store é distribuído sob a licença MIT em `LICENSE`.
 - Pacotes NuGet: os componentes Microsoft, CommunityToolkit.Mvvm e demais dependências declaradas nos arquivos de projeto mantêm as licenças de seus respectivos pacotes.
 - Microsoft.WindowsPackageManager.InProcCom 1.29.380: SDK oficial Microsoft sob MIT. As DLLs nativas verificadas e o `NOTICE.txt` do pacote acompanham cada host em `Tool/winget-com`.
 - Materiais de marca: a licença da fonte Inter usada no wordmark está em `src/WinProvision.Store/Assets/ThirdParty/Inter-OFL.txt`.
-- FluentIcons.WinUI 2.2.344: controle WinUI para Fluent UI System Icons sob MIT; licença do controle em `Tools/FluentUI/LICENSE.txt` e licença dos ícones da Microsoft em `Tools/FluentUI/FluentSystemIcons-LICENSE.txt`.
+- Fluent UI System Icons (`@fluentui/svg-icons` 1.1.347): desenhos SVG oficiais da Microsoft sob MIT. A licença está em `src/WinProvision.Store/Assets/Icons/fluent/LICENSE`; o código-fonte e versão estão registrados em `src/WinProvision.Store/Assets/Icons/fluent/library.json`.
 - O cabeçalho do painel de detalhes e o banner sem capturas foram adaptados de `PackageDetailsWindow.axaml` do UniGetUI, copyright (c) 2025 Martí Climent, sob MIT. O código original está em https://github.com/Devolutions/UniGetUI/blob/main/LICENSE; a adaptação WinUI mantém as ações e os dados próprios do WinProvision Store.
 - A organização em abas e cartões e o mapeamento de opções por operação foram adaptados de `InstallOptionsControl.axaml` e seus modelos relacionados do UniGetUI, copyright (c) 2025 Martí Climent, sob MIT. O código original está em https://github.com/Devolutions/UniGetUI/blob/main/LICENSE; as opções foram conectadas aos serviços e fluxos próprios do WinProvision Store.
 - A seleção de ações para o menu de contexto da vitrine foi adaptada da seção `GenerateContextMenu` de `DiscoverSoftwarePage.cs` do UniGetUI, copyright (c) 2025 Martí Climent, sob MIT. As ações usam os serviços existentes do WinProvision Store.
@@ -17,7 +17,7 @@ O código do WinProvision Store é distribuído sob a licença MIT em `LICENSE`.
 - A composição de resultados Descobrir, com filtros laterais, seleção e modos de visualização, foi adaptada de `DiscoverSoftwarePage.cs` e `AbstractPackagesPage.axaml` do UniGetUI, copyright (c) 2025 Martí Climent, sob MIT. A adaptação WinUI mantém modelos, pesquisa e operações do WinProvision Store.
 - A ordem da barra de ações, a tabela e o estado vazio da página Coleção de Pacotes foram adaptados de `PackageBundlesPage.cs` e `AbstractPackagesPage.axaml` do UniGetUI, copyright (c) 2025 Martí Climent, sob MIT. Os comandos continuam ligados aos serviços e formatos próprios do WinProvision Store.
 
-Os ícones funcionais e de navegação da interface usam Fluent UI System Icons. As imagens e marcas dos aplicativos do catálogo permanecem fornecidas pelas respectivas fontes.
+Os ícones funcionais e de navegação da interface usam uma biblioteca Fluent UI System Icons, mapeada por chaves semânticas em JSON. Imagens e marcas dos aplicativos do catálogo permanecem fornecidas pelas respectivas fontes.
 
 O SDK WebView2 mantém o texto de licença original em `src/WinProvision.Store/Assets/ThirdParty/WebView2-LICENSE.txt`. O Microsoft Edge WebView2 Runtime é um componente externo do sistema, com termos próprios; não é relicenciado como MIT por este projeto.
 

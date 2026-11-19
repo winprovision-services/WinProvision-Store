@@ -6,7 +6,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using FluentIcons.Common;
+using WinProvision.Store.Icons;
 
 using WinProvision.Core.Models;
 using WinProvision.Core.Services;
@@ -67,8 +67,8 @@ public sealed partial class DiscoverShowcase : UserControl
         var shelf = Storefront.CurrentShelf;
         PopularShelfCard.Visibility = shelf == StorefrontViewModel.ShelfView.Store ? Visibility.Collapsed : Visibility.Visible;
         StoreShelfCard.Visibility = shelf == StorefrontViewModel.ShelfView.Popular ? Visibility.Collapsed : Visibility.Visible;
-        PopularMoreIcon.Icon = shelf == StorefrontViewModel.ShelfView.Popular ? Icon.ChevronLeft : Icon.ChevronRight;
-        StoreMoreIcon.Icon = shelf == StorefrontViewModel.ShelfView.Store ? Icon.ChevronLeft : Icon.ChevronRight;
+        PopularMoreIcon.Key = shelf == StorefrontViewModel.ShelfView.Popular ? "action.chevron-left" : "action.chevron-right";
+        StoreMoreIcon.Key = shelf == StorefrontViewModel.ShelfView.Store ? "action.chevron-left" : "action.chevron-right";
         RefreshHeroTimer(); UpdateStorefrontLayout(ActualWidth);
     }
     private void Control_SizeChanged(object sender, SizeChangedEventArgs args) => UpdateStorefrontLayout(args.NewSize.Width);
@@ -97,7 +97,7 @@ public sealed partial class DiscoverShowcase : UserControl
         _heroRotationPaused = !isPlaying;
         string action = isPlaying ? "Pausar" : "Retomar";
         string label = $"{action} rotação automática";
-        HeroRotationIcon.Icon = isPlaying ? Icon.Pause : Icon.Play;
+        HeroRotationIcon.Key = isPlaying ? "action.pause" : "status.play";
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(HeroRotationToggleButton, label);
         ToolTipService.SetToolTip(HeroRotationToggleButton, label);
         RefreshHeroTimer();
@@ -173,21 +173,21 @@ public sealed partial class DiscoverShowcase : UserControl
 
     private MenuFlyoutItem ContextItem(string text, AppEntry app, string action)
     {
-        FluentIcons.Common.Icon icon = action switch
+        string iconKey = action switch
         {
-            "install" => FluentIcons.Common.Icon.ArrowDownload,
-            "options" => FluentIcons.Common.Icon.Settings,
-            "manual" => FluentIcons.Common.Icon.Code,
-            "admin" => FluentIcons.Common.Icon.Shield,
-            "interactive" => FluentIcons.Common.Icon.Code,
-            "skip-hash" => FluentIcons.Common.Icon.Shield,
-            "download" => FluentIcons.Common.Icon.ArrowDownload,
-            "details" => FluentIcons.Common.Icon.Info,
-            "copy-id" => FluentIcons.Common.Icon.Tag,
-            "copy-link" => FluentIcons.Common.Icon.Link,
-            _ => FluentIcons.Common.Icon.Apps
+            "install" => "action.download",
+            "options" => "action.settings",
+            "manual" => "action.code",
+            "admin" => "action.shield",
+            "interactive" => "action.code",
+            "skip-hash" => "action.shield",
+            "download" => "action.download",
+            "details" => "action.info",
+            "copy-id" => "action.tag",
+            "copy-link" => "action.link",
+            _ => "action.apps"
         };
-        var item = new MenuFlyoutItem { Text = text, Tag = (app, action), Icon = new FluentIcons.WinUI.FluentIcon { Icon = icon, IconVariant = IconVariant.Regular, IconSize = IconSize.Size16, FontSize = 16 } };
+        var item = new MenuFlyoutItem { Text = text, Tag = (app, action), Icon = AppIconFactory.Create(iconKey) };
         item.Click += ContextMenuItem_Click;
         return item;
     }

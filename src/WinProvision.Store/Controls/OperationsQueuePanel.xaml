@@ -1,4 +1,4 @@
-<UserControl xmlns:ic="using:FluentIcons.WinUI" x:Class="WinProvision.Store.Controls.OperationsQueuePanel"
+<UserControl xmlns:icons="using:WinProvision.Store.Icons" x:Class="WinProvision.Store.Controls.OperationsQueuePanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WinProvision.Store.ViewModels"
@@ -47,7 +47,7 @@
                         <ColumnDefinition Width="{Binding MoreButtonColumnGridLength}"/>
                     </Grid.ColumnDefinitions>
                                 <Grid Grid.Column="0" Width="{Binding IconSize}" Height="{Binding RowIconHeight}" VerticalAlignment="Center">
-                                    <ic:FluentIcon x:Name="IconFallback" Icon="Apps" IconVariant="Regular" IconSize="Size20" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <icons:AppIconElement x:Name="IconFallback" HorizontalAlignment="Center" VerticalAlignment="Center" Key="action.apps" />
                                     <Image x:Name="OperationImage" Stretch="Uniform" ImageOpened="OperationImage_Opened" ImageFailed="OperationImage_Failed"/>
                                 </Grid>
                                 <Grid x:Name="FlexibleRegion" Grid.Column="1" MinWidth="{Binding DescriptionMinWidth}" ColumnSpacing="{Binding FlexibleColumnSpacing}" ColumnDefinitions="Auto,*" SizeChanged="FlexibleRegion_SizeChanged">

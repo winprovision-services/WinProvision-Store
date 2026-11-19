@@ -12,14 +12,14 @@ public partial class PackageScreenRow : ObservableObject
     [ObservableProperty] public partial string Version { get; set; } = string.Empty;
     [ObservableProperty] public partial string? NewVersion { get; set; }
     [ObservableProperty] public partial string Source { get; set; } = string.Empty;
-    [ObservableProperty] public partial string? SourceGlyph { get; set; }
+    [ObservableProperty] public partial string? SourceIconKey { get; set; }
     [ObservableProperty] public partial string? SourceIconUri { get; set; }
     [ObservableProperty] public partial string? SourceIconUriDark { get; set; }
     [ObservableProperty] public partial string? IconUri { get; set; }
     [ObservableProperty] public partial string? IconUriDark { get; set; }
     [ObservableProperty] public partial string? IconFallbackUri { get; set; }
     [ObservableProperty] public partial bool ShowPackageIcon { get; set; } = true;
-    [ObservableProperty] public partial string? IconGlyph { get; set; }
+    [ObservableProperty] public partial string? IconKey { get; set; }
     [ObservableProperty] public partial bool IsSelected { get; set; }
     [ObservableProperty] public partial bool IsWorking { get; set; }
     [ObservableProperty] public partial bool IsInstalled { get; set; }

@@ -718,7 +718,7 @@ public sealed partial class InstalledPackageRow : ObservableObject
     public string Source => Package.Source;
     public string SourceCategory => InstalledPackagesService.SourceCategory(Source);
     public string SourceLabel => SourceCategory;
-    public string SourceGlyph => SourceCategory switch
+    public string SourceIconKey => SourceCategory switch
     {
         "WinGet" => "\uE896",
         "Microsoft Store" => "\uE719",

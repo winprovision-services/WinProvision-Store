@@ -298,9 +298,9 @@ public sealed partial class OperationHistoryRowViewModel(OperationHistoryRecord 
         OnPropertyChanged(nameof(StatusForeground));
     }
     public string TypeLabel => Record.Type switch { OperationHistoryType.Install => "Instalar", OperationHistoryType.Uninstall => "Desinstalar", OperationHistoryType.Update => "Atualizar", _ => "Baixar" };
-    public string TypeGlyph => Record.Type switch { OperationHistoryType.Install => "\uE930", OperationHistoryType.Uninstall => "\uE74D", OperationHistoryType.Update => "\uE895", _ => "\uE896" };
-    public string StatusGlyph => Record.Status switch { OperationHistoryStatus.Succeeded => "\uE8FB", OperationHistoryStatus.Failed => "\uE711", _ => string.Empty };
-    public bool HasStatusGlyph => Record.Status != OperationHistoryStatus.Cancelled;
+    public string TypeIconKey => Record.Type switch { OperationHistoryType.Install => "action.download", OperationHistoryType.Uninstall => "action.delete", OperationHistoryType.Update => "action.sync", _ => "action.code" };
+    public string StatusIconKey => Record.Status switch { OperationHistoryStatus.Succeeded => "status.success", OperationHistoryStatus.Failed => "status.error", _ => string.Empty };
+    public bool HasStatusIconKey => Record.Status != OperationHistoryStatus.Cancelled;
     public string PackageNameLabel => Record.PackageName ?? Record.PackageId ?? "—";
     public string PackageIdLabel => string.Equals(Record.PackageId, "Office", StringComparison.OrdinalIgnoreCase) ? "Office" : Record.PackageId ?? string.Empty;
     public bool HasPackageId => string.Equals(Record.PackageId, "Office", StringComparison.OrdinalIgnoreCase) || !string.IsNullOrWhiteSpace(Record.PackageId);

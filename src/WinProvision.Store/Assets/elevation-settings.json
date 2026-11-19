@@ -1,22 +1,140 @@
 {
   "schemaVersion": 1,
   "groups": [
-    { "key": "adminRequests", "page": "elevator", "titleTextKey": "group.adminRequests", "searchCategoryKey": "Elevator", "searchCategoryTextKey": "search.category.elevator", "order": 0 },
-    { "key": "installationRestrictions", "page": "elevator", "titleTextKey": "group.installationRestrictions", "searchCategoryKey": "Elevator", "searchCategoryTextKey": "search.category.elevator", "order": 1 },
-    { "key": "concurrency", "page": "operations", "titleTextKey": "group.concurrency", "helpTextKey": "group.concurrency.help", "searchCategoryKey": "Execution", "searchCategoryTextKey": "search.category.operations", "order": 0 },
-    { "key": "installerDownloads", "page": "operations", "titleTextKey": "group.installerDownloads", "searchCategoryKey": "Execution", "searchCategoryTextKey": "search.category.operations", "order": 1 },
-    { "key": "portableSettings", "page": "operations", "titleTextKey": "group.portableSettings", "helpTextKey": "group.portableSettings.help", "detailsTitleTextKey": "group.portableSettings.detailsTitle", "detailsTextKey": "group.portableSettings.details", "searchCategoryKey": "Execution", "searchCategoryTextKey": "search.category.operations", "order": 2 },
-    { "key": "searchNotifications", "page": "settings-search", "titleTextKey": "search.category.notifications", "searchCategoryKey": "Notifications", "order": 10 },
-    { "key": "searchGeneral", "page": "settings-search", "titleTextKey": "search.category.general", "searchCategoryKey": "General", "order": 12 },
-    { "key": "searchInterface", "page": "settings-search", "titleTextKey": "search.category.interface", "searchCategoryKey": "Interface", "order": 13 },
-    { "key": "searchOperations", "page": "settings-search", "titleTextKey": "search.category.cache", "searchCategoryKey": "Operations", "order": 14 },
-    { "key": "searchPackageManagers", "page": "settings-search", "titleTextKey": "search.category.packageManagers", "searchCategoryKey": "PackageManagers", "order": 15 },
-    { "key": "maintenanceTasks", "page": "maintenance", "titleTextKey": "maintenance.group.tasks", "detailsTitleTextKey": "maintenance.group.detailsTitle", "searchCategoryKey": "Maintenance", "searchCategoryTextKey": "search.category.maintenance", "icon": "\uE823", "order": 0 },
-    { "key": "generalUpdater", "page": "general", "titleTextKey": "general.group.updater", "searchCategoryKey": "General", "searchCategoryTextKey": "search.category.general", "icon": "\uE72C", "order": 0 },
-    { "key": "generalManage", "page": "general", "titleTextKey": "general.group.manage", "searchCategoryKey": "General", "searchCategoryTextKey": "search.category.general", "order": 1 },
-    { "key": "generalRelated", "page": "general", "titleTextKey": "general.group.related", "searchCategoryKey": "General", "searchCategoryTextKey": "search.category.general", "order": 2 },
-    { "key": "imageCache", "page": "cache", "titleTextKey": "cache.group.images", "detailsTitleTextKey": "cache.images.details.title", "detailsTextKey": "cache.images.details", "searchCategoryKey": "Operations", "searchCategoryTextKey": "search.category.cache", "icon": "\uE8B9", "order": 0 },
-    { "key": "installerCache", "page": "cache", "titleTextKey": "cache.group.installers", "searchCategoryKey": "Operations", "searchCategoryTextKey": "search.category.cache", "icon": "\uE7B8", "order": 1 }
+    {
+      "key": "adminRequests",
+      "page": "elevator",
+      "titleTextKey": "group.adminRequests",
+      "searchCategoryKey": "Elevator",
+      "searchCategoryTextKey": "search.category.elevator",
+      "order": 0
+    },
+    {
+      "key": "installationRestrictions",
+      "page": "elevator",
+      "titleTextKey": "group.installationRestrictions",
+      "searchCategoryKey": "Elevator",
+      "searchCategoryTextKey": "search.category.elevator",
+      "order": 1
+    },
+    {
+      "key": "concurrency",
+      "page": "operations",
+      "titleTextKey": "group.concurrency",
+      "helpTextKey": "group.concurrency.help",
+      "searchCategoryKey": "Execution",
+      "searchCategoryTextKey": "search.category.operations",
+      "order": 0
+    },
+    {
+      "key": "installerDownloads",
+      "page": "operations",
+      "titleTextKey": "group.installerDownloads",
+      "searchCategoryKey": "Execution",
+      "searchCategoryTextKey": "search.category.operations",
+      "order": 1
+    },
+    {
+      "key": "portableSettings",
+      "page": "operations",
+      "titleTextKey": "group.portableSettings",
+      "helpTextKey": "group.portableSettings.help",
+      "detailsTitleTextKey": "group.portableSettings.detailsTitle",
+      "detailsTextKey": "group.portableSettings.details",
+      "searchCategoryKey": "Execution",
+      "searchCategoryTextKey": "search.category.operations",
+      "order": 2
+    },
+    {
+      "key": "searchNotifications",
+      "page": "settings-search",
+      "titleTextKey": "search.category.notifications",
+      "searchCategoryKey": "Notifications",
+      "order": 10
+    },
+    {
+      "key": "searchGeneral",
+      "page": "settings-search",
+      "titleTextKey": "search.category.general",
+      "searchCategoryKey": "General",
+      "order": 12
+    },
+    {
+      "key": "searchInterface",
+      "page": "settings-search",
+      "titleTextKey": "search.category.interface",
+      "searchCategoryKey": "Interface",
+      "order": 13
+    },
+    {
+      "key": "searchOperations",
+      "page": "settings-search",
+      "titleTextKey": "search.category.cache",
+      "searchCategoryKey": "Operations",
+      "order": 14
+    },
+    {
+      "key": "searchPackageManagers",
+      "page": "settings-search",
+      "titleTextKey": "search.category.packageManagers",
+      "searchCategoryKey": "PackageManagers",
+      "order": 15
+    },
+    {
+      "key": "maintenanceTasks",
+      "page": "maintenance",
+      "titleTextKey": "maintenance.group.tasks",
+      "detailsTitleTextKey": "maintenance.group.detailsTitle",
+      "searchCategoryKey": "Maintenance",
+      "searchCategoryTextKey": "search.category.maintenance",
+      "icon": "action.settings",
+      "order": 0
+    },
+    {
+      "key": "generalUpdater",
+      "page": "general",
+      "titleTextKey": "general.group.updater",
+      "searchCategoryKey": "General",
+      "searchCategoryTextKey": "search.category.general",
+      "icon": "action.refresh",
+      "order": 0
+    },
+    {
+      "key": "generalManage",
+      "page": "general",
+      "titleTextKey": "general.group.manage",
+      "searchCategoryKey": "General",
+      "searchCategoryTextKey": "search.category.general",
+      "order": 1
+    },
+    {
+      "key": "generalRelated",
+      "page": "general",
+      "titleTextKey": "general.group.related",
+      "searchCategoryKey": "General",
+      "searchCategoryTextKey": "search.category.general",
+      "order": 2
+    },
+    {
+      "key": "imageCache",
+      "page": "cache",
+      "titleTextKey": "cache.group.images",
+      "detailsTitleTextKey": "cache.images.details.title",
+      "detailsTextKey": "cache.images.details",
+      "searchCategoryKey": "Operations",
+      "searchCategoryTextKey": "search.category.cache",
+      "icon": "action.apps",
+      "order": 0
+    },
+    {
+      "key": "installerCache",
+      "page": "cache",
+      "titleTextKey": "cache.group.installers",
+      "searchCategoryKey": "Operations",
+      "searchCategoryTextKey": "search.category.cache",
+      "icon": "action.delete",
+      "order": 1
+    }
   ],
   "settings": [
     {
@@ -68,10 +186,22 @@
       "control": "combo",
       "risk": "normal",
       "options": [
-        { "value": "1", "labelTextKey": "operations.option.1" },
-        { "value": "2", "labelTextKey": "operations.option.2" },
-        { "value": "3", "labelTextKey": "operations.option.3" },
-        { "value": "4", "labelTextKey": "operations.option.4" }
+        {
+          "value": "1",
+          "labelTextKey": "operations.option.1"
+        },
+        {
+          "value": "2",
+          "labelTextKey": "operations.option.2"
+        },
+        {
+          "value": "3",
+          "labelTextKey": "operations.option.3"
+        },
+        {
+          "value": "4",
+          "labelTextKey": "operations.option.4"
+        }
       ],
       "defaultValue": "1",
       "storageKey": "ParallelOperations",
@@ -87,12 +217,30 @@
       "control": "combo",
       "risk": "normal",
       "options": [
-        { "value": "1", "labelTextKey": "operations.option.1" },
-        { "value": "2", "labelTextKey": "operations.option.2" },
-        { "value": "3", "labelTextKey": "operations.option.3" },
-        { "value": "4", "labelTextKey": "operations.option.4" },
-        { "value": "6", "labelTextKey": "operations.option.6" },
-        { "value": "8", "labelTextKey": "operations.option.8" }
+        {
+          "value": "1",
+          "labelTextKey": "operations.option.1"
+        },
+        {
+          "value": "2",
+          "labelTextKey": "operations.option.2"
+        },
+        {
+          "value": "3",
+          "labelTextKey": "operations.option.3"
+        },
+        {
+          "value": "4",
+          "labelTextKey": "operations.option.4"
+        },
+        {
+          "value": "6",
+          "labelTextKey": "operations.option.6"
+        },
+        {
+          "value": "8",
+          "labelTextKey": "operations.option.8"
+        }
       ],
       "defaultValue": "3",
       "storageKey": "ParallelDownloads",
@@ -123,9 +271,18 @@
       "control": "combo",
       "risk": "normal",
       "options": [
-        { "value": "0", "labelTextKey": "operations.names.original" },
-        { "value": "1", "labelTextKey": "operations.names.packageVersion" },
-        { "value": "2", "labelTextKey": "operations.names.packageVersionArchitecture" }
+        {
+          "value": "0",
+          "labelTextKey": "operations.names.original"
+        },
+        {
+          "value": "1",
+          "labelTextKey": "operations.names.packageVersion"
+        },
+        {
+          "value": "2",
+          "labelTextKey": "operations.names.packageVersionArchitecture"
+        }
       ],
       "defaultValue": "1",
       "storageKey": "InstallerNames",
@@ -184,7 +341,7 @@
       "risk": "normal",
       "defaultValue": false,
       "storageKey": "AutoUpdateAtStartup",
-      "icon": "\uE72C",
+      "icon": "action.refresh",
       "stateValueKey": "maintenance-frequency",
       "enabledTextKey": "maintenance.state.enabled",
       "disabledTextKey": "maintenance.state.disabled",
@@ -201,14 +358,29 @@
       "control": "combo",
       "risk": "normal",
       "options": [
-        { "value": "AtLogon", "labelTextKey": "maintenance.frequency.logon" },
-        { "value": "Interval", "labelTextKey": "maintenance.frequency.interval" },
-        { "value": "Daily", "labelTextKey": "maintenance.frequency.daily" },
-        { "value": "Weekly", "labelTextKey": "maintenance.frequency.weekly" }
+        {
+          "value": "AtLogon",
+          "labelTextKey": "maintenance.frequency.logon"
+        },
+        {
+          "value": "Interval",
+          "labelTextKey": "maintenance.frequency.interval"
+        },
+        {
+          "value": "Daily",
+          "labelTextKey": "maintenance.frequency.daily"
+        },
+        {
+          "value": "Weekly",
+          "labelTextKey": "maintenance.frequency.weekly"
+        }
       ],
       "defaultValue": "AtLogon",
       "storageKey": "UpdateSchedule",
-      "dependsOn": { "key": "maintenance-enabled", "value": true },
+      "dependsOn": {
+        "key": "maintenance-enabled",
+        "value": true
+      },
       "appliesImmediately": true,
       "requiresConfirmation": false,
       "titleTextKey": "maintenance.frequency.title",
@@ -222,12 +394,21 @@
       "control": "combo",
       "risk": "normal",
       "options": [
-        { "value": "NotifyOnly", "labelTextKey": "maintenance.mode.notify" },
-        { "value": "InstallAutomatically", "labelTextKey": "maintenance.mode.install" }
+        {
+          "value": "NotifyOnly",
+          "labelTextKey": "maintenance.mode.notify"
+        },
+        {
+          "value": "InstallAutomatically",
+          "labelTextKey": "maintenance.mode.install"
+        }
       ],
       "defaultValue": "InstallAutomatically",
       "storageKey": "UpdateMode",
-      "dependsOn": { "key": "maintenance-enabled", "value": true },
+      "dependsOn": {
+        "key": "maintenance-enabled",
+        "value": true
+      },
       "appliesImmediately": true,
       "requiresConfirmation": false,
       "titleTextKey": "maintenance.mode.title",
@@ -241,12 +422,21 @@
       "control": "combo",
       "risk": "normal",
       "options": [
-        { "value": "AllSupportedPackages", "labelTextKey": "maintenance.scope.all" },
-        { "value": "SelectedPackagesOnly", "labelTextKey": "maintenance.scope.selected" }
+        {
+          "value": "AllSupportedPackages",
+          "labelTextKey": "maintenance.scope.all"
+        },
+        {
+          "value": "SelectedPackagesOnly",
+          "labelTextKey": "maintenance.scope.selected"
+        }
       ],
       "defaultValue": "AllSupportedPackages",
       "storageKey": "UpdateScope",
-      "dependsOn": { "key": "maintenance-enabled", "value": true },
+      "dependsOn": {
+        "key": "maintenance-enabled",
+        "value": true
+      },
       "appliesImmediately": true,
       "requiresConfirmation": false,
       "titleTextKey": "maintenance.scope.title",
@@ -260,18 +450,45 @@
       "control": "combo",
       "risk": "normal",
       "options": [
-        { "value": "15", "labelTextKey": "maintenance.interval.15" },
-        { "value": "30", "labelTextKey": "maintenance.interval.30" },
-        { "value": "60", "labelTextKey": "maintenance.interval.60" },
-        { "value": "120", "labelTextKey": "maintenance.interval.120" },
-        { "value": "240", "labelTextKey": "maintenance.interval.240" },
-        { "value": "720", "labelTextKey": "maintenance.interval.720" },
-        { "value": "1440", "labelTextKey": "maintenance.interval.1440" }
+        {
+          "value": "15",
+          "labelTextKey": "maintenance.interval.15"
+        },
+        {
+          "value": "30",
+          "labelTextKey": "maintenance.interval.30"
+        },
+        {
+          "value": "60",
+          "labelTextKey": "maintenance.interval.60"
+        },
+        {
+          "value": "120",
+          "labelTextKey": "maintenance.interval.120"
+        },
+        {
+          "value": "240",
+          "labelTextKey": "maintenance.interval.240"
+        },
+        {
+          "value": "720",
+          "labelTextKey": "maintenance.interval.720"
+        },
+        {
+          "value": "1440",
+          "labelTextKey": "maintenance.interval.1440"
+        }
       ],
       "defaultValue": "60",
       "storageKey": "UpdateIntervalMinutes",
-      "dependsOn": { "key": "maintenance-enabled", "value": true },
-      "visibleWhen": { "key": "maintenance-frequency", "valueText": "Interval" },
+      "dependsOn": {
+        "key": "maintenance-enabled",
+        "value": true
+      },
+      "visibleWhen": {
+        "key": "maintenance-frequency",
+        "valueText": "Interval"
+      },
       "appliesImmediately": true,
       "requiresConfirmation": false,
       "titleTextKey": "maintenance.interval.title",
@@ -287,8 +504,17 @@
       "defaultValue": "09:00",
       "storageKey": "UpdateScheduleTime",
       "maxLength": 5,
-      "dependsOn": { "key": "maintenance-enabled", "value": true },
-      "visibleWhen": { "key": "maintenance-frequency", "values": ["Daily", "Weekly"] },
+      "dependsOn": {
+        "key": "maintenance-enabled",
+        "value": true
+      },
+      "visibleWhen": {
+        "key": "maintenance-frequency",
+        "values": [
+          "Daily",
+          "Weekly"
+        ]
+      },
       "appliesImmediately": true,
       "requiresConfirmation": false,
       "titleTextKey": "maintenance.time.title",
@@ -302,18 +528,45 @@
       "control": "combo",
       "risk": "normal",
       "options": [
-        { "value": "Sunday", "labelTextKey": "maintenance.day.sunday" },
-        { "value": "Monday", "labelTextKey": "maintenance.day.monday" },
-        { "value": "Tuesday", "labelTextKey": "maintenance.day.tuesday" },
-        { "value": "Wednesday", "labelTextKey": "maintenance.day.wednesday" },
-        { "value": "Thursday", "labelTextKey": "maintenance.day.thursday" },
-        { "value": "Friday", "labelTextKey": "maintenance.day.friday" },
-        { "value": "Saturday", "labelTextKey": "maintenance.day.saturday" }
+        {
+          "value": "Sunday",
+          "labelTextKey": "maintenance.day.sunday"
+        },
+        {
+          "value": "Monday",
+          "labelTextKey": "maintenance.day.monday"
+        },
+        {
+          "value": "Tuesday",
+          "labelTextKey": "maintenance.day.tuesday"
+        },
+        {
+          "value": "Wednesday",
+          "labelTextKey": "maintenance.day.wednesday"
+        },
+        {
+          "value": "Thursday",
+          "labelTextKey": "maintenance.day.thursday"
+        },
+        {
+          "value": "Friday",
+          "labelTextKey": "maintenance.day.friday"
+        },
+        {
+          "value": "Saturday",
+          "labelTextKey": "maintenance.day.saturday"
+        }
       ],
       "defaultValue": "Monday",
       "storageKey": "UpdateScheduleDay",
-      "dependsOn": { "key": "maintenance-enabled", "value": true },
-      "visibleWhen": { "key": "maintenance-frequency", "valueText": "Weekly" },
+      "dependsOn": {
+        "key": "maintenance-enabled",
+        "value": true
+      },
+      "visibleWhen": {
+        "key": "maintenance-frequency",
+        "valueText": "Weekly"
+      },
       "appliesImmediately": true,
       "requiresConfirmation": false,
       "titleTextKey": "maintenance.day.title",
@@ -415,12 +668,30 @@
       "control": "combo",
       "risk": "normal",
       "options": [
-        { "value": "64", "labelTextKey": "cache.images.limit.64" },
-        { "value": "128", "labelTextKey": "cache.images.limit.128" },
-        { "value": "256", "labelTextKey": "cache.images.limit.256" },
-        { "value": "512", "labelTextKey": "cache.images.limit.512" },
-        { "value": "1024", "labelTextKey": "cache.images.limit.1024" },
-        { "value": "2048", "labelTextKey": "cache.images.limit.2048" }
+        {
+          "value": "64",
+          "labelTextKey": "cache.images.limit.64"
+        },
+        {
+          "value": "128",
+          "labelTextKey": "cache.images.limit.128"
+        },
+        {
+          "value": "256",
+          "labelTextKey": "cache.images.limit.256"
+        },
+        {
+          "value": "512",
+          "labelTextKey": "cache.images.limit.512"
+        },
+        {
+          "value": "1024",
+          "labelTextKey": "cache.images.limit.1024"
+        },
+        {
+          "value": "2048",
+          "labelTextKey": "cache.images.limit.2048"
+        }
       ],
       "defaultValue": "512",
       "storageKey": "MaxDiskMegabytes",
@@ -438,11 +709,26 @@
       "control": "combo",
       "risk": "normal",
       "options": [
-        { "value": "1", "labelTextKey": "cache.images.revalidate.1" },
-        { "value": "3", "labelTextKey": "cache.images.revalidate.3" },
-        { "value": "7", "labelTextKey": "cache.images.revalidate.7" },
-        { "value": "14", "labelTextKey": "cache.images.revalidate.14" },
-        { "value": "30", "labelTextKey": "cache.images.revalidate.30" }
+        {
+          "value": "1",
+          "labelTextKey": "cache.images.revalidate.1"
+        },
+        {
+          "value": "3",
+          "labelTextKey": "cache.images.revalidate.3"
+        },
+        {
+          "value": "7",
+          "labelTextKey": "cache.images.revalidate.7"
+        },
+        {
+          "value": "14",
+          "labelTextKey": "cache.images.revalidate.14"
+        },
+        {
+          "value": "30",
+          "labelTextKey": "cache.images.revalidate.30"
+        }
       ],
       "defaultValue": "14",
       "storageKey": "RevalidateAfterDays",

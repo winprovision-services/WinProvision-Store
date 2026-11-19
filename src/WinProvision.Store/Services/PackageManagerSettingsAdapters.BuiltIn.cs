@@ -23,7 +23,7 @@ public abstract class PackageManagerSettingsAdapterBase : IPackageManagerSetting
             DisplayName = string.IsNullOrWhiteSpace(catalogDefinition.DisplayName) ? displayName : catalogDefinition.DisplayName,
             Description = description, DisplayNameKey = catalogDefinition.DisplayNameKey,
             DescriptionKey = catalogDefinition.DescriptionKey, IconKey = catalogDefinition.IconKey,
-            IconGlyph = catalogDefinition.IconGlyph, IconUri = catalogDefinition.IconUri,
+            IconUri = catalogDefinition.IconUri,
             ParentId = catalogDefinition.ParentId,
             ShowInSettings = true, CanToggle = true, HasDetailsPage = catalogDefinition.HasDetailsPage, SortOrder = sortOrder,
             Check = catalogDefinition.Check
@@ -369,4 +369,3 @@ public sealed class ChocolateyPackageManagerSettingsAdapter : PackageManagerSett
     }
     private bool Bool(string id, bool fallback) => bool.TryParse(Read(id, fallback.ToString()), out bool value) && value;
 }
-

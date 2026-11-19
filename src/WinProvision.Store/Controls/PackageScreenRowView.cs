@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Windows.Input;
-using FluentIcons.Common;
-using FluentIcons.WinUI;
+using WinProvision.Store.Icons;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -34,7 +33,7 @@ public sealed partial class PackageScreenRowView : UserControl
     private CheckBox? _check;
     private Image? _image;
     private ContentControl? _sourceIcon;
-    private string? _renderedSourceGlyph;
+    private string? _renderedSourceIconKey;
     private string? _renderedSourceIconUri;
     private string? _renderedPackageIconUri;
     private readonly List<(string Id, TextBlock Text)> _texts = [];
@@ -80,7 +79,7 @@ public sealed partial class PackageScreenRowView : UserControl
 
     private void Render()
     {
-        _texts.Clear(); _statusIcons.Clear(); _check = null; _image = null; _sourceIcon = null; _renderedSourceGlyph = null; _renderedSourceIconUri = null; _renderedPackageIconUri = null; _surface = null;
+        _texts.Clear(); _statusIcons.Clear(); _check = null; _image = null; _sourceIcon = null; _renderedSourceIconKey = null; _renderedSourceIconUri = null; _renderedPackageIconUri = null; _surface = null;
         if (DataContext is not PackageScreenRow row || Definition is not { } definition) { Content = null; return; }
         var content = Mode is "list" or "details" ? BuildList(row, definition) : BuildCard(row, definition, false);
         _surface = new Border
@@ -235,26 +234,16 @@ public sealed partial class PackageScreenRowView : UserControl
         OfficeCatalogState? state = entry?.Value;
         string tooltip = state?.Tooltip ?? label;
         FrameworkElement glyph;
-        Brush foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
         if (state?.Icon.Equals("ProgressRing", StringComparison.OrdinalIgnoreCase) == true)
         {
             glyph = new ProgressRing { Width = 18, Height = 18, IsActive = true, IsIndeterminate = true };
         }
         else
         {
-            string iconName = state?.Icon.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9') ?? string.Empty;
-            Icon icon = Enum.TryParse(iconName, true, out Icon parsedIcon) ? parsedIcon : Icon.CircleLine;
-            foreground = state?.Foreground switch
-            {
-                "success" => (Brush)Application.Current.Resources["SystemFillColorSuccessBrush"],
-                "critical" => (Brush)Application.Current.Resources["SystemFillColorCriticalBrush"],
-                "tertiary" => (Brush)Application.Current.Resources["TextFillColorTertiaryBrush"],
-                "accent" => (Brush)Application.Current.Resources["AccentFillColorDefaultBrush"],
-                _ => foreground
-            };
-            glyph = new FluentIcon { Icon = icon, IconVariant = IconVariant.Regular, IconSize = IconSize.Size24, FontSize = 24, Foreground = foreground,
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-            if (state?.Foreground == "tertiary") glyph.Opacity = 0.58;
+            string key = AppIconCatalog.ResolveKey(state?.Icon) is { Length: > 0 } resolved ? resolved : "status.neutral";
+            glyph = AppIconFactory.Create(key);
+            glyph.HorizontalAlignment = HorizontalAlignment.Center;
+            glyph.VerticalAlignment = VerticalAlignment.Center;
         }
         AutomationProperties.SetName(glyph, label);
         ToolTipService.SetToolTip(glyph, tooltip);
@@ -265,9 +254,9 @@ public sealed partial class PackageScreenRowView : UserControl
     private Grid CreatePackageIcon(int size)
     {
         var host = new Grid { Width = size, Height = size, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        Icon fallbackIcon = Enum.TryParse(Catalog.ResolveIcon("packageFallback"), true, out Icon parsedFallback)
-            ? parsedFallback : Icon.Box;
-        var fallback = new FluentIcon { Icon = fallbackIcon, IconVariant = IconVariant.Regular, IconSize = IconSize.Size24, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var fallback = AppIconFactory.Create(Catalog.ResolveIcon("packageFallback"));
+        fallback.HorizontalAlignment = HorizontalAlignment.Center;
+        fallback.VerticalAlignment = VerticalAlignment.Center;
         host.Children.Add(fallback);
         var image = new Image { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         AsyncImage.SetImageKind(image, PackageImageKind.PackageIcon);
@@ -302,11 +291,11 @@ public sealed partial class PackageScreenRowView : UserControl
             string? sourceIconUri = ActualTheme == ElementTheme.Dark
                 ? row.SourceIconUriDark ?? row.SourceIconUri
                 : row.SourceIconUri ?? row.SourceIconUriDark;
-            if (_sourceIcon is not null && (_renderedSourceGlyph != row.SourceGlyph || _renderedSourceIconUri != sourceIconUri))
+            if (_sourceIcon is not null && (_renderedSourceIconKey != row.SourceIconKey || _renderedSourceIconUri != sourceIconUri))
             {
-                _renderedSourceGlyph = row.SourceGlyph;
+                _renderedSourceIconKey = row.SourceIconKey;
                 _renderedSourceIconUri = sourceIconUri;
-                _sourceIcon.Visibility = string.IsNullOrEmpty(sourceIconUri) && string.IsNullOrEmpty(row.SourceGlyph) ? Visibility.Collapsed : Visibility.Visible;
+                _sourceIcon.Visibility = string.IsNullOrEmpty(sourceIconUri) && string.IsNullOrEmpty(row.SourceIconKey) ? Visibility.Collapsed : Visibility.Visible;
                 if (Uri.TryCreate(sourceIconUri, UriKind.Absolute, out Uri? iconUri))
                 {
                     var sourceImage = new Image { Width = 16, Height = 16, Stretch = Stretch.Uniform };
@@ -318,9 +307,7 @@ public sealed partial class PackageScreenRowView : UserControl
                 }
                 else
                 {
-                    _sourceIcon.Content = Enum.TryParse<Icon>(row.SourceGlyph, out var icon)
-                        ? new FluentIcon { Icon = icon, IconSize = IconSize.Size16 }
-                        : new FontIcon { Glyph = row.SourceGlyph ?? string.Empty, FontSize = 14 };
+                    _sourceIcon.Content = AppIconFactory.Create(string.IsNullOrWhiteSpace(row.SourceIconKey) ? "action.apps" : row.SourceIconKey);
                 }
             }
             if (_image is not null)
@@ -378,7 +365,7 @@ public sealed partial class PackageScreenRowView : UserControl
                 IsEnabled = Provider.GetActionCommand(actionId, row)?.CanExecute(Provider.GetActionParameter(actionId, row)) == true };
             item.Click += ContextAction_Click;
             string icon = Catalog.ResolveIcon(definition.Icon ?? string.Empty);
-            if (Enum.TryParse<Icon>(icon, out var parsed)) item.Icon = new IconSourceElement { IconSource = new FluentIconSource { Icon = parsed } };
+            if (!string.IsNullOrWhiteSpace(icon)) item.Icon = AppIconFactory.Create(icon);
             menu.Items.Add(item);
         }
         return menu;

@@ -12,11 +12,12 @@ public sealed partial class NoticeOption
     public string Title { get; }
     public string Message { get; }
     public string? Secondary { get; }
-    public string IconGlyph => Definition.Severity.ToLowerInvariant() switch
+    public string IconKey => Definition.Severity.ToLowerInvariant() switch
     {
-        "info" => "\uE946",
-        "critical" => "\uEA39",
-        _ => "\uE7BA"
+        "info" => "action.info",
+        "success" => "status.success",
+        "critical" or "error" => "status.error",
+        _ => "status.warning"
     };
     public bool IsDismissible => Definition.Dismissible
         && !Definition.Severity.Equals("critical", StringComparison.OrdinalIgnoreCase)

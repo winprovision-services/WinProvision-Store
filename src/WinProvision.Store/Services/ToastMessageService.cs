@@ -178,7 +178,7 @@ public sealed class ToastMessageService : INotificationSink
 
     private ToastMessageItem CreateItem(Notification notification, string key, int count, int pendingCount) =>
         new(notification.Id, key, notification.Title, notification.Message,
-            SeverityGlyph(notification.Severity),
+            SeverityIconKey(notification.Severity),
             new SolidColorBrush(SeverityColor(notification.Severity)))
         { Count = count, PendingCount = pendingCount };
 
@@ -276,12 +276,12 @@ public sealed class ToastMessageService : INotificationSink
 
     private static void LogCatalog(string message) => CoreLog.Debug($"NOTIFICATION POLICY {message}");
 
-    private static string SeverityGlyph(NotificationSeverity severity) => severity switch
+    private static string SeverityIconKey(NotificationSeverity severity) => severity switch
     {
-        NotificationSeverity.Error => "\uEA39",
-        NotificationSeverity.Warning => "\uE7BA",
-        NotificationSeverity.Success => "\uE73E",
-        _ => "\uE946",
+        NotificationSeverity.Error => "status.error",
+        NotificationSeverity.Warning => "status.warning",
+        NotificationSeverity.Success => "status.success",
+        _ => "action.info",
     };
 
     private static Color SeverityColor(NotificationSeverity severity) => severity switch

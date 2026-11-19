@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "icons.schema.json",
+  "title": "WinProvision Store icon functions",
+  "type": "object",
+  "required": ["schemaVersion", "activeLibrary", "icons"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "activeLibrary": { "type": "string", "minLength": 1 },
+    "icons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "size", "colorRole"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-z][a-z0-9.-]*$" },
+          "size": { "enum": [16, 20, 24] },
+          "colorRole": { "enum": ["primary", "secondary", "tertiary", "accent", "success", "warning", "critical", "onAccent"] }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

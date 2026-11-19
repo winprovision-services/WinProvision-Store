@@ -146,9 +146,9 @@ public sealed class PackageManagerCatalog
 
     private static PackageManagerCatalog CreateFallback(Action<string>? log, IEnumerable<string>? rejectedManagerIds = null) => new(
     [
-        new PackageManagerDescriptor { Id = "winget", Source = "winget", DisplayName = "WinGet", DisplayNameKey = "manager.winget.name", DescriptionKey = "manager.winget.description", IconKey = "winget", IconGlyph = "\uE896", IconUri = "ms-appx:///Assets/Icons/winget.png", ShowInSettings = true, CanToggle = true, HasDetailsPage = true },
-        new PackageManagerDescriptor { Id = "msstore", Source = "msstore", DisplayName = "Microsoft Store", DisplayNameKey = "manager.msstore.name", IconKey = "store", IconGlyph = "\uE719", IconUri = "ms-appx:///Assets/Icons/microsoft-store.svg", ParentId = "winget", ShowInSettings = false, CanToggle = false },
-        new PackageManagerDescriptor { Id = "chocolatey", Source = "chocolatey", DisplayName = "Chocolatey", DisplayNameKey = "manager.chocolatey.name", DescriptionKey = "manager.chocolatey.description", IconKey = "chocolatey", IconGlyph = "\uE8F1", IconUri = "ms-appx:///Assets/Icons/chocolatey.svg", ShowInSettings = true, CanToggle = true, HasDetailsPage = true },
+        new PackageManagerDescriptor { Id = "winget", Source = "winget", DisplayName = "WinGet", DisplayNameKey = "manager.winget.name", DescriptionKey = "manager.winget.description", IconKey = "action.apps", IconUri = "ms-appx:///Assets/Icons/winget.png", ShowInSettings = true, CanToggle = true, HasDetailsPage = true },
+        new PackageManagerDescriptor { Id = "msstore", Source = "msstore", DisplayName = "Microsoft Store", DisplayNameKey = "manager.msstore.name", IconKey = "action.apps", IconUri = "ms-appx:///Assets/Icons/microsoft-store.svg", ParentId = "winget", ShowInSettings = false, CanToggle = false },
+        new PackageManagerDescriptor { Id = "chocolatey", Source = "chocolatey", DisplayName = "Chocolatey", DisplayNameKey = "manager.chocolatey.name", DescriptionKey = "manager.chocolatey.description", IconKey = "action.box", IconUri = "ms-appx:///Assets/Icons/chocolatey.svg", ShowInSettings = true, CanToggle = true, HasDetailsPage = true },
     ],
     new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase)
     {
@@ -171,7 +171,7 @@ public sealed class PackageManagerCatalog
         Description = description,
         DisplayNameKey = descriptor.DisplayNameKey, DescriptionKey = descriptor.DescriptionKey,
         DisabledReasonKey = descriptor.DisabledReasonKey,
-        IconKey = descriptor.IconKey, IconGlyph = descriptor.IconGlyph, IconUri = descriptor.IconUri, ParentId = descriptor.ParentId,
+        IconKey = descriptor.IconKey, IconUri = descriptor.IconUri, ParentId = descriptor.ParentId,
         ShowInSettings = descriptor.ShowInSettings, CanToggle = descriptor.CanToggle,
         HasDetailsPage = descriptor.HasDetailsPage, Check = descriptor.Check ?? new PackageManagerCheckDefinition(), SortOrder = descriptor.SortOrder,
         CommandLabel = descriptor.CommandLabel, ManifestLabel = descriptor.ManifestLabel,

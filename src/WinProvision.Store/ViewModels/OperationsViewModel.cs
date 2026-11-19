@@ -401,7 +401,6 @@ public sealed partial class OperationsViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial string OutputTitle { get; set; } = "";
     [ObservableProperty] public partial string OutputText { get; set; } = "";
     public bool ShowFailureBadge => HasFailedOperations && !IsQueueExpanded;
-    public FluentIcons.Common.Icon ExpanderIcon => IsQueueExpanded ? FluentIcons.Common.Icon.ChevronUp : FluentIcons.Common.Icon.ChevronDown;
     public string HeaderText => _headerBatch.Count == 0
         ? _texts.GetText("operations.header.title")
         : _headerBatch.Any(item => item.State == OperationState.Failed)
@@ -453,7 +452,7 @@ public sealed partial class OperationsViewModel : ObservableObject, IDisposable
         Refresh();
     }
     partial void OnHasFailedOperationsChanged(bool value) => OnPropertyChanged(nameof(ShowFailureBadge));
-    partial void OnIsQueueExpandedChanged(bool value) { OnPropertyChanged(nameof(ShowFailureBadge)); OnPropertyChanged(nameof(ExpanderIcon)); OnPropertyChanged(nameof(IsQueueCollapsed)); }
+    partial void OnIsQueueExpandedChanged(bool value) { OnPropertyChanged(nameof(ShowFailureBadge)); OnPropertyChanged(nameof(IsQueueCollapsed)); }
     public void SelectOutput(OperationViewModel item)
     {
         _selectedOutput = item.Operation;

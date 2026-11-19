@@ -1,10 +1,9 @@
 using System.ComponentModel;
-using FluentIcons.Common;
-using FluentIcons.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using WinProvision.Core.Models;
+using WinProvision.Store.Icons;
 
 namespace WinProvision.Store.Controls;
 
@@ -49,13 +48,7 @@ public sealed partial class InstallAction : DependencyObject
             }
             string text = _app.IsInstalled ? "Instalado" : _app.IsInstalling ? "Instalando..." : "Instalar";
             var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-            content.Children.Add(new FluentIcon
-            {
-                Icon = _app.IsInstalled ? Icon.CheckmarkCircle : Icon.ArrowDownload,
-                IconVariant = IconVariant.Regular,
-                IconSize = IconSize.Size16,
-                FontSize = 16,
-            });
+            content.Children.Add(AppIconFactory.Create(_app.IsInstalled ? "status.success" : "action.download"));
             content.Children.Add(new TextBlock { Text = text });
             _button.Content = content;
             _button.IsEnabled = !_app.IsInstalled && !_app.IsInstalling;

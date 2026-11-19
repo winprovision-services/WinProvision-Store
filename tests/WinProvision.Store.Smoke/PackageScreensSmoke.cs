@@ -336,9 +336,9 @@ internal static partial class SmokeTest
                     IconElement? headingIcon = ((Border)rendered.FindName("TitleIconContainer")).Child as IconElement;
                     bool matchingIcons = definition.IconUriLight is not null || definition.IconUriDark is not null
                         ? navigationIcon is ImageIcon && headingIcon is ImageIcon
-                        : navigationIcon is FluentIcons.WinUI.FluentIcon navigationGlyph
-                            && headingIcon is FluentIcons.WinUI.FluentIcon headingGlyph
-                            && navigationGlyph.Icon == headingGlyph.Icon;
+                        : navigationIcon is WinProvision.Store.Icons.AppIconElement navigationGlyph
+                            && headingIcon is WinProvision.Store.Icons.AppIconElement headingGlyph
+                            && navigationGlyph.Key == headingGlyph.Key;
                     Check(matchingIcons,
                         $"Telas de pacotes: ícone de navegação e cabeçalho de {definition.Id} são iguais");
                 }
@@ -359,7 +359,7 @@ internal static partial class SmokeTest
             services.GetRequiredService<ApplicationPreferencesService>().SetChocolateyEnabled(true);
             PackageScreenSourceRegistry sourceRegistry = services.GetRequiredService<PackageScreenSourceRegistry>();
             IReadOnlyList<PackageScreenSource> runtimeSources = sourceRegistry.GetSources();
-            Check(runtimeSources.All(source => PackageScreenCatalog.Default.ResolveIcon(source.Id) == source.IconGlyph)
+            Check(runtimeSources.All(source => PackageScreenCatalog.Default.ResolveIcon(source.Id) == source.IconKey)
                 && runtimeSources.All(source => sourceRegistry.IsEnabled(source.Id))
                 && runtimeSources.All(source => source.Id != "winprovision-store"),
                 "Telas de pacotes: ativação e ícones das origens usam o registro de adaptadores em execução");
@@ -535,7 +535,7 @@ internal static partial class SmokeTest
                 Version = "1.0.0",
                 NewVersion = "2.0.0",
                 Source = "Origem simulada",
-                SourceGlyph = PackageScreenCatalog.Default.ResolveIcon("local"),
+                SourceIconKey = PackageScreenCatalog.Default.ResolveIcon("local"),
                 Status = "Disponível",
                 Values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
                 {

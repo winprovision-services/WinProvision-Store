@@ -57,13 +57,14 @@ public sealed class PackageScreenCatalog
     public PackageScreenActionDefinition GetAction(string id) => _actions.TryGetValue(id, out PackageScreenActionDefinition? action)
         ? action : throw new KeyNotFoundException($"Ação '{id}' não encontrada.");
 
-    /// <summary>Resolve ícones de gerenciadores a partir de PackageManagerCatalog e ícones de ação pelo catálogo compartilhado.</summary>
+    /// <summary>Resolve chaves semânticas de ícones de gerenciadores e ações.</summary>
     public string ResolveIcon(string key)
     {
+        if (key.StartsWith("action.", StringComparison.Ordinal) || key.StartsWith("status.", StringComparison.Ordinal)) return key;
         PackageManagerDescriptor? manager = PackageManagerCatalog.Default.Managers.FirstOrDefault(item =>
             item.Id.Equals(key, StringComparison.OrdinalIgnoreCase) || string.Equals(item.IconKey, key, StringComparison.OrdinalIgnoreCase));
-        if (!string.IsNullOrWhiteSpace(manager?.IconGlyph)) return manager.IconGlyph;
-        return _icons.TryGetValue(key, out string? glyph) ? glyph : string.Empty;
+        if (!string.IsNullOrWhiteSpace(manager?.IconKey)) return manager.IconKey;
+        return _icons.TryGetValue(key, out string? iconKey) ? iconKey : string.Empty;
     }
 
     public PackageScreenIconSources? ResolveIconSources(string key) =>

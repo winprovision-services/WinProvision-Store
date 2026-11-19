@@ -14,12 +14,12 @@ public sealed class PackageScreenSourceRegistry(
         {
             var definition = adapter.Definition;
             string name = PackageManagerCatalog.Default.GetText(definition.DisplayNameKey, definition.DisplayName);
-            sources.Add(new PackageScreenSource(definition.Id, name, definition.IconGlyph ?? string.Empty, definition.IconUri));
+            sources.Add(new PackageScreenSource(definition.Id, name, definition.IconKey ?? string.Empty, definition.IconUri));
             if (definition.Id.Equals("winget", StringComparison.OrdinalIgnoreCase))
             {
                 PackageManagerDescriptor store = PackageManagerCatalog.Default.GetDescriptor("msstore");
                 sources.Add(new PackageScreenSource("msstore", store.DisplayName,
-                    store.IconGlyph ?? string.Empty, store.IconUri));
+                    store.IconKey ?? string.Empty, store.IconUri));
             }
         }
         return sources;
@@ -48,4 +48,4 @@ public sealed class PackageScreenSourceRegistry(
     }
 }
 
-public sealed record PackageScreenSource(string Id, string Name, string IconGlyph, string? IconUri = null);
+public sealed record PackageScreenSource(string Id, string Name, string IconKey, string? IconUri = null);

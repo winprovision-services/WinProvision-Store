@@ -175,7 +175,7 @@ public sealed partial class DiscoverPackageScreenProvider : IPackageScreenProvid
                 "chocolatey" => _storefront.IncludeChocolatey,
                 _ => true
             };
-            Filters.Add(new($"source:{id}", source.Name, "source", source.IconGlyph, selected, command: SetFilterCommand, iconUri: source.IconUri));
+            Filters.Add(new($"source:{id}", source.Name, "source", source.IconKey, selected, command: SetFilterCommand, iconUri: source.IconUri));
         }
         foreach (PackageScreenSidebarSectionDefinition section in Definition.Sidebar.Sections)
         {
@@ -412,7 +412,7 @@ public sealed partial class DiscoverPackageScreenProvider : IPackageScreenProvid
         string sourceId = app.Source.ToLowerInvariant();
         PackageScreenIconSources sourceIcons = _sources.GetIconSources(sourceId);
         row.SourceIconUri = sourceIcons.Light; row.SourceIconUriDark = sourceIcons.Dark;
-        row.SourceGlyph = _sources.GetSources().FirstOrDefault(source => source.Id.Equals(sourceId, StringComparison.OrdinalIgnoreCase))?.IconGlyph
+        row.SourceIconKey = _sources.GetSources().FirstOrDefault(source => source.Id.Equals(sourceId, StringComparison.OrdinalIgnoreCase))?.IconKey
             ?? PackageScreenCatalog.Default.ResolveIcon(sourceId == "msstore" ? "msstore" : sourceId == "chocolatey" ? "chocolatey" : "winget");
         row.Values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
         {

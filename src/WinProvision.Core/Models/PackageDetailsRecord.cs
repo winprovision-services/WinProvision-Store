@@ -54,7 +54,6 @@ public sealed class PackageManagerDescriptor
     [JsonPropertyName("descriptionKey")] public string? DescriptionKey { get; init; }
     [JsonPropertyName("disabledReasonKey")] public string? DisabledReasonKey { get; init; }
     [JsonPropertyName("iconKey")] public string? IconKey { get; init; }
-    [JsonPropertyName("iconGlyph")] public string? IconGlyph { get; init; }
     [JsonPropertyName("iconUri")] public string? IconUri { get; init; }
     [JsonPropertyName("parentId")] public string? ParentId { get; init; }
     [JsonPropertyName("showInSettings")] public bool ShowInSettings { get; init; }

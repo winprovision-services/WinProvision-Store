@@ -137,7 +137,7 @@ public sealed partial class CollectionsPackageScreenProvider : IPackageScreenPro
                 foreach (PackageScreenSource source in enabledSources)
                 {
                     string id = source.Id.ToLowerInvariant();
-                    Filters.Add(new($"source:{id}", source.Name, "source", source.IconGlyph, SourceState(id), command: SetFilterCommand, iconUri: source.IconUri));
+                    Filters.Add(new($"source:{id}", source.Name, "source", source.IconKey, SourceState(id), command: SetFilterCommand, iconUri: source.IconUri));
                 }
                 foreach (PackageScreenSidebarItemDefinition item in section.Items)
                 {
@@ -328,11 +328,11 @@ public sealed partial class CollectionsPackageScreenProvider : IPackageScreenPro
             row.IconUri = icon.SourceUrl;
             row.IconUriDark = null;
         }
-        row.IconGlyph = PackageScreenCatalog.Default.ResolveIcon(item.SourceIconName);
+        row.IconKey = PackageScreenCatalog.Default.ResolveIcon(item.SourceIconName);
         string sourceId = SourceId(item);
         PackageScreenIconSources sourceIcons = _sources.GetIconSources(sourceId);
         row.SourceIconUri = sourceIcons.Light; row.SourceIconUriDark = sourceIcons.Dark;
-        row.SourceGlyph = PackageScreenCatalog.Default.ResolveIcon(sourceId); row.IsSelected = item.IsSelected;
+        row.SourceIconKey = PackageScreenCatalog.Default.ResolveIcon(sourceId); row.IsSelected = item.IsSelected;
         row.IsWorking = item.IsWorking; row.IsInstalled = item.IsInstalled; row.CanSelect = true;
         row.Status = item.IsWorking ? "Em andamento" : item.CompatibilityNote;
         row.Values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)

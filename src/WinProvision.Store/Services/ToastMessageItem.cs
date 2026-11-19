@@ -8,7 +8,7 @@ public sealed partial class ToastMessageItem(
     string dedupeKey,
     string title,
     string message,
-    string iconGlyph,
+    string iconKey,
     Brush accentBrush) : INotifyPropertyChanged
 {
     public string Id { get; } = id;
@@ -16,7 +16,7 @@ public sealed partial class ToastMessageItem(
     public string Title { get; } = title;
     private readonly string _message = message;
     public string Message => Count > 1 ? $"{_message} ({Count})" : _message;
-    public string IconGlyph { get; } = iconGlyph;
+    public string IconKey { get; } = iconKey;
     public Brush AccentBrush { get; } = accentBrush;
     private int _count = 1;
     private int _pendingCount;

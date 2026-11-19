@@ -1,0 +1,233 @@
+{
+  "schemaVersion": 1,
+  "library": "fluent",
+  "upstream": "microsoft/fluentui-system-icons",
+  "package": "@fluentui/svg-icons",
+  "version": "1.1.347",
+  "icons": [
+    {
+      "key": "action.alert",
+      "file": "_shared/warning_24_regular.svg"
+    },
+    {
+      "key": "action.apps",
+      "file": "_shared/apps_24_regular.svg"
+    },
+    {
+      "key": "action.apps-list",
+      "file": "_shared/apps_list_24_regular.svg"
+    },
+    {
+      "key": "action.refresh",
+      "file": "_shared/arrow_clockwise_24_regular.svg"
+    },
+    {
+      "key": "action.sync",
+      "file": "_shared/arrow_sync_24_regular.svg"
+    },
+    {
+      "key": "action.chevron-down",
+      "file": "_shared/chevron_down_24_regular.svg"
+    },
+    {
+      "key": "action.chevron-left",
+      "file": "_shared/chevron_left_24_regular.svg"
+    },
+    {
+      "key": "action.chevron-right",
+      "file": "_shared/chevron_right_24_regular.svg"
+    },
+    {
+      "key": "action.chevron-up",
+      "file": "_shared/chevron_up_24_regular.svg"
+    },
+    {
+      "key": "action.clipboard",
+      "file": "_shared/clipboard_24_regular.svg"
+    },
+    {
+      "key": "action.clock",
+      "file": "_shared/clock_24_regular.svg"
+    },
+    {
+      "key": "action.cloud",
+      "file": "_shared/cloud_24_regular.svg"
+    },
+    {
+      "key": "action.code",
+      "file": "_shared/code_24_regular.svg"
+    },
+    {
+      "key": "action.database",
+      "file": "_shared/database_24_regular.svg"
+    },
+    {
+      "key": "action.delete",
+      "file": "_shared/delete_24_regular.svg"
+    },
+    {
+      "key": "action.dismiss",
+      "file": "_shared/dismiss_24_regular.svg"
+    },
+    {
+      "key": "action.filter",
+      "file": "_shared/filter_24_regular.svg"
+    },
+    {
+      "key": "action.grid",
+      "file": "_shared/grid_24_regular.svg"
+    },
+    {
+      "key": "action.history",
+      "file": "_shared/history_24_regular.svg"
+    },
+    {
+      "key": "action.link",
+      "file": "_shared/link_multiple_24_regular.svg"
+    },
+    {
+      "key": "action.more",
+      "file": "_shared/more_horizontal_24_regular.svg"
+    },
+    {
+      "key": "action.paint",
+      "file": "_shared/paint_brush_24_regular.svg"
+    },
+    {
+      "key": "action.pause",
+      "file": "_shared/pause_24_regular.svg"
+    },
+    {
+      "key": "action.person",
+      "file": "_shared/person_24_regular.svg"
+    },
+    {
+      "key": "action.search",
+      "file": "_shared/search_24_regular.svg"
+    },
+    {
+      "key": "action.settings",
+      "file": "_shared/settings_24_regular.svg"
+    },
+    {
+      "key": "action.shield",
+      "file": "_shared/shield_24_regular.svg"
+    },
+    {
+      "key": "action.list",
+      "file": "_shared/text_bullet_list_24_regular.svg"
+    },
+    {
+      "key": "action.box",
+      "file": "_shared/box_24_regular.svg"
+    },
+    {
+      "key": "action.download",
+      "file": "_shared/arrow_download_24_regular.svg"
+    },
+    {
+      "key": "action.export",
+      "file": "_shared/arrow_export_24_regular.svg"
+    },
+    {
+      "key": "action.import",
+      "file": "_shared/arrow_import_24_regular.svg"
+    },
+    {
+      "key": "action.collections",
+      "file": "_shared/collections_24_regular.svg"
+    },
+    {
+      "key": "action.add",
+      "file": "_shared/add_24_regular.svg"
+    },
+    {
+      "key": "action.select-all",
+      "file": "_shared/checkbox_checked_24_regular.svg"
+    },
+    {
+      "key": "action.info",
+      "file": "_shared/info_24_regular.svg"
+    },
+    {
+      "key": "action.terminal",
+      "file": "_shared/code_24_regular.svg"
+    },
+    {
+      "key": "action.ignore",
+      "file": "_shared/eye_off_24_regular.svg"
+    },
+    {
+      "key": "action.undo",
+      "file": "_shared/arrow_undo_24_regular.svg"
+    },
+    {
+      "key": "action.save",
+      "file": "_shared/save_24_regular.svg"
+    },
+    {
+      "key": "action.copy",
+      "file": "_shared/copy_24_regular.svg"
+    },
+    {
+      "key": "action.open-folder",
+      "file": "_shared/folder_open_24_regular.svg"
+    },
+    {
+      "key": "status.error",
+      "file": "_shared/error_circle_24_regular.svg"
+    },
+    {
+      "key": "status.success",
+      "file": "_shared/checkmark_circle_24_regular.svg"
+    },
+    {
+      "key": "status.neutral",
+      "file": "_shared/circle_24_regular.svg"
+    },
+    {
+      "key": "status.warning",
+      "file": "_shared/warning_24_regular.svg"
+    },
+    {
+      "key": "status.play",
+      "file": "_shared/play_24_regular.svg"
+    },
+    {
+      "key": "action.desktop",
+      "file": "_shared/desktop_24_regular.svg"
+    },
+    {
+      "key": "action.document",
+      "file": "_shared/document_24_regular.svg"
+    },
+    {
+      "key": "action.tag",
+      "file": "_shared/tag_24_regular.svg"
+    },
+    {
+      "key": "status.prohibited",
+      "file": "_shared/prohibited_24_regular.svg"
+    },
+    {
+      "key": "status.sync",
+      "file": "_shared/arrow_sync_circle_24_regular.svg"
+    },
+    {
+      "key": "action.repeat",
+      "file": "_shared/arrow_repeat_all_24_regular.svg"
+    },
+    {
+      "key": "action.document-search",
+      "file": "_shared/document_search_24_regular.svg"
+    },
+    {
+      "key": "action.folder",
+      "file": "_shared/folder_24_regular.svg"
+    },
+    {
+      "file": "_shared/globe_24_regular.svg",
+      "key": "action.other"
+    }
+  ]
+}

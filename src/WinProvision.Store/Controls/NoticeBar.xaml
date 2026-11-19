@@ -1,4 +1,4 @@
-<UserControl
+<UserControl xmlns:icons="using:WinProvision.Store.Icons"
     x:Class="WinProvision.Store.Controls.NoticeBar"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -16,8 +16,7 @@
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <FontIcon Glyph="{Binding IconGlyph}" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                Foreground="{ThemeResource SystemFillColorCautionBrush}" VerticalAlignment="Top" />
+      <icons:AppIconElement VerticalAlignment="Top" Key="{Binding IconKey}" />
       <StackPanel Grid.Column="1" Spacing="4">
         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />

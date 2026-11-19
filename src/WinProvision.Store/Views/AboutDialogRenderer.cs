@@ -1,5 +1,3 @@
-using FluentIcons.Common;
-using FluentIcons.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -9,6 +7,7 @@ using Windows.System;
 using WinProvision.Core.Models;
 using WinProvision.Store.Controls;
 using WinProvision.Store.Services;
+using WinProvision.Store.Icons;
 
 namespace WinProvision.Store.Views;
 
@@ -98,7 +97,7 @@ internal static class AboutDialogRenderer
         });
         var close = new Button
         {
-            Content = new FluentIcon { Icon = Icon.Dismiss, IconVariant = IconVariant.Regular, IconSize = IconSize.Size16 },
+            Content = AppIconFactory.Create("action.dismiss"),
             Width = 32, Height = 32, MinWidth = 32, Padding = new Thickness(0), CornerRadius = new CornerRadius(8),
             Background = (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"]
         };
@@ -192,11 +191,11 @@ internal static class AboutDialogRenderer
             var content = new StackPanel { Spacing = 4 };
             content.Children.Add(new TextBlock { Text = text(block.TitleKey), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
             content.Children.Add(new TextBlock { Text = text(block.TextKey), TextWrapping = TextWrapping.Wrap });
-            Icon icon = Enum.TryParse(PackageScreenCatalog.Default.ResolveIcon(block.Icon ?? string.Empty), true, out Icon parsed) ? parsed : Icon.Info;
+            string iconKey = warning ? "status.warning" : PackageScreenCatalog.Default.ResolveIcon(block.Icon ?? string.Empty);
             var row = new Grid { ColumnSpacing = 12 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.Children.Add(new FluentIcon { Icon = icon, IconVariant = IconVariant.Regular, IconSize = IconSize.Size20, Foreground = warning ? (Brush)Application.Current.Resources["SystemFillColorCautionBrush"] : (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"], VerticalAlignment = VerticalAlignment.Top });
+            row.Children.Add(AppIconFactory.Create(iconKey));
             Grid.SetColumn(content, 1); row.Children.Add(content);
             var border = new Border { Child = row, Padding = new Thickness(12), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1) };
             border.Background = (Brush)Application.Current.Resources[warning ? "SystemFillColorCautionBackgroundBrush" : "CardBackgroundFillColorDefaultBrush"];

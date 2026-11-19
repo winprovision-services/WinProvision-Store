@@ -107,7 +107,7 @@ public sealed class OperationTextProviderTests
         }
         foreach (string menuImplementation in new[]
                  {
-                     "FluentIcons.Common.Icon.", "OperationState.", "CanReplay", "CanCancel", "Directory.Exists",
+                     "OperationState.", "CanReplay", "CanCancel", "Directory.Exists",
                      "operations.menu.item.", "operations.menu.header.", "operations.tooltip.packageOnly",
                      "folderOpen", "arrowClockwise", "replayOperationVariant:"
                  })

@@ -1,4 +1,4 @@
-<UserControl xmlns:vm="using:WinProvision.Store.ViewModels" xmlns:ic="using:FluentIcons.WinUI" x:Class="WinProvision.Store.Controls.AppDetailsOverlay" x:DataType="vm:AppDetailsViewModel"
+<UserControl xmlns:vm="using:WinProvision.Store.ViewModels" xmlns:icons="using:WinProvision.Store.Icons" x:Class="WinProvision.Store.Controls.AppDetailsOverlay" x:DataType="vm:AppDetailsViewModel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:controls="using:WinProvision.Store.Controls"
@@ -63,8 +63,7 @@
                                AutomationProperties.Name="Fechar (Esc)"
                                ToolTipService.ToolTip="Fechar (Esc)"
                                Click="CloseButton_Click" Background="Transparent" BorderThickness="0">
-                        <controls:WinUiIcon IconName="dismiss" Width="16" Height="16"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <icons:AppIconElement Key="action.dismiss" />
                     </Button>
                 </Grid>
 
@@ -109,11 +108,7 @@
                                         CornerRadius="{StaticResource AppDetailsIconTileCornerRadius}"
                                         Margin="{StaticResource AppDetailsSpacing0_0_16_0}">
                                     <Grid>
-                                        <controls:WinUiIcon IconName="package" Width="36" Height="36"
-                                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"
-                                                       Visibility="{Binding (conv:AsyncImage.HasContent), ElementName=AppIcon, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" />
+                                        <icons:AppIconElement HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding (conv:AsyncImage.HasContent), ElementName=AppIcon, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Key="action.box" />
                                         <Image x:Name="AppIcon" conv:AsyncImage.SourceUrl="{Binding IconUrl}" conv:AsyncImage.DecodePixelWidth="112" conv:AsyncImage.ImageKind="PackageIcon"
                                                Width="{StaticResource AppDetailsSize72}"
                                                Height="{StaticResource AppDetailsSize72}"
@@ -179,10 +174,7 @@
                                         <TextBlock Style="{StaticResource AppDetailsBodyStrongStyle}" x:Name="CurrentUpdateVersionText" Text="{Binding CurrentUpdateVersionText}"
                                                    Margin="{StaticResource AppDetailsSpacing0_4_0_0}" />
                                     </StackPanel>
-                                    <controls:WinUiIcon IconName="chevron_right" Width="16" Height="16" Grid.Column="1"
-                                                   VerticalAlignment="Center"
-                                                   Margin="{StaticResource AppDetailsSpacing12_0}"
-                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                    <icons:AppIconElement Grid.Column="1" VerticalAlignment="Center" Margin="{StaticResource AppDetailsSpacing12_0}" Key="action.chevron-right" />
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Style="{StaticResource AppDetailsCaptionStyle}" Text="Nova versão"
                                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
@@ -291,7 +283,7 @@
                                                    AutomationProperties.Name="Opções adicionais de instalação"
                                ToolTipService.ToolTip="Opções adicionais de instalação"
                                                    Click="InstallChevronButton_Click" Style="{StaticResource AppDetailsPrimaryButtonStyle}">
-                                            <controls:WinUiIcon IconName="chevron_down" Width="16" Height="16" />
+                                            <icons:AppIconElement Key="action.chevron-down" />
                                         </Button>
                                     </Grid>
                                     
@@ -316,7 +308,7 @@
                                                    Command="{Binding UninstallCommand}"
                                                    ToolTipService.ToolTip="Desinstalar aplicativo">
                                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <controls:WinUiIcon IconName="delete" Width="16" Height="16" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                                                <icons:AppIconElement Key="action.delete" />
                                                 <TextBlock Text="Desinstalar" VerticalAlignment="Center" />
                                             </StackPanel>
                                         </Button>
@@ -331,7 +323,7 @@
                                                    AutomationProperties.Name="Mais opções"
                                ToolTipService.ToolTip="Mais opções"
                                                    Click="UninstallChevronButton_Click">
-                                            <controls:WinUiIcon IconName="chevron_down" Width="16" Height="16" />
+                                            <icons:AppIconElement Key="action.chevron-down" />
                                         </Button>
                                     </Grid>
                                 </Grid>
@@ -363,10 +355,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
 
-                                        <controls:WinUiIcon IconName="settings" Width="16" Height="16" Grid.Column="0"
-                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                       Margin="{StaticResource AppDetailsSpacing0_0_12_0}"
-                                                       VerticalAlignment="Center" />
+                                        <icons:AppIconElement Grid.Column="0" Margin="{StaticResource AppDetailsSpacing0_0_12_0}" VerticalAlignment="Center" Key="action.settings" />
 
                                         <TextBlock Style="{StaticResource AppDetailsBodyStrongStyle}" Grid.Column="1"
                                                    Text="Opções de instalação"
@@ -383,9 +372,7 @@
                                                    Margin="{StaticResource AppDetailsSpacing0_0_8_0}"
                                                    Click="SaveOptionsButton_Click" />
 
-                                        <Button Grid.Column="3" Padding="0" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Expandir ou recolher opções de instalação" Click="OptionsToggle_Click"><controls:WinUiIcon IconName="chevron_down" Width="16" Height="16" x:Name="OptionsChevronIcon"
-                                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                                       VerticalAlignment="Center" /></Button>
+                                        <Button Grid.Column="3" Padding="0" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Expandir ou recolher opções de instalação" Click="OptionsToggle_Click"><icons:AppIconElement x:Name="OptionsChevronIcon" VerticalAlignment="Center" Key="action.chevron-down" /></Button>
                                     </Grid>
 
                                     <StackPanel x:Name="OptionsBodyPanel" Visibility="{Binding IsOptionsBodyPanelVisible, Converter={StaticResource BoolToVisibilityConverter}}"
@@ -433,7 +420,7 @@
                                                 <TabViewItem IsClosable="False" AutomationProperties.Name="Geral">
                                                     <TabViewItem.Header>
                                                         <StackPanel Orientation="Horizontal" Spacing="8">
-                                                            <controls:WinUiIcon IconName="settings" Width="20" Height="20" />
+                                                            <icons:AppIconElement Key="action.settings" />
                                                             <StackPanel Spacing="2">
                                                                 <TextBlock Text="Geral" FontSize="14" />
                                                                 <TextBlock Text="Instalação" FontSize="12" Opacity="0.7" />
@@ -470,7 +457,7 @@
                                                 <TabViewItem IsClosable="False" AutomationProperties.Name="Localização" Visibility="{Binding IsLocationTabVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                                                     <TabViewItem.Header>
                                                         <StackPanel Orientation="Horizontal" Spacing="8">
-                                                            <controls:WinUiIcon IconName="folder" Width="20" Height="20" />
+                                                            <icons:AppIconElement Key="action.folder" />
                                                             <StackPanel Spacing="2">
                                                                 <TextBlock Text="Localização" FontSize="14" />
                                                                 <TextBlock Text="Escopo e arquitetura" FontSize="12" Opacity="0.7" />
@@ -503,7 +490,7 @@
                                                 <TabViewItem IsClosable="False" AutomationProperties.Name="Argumentos" Visibility="{Binding IsCustomArgumentsOptionVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                                                     <TabViewItem.Header>
                                                         <StackPanel Orientation="Horizontal" Spacing="8">
-                                                            <controls:WinUiIcon IconName="code" Width="20" Height="20" />
+                                                            <icons:AppIconElement Key="action.code" />
                                                             <StackPanel Spacing="2">
                                                                 <TextBlock Text="Argumentos" FontSize="14" />
                                                                 <TextBlock Text="Linha de comando" FontSize="12" Opacity="0.7" />
@@ -525,7 +512,7 @@
                                                 <TabViewItem IsClosable="False" AutomationProperties.Name="Scripts" Visibility="{Binding IsInstallHooksOptionsVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                                                     <TabViewItem.Header>
                                                         <StackPanel Orientation="Horizontal" Spacing="8">
-                                                            <controls:WinUiIcon IconName="code_text" Width="20" Height="20" />
+                                                            <icons:AppIconElement Key="action.code" />
                                                             <StackPanel Spacing="2">
                                                                 <TextBlock Text="Scripts" FontSize="14" />
                                                                 <TextBlock Text="Pré e pós-instalação" FontSize="12" Opacity="0.7" />
@@ -567,7 +554,7 @@
                                                 <TabViewItem IsClosable="False" AutomationProperties.Name="Aplicativos" Visibility="{Binding IsCloseAppsOptionVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                                                     <TabViewItem.Header>
                                                         <StackPanel Orientation="Horizontal" Spacing="8">
-                                                            <controls:WinUiIcon IconName="window_apps" Width="20" Height="20" />
+                                                            <icons:AppIconElement Key="action.apps" />
                                                             <StackPanel Spacing="2">
                                                                 <TextBlock Text="Aplicativos" FontSize="14" />
                                                                 <TextBlock Text="Fechar antes da operação" FontSize="12" Opacity="0.7" />
@@ -670,7 +657,7 @@
                                             ToolTipService.ToolTip="Captura anterior"
                                             Visibility="Collapsed"
                                             Click="PreviousScreenshotButton_Click">
-                                        <controls:WinUiIcon IconName="chevron_left" Width="16" Height="16" />
+                                        <icons:AppIconElement Key="action.chevron-left" />
                                     </Button>
                                     <Button x:Name="NextScreenshotButton"
                                             Width="36" Height="36"
@@ -683,7 +670,7 @@
                                             ToolTipService.ToolTip="Próxima captura"
                                             Visibility="Collapsed"
                                             Click="NextScreenshotButton_Click">
-                                        <controls:WinUiIcon IconName="chevron_right" Width="16" Height="16" />
+                                        <icons:AppIconElement Key="action.chevron-right" />
                                     </Button>
                                 </Grid>
                             </Border>
@@ -739,8 +726,7 @@
                                             Background="Transparent" BorderThickness="0"
                                             ToolTipService.ToolTip="Copiar SHA-256">
                                         <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <controls:WinUiIcon IconName="copy" Width="16" Height="16"
-                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <icons:AppIconElement Key="action.copy" />
                                             <TextBlock Text="Copiar" Style="{StaticResource AppDetailsCaptionStyle}"
                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                         </StackPanel>
@@ -876,7 +862,7 @@
                        AutomationProperties.Name="Fechar captura ampliada"
                        ToolTipService.ToolTip="Fechar imagem"
                        Click="CloseScreenshotLightboxButton_Click">
-                <controls:WinUiIcon IconName="dismiss" Width="20" Height="20" />
+                <icons:AppIconElement Key="action.dismiss" />
             </Button>
             <Button Width="{StaticResource AppDetailsSize44}"
                        Height="{StaticResource AppDetailsSize44}"
@@ -887,7 +873,7 @@
                        AutomationProperties.Name="Captura anterior"
                                ToolTipService.ToolTip="Captura anterior"
                        Click="PreviousScreenshotButton_Click">
-                <controls:WinUiIcon IconName="chevron_left" Width="20" Height="20" />
+                <icons:AppIconElement Key="action.chevron-left" />
             </Button>
             <Button Width="{StaticResource AppDetailsSize44}"
                        Height="{StaticResource AppDetailsSize44}"
@@ -898,7 +884,7 @@
                        AutomationProperties.Name="Próxima captura"
                                ToolTipService.ToolTip="Próxima captura"
                        Click="NextScreenshotButton_Click">
-                <controls:WinUiIcon IconName="chevron_right" Width="20" Height="20" />
+                <icons:AppIconElement Key="action.chevron-right" />
             </Button>
         </Grid>
     </Grid>

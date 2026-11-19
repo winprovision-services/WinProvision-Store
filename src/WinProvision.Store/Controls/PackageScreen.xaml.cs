@@ -12,9 +12,8 @@ using Microsoft.UI.Xaml.Automation;
 using WinProvision.Core.Models;
 using WinProvision.Store.Services;
 using WinProvision.Store.ViewModels;
-using FluentIcons.Common;
-using FluentIcons.WinUI;
 using CommunityToolkit.Mvvm.Input;
+using WinProvision.Store.Icons;
 
 namespace WinProvision.Store.Controls;
 
@@ -220,9 +219,9 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
         StatusRefreshButton.IsEnabled = definition.Status?.RefreshAction is { } refreshAction
             && GetActionCommand(refreshAction)?.CanExecute(GetActionParameter(refreshAction)) == true;
         PrimaryActionText.Text = Provider.GetActionTitle(definition.Toolbar.Primary.Action) ?? GetActionTitle(definition.Toolbar.Primary.Action);
-        PrimaryActionIcon.Visibility = Enum.TryParse(Catalog.ResolveIcon(Catalog.GetAction(definition.Toolbar.Primary.Action).Icon ?? string.Empty), true, out Icon primaryIcon)
-            ? Visibility.Visible : Visibility.Collapsed;
-        if (PrimaryActionIcon.Visibility == Visibility.Visible) PrimaryActionIcon.Icon = primaryIcon;
+        string primaryIconKey = Catalog.ResolveIcon(Catalog.GetAction(definition.Toolbar.Primary.Action).Icon ?? string.Empty);
+        PrimaryActionIcon.Visibility = string.IsNullOrWhiteSpace(primaryIconKey) ? Visibility.Collapsed : Visibility.Visible;
+        if (PrimaryActionIcon.Visibility == Visibility.Visible) PrimaryActionIcon.Key = primaryIconKey;
         PrimaryActionButton.Command = null;
         PrimaryActionButton.CommandParameter = null;
         PrimaryActionButton.IsEnabled = GetActionCommand(definition.Toolbar.Primary.Action)?.CanExecute(
@@ -250,22 +249,10 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
 
     private void ApplyTitleIcon(PackageScreenDefinition definition)
     {
-        string? iconUri = ActualTheme == ElementTheme.Dark
-            ? definition.IconUriDark ?? definition.IconUriLight
-            : definition.IconUriLight ?? definition.IconUriDark;
-        if (iconUri is not null)
+        string iconKey = Catalog.ResolveIcon(definition.Icon);
+        if (!string.IsNullOrWhiteSpace(iconKey))
         {
-            TitleIconContainer.Child = new ImageIcon
-            {
-                Width = 24,
-                Height = 24,
-                Source = new SvgImageSource { UriSource = new Uri(iconUri) }
-            };
-            return;
-        }
-        if (Enum.TryParse(Catalog.ResolveIcon(definition.Icon), true, out Icon titleIcon))
-        {
-            TitleIcon.Icon = titleIcon;
+            TitleIcon.Key = iconKey;
             TitleIconContainer.Child = TitleIcon;
         }
     }
@@ -506,8 +493,7 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
         }
         else if (!string.IsNullOrEmpty(option.Icon))
         {
-            if (Enum.TryParse<Icon>(option.Icon, out var icon)) content.Children.Add(new FluentIcon { Icon = icon, IconSize = IconSize.Size16 });
-            else content.Children.Add(new FontIcon { Glyph = option.Icon, FontSize = 16, Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center });
+            content.Children.Add(AppIconFactory.Create(Catalog.ResolveIcon(option.Icon)));
         }
         content.Children.Add(new TextBlock { Text = option.Title, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 180 });
         var checkBox = new CheckBox { Content = content, IsChecked = option.IsChecked, Tag = option, MinHeight = 28 };
@@ -530,8 +516,8 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
         PackageScreenActionDefinition actionDefinition = Catalog.GetAction(actionId);
         var item = new MenuFlyoutItem { Text = GetActionTitle(actionId), Tag = actionId };
         item.Click += ActionMenuItem_Click;
-        if (actionDefinition.Icon is { } iconKey && Enum.TryParse(Catalog.ResolveIcon(iconKey), true, out Icon actionIcon))
-            item.Icon = new FluentIcon { Icon = actionIcon, IconVariant = IconVariant.Regular, IconSize = IconSize.Size16 };
+        if (actionDefinition.Icon is { } iconKey && !string.IsNullOrWhiteSpace(Catalog.ResolveIcon(iconKey)))
+            item.Icon = AppIconFactory.Create(Catalog.ResolveIcon(iconKey));
         item.IsEnabled = IsActionEnabled(actionId);
         return item;
     }

@@ -54,12 +54,12 @@
               "warning": "“Microsoft Office” e os logos são marcas da Microsoft Corporation."
             },
             {
-              "name": "Ícones do aplicativo (Segoe Fluent Icons)",
-              "purpose": "Fonte de ícones usada pela interface e fornecida pelo Windows.",
-              "license": "© Microsoft. Uso conforme os termos de licença do Windows; a fonte não é redistribuída com o app.",
-              "sourceUrl": "https://learn.microsoft.com/en-us/windows/apps/design/iconography/segoe-fluent-icons-font",
-              "licenseUrl": "https://www.microsoft.com/en-us/useterms",
-              "warning": "A fonte é fornecida pelo Windows e não acompanha o aplicativo."
+              "name": "Fluent UI System Icons",
+              "purpose": "Biblioteca de ícones usada pela interface do aplicativo.",
+              "license": "MIT; a licença acompanha os desenhos em Assets/Icons/fluent/LICENSE.",
+              "sourceUrl": "https://github.com/microsoft/fluentui-system-icons",
+              "licenseUrl": "https://github.com/microsoft/fluentui-system-icons/blob/main/LICENSE",
+              "warning": "A versão utilizada é registrada em Assets/Icons/fluent/library.json."
             },
             {
               "name": "Logos de produtos Microsoft/Office",

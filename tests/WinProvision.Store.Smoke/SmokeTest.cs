@@ -223,7 +223,7 @@ internal static partial class SmokeTest
                     var banner = (Border)home.Showcase.FindName("HeroBanner");
                     Check(banner.Visibility == Visibility.Visible && banner.DataContext is AppEntry,
                         $"Descobrir: banner publicado permanece visível em {theme}");
-                    Check(home.Showcase.FindName("HeroRotationIcon") is FluentIcons.WinUI.FluentIcon,
+                    Check(home.Showcase.FindName("HeroRotationIcon") is WinProvision.Store.Icons.AppIconElement,
                         $"Descobrir: controles do banner carregam em {theme}");
                     rotation.IsChecked = false;
                     Check(home.IsHeroRotationPaused, $"Descobrir: pausa interrompe a rotação em {theme}");
@@ -906,9 +906,9 @@ internal static partial class SmokeTest
             Button? chocolateyLogLink = chocolateyLogActions.FirstOrDefault(button => button.Visibility == Visibility.Visible);
             ((FrameworkElement)packageManagers.FindName("ManagerDetails")!).UpdateLayout();
             Check(chocolateyLogActions.Length == 2 && chocolateyLogLink?.Content is Grid
-                && FindVisualElements<FluentIcons.WinUI.FluentIcon>(chocolateyLogLink).Count() == 2
+                && FindVisualElements<WinProvision.Store.Icons.AppIconElement>(chocolateyLogLink).Count() == 2
                 && chocolateyLogActions.Any(button => button.Visibility == Visibility.Collapsed),
-                $"Gerenciadores: ação link de registros renderiza item de navegação com ícone e seta (buttons={chocolateyLogActions.Length}; visibilities={string.Join(',', chocolateyLogActions.Select(button => button.Visibility))}; content={string.Join(',', chocolateyLogActions.Select(button => button.Content?.GetType().Name ?? string.Empty))}; icons={((chocolateyLogLink?.Content is Grid content) ? FindVisualElements<FluentIcons.WinUI.FluentIcon>(content).Count() : 0)})");
+                $"Gerenciadores: ação link de registros renderiza item de navegação com ícone e seta (buttons={chocolateyLogActions.Length}; visibilities={string.Join(',', chocolateyLogActions.Select(button => button.Visibility))}; content={string.Join(',', chocolateyLogActions.Select(button => button.Content?.GetType().Name ?? string.Empty))}; icons={((chocolateyLogLink?.Content is Grid content) ? FindVisualElements<WinProvision.Store.Icons.AppIconElement>(content).Count() : 0)})");
             window.RootElement.RequestedTheme = ElementTheme.Dark;
             await Task.Delay(150);
             await CaptureAsync(window.RootElement, "package-manager-chocolatey-dark.png");
@@ -2036,7 +2036,7 @@ internal static partial class SmokeTest
 
     private static FrameworkElement? FindOperationIconFallback(DependencyObject root)
     {
-        if (root is FluentIcons.WinUI.FluentIcon icon) return icon;
+        if (root is WinProvision.Store.Icons.AppIconElement icon) return icon;
         for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
             if (FindOperationIconFallback(VisualTreeHelper.GetChild(root, index)) is { } found) return found;
         return null;
@@ -2117,7 +2117,7 @@ internal static partial class SmokeTest
                 && AutomationProperties.GetName(rendered) == text
                 && Equals(ToolTipService.GetToolTip(rendered), !item.GetProperty("Enabled").GetBoolean()
                     && OperationActionRegistry.GetUnavailableTooltipKey(id) is { } tipKey ? model.GetText(tipKey) : null)
-                && rendered.Icon is FluentIcons.WinUI.FluentIcon icon && icon.Icon == OperationActionIconRegistry.GetIcon(iconId),
+                && rendered.Icon is WinProvision.Store.Icons.AppIconElement icon && icon.Key == OperationActionIconRegistry.GetIconKey(iconId),
                 $"Operações: texto, ícone e habilitação conferem com golden ({context}/{id})");
         }
     }
