@@ -38,7 +38,7 @@ public class InteractiveCliTests
         Assert.Null(InteractiveCliInput.Selection("A", 3, false));
         Assert.Equal(0, InteractiveCliInput.Selection(null, 3, true));
         Assert.Equal(2, InteractiveCliInput.Selection("2", 3, false));
-        Assert.Throws<ArgumentException>(() => InteractiveCliInput.Parse(["/auto"]));
+        Assert.Throws<ArgumentException>(() => InteractiveCliInput.Parse(["/invalid-option"]));
         Assert.Throws<ArgumentException>(() => InteractiveCliInput.Parse(["search", "\n"]));
     }
 

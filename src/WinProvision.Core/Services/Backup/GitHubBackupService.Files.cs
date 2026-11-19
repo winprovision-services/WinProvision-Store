@@ -46,13 +46,11 @@ public partial class GitHubBackupService
                     return (deleted, ids.Count, await FormatGitHubErrorAsync(response, "excluir um Gist", ct).ConfigureAwait(false));
                 deleted++;
                 if (string.Equals(_account.GistId, id, StringComparison.OrdinalIgnoreCase)) _account.GistId = null;
-                if (string.Equals(_account.BootstrapGistId, id, StringComparison.OrdinalIgnoreCase)) _account.BootstrapGistId = null;
                 _account.LastSyncUtc = null;
                 SaveGistIdToRegistry(_account.GistId);
                 PersistAccountInfo();
             }
             _account.GistId = null;
-            _account.BootstrapGistId = null;
             _account.LastSyncUtc = null;
             SaveGistIdToRegistry(null);
             PersistAccountInfo();
@@ -66,8 +64,8 @@ public partial class GitHubBackupService
                 && (gist.Files?.ContainsKey(BackupFileName) == true || gist.Files?.ContainsKey(LegacyBackupFileName) == true
                     || gist.Files?.Keys.Any(name => name.StartsWith("profile-device-", StringComparison.OrdinalIgnoreCase)
                         && name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) == true))
-            || (string.Equals(gist.Description, BootstrapGistDescription, StringComparison.Ordinal)
-                && (gist.Files?.ContainsKey(BootstrapScriptFileName) == true || gist.Files?.ContainsKey(BackupFileName) == true)));
+            || (string.Equals(gist.Description, LegacyBootstrapGistDescription, StringComparison.Ordinal)
+                && (gist.Files?.ContainsKey(LegacyBootstrapScriptFileName) == true || gist.Files?.ContainsKey(BackupFileName) == true)));
 
     public async Task<IReadOnlyList<CloudBackupFile>> ListBackupFilesAsync(CancellationToken ct = default)
     {

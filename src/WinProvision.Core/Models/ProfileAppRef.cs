@@ -7,9 +7,8 @@ namespace WinProvision.Core.Models;
 /// chave estável (mesmo identificador já usado em AppEntry.Id) em vez de nome
 /// exibido, pra não depender de texto que pode mudar entre catálogos/idiomas.
 ///
-/// Id e Source identificam pacote e repositório de instalação; assim o /auto não
-/// precisa baixar o catálogo inteiro antes de começar. Perfis antigos sem Source
-/// continuam compatíveis: sem origem, o /auto usa a origem gerenciador de pacotes, exceto IDs de produto
+/// Id e Source identificam pacote e repositório de instalação sem exigir o download
+/// do catálogo inteiro. Perfis sem Source usam a origem padrão do gerenciador de pacotes, exceto IDs de produto
 /// do catálogo visual, reconhecidos pelo formato de nove caracteres. Planos de Office não existem nesse
 /// catálogo remoto, então quando <see cref="OfficeOptions"/> está preenchido,
 /// os campos de exibição abaixo viajam junto no próprio .json — o perfil fica

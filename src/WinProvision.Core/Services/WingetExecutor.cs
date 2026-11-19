@@ -966,7 +966,7 @@ public class WingetExecutor
 
     /// <summary>
     /// Passa pela porta única de provisionamento (<see cref="WingetBootstrapper.EnsureOnceAsync"/>),
-    /// compartilhada com WinGetService, App e /auto: o gerenciador de pacotes é provisionado uma única vez
+    /// compartilhada por WinGetService e pela Store: o gerenciador de pacotes é provisionado uma única vez
     /// por sessão (sucesso em cache; falha reavaliada depois de um tempo), e quem chega
     /// depois reaproveita o MESMO resultado em vez de rodar "gerenciador de pacotes --version" a cada clique.
     /// O trabalho em si não é cancelado se a PRIMEIRA operação que o disparou for cancelada.

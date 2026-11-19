@@ -36,8 +36,8 @@ public record WingetBootstrapResult(WingetBootstrapStatus Status, string? ErrorM
 }
 
 /// <summary>
-/// Garante que o gerenciador de pacotes (plataforma do sistema.DesktopAppInstaller) está funcional antes do modo CLI
-/// /auto tentar instalar qualquer coisa com ele (apps gerenciador de pacotes e também Office/ODT — ver
+/// Garante que o gerenciador de pacotes (plataforma do sistema.DesktopAppInstaller) está funcional antes de um fluxo de instalação
+/// tentar instalar qualquer coisa com ele (apps gerenciador de pacotes e também Office/ODT — ver
 /// <see cref="Office.OfficeDeploymentToolService"/>, que também depende do gerenciador de pacotes pra obter
 /// o Office Deployment Tool).
 ///
@@ -45,7 +45,7 @@ public record WingetBootstrapResult(WingetBootstrapStatus Status, string? ErrorM
 /// Windows pode ainda não ter terminado de provisionar os pacotes APPX de sistema (inclusive
 /// o próprio App Installer), então "gerenciador de pacotes" simplesmente não existe ainda, mesmo em imagens
 /// onde ele normalmente estaria presente (ex.: Windows Sandbox, imagens enxutas/customizadas,
-/// contas novas). Em vez de deixar o /auto inteiro falhar por causa disso, este serviço
+/// contas novas). Em vez de deixar o provisionamento inteiro falhar por causa disso, este serviço
 /// detecta a ausência e baixa/instala offline os artefatos oficiais publicados pelo próprio
 /// time do gerenciador de pacotes-cli, direto do serviço remoto, sempre da MESMA release (via "/latest/download",
 /// que redireciona pro asset mais recente sem precisar consultar a API do serviço remoto antes):
@@ -178,8 +178,8 @@ public class WingetBootstrapper
     /// condenar a sessão inteira, e quem chama nunca fica preso esperando essa nova tentativa).
     ///
     /// O log do provisionamento é bufferizado e repassado a cada chamador (inclusive quem
-    /// chega depois, com replay), então o /auto grava tudo no arquivo de log mesmo que o
-    /// provisionamento tenha começado antes de o logger existir. O trabalho em si usa
+    /// chega depois, com replay), então cada fluxo grava tudo no arquivo de log mesmo que a tarefa
+    /// tenha começado antes de o logger existir. O trabalho em si usa
     /// CancellationToken.None: cancelar quem chamou não interrompe o download/instalação.
     /// </summary>
     public async Task<WingetBootstrapResult> EnsureOnceAsync(Action<string>? log = null, CancellationToken ct = default,
@@ -223,7 +223,7 @@ public class WingetBootstrapper
             if (log is not null)
             {
                 // Em andamento: replay + acompanha ao vivo. Já concluído: só o PRIMEIRO
-                // chamador com log recebe o replay (ex.: o /auto, cujo logger nasce depois do
+                // chamador com log recebe o replay (ex.: o provisionamento, cujo logger nasce depois do
                 // provisionamento ter começado); os demais não recebem o histórico de novo
                 // a cada instalação.
                 if (!_onceTask.IsCompleted)

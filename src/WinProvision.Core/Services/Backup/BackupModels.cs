@@ -9,25 +9,6 @@ public record CloudConnectResult(bool Success, string? ErrorMessage = null, stri
     public static CloudConnectResult Fail(string message) => new(false, message);
 }
 
-/// <summary>Resultado da publicação do bootstrap e do perfil no armazenamento remoto.</summary>
-public record CloudBootstrapPublishResult(bool Success, string? RawUrl = null, string? ErrorMessage = null)
-{
-    public static CloudBootstrapPublishResult Ok(string rawUrl) => new(true, rawUrl);
-    public static CloudBootstrapPublishResult Fail(string message) => new(false, null, message);
-}
-
-public enum BootstrapDisplayMode
-{
-    UserInterface,
-    Terminal
-}
-
-public enum BootstrapLogMode
-{
-    Local,
-    Cloud
-}
-
 public record CloudBackupUploadResult(bool Success, string? ErrorMessage = null)
 {
     public static CloudBackupUploadResult Ok() => new(true);
@@ -53,6 +34,5 @@ internal class BackupAccountInfo
     public string? Login { get; set; }
     public string? AvatarUrl { get; set; }
     public string? GistId { get; set; }
-    public string? BootstrapGistId { get; set; }
     public DateTime? LastSyncUtc { get; set; }
 }

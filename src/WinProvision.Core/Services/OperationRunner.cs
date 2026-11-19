@@ -106,7 +106,7 @@ public static partial class OperationRunner
     /// <summary>
     /// Instala usando o handler configurado (API COM do gerenciador de pacotes, com fallback interno para a
     /// CLI). Sem handler configurado, usa o <see cref="WingetExecutor"/> diretamente. Usado
-    /// também pelo modo /auto, para que ele não rode sempre o cliente de pacotes.
+    /// também pelo fluxo de aplicação de perfil, para que ele não rode sempre o cliente de pacotes.
     /// </summary>
     public static async Task<WingetExecutionResult> InstallWithConfiguredHandlerAsync(
         WingetExecutor executor,
