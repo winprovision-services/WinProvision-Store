@@ -1,5 +1,6 @@
 <Project>
   <PropertyGroup>
+    <WindowsAppSdkPackageVersion>2.7.0</WindowsAppSdkPackageVersion>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode Condition="'$(GITHUB_ACTIONS)' == 'true'">true</RestoreLockedMode>
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
