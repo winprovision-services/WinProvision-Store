@@ -3,7 +3,7 @@
 **Branch:** `icones-padronizacao-wip`  
 **Workspace:** `C:\Projetos\WinProvision Store-v2`  
 **Fonte fornecida:** `C:\Users\GABRIEL\Downloads\Nova pasta`  
-**Estado:** etapas 1–2 concluídas; estrutura, migração integral e gate final pendentes.
+**Estado:** inventário e protótipo concluídos; migração bloqueada por chaves atuais sem SVG semanticamente equivalente confirmado.
 
 ## Preservação do workspace
 
@@ -123,6 +123,30 @@ Alternativas rejeitadas: embutir paths/gerar geometria (contraria o requisito de
 
 Nenhuma cópia de SVG, alteração de código/XAML/JSON/csproj, migração, teste de tema, publicação ou remoção do sistema atual foi feita nesta etapa de inventário. Próximos passos: protótipo documental/experimental, estrutura de conteúdo e manifesto, migração dos usos confirmados, remoção dos dados C# de paths e validação Debug/Release/AOT, tema, desabilitado e captura do app.
 
+## Gate de correspondência antes da migração
+
+A quantidade de arquivos (56) igual à quantidade de chaves (56) não prova equivalência semântica. O conjunto fornecido nomeia desenhos como `Adicionar`, `Agendar`, `Aplicativos`, `Baixar na nuvem`, `Banco de Dados`, `Compartilhar`, `Documento CSV`, `Exportar máquina`, `Pesquisa de Pacote`, `Salvar na nuvem`, `UAC`, `Vassoura`, `Wallpaper` e `Wifi`; o catálogo atual também exige funções distintas como dispensar, pausar, selecionar tudo, ignorar, neutro, reproduzir, etiquetar, proibir, repetir, pesquisar documento e tipo “outro”. Não há correspondência semântica inequívoca para as seguintes chaves, sem reinterpretar o desenho ou usar substituto:
+
+| Chave atual | Correspondência no material fornecido | Decisão necessária |
+|---|---|---|
+| `action.dismiss` | Nenhuma ação de fechar/dispensar identificada | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso funcional. |
+| `action.link` | `Compartilhar.svg` não é semanticamente equivalente a link | Informar se existe um SVG de link ou se a função deve ser retirada. |
+| `action.pause` | Nenhum desenho de pausa identificado | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
+| `action.select-all` | Nenhum desenho de seleção total identificado | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
+| `action.ignore` | Nenhum desenho de ignorar/ocultar identificado | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
+| `status.neutral` | Nenhum estado neutro/círculo identificado | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
+| `status.play` | Nenhum desenho de reprodução identificado | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
+| `action.tag` | Nenhum desenho de etiqueta/tag identificado | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
+| `status.prohibited` | `Alerta UAC.svg` não foi comprovado como símbolo de proibição | Confirmar equivalência visual/documental ou fornecer o SVG correspondente. |
+| `action.repeat` | `Recarregar.svg` é atualização, não repetição de ação | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
+| `action.document-search` | `Pesquisa de Pacote.svg` limita a busca a pacote, não documento | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
+| `action.other` | `Wifi.svg` não foi comprovado como representação de “outro” | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
+| `action.import` | Não há desenho de importação identificado; `Exportar máquina.svg` é exportação | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
+
+Também há SVGs fornecidos sem consumidor atual claramente correspondente, incluindo desenhos de CD, jogos, wallpaper, Wi-Fi, compartilhamento, CSV, agulha, estrela e saúde. Eles podem ficar declarados como não usados no manifesto, mas a lista definitiva depende de aprovação da tabela de correspondência. Não foi criado o manifesto runtime, copiado nenhum SVG nem removido nenhum dado antigo: fazê-lo antes de resolver as chaves acima exigiria omitir chaves, escolher substitutos ou produzir erros deliberados nos pontos de uso, contra o contrato solicitado.
+
+**Pergunta ao proprietário:** para cada chave da tabela, você fornecerá um SVG correspondente, autorizará remover a função/uso que requer a chave, ou autorizará formalmente um mapeamento sem equivalência literal? A migração integral aguarda essa decisão.
+
 ## Não verificado / decisão do proprietário
 
 - A documentação não garante explicitamente `ImageIcon` com `SvgImageSource`, embora o protótipo 2.7.0/AOT tenha funcionado; confirmar se a migração aceita o risco ou converte os pontos de uso a `Image`.
@@ -130,7 +154,7 @@ Nenhuma cópia de SVG, alteração de código/XAML/JSON/csproj, migração, test
 - O teste em mais de um tema foi prototipado de forma limitada; faltam testes sistemáticos no app em tema claro, escuro e estados dos controles.
 - A fonte individual/licença dos sete logotipos listados acima não foi verificada.
 - Não foi possível medir um publish executável de base no diretório atual; a etapa 5 precisa gerar uma saída de base reproduzível antes da migração.
-- A correspondência semântica entre as 56 chaves atuais e os 56 SVGs ainda não foi aprovada item a item. Se faltar desenho funcional, será listado sem substituto e a migração dessa chave aguardará decisão do proprietário.
+- A correspondência semântica entre as 56 chaves atuais e os 56 SVGs ainda não foi aprovada item a item; ver o gate acima. A migração não foi iniciada.
 
 ## Apêndice A — ocorrências de ícones no XAML e C#
 
