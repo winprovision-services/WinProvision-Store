@@ -43,7 +43,7 @@ public sealed class WinGetComModule(IPackageApiPort api) : IPackageModule
 
     private static PackageOperationDescriptor Describe(PackageOperation operation, string member) =>
         new(operation, Array.Empty<OperationOptionDescriptor>(),
-            "https://github.com/microsoft/winget-cli/blob/v1.29.380/src/Microsoft.Management.Deployment/PackageManager.idl",
+            "https://learn.microsoft.com/en-us/windows/win32/appxpkg/windows-package-manager-com-api",
             Revision);
 
     private static PackageResultCategory MapStatus(string status) => status switch

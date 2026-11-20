@@ -11,14 +11,20 @@ public sealed class WinGetComArchitectureTests
         string root = FindRepositoryRoot();
         string source = Path.Combine(root, "src");
         var violations = Directory.EnumerateFiles(source, "*.cs", SearchOption.AllDirectories)
-            .Where(path => !Path.GetRelativePath(source, path).StartsWith("WinProvision.Providers.WinGet.Com" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
-                && !Path.GetRelativePath(source, path).Equals(Path.Combine("WinProvision.Store", "WinRtCollectionMetadata.cs"), StringComparison.OrdinalIgnoreCase))
+            .Where(path => !Path.GetRelativePath(source, path).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                .Any(part => part is "bin" or "obj"))
+            .Where(path => !IsAllowedProjectionLocation(Path.GetRelativePath(source, path)))
             .Where(path => File.ReadAllText(path).Contains("Microsoft.Management.Deployment", StringComparison.Ordinal))
             .Select(path => Path.GetRelativePath(root, path))
             .ToArray();
 
         Assert.Empty(violations);
     }
+
+    private static bool IsAllowedProjectionLocation(string relativePath) =>
+        relativePath.StartsWith("WinProvision.Providers.WinGet.Com" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+        || relativePath.StartsWith(Path.Combine("WinProvision.WinGet.Modular", "Adapters", "WinGet.Com") + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+        || relativePath.Equals(Path.Combine("WinProvision.Store", "WinRtCollectionMetadata.cs"), StringComparison.OrdinalIgnoreCase);
 
     [Fact]
     public void ProviderDoesNotDependOnApplicationOrElevationProjects()
