@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><AssemblyName>WinProvision.Kernel</AssemblyName><RootNamespace>WinProvision.Kernel</RootNamespace></PropertyGroup>
+</Project>

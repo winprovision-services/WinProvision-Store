@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><AssemblyName>WinProvision.Packages.Contracts</AssemblyName><RootNamespace>WinProvision.Packages.Contracts</RootNamespace></PropertyGroup>
+</Project>

@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><AssemblyName>WinProvision.Modules.WinGet.Cli</AssemblyName><RootNamespace>WinProvision.Modules.WinGet.Cli</RootNamespace></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../../Packages.Contracts/WinProvision.Packages.Contracts.csproj" /></ItemGroup>
+</Project>
