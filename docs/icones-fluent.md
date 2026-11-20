@@ -1,0 +1,246 @@
+# Migração dos ícones para arquivos Fluent SVG
+
+**Branch:** `icones-padronizacao-wip`  
+**Workspace:** `C:\Projetos\WinProvision Store-v2`  
+**Fonte fornecida:** `C:\Users\GABRIEL\Downloads\Nova pasta`  
+**Estado:** inventário inicial concluído; etapas de solução, migração e verificação ainda não executadas.
+
+## Preservação do workspace
+
+Antes desta tarefa já havia alterações locais em `docs/icones-fase0.md`, `docs/xamlmcp.md`, `src/WinProvision.Store/Icons/AppIconCatalog.cs`, além dos novos documentos `docs/downloads-arquitetura.md`, `docs/icones-arquitetura.md` e `docs/modularizacao-winget.md`. Nenhum desses arquivos foi incluído nesta etapa. A alteração local existente em `AppIconCatalog.cs` (cache de texto de geometria e uso de `XamlBindingHelper.ConvertValue`) foi mantida intacta.
+
+## Etapa 1 — inventário
+
+### Pasta de origem
+
+| Propriedade | Resultado observado |
+|---|---|
+| Arquivos | 63 SVGs, todos na raiz da pasta e com nomes únicos; não há subpastas nem arquivo de licença/atribuição na origem |
+| Tamanho total | 112.842 bytes |
+| XML | Os 63 arquivos abriram como XML e têm elemento raiz `svg` e `viewBox` |
+| Dimensões | 1 SVG `16×16`, 6 SVGs `20×20`, 49 SVGs `24×24`; 7 arquivos têm outras dimensões ou não declaram width/height |
+| Convenção de nome | Nomes por função em português, com espaços/acentos, e marcas de produto; não seguem o nome de pacote Fluent `ic_fluent_<name>_<size>_<style>.svg` |
+| Estilos | Nenhum nome de arquivo declara `regular` ou `filled`. 19 SVGs funcionais incluem identificadores internos `ic_fluent_*_color`; os outros 37 não declaram variante de estilo no nome ou em identificador equivalente |
+| Paleta | 19 SVGs funcionais contêm mais de uma cor literal e/ou gradiente; os restantes têm desenho monocromático ou cor herdada. Portanto, a cor não vem do `Foreground` de um controle XAML |
+
+Os 56 arquivos funcionais são: `Adicionar.svg`, `Agendar.svg`, `Agulha.svg`, `Alerta UAC.svg`, `Alerta.svg`, `Aplicativos.svg`, `Baixar na nuvem.svg`, `Banco de Dados.svg`, `Catálogo.svg`, `CD.svg`, `Compartilhar.svg`, `Configurações Apps.svg`, `Configurações UAC.svg`, `Configurações.svg`, `Conta.svg`, `Copiar.svg`, `Documento CSV.svg`, `Documento.svg`, `Download.svg`, `Editar PC.svg`, `Estrela.svg`, `Exportar máquina.svg`, `Falha.svg`, `Filtro.svg`, `Histórico.svg`, `Home.svg`, `Jogos.svg`, `Lixeira.svg`, `Mais.svg`, `Pacote Nuvem.svg`, `Pacote.svg`, `Pasta.svg`, `PC.svg`, `Pesquisa de Pacote.svg`, `Pesquisar.svg`, `Pincel.svg`, `Prancheta.svg`, `Recarregar.svg`, `Salvar na nuvem.svg`, `Saúde.svg`, `Save.svg`, `Seta abaixo.svg`, `Seta acima.svg`, `Seta direita.svg`, `Seta esquerda.svg`, `Sincronização.svg`, `Sino.svg`, `Sucesso.svg`, `Terminal.svg`, `UAC.svg`, `Vassoura.svg`, `Visualização card.svg`, `Visualização detalhada.svg`, `Visualização em lista.svg`, `Wallpaper.svg` e `Wifi.svg`.
+
+Os outros sete arquivos são arte de marca/produto: `Access.svg`, `Chocolatey.svg`, `Excel.svg`, `OneNote.svg`, `Outlook.svg`, `WinGet.svg` e `Word.svg`. Eles não são substitutos de ícones funcionais. Seus nomes e conteúdos indicam marcas, e `Word.svg` contém o título `Microsoft Word 2025 logo - Brandlogos.net`; a origem/licença individual dos sete ainda precisa ser confirmada. A licença MIT dos Fluent System Icons não deve ser aplicada a esses logotipos sem prova de origem.
+
+Anomalias e compatibilidade observadas:
+
+- `Access.svg` e `Excel.svg` declaram dimensões com sufixo `px`; são marcas/logotipos, não parte do conjunto funcional.
+- `Chocolatey.svg`, `OneNote.svg`, `WinGet.svg` e `Word.svg` não declaram `width` e `height`; dependem do `viewBox` e do tamanho do consumidor.
+- `Outlook.svg` usa `filter`, `feFlood`, `feGaussianBlur`, `feOffset` e `feComposite`; `WinGet.svg` também usa filtros e elemento `<style>`. A lista oficial de Direct2D não inclui esses elementos, e conteúdo SVG não suportado é ignorado. Ambos são marcas, não SVGs funcionais.
+- Os SVGs funcionais usam `path`, `defs` e gradientes declarados pela lista de suporte Direct2D; a varredura não encontrou elemento SVG desconhecido no subconjunto funcional.
+- A maioria dos arquivos funcionais define uma dimensão fixa de 16, 20 ou 24 unidades e usa `viewBox` com a mesma dimensão. Essa propriedade será preservada como dado de catálogo, não inferida de tamanho arbitrário do arquivo.
+- Os 19 arquivos funcionais com múltiplas cores/gradientes são `Agendar.svg`, `Agulha.svg`, `Alerta.svg`, `Aplicativos.svg`, `Catálogo.svg`, `Configurações.svg`, `Conta.svg`, `Documento.svg`, `Estrela.svg`, `Falha.svg`, `Histórico.svg`, `Home.svg`, `Pincel.svg`, `Saúde.svg`, `Sincronização.svg`, `Sino.svg`, `Sucesso.svg`, `Visualização detalhada.svg` e `Visualização em lista.svg`. A lista inclui `none`/referências `url(#...)` e valores de parada de gradiente; esses desenhos precisam ser normalizados para o papel de cor do ícone sem levar path data para código.
+
+### Sistema atual, geração e consumidores
+
+- `Assets/Icons/icons.json`: 56 chaves semânticas, tamanho e papel de cor.
+- `Assets/Icons/fluent/library.json`: 56 associações chave → SVG; o catálogo atual aponta para arquivos `24_regular`.
+- `Assets/Icons/fluent/`: 56 SVGs da biblioteca atualmente ativa e `LICENSE`; o versionamento e a origem estão no JSON da biblioteca.
+- `scripts/Sync-Icons.ps1`: valida a associação e o perfil SVG, extrai `path/@d` e gera dados C#.
+- `Icons/Generated/AppIcons.g.cs` e `Geometries.fluent.g.cs`: dois arquivos gerados que contêm path data; há duplicação do desenho gerado.
+- `Icons/AppIconCatalog.cs`: tabela local de 103 aliases, resolução de chaves, cache de texto de geometria, criação/atribuição de `Geometry` a `PathIcon` e escolha de estilo/brush.
+- `AppIconElement` é um `PathIcon` customizado; `{AppIcon Key=...}` é uma `MarkupExtension`. XAML e consumidores C# também usam `AppIconFactory.Create`.
+- A busca encontrou 135 usos diretos de `AppIconElement`, `{AppIcon ...}`, `AppIconFactory.Create` ou construção do elemento em 38 arquivos. A lista exata de correspondências `arquivo:linha` está no apêndice desta etapa.
+- Arquivos de definição, geração e runtime são substituíveis como uma unidade; ao final não deve restar consumidor de `AppIconGeometryData`, `AppIconPath` ou de outro renderizador do catálogo antigo.
+
+#### Causa raiz dos defeitos observados
+
+O relatório anterior registrou `0x80070057` em `PathIcon.Data` para `action.settings`; a conversão de dados via `XamlBindingHelper.ConvertValue` passou depois. A causa interna não foi demonstrada. Essa família de falhas vem do desenho atual, que converte path SVG em texto de geometria gerado em C# e o atribui a `PathIcon`; a solução por SVG elimina essa conversão e o cache de `Geometry`, em vez de alterar a expressão para uma chave específica.
+
+O `CS0117` citado no pedido não aparece no diff atual nem foi reproduzido no build Debug executado nesta auditoria. Assim, não há evidência para atribuir sua causa a uma chave, classe ou arquivo gerado. Build literal, sem restore:
+
+```text
+dotnet build src/WinProvision.Store/WinProvision.Store.csproj -c Debug -p:Platform=x64 --no-restore --verbosity minimal
+Ícones validados: 56 funções, 56 desenhos, arquivos gerados atualizados.
+Compilação com êxito.
+    0 Aviso(s)
+    0 Erro(s)
+Tempo Decorrido 00:00:46.42
+```
+
+Essa saída confirma apenas o estado atual; não declara corrigido um erro que não foi reproduzido. O sistema atual ainda compila path data para C# e não carrega os SVGs fornecidos.
+
+### Licença
+
+O repositório oficial `microsoft/fluentui-system-icons` identifica a licença como MIT. O texto MIT exige que o aviso de copyright e o texto da licença acompanhem cópias substanciais do software. O arquivo de origem fornecido não traz licença; a implementação deverá copiar o `LICENSE` oficial e manter a notificação junto aos SVGs que forem confirmados como Fluent. Os sete logotipos permanecem fora dessa licença até confirmar suas fontes.
+
+Fontes consultadas:
+
+- [Fluent System Icons — repositório oficial](https://github.com/microsoft/fluentui-system-icons)
+- [LICENSE no repositório oficial](https://github.com/microsoft/fluentui-system-icons/blob/main/LICENSE)
+- [Pacote oficial de SVGs](https://github.com/microsoft/fluentui-system-icons/tree/main/packages/svg-icons)
+
+### Empacotamento e conteúdo
+
+`WinProvision.Store.csproj` configura `WindowsPackageType=None`, `SelfContained=true`, `WindowsAppSDKSelfContained=true`, `RuntimeIdentifier=win-x64` por padrão e `PublishAot=true` em Release. `Assets\**\*` é incluído como `Content` e copiado para build e publish; atualmente há uma remoção explícita de `Assets\Icons\fluent\**\*.svg`, pois os desenhos são compilados em C#. Uma pasta distinta de SVGs de origem será publicada como conteúdo se essa regra permanecer; a migração deverá ajustar a inclusão para garantir caminho relativo e conferir o resultado no publish AOT.
+
+O caminho de publish encontrado no checkout contém arquivos SVG antigos, mas não contém `WinProvision.Store.exe` no diretório pesquisado, então não é uma base válida para comparar o tamanho de um publish executável. A medida observada para todo o diretório é 292.615.247 bytes, incluindo subpastas geradas recursivamente; ela não será tratada como tamanho final de publish funcional. Antes/depois será medido em saídas limpas e comparáveis na etapa 5.
+
+## Etapa 2 — pesquisa documental
+
+Decisão e protótipo serão registrados após confirmar, no Windows App SDK 2.7.0, URI de arquivo local para app unpackaged, renderização de `SvgImageSource` em `ImageIcon`, coloração por tema/estado e custo de carregar o conjunto. A documentação de `SvgImageSource` declara URI ou stream, carregamento assíncrono e eventos `Opened`/`OpenFailed`; a documentação de `ImageIcon` enumera formatos raster e afirma que `Foreground` não troca a cor da imagem. Isso não basta para concluir que `ImageIcon` suporta SVG ou que `file:///` funciona no cenário unpackaged. Protótipo descartável será necessário antes de escolher.
+
+- [SvgImageSource — Windows App SDK](https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.imaging.svgimagesource)
+- [ImageIcon — Windows App SDK](https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.imageicon)
+- [SVG suportado pelo Direct2D](https://learn.microsoft.com/en-us/windows/win32/direct2d/svg-support)
+- [Image.Source e URIs de conteúdo local](https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.image.source)
+- [Release channels do Windows App SDK: estável 2.7.0](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/release-channels)
+
+## Etapas 3–5 — pendentes
+
+Nenhuma cópia de SVG, alteração de código/XAML/JSON/csproj, migração, teste de tema, publicação ou remoção do sistema atual foi feita nesta etapa de inventário. Próximos passos: protótipo documental/experimental, estrutura de conteúdo e manifesto, migração dos usos confirmados, remoção dos dados C# de paths e validação Debug/Release/AOT, tema, desabilitado e captura do app.
+
+## Não verificado / decisão do proprietário
+
+- O caminho `file:///` e `ImageIcon` com `SvgImageSource` ainda não foram demonstrados no Windows App SDK 2.7.0 unpackaged/AOT.
+- A cor precisa ser aplicada ao conteúdo SVG carregado porque `ImageIcon.Foreground` não recolore o SVG; a alternativa mais geral, que respeita o desenho como arquivo, será escolhida após o protótipo. Custos e decisão pendentes.
+- A fonte individual/licença dos sete logotipos listados acima não foi verificada.
+- Não foi possível medir um publish executável de base no diretório atual; a etapa 5 precisa gerar uma saída de base reproduzível antes da migração.
+- Nenhuma chave atual foi ainda comparada com o arquivo correspondente. Se faltar desenho funcional, será listado sem substituto e a migração dessa chave aguardará decisão do proprietário.
+
+## Apêndice A — ocorrências de ícones no XAML e C#
+
+Extraído por busca literal no código Store para usos diretos do elemento/markup extension/factory. Essa lista é o inventário inicial de pontos estáticos; valores dinâmicos vindos de JSON/catálogo e aliases estão listados separadamente na tabela de consumidores acima e serão rastreados durante a validação das chaves.
+
+```text
+src/WinProvision.Store\Views\AboutDialogRenderer.cs:100:            Content = AppIconFactory.Create("action.dismiss"),
+src/WinProvision.Store\Views\AboutDialogRenderer.cs:198:            row.Children.Add(AppIconFactory.Create(iconKey));
+src/WinProvision.Store\MainWindow.xaml.cs:319:    private static IconElement CreateNavigationIcon(string iconKey) => AppIconFactory.Create(iconKey);
+src/WinProvision.Store\MainWindow.xaml.cs:364:                    infoRow.Children.Add(AppIconFactory.Create(PackageScreenCatalog.Default.ResolveIcon(definition.Icon)));
+src/WinProvision.Store\MainWindow.xaml.cs:386:                    if (!string.IsNullOrWhiteSpace(iconKey)) row.Children.Add(AppIconFactory.Create(iconKey));
+src/WinProvision.Store\MainWindow.xaml:11:     <icons:AppIconElement Grid.Column="1" Margin="12,12,6,0" VerticalAlignment="Top" Key="{Binding IconKey}" />
+src/WinProvision.Store\MainWindow.xaml:18:      <icons:AppIconElement Key="action.dismiss" />
+src/WinProvision.Store\MainWindow.xaml:47:       <icons:AppIconElement Key="action.search" />
+src/WinProvision.Store\Views\AccountSyncPage.xaml:19:          <icons:AppIconElement Key="action.person" />
+src/WinProvision.Store\Views\AccountSyncPage.xaml:37:                  <icons:AppIconElement HorizontalAlignment="Center" VerticalAlignment="Center" Key="action.person" />
+src/WinProvision.Store\Views\AccountSyncPage.xaml:49:                      <icons:AppIconElement Margin="0,0,8,0" Key="action.link" />
+src/WinProvision.Store\Views\AccountSyncPage.xaml:61:                        <icons:AppIconElement Key="action.clipboard" />
+src/WinProvision.Store\Views\AccountSyncPage.xaml:68:                      <icons:AppIconElement Margin="0,0,8,0" Key="action.dismiss" />
+src/WinProvision.Store\Views\AccountSyncPage.xaml:84:                      <icons:AppIconElement HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding (services:AsyncImage.HasContent), ElementName=AvatarImage, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Key="action.person" />
+src/WinProvision.Store\Views\AccountSyncPage.xaml:94:                      <icons:AppIconElement Margin="0,0,8,0" Key="action.dismiss" />
+src/WinProvision.Store\Views\AccountSyncPage.xaml:110:                    <icons:AppIconElement Margin="0,0,8,0" Key="action.sync" />
+src/WinProvision.Store\Views\AccountSyncPage.xaml:115:                    <icons:AppIconElement Margin="0,0,8,0" Key="action.history" />
+src/WinProvision.Store\Views\AccountSyncPage.xaml:132:                  <icons:AppIconElement HorizontalAlignment="Center" VerticalAlignment="Center" Key="action.cloud" />
+src/WinProvision.Store\Views\AccountSyncPage.xaml:142:                    <icons:AppIconElement Margin="0,0,8,0" Key="action.cloud" />
+src/WinProvision.Store\Views\OperationHistoryPage.xaml:30:            <icons:AppIconElement Key="action.history" />
+src/WinProvision.Store\Views\OperationHistoryPage.xaml:48:                    <Grid VerticalAlignment="Center" ColumnDefinitions="20,*" ColumnSpacing="6"><icons:AppIconElement VerticalAlignment="Center" Key="{x:Bind TypeIconKey, Mode=OneWay}" /><TextBlock Grid.Column="1" Text="{x:Bind TypeLabel, Mode=OneWay}" VerticalAlignment="Center" HorizontalAlignment="Left"/></Grid>
+src/WinProvision.Store\Views\OperationHistoryPage.xaml:57:                        <icons:AppIconElement Visibility="{x:Bind HasStatusIconKey, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" Key="{x:Bind StatusIconKey, Mode=OneWay}" />
+src/WinProvision.Store\Views\OperationHistoryPage.xaml:63:                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="{x:Bind UndoTooltip, Mode=OneWay}" AutomationProperties.Name="Desfazer operação" IsEnabled="{x:Bind CanUndo, Mode=OneWay}" Tag="{x:Bind Record, Mode=OneWay}" Click="Undo_Click"><icons:AppIconElement Key="action.undo" /></Button>
+src/WinProvision.Store\Views\OperationHistoryPage.xaml:64:                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="{x:Bind RepeatTooltip, Mode=OneWay}" AutomationProperties.Name="Repetir operação" IsEnabled="{x:Bind CanRepeat, Mode=OneWay}" Tag="{x:Bind Record, Mode=OneWay}" Click="Repeat_Click"><icons:AppIconElement Key="action.refresh" /></Button>
+src/WinProvision.Store\Views\OperationHistoryPage.xaml:65:                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="Ver saída completa" AutomationProperties.Name="Ver saída" IsEnabled="{x:Bind HasOutput, Mode=OneWay}" Tag="{x:Bind Record, Mode=OneWay}" Click="ViewOutput_Click"><icons:AppIconElement Key="action.document-search" /></Button>
+src/WinProvision.Store\Views\OperationHistoryPage.xaml:66:                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="Remover do histórico" AutomationProperties.Name="Remover do histórico" Tag="{x:Bind Record, Mode=OneWay}" Click="Remove_Click"><icons:AppIconElement Key="action.dismiss" /></Button>
+src/WinProvision.Store\Views\OperationHistoryPage.xaml:73:              <icons:AppIconElement HorizontalAlignment="Center" Key="action.history" />
+src/WinProvision.Store\Views\OperationHistoryPage.xaml:79:              <StackPanel Orientation="Horizontal" Spacing="8"><icons:AppIconElement Key="action.delete" /><TextBlock Text="Limpar histórico" VerticalAlignment="Center"/></StackPanel>
+src/WinProvision.Store\Views\OperationHistoryPage.xaml:91:          <StackPanel Orientation="Horizontal" Spacing="8"><icons:AppIconElement Key="action.document-search" /><TextBlock Text="Registro" VerticalAlignment="Center"/></StackPanel>
+src/WinProvision.Store\Views\OfficePreferencesPage.xaml:33:                <icons:AppIconElement Key="action.settings" />
+src/WinProvision.Store\Views\SettingsPage.xaml:23:        <icons:AppIconElement Key="action.chevron-left" />
+src/WinProvision.Store\Views\SettingsPage.xaml:40:                <icons:AppIconElement VerticalAlignment="Center" Key="action.settings" />
+src/WinProvision.Store\Views\SettingsPage.xaml:45:                <icons:AppIconElement Grid.Column="3" VerticalAlignment="Center" Key="action.chevron-right" />
+src/WinProvision.Store\Views\SettingsPage.xaml:52:                <icons:AppIconElement VerticalAlignment="Center" Key="action.paint" />
+src/WinProvision.Store\Views\SettingsPage.xaml:57:                <icons:AppIconElement Grid.Column="3" VerticalAlignment="Center" Key="action.chevron-right" />
+src/WinProvision.Store\Views\SettingsPage.xaml:63:                <icons:AppIconElement VerticalAlignment="Center" Key="action.alert" />
+src/WinProvision.Store\Views\SettingsPage.xaml:68:                <icons:AppIconElement Grid.Column="3" VerticalAlignment="Center" Key="action.chevron-right" />
+src/WinProvision.Store\Views\SettingsPage.xaml:75:                <icons:AppIconElement VerticalAlignment="Center" Key="action.shield" />
+src/WinProvision.Store\Views\SettingsPage.xaml:80:                <icons:AppIconElement Grid.Column="3" VerticalAlignment="Center" Key="action.chevron-right" />
+src/WinProvision.Store\Views\SettingsPage.xaml:87:                <icons:AppIconElement VerticalAlignment="Center" Key="action.refresh" />
+src/WinProvision.Store\Views\SettingsPage.xaml:92:                <icons:AppIconElement Grid.Column="3" VerticalAlignment="Center" Key="action.chevron-right" />
+src/WinProvision.Store\Views\SettingsPage.xaml:98:                <icons:AppIconElement VerticalAlignment="Center" Key="action.clock" />
+src/WinProvision.Store\Views\SettingsPage.xaml:103:                <icons:AppIconElement Grid.Column="3" VerticalAlignment="Center" Key="action.chevron-right" />
+src/WinProvision.Store\Views\SettingsPage.xaml:109:                <icons:AppIconElement VerticalAlignment="Center" Key="action.database" />
+src/WinProvision.Store\Views\SettingsPage.xaml:114:                <icons:AppIconElement Grid.Column="3" VerticalAlignment="Center" Key="action.chevron-right" />
+src/WinProvision.Store\Views\SettingsPage.xaml:121:                <icons:AppIconElement VerticalAlignment="Center" Key="action.code" />
+src/WinProvision.Store\Views\SettingsPage.xaml:126:                <icons:AppIconElement Grid.Column="3" VerticalAlignment="Center" Key="action.chevron-right" />
+src/WinProvision.Store\Views\SettingsPage.xaml:143:                      <icons:AppIconElement VerticalAlignment="Center" Key="action.settings" />
+src/WinProvision.Store\Views\SettingsPage.xaml:165:                      <icons:AppIconElement VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVisibilityConverter}}" Key="{Binding Icon}" />
+src/WinProvision.Store\Views\SettingsPage.xaml:189:                                <icons:AppIconElement VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVisibilityConverter}}" Key="{Binding Icon}" />
+src/WinProvision.Store\Views\SettingsPage.xaml:347:                <icons:AppIconElement Grid.Column="1" VerticalAlignment="Center" Key="action.save" />
+src/WinProvision.Store\Views\SettingsPage.xaml:361:                <icons:AppIconElement Grid.Column="1" VerticalAlignment="Center" Key="action.save" />
+src/WinProvision.Store\Views\SettingsPage.xaml:595:                      <icons:AppIconElement VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" Key="{Binding Icon}" />
+src/WinProvision.Store\Views\SettingsPage.xaml:602:                          <icons:AppIconElement VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" Key="{Binding PrimarySetting.Icon}" />
+src/WinProvision.Store\Views\SettingsPage.xaml:780:                        <icons:AppIconElement VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" Visibility="{Binding HasIcon, Converter={StaticResource BoolToVisibilityConverter}}" Key="{Binding Icon}" />
+src/WinProvision.Store\Views\PackageManagersPage.xaml:30:              <icons:AppIconElement Key="action.list" />
+src/WinProvision.Store\Views\PackageManagersPage.xaml:32:              <icons:AppIconElement Grid.Column="2" Key="action.chevron-right" />
+src/WinProvision.Store\Views\PackageManagersPage.xaml:166:                      <icons:AppIconElement VerticalAlignment="Center" Visibility="{x:Bind HasIconUri, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Key="{x:Bind IconKey, Mode=OneWay}" />
+src/WinProvision.Store\Views\PackageManagersPage.xaml:195:                      <icons:AppIconElement Key="action.chevron-right" />
+src/WinProvision.Store\Views\PackageManagersPage.xaml:236:                  <icons:AppIconElement Key="action.chevron-right" />
+src/WinProvision.Store\Views\PackageManagersPage.xaml:260:          <icons:AppIconElement Key="action.chevron-left" />
+src/WinProvision.Store\Views\PackageManagersPage.xaml:319:                      <icons:AppIconElement Key="action.clipboard" />
+src/WinProvision.Store\Views\PackageManagersPage.xaml:400:                      <icons:AppIconElement Key="action.refresh" />
+src/WinProvision.Store\Views\PackageManagersPage.xaml:424:                          <icons:AppIconElement Key="action.delete" />
+src/WinProvision.Store\Icons\AppIconCatalog.cs:123:        var icon = new AppIconElement();
+src/WinProvision.Store\Views\ProvisioningPage.xaml:31:        <icons:AppIconElement Key="action.settings" />
+src/WinProvision.Store\Views\ProvisioningPage.xaml:91:                                <Border Width="44" Height="44" CornerRadius="22" Background="{ThemeResource AccentFillColorDefaultBrush}"><icons:AppIconElement Key="action.add" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+src/WinProvision.Store\Views\ProvisioningPage.xaml:94:                              <Border HorizontalAlignment="Right" VerticalAlignment="Top" Width="26" Height="26" CornerRadius="13" Background="{ThemeResource AccentFillColorDefaultBrush}" Visibility="{Binding IsSelected, Converter={StaticResource BoolToVisibilityConverter}}" Margin="8"><icons:AppIconElement Key="status.success" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+src/WinProvision.Store\Views\ProvisioningPage.xaml:165:                  <Grid Grid.Row="3"><StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement Key="action.person"/><TextBlock Text="Usuário" VerticalAlignment="Center"/></StackPanel><icons:AppIconElement HorizontalAlignment="Right" Key="action.pause"/></Grid>
+src/WinProvision.Store\Views\ProvisioningPage.xaml:169:                <StackPanel Spacing="12"><TextBox PlaceholderText="Pesquisar aplicativos, configurações e documentos"/><TextBlock Text="Principal     Aplicativos     Documentos     Web" FontSize="11"/><TextBlock Text="Principais aplicativos" FontWeight="SemiBold"/><StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement Key="action.cloud"/><TextBlock Text="Microsoft Edge"/></StackPanel><StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement Key="action.folder"/><TextBlock Text="Explorador de Arquivos"/></StackPanel><StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement Key="action.settings"/><TextBlock Text="Configurações"/></StackPanel></StackPanel>
+src/WinProvision.Store\Views\ProvisioningPage.xaml:172:                <StackPanel Spacing="12"><TextBlock Text="Configurações rápidas" FontWeight="SemiBold"/><StackPanel Orientation="Horizontal" Spacing="12"><icons:AppIconElement Key="action.cloud"/><icons:AppIconElement Key="action.link"/><icons:AppIconElement Key="action.export"/></StackPanel><TextBlock Text="Wi-Fi       Bluetooth       Avião" FontSize="10"/><StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement Key="action.paint"/><TextBlock Text="Brilho"/></StackPanel><Slider Value="70"/><StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement Key="action.alert"/><TextBlock Text="Volume"/></StackPanel><Slider Value="60"/><StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement Key="status.neutral"/><TextBlock Text="Energia"/><icons:AppIconElement Key="action.settings"/></StackPanel></StackPanel>
+src/WinProvision.Store\Views\ProvisioningPage.xaml:178:                <StackPanel Spacing="12"><TextBlock Text="Widgets" FontWeight="SemiBold" FontSize="17"/><StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement Key="action.paint"/><TextBlock Text="23°  Ensolarado"/></StackPanel><TextBlock Text="São Paulo"/><TextBlock Text="──────────────"/><StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement Key="action.clock"/><TextBlock Text="Agenda"/></StackPanel><TextBlock Text="Nenhum evento para hoje"/><TextBlock Text="──────────────"/><TextBlock Text="Notícias e interesses"/></StackPanel>
+src/WinProvision.Store\Views\ProvisioningPage.xaml:186:                    <Button x:Name="PreviewSearchIcon" Command="{Binding PreviewSearchCommand}" Width="40" Height="40" Padding="0" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Abrir Pesquisa"><icons:AppIconElement x:Name="PreviewSearchIconKey" Key="action.search"/></Button>
+src/WinProvision.Store\Views\ProvisioningPage.xaml:187:                    <Button x:Name="PreviewSearchBox" Command="{Binding PreviewSearchCommand}" Width="218" Height="30" Padding="11,0,2,0" CornerRadius="15" BorderThickness="1" HorizontalContentAlignment="Stretch" Visibility="Collapsed" AutomationProperties.Name="Abrir Pesquisa"><Grid><icons:AppIconElement x:Name="PreviewSearchBoxGlyph" Key="action.search" HorizontalAlignment="Left" VerticalAlignment="Center"/><Image x:Name="PreviewSearchGleam" Width="66" Height="30" HorizontalAlignment="Right" VerticalAlignment="Center" IsHitTestVisible="False"/><TextBlock x:Name="PreviewSearchLabel" Text="Pesquisar" FontSize="13" Margin="25,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/></Grid></Button>
+src/WinProvision.Store\Views\ProvisioningPage.xaml:198:                    <Button Command="{Binding PreviewQuickSettingsCommand}" Width="80" Height="40" Padding="0" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Abrir Configurações Rápidas"><StackPanel Orientation="Horizontal" Spacing="4"><icons:AppIconElement Key="action.cloud"/><icons:AppIconElement Key="action.alert"/><icons:AppIconElement Key="status.neutral"/></StackPanel></Button>
+src/WinProvision.Store\Views\ProvisioningPage.xaml:212:                    <icons:AppIconElement Key="action.cloud" Width="20" Height="20" VerticalAlignment="Center" Foreground="White" />
+src/WinProvision.Store\Views\ProvisioningPage.xaml:213:                    <icons:AppIconElement Key="action.alert" Width="20" Height="20" VerticalAlignment="Center" Foreground="White" />
+src/WinProvision.Store\Views\ProvisioningPage.xaml:214:                    <icons:AppIconElement Key="status.neutral" Width="20" Height="20" VerticalAlignment="Center" Foreground="White" />
+src/WinProvision.Store\Controls\DiscoverShowcase.xaml:21:                        <icons:AppIconElement HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding (conv:AsyncImage.HasContent), ElementName=DiscoverAppIcon1, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Key="action.apps" />
+src/WinProvision.Store\Controls\DiscoverShowcase.xaml:85:                                <icons:AppIconElement Opacity="0.2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,56,0" Visibility="{Binding (conv:AsyncImage.HasContent), ElementName=HeroBannerImage, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" IsHitTestVisible="False" Key="action.apps" />
+src/WinProvision.Store\Controls\DiscoverShowcase.xaml:95:                                        <icons:AppIconElement Key="action.chevron-left" />
+src/WinProvision.Store\Controls\DiscoverShowcase.xaml:107:                                        <icons:AppIconElement Key="action.chevron-right" />
+src/WinProvision.Store\Controls\DiscoverShowcase.xaml:110:                                        <icons:AppIconElement x:Name="HeroRotationIcon" Key="action.pause" />
+src/WinProvision.Store\Controls\DiscoverShowcase.xaml:143:                                        <icons:AppIconElement x:Name="PopularMoreIcon" Key="action.chevron-right" />
+src/WinProvision.Store\Controls\DiscoverShowcase.xaml:166:                                        <icons:AppIconElement x:Name="StoreMoreIcon" Key="action.chevron-right" />
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:66:                        <icons:AppIconElement Key="action.dismiss" />
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:111:                                        <icons:AppIconElement HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding (conv:AsyncImage.HasContent), ElementName=AppIcon, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Key="action.box" />
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:177:                                    <icons:AppIconElement Grid.Column="1" VerticalAlignment="Center" Margin="{StaticResource AppDetailsSpacing12_0}" Key="action.chevron-right" />
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:286:                                            <icons:AppIconElement Key="action.chevron-down" />
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:311:                                                <icons:AppIconElement Key="action.delete" />
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:326:                                            <icons:AppIconElement Key="action.chevron-down" />
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:358:                                        <icons:AppIconElement Grid.Column="0" Margin="{StaticResource AppDetailsSpacing0_0_12_0}" VerticalAlignment="Center" Key="action.settings" />
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:375:                                        <Button Grid.Column="3" Padding="0" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Expandir ou recolher opções de instalação" Click="OptionsToggle_Click"><icons:AppIconElement x:Name="OptionsChevronIcon" VerticalAlignment="Center" Key="action.chevron-down" /></Button>
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:423:                                                            <icons:AppIconElement Key="action.settings" />
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:460:                                                            <icons:AppIconElement Key="action.folder" />
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:493:                                                            <icons:AppIconElement Key="action.code" />
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:515:                                                            <icons:AppIconElement Key="action.code" />
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:557:                                                            <icons:AppIconElement Key="action.apps" />
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:660:                                        <icons:AppIconElement Key="action.chevron-left" />
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:673:                                        <icons:AppIconElement Key="action.chevron-right" />
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:729:                                            <icons:AppIconElement Key="action.copy" />
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:865:                <icons:AppIconElement Key="action.dismiss" />
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:876:                <icons:AppIconElement Key="action.chevron-left" />
+src/WinProvision.Store\Controls\AppDetailsOverlay.xaml:887:                <icons:AppIconElement Key="action.chevron-right" />
+src/WinProvision.Store\Controls\InstallAction.cs:51:            content.Children.Add(AppIconFactory.Create(_app.IsInstalled ? "status.success" : "action.download"));
+src/WinProvision.Store\Controls\DiscoverShowcase.xaml.cs:190:        var item = new MenuFlyoutItem { Text = text, Tag = (app, action), Icon = AppIconFactory.Create(iconKey) };
+src/WinProvision.Store\Controls\NoticeBar.xaml:19:      <icons:AppIconElement VerticalAlignment="Top" Key="{Binding IconKey}" />
+src/WinProvision.Store\Styles\Updates.xaml:320:                                <icons:AppIconElement HorizontalAlignment="Center" VerticalAlignment="Center" Key="action.chevron-down" />
+src/WinProvision.Store\Controls\PackageScreen.xaml.cs:496:            content.Children.Add(AppIconFactory.Create(Catalog.ResolveIcon(option.Icon)));
+src/WinProvision.Store\Controls\PackageScreen.xaml.cs:520:            item.Icon = AppIconFactory.Create(Catalog.ResolveIcon(iconKey));
+src/WinProvision.Store\Styles\Shell.xaml:14: <Style x:Key="ShellNavigationIconStyle" TargetType="icons:AppIconElement">
+src/WinProvision.Store\Styles\Shell.xaml:18: <Style x:Key="ShellTitleActionIconStyle" TargetType="icons:AppIconElement" BasedOn="{StaticResource ShellNavigationIconStyle}"/>
+src/WinProvision.Store\Controls\PackageScreen.xaml:43:            <Border x:Name="TitleIconContainer" Style="{StaticResource PageHeaderIconTileStyle}"><icons:AppIconElement x:Name="TitleIcon" Key="" /></Border>
+src/WinProvision.Store\Controls\PackageScreen.xaml:54:                        <StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement Key="action.filter" /><TextBlock x:Name="FiltersText" Text="Filtros" /></StackPanel>
+src/WinProvision.Store\Controls\PackageScreen.xaml:57:                        <StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement x:Name="PrimaryActionIcon" Key="" /><TextBlock x:Name="PrimaryActionText" /></StackPanel>
+src/WinProvision.Store\Controls\PackageScreen.xaml:61:                        <StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement Key="action.refresh" /><TextBlock x:Name="ReloadText" Text="Recarregar" /></StackPanel>
+src/WinProvision.Store\Controls\PackageScreen.xaml:64:                        <StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement Key="action.more" /><TextBlock x:Name="MoreText" Text="Mais" /></StackPanel>
+src/WinProvision.Store\Controls\PackageScreen.xaml:75:                    <StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement Key="action.refresh" /><TextBlock x:Name="StatusRefreshText" Text="Verificar novamente" /></StackPanel>
+src/WinProvision.Store\Controls\PackageScreen.xaml:112:                    <ToggleButton x:Name="ListModeButton" Tag="list" Click="ViewMode_Click" Style="{StaticResource PageViewModeToggleStyle}" AutomationProperties.Name="Visualização em lista"><icons:AppIconElement Key="action.list" /></ToggleButton>
+src/WinProvision.Store\Controls\PackageScreen.xaml:113:                    <ToggleButton x:Name="DetailsModeButton" Tag="details" Click="ViewMode_Click" Style="{StaticResource PageViewModeToggleStyle}" AutomationProperties.Name="Visualização detalhada"><icons:AppIconElement Key="action.apps-list" /></ToggleButton>
+src/WinProvision.Store\Controls\PackageScreen.xaml:114:                    <ToggleButton x:Name="GridModeButton" Tag="grid" Click="ViewMode_Click" Style="{StaticResource PageViewModeToggleStyle}" AutomationProperties.Name="Visualização em grade"><icons:AppIconElement Key="action.grid" /></ToggleButton>
+src/WinProvision.Store\Controls\UpdatesDialogs.xaml:34:                            <icons:AppIconElement Key="action.dismiss" />
+src/WinProvision.Store\Controls\UpdatesDialogs.xaml:55:                                                        <icons:AppIconElement Margin="0,0,6,0" Key="action.undo" />
+src/WinProvision.Store\Controls\UpdatesDialogs.xaml:69:                                <icons:AppIconElement Margin="0,0,6,0" Key="action.undo" />
+src/WinProvision.Store\Controls\OperationsQueuePanel.xaml:50:                                    <icons:AppIconElement x:Name="IconFallback" HorizontalAlignment="Center" VerticalAlignment="Center" Key="action.apps" />
+src/WinProvision.Store\Controls\SettingsNavigationCard.xaml:23:      <icons:AppIconElement Grid.Column="1" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" Key="action.chevron-right" />
+src/WinProvision.Store\Controls\PackageScreenRowView.cs:244:            glyph = AppIconFactory.Create(key);
+src/WinProvision.Store\Controls\PackageScreenRowView.cs:257:        var fallback = AppIconFactory.Create(Catalog.ResolveIcon("packageFallback"));
+src/WinProvision.Store\Controls\PackageScreenRowView.cs:310:                    _sourceIcon.Content = AppIconFactory.Create(string.IsNullOrWhiteSpace(row.SourceIconKey) ? "action.apps" : row.SourceIconKey);
+src/WinProvision.Store\Controls\PackageScreenRowView.cs:368:            if (!string.IsNullOrWhiteSpace(icon)) item.Icon = AppIconFactory.Create(icon);
+src/WinProvision.Store\Styles\InstalledPackages.xaml:75:    <Style x:Key="InstalledSystemIconStyle" TargetType="icons:AppIconElement">
+src/WinProvision.Store\Styles\AppDetails.xaml:170:<Style x:Key="AppDetailsIconStyle" TargetType="icons:AppIconElement">
+src/WinProvision.Store\Styles\AppDetails.xaml:172:<Style x:Key="AppDetailsSmallIconStyle" TargetType="icons:AppIconElement" BasedOn="{StaticResource AppDetailsIconStyle}">
+src/WinProvision.Store\Styles\AppDetails.xaml:174:<Style x:Key="AppDetailsFallbackIconStyle" TargetType="icons:AppIconElement" BasedOn="{StaticResource AppDetailsIconStyle}">
+src/WinProvision.Store\Services\OperationActionIconRegistry.cs:32:    public static AppIconElement CreateIcon(string iconId) => AppIconFactory.Create(GetIconKey(iconId)) as AppIconElement
+```
