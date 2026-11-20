@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><AssemblyName>WinProvision.Modules.WinGet.Cli</AssemblyName><RootNamespace>WinProvision.Modules.WinGet.Cli</RootNamespace></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../../Packages.Contracts/WinProvision.Packages.Contracts.csproj" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Packages.Contracts/WinProvision.Packages.Contracts.csproj" />
+    <InternalsVisibleTo Include="WinProvision.Modules.WinGet.Cli.Tests" />
+    <EmbeddedResource Include="Data/winget-cli-return-codes-v1.29.380.json" LogicalName="WinProvision.Modules.WinGet.Cli.Data.winget-cli-return-codes-v1.29.380.json" />
+  </ItemGroup>
 </Project>

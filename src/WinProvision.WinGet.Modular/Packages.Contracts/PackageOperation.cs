@@ -18,7 +18,10 @@ public enum PackageOperation
     Pin,
     Configure,
     Download,
-    Repair
+    Repair,
+    Help,
+    Info,
+    Version
 }
 
 public enum PackageResultCategory
@@ -66,7 +69,9 @@ public sealed record PackageOperationResult(
     RawResultCode? RawCode = null,
     string? Diagnostic = null,
     string? StructuredData = null,
-    bool? RebootRequired = null);
+    bool? RebootRequired = null,
+    string? StandardOutput = null,
+    string? StandardError = null);
 
 public sealed record PackageProgress(
     PackageOperation Operation,
@@ -76,7 +81,7 @@ public sealed record PackageProgress(
     double? Percentage = null,
     string? RawMessage = null);
 
-public sealed record OperationOptionDescriptor(string Name, bool Required, string DocumentationUri);
+public sealed record OperationOptionDescriptor(string Name, bool Required, bool TakesValue, string DocumentationUri);
 
 public sealed record PackageOperationDescriptor(
     PackageOperation Operation,

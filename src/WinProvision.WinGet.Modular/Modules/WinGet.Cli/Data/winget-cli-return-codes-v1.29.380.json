@@ -1,0 +1,1420 @@
+{
+  "Source": "https://github.com/microsoft/winget-cli/blob/v1.29.380/doc/windows/package-manager/winget/returnCodes.md",
+  "Revision": "000f6b55151cb0f1afd2933bb54c62a4724b9ca8",
+  "Entries": [
+    {
+      "Hex": "0x8a150001",
+      "Decimal": -1978335231,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INTERNAL_ERROR",
+      "Description": "Internal Error",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150002",
+      "Decimal": -1978335230,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INVALID_CL_ARGUMENTS",
+      "Description": "Invalid command line arguments",
+      "Category": "InvalidRequest"
+    },
+    {
+      "Hex": "0x8a150003",
+      "Decimal": -1978335229,
+      "Symbol": "APPINSTALLER_CLI_ERROR_COMMAND_FAILED",
+      "Description": "Executing command failed",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150004",
+      "Decimal": -1978335228,
+      "Symbol": "APPINSTALLER_CLI_ERROR_MANIFEST_FAILED",
+      "Description": "Opening manifest failed",
+      "Category": "ManifestFailure"
+    },
+    {
+      "Hex": "0x8a150005",
+      "Decimal": -1978335227,
+      "Symbol": "APPINSTALLER_CLI_ERROR_CTRL_SIGNAL_RECEIVED",
+      "Description": "Cancellation signal received",
+      "Category": "Cancelled"
+    },
+    {
+      "Hex": "0x8a150006",
+      "Decimal": -1978335226,
+      "Symbol": "APPINSTALLER_CLI_ERROR_SHELLEXEC_INSTALL_FAILED",
+      "Description": "Running ShellExecute failed",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150007",
+      "Decimal": -1978335225,
+      "Symbol": "APPINSTALLER_CLI_ERROR_UNSUPPORTED_MANIFESTVERSION",
+      "Description": "Cannot process manifest. The manifest version is higher than supported. Please update the client.",
+      "Category": "ManifestFailure"
+    },
+    {
+      "Hex": "0x8a150008",
+      "Decimal": -1978335224,
+      "Symbol": "APPINSTALLER_CLI_ERROR_DOWNLOAD_FAILED",
+      "Description": "Downloading installer failed",
+      "Category": "DownloadFailure"
+    },
+    {
+      "Hex": "0x8a150009",
+      "Decimal": -1978335223,
+      "Symbol": "APPINSTALLER_CLI_ERROR_CANNOT_WRITE_TO_UPLEVEL_INDEX",
+      "Description": "Cannot write to index; it is a higher schema version",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15000a",
+      "Decimal": -1978335222,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INDEX_INTEGRITY_COMPROMISED",
+      "Description": "The index is corrupt",
+      "Category": "IntegrityFailure"
+    },
+    {
+      "Hex": "0x8a15000b",
+      "Decimal": -1978335221,
+      "Symbol": "APPINSTALLER_CLI_ERROR_SOURCES_INVALID",
+      "Description": "The configured source information is corrupt",
+      "Category": "CatalogOrSourceFailure"
+    },
+    {
+      "Hex": "0x8a15000c",
+      "Decimal": -1978335220,
+      "Symbol": "APPINSTALLER_CLI_ERROR_SOURCE_NAME_ALREADY_EXISTS",
+      "Description": "The source name is already configured",
+      "Category": "AlreadyInstalled"
+    },
+    {
+      "Hex": "0x8a15000d",
+      "Decimal": -1978335219,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INVALID_SOURCE_TYPE",
+      "Description": "The source type is invalid",
+      "Category": "CatalogOrSourceFailure"
+    },
+    {
+      "Hex": "0x8a15000e",
+      "Decimal": -1978335218,
+      "Symbol": "APPINSTALLER_CLI_ERROR_PACKAGE_IS_BUNDLE",
+      "Description": "The MSIX file is a bundle, not a package",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15000f",
+      "Decimal": -1978335217,
+      "Symbol": "APPINSTALLER_CLI_ERROR_SOURCE_DATA_MISSING",
+      "Description": "Data required by the source is missing",
+      "Category": "CatalogOrSourceFailure"
+    },
+    {
+      "Hex": "0x8a150010",
+      "Decimal": -1978335216,
+      "Symbol": "APPINSTALLER_CLI_ERROR_NO_APPLICABLE_INSTALLER",
+      "Description": "None of the installers are applicable for the current system",
+      "Category": "NoApplicableInstaller"
+    },
+    {
+      "Hex": "0x8a150011",
+      "Decimal": -1978335215,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALLER_HASH_MISMATCH",
+      "Description": "The installer file's hash does not match the manifest",
+      "Category": "IntegrityFailure"
+    },
+    {
+      "Hex": "0x8a150012",
+      "Decimal": -1978335214,
+      "Symbol": "APPINSTALLER_CLI_ERROR_SOURCE_NAME_DOES_NOT_EXIST",
+      "Description": "The source name does not exist",
+      "Category": "CatalogOrSourceFailure"
+    },
+    {
+      "Hex": "0x8a150013",
+      "Decimal": -1978335213,
+      "Symbol": "APPINSTALLER_CLI_ERROR_SOURCE_ARG_ALREADY_EXISTS",
+      "Description": "The source location is already configured under another name",
+      "Category": "AlreadyInstalled"
+    },
+    {
+      "Hex": "0x8a150014",
+      "Decimal": -1978335212,
+      "Symbol": "APPINSTALLER_CLI_ERROR_NO_APPLICATIONS_FOUND",
+      "Description": "No packages found",
+      "Category": "PackageNotFound"
+    },
+    {
+      "Hex": "0x8a150015",
+      "Decimal": -1978335211,
+      "Symbol": "APPINSTALLER_CLI_ERROR_NO_SOURCES_DEFINED",
+      "Description": "No sources are configured",
+      "Category": "CatalogOrSourceFailure"
+    },
+    {
+      "Hex": "0x8a150016",
+      "Decimal": -1978335210,
+      "Symbol": "APPINSTALLER_CLI_ERROR_MULTIPLE_APPLICATIONS_FOUND",
+      "Description": "Multiple packages found matching the criteria",
+      "Category": "AmbiguousMatch"
+    },
+    {
+      "Hex": "0x8a150017",
+      "Decimal": -1978335209,
+      "Symbol": "APPINSTALLER_CLI_ERROR_NO_MANIFEST_FOUND",
+      "Description": "No manifest found matching the criteria",
+      "Category": "PackageNotFound"
+    },
+    {
+      "Hex": "0x8a150018",
+      "Decimal": -1978335208,
+      "Symbol": "APPINSTALLER_CLI_ERROR_EXTENSION_PUBLIC_FAILED",
+      "Description": "Failed to get Public folder from source package",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150019",
+      "Decimal": -1978335207,
+      "Symbol": "APPINSTALLER_CLI_ERROR_COMMAND_REQUIRES_ADMIN",
+      "Description": "Command requires administrator privileges to run",
+      "Category": "PrivilegeInsufficient"
+    },
+    {
+      "Hex": "0x8a15001a",
+      "Decimal": -1978335206,
+      "Symbol": "APPINSTALLER_CLI_ERROR_SOURCE_NOT_SECURE",
+      "Description": "The source location is not secure",
+      "Category": "CatalogOrSourceFailure"
+    },
+    {
+      "Hex": "0x8a15001b",
+      "Decimal": -1978335205,
+      "Symbol": "APPINSTALLER_CLI_ERROR_MSSTORE_BLOCKED_BY_POLICY",
+      "Description": "The Microsoft Store client is blocked by policy",
+      "Category": "PolicyBlocked"
+    },
+    {
+      "Hex": "0x8a15001c",
+      "Decimal": -1978335204,
+      "Symbol": "APPINSTALLER_CLI_ERROR_MSSTORE_APP_BLOCKED_BY_POLICY",
+      "Description": "The Microsoft Store app is blocked by policy",
+      "Category": "PolicyBlocked"
+    },
+    {
+      "Hex": "0x8a15001d",
+      "Decimal": -1978335203,
+      "Symbol": "APPINSTALLER_CLI_ERROR_EXPERIMENTAL_FEATURE_DISABLED",
+      "Description": "The feature is currently under development. It can be enabled using winget settings.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15001e",
+      "Decimal": -1978335202,
+      "Symbol": "APPINSTALLER_CLI_ERROR_MSSTORE_INSTALL_FAILED",
+      "Description": "Failed to install the Microsoft Store app",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a15001f",
+      "Decimal": -1978335201,
+      "Symbol": "APPINSTALLER_CLI_ERROR_COMPLETE_INPUT_BAD",
+      "Description": "Failed to perform auto complete",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150020",
+      "Decimal": -1978335200,
+      "Symbol": "APPINSTALLER_CLI_ERROR_YAML_INIT_FAILED",
+      "Description": "Failed to initialize YAML parser",
+      "Category": "ManifestFailure"
+    },
+    {
+      "Hex": "0x8a150021",
+      "Decimal": -1978335199,
+      "Symbol": "APPINSTALLER_CLI_ERROR_YAML_INVALID_MAPPING_KEY",
+      "Description": "Encountered an invalid YAML key",
+      "Category": "ManifestFailure"
+    },
+    {
+      "Hex": "0x8a150022",
+      "Decimal": -1978335198,
+      "Symbol": "APPINSTALLER_CLI_ERROR_YAML_DUPLICATE_MAPPING_KEY",
+      "Description": "Encountered a duplicate YAML key",
+      "Category": "ManifestFailure"
+    },
+    {
+      "Hex": "0x8a150023",
+      "Decimal": -1978335197,
+      "Symbol": "APPINSTALLER_CLI_ERROR_YAML_INVALID_OPERATION",
+      "Description": "Invalid YAML operation",
+      "Category": "ManifestFailure"
+    },
+    {
+      "Hex": "0x8a150024",
+      "Decimal": -1978335196,
+      "Symbol": "APPINSTALLER_CLI_ERROR_YAML_DOC_BUILD_FAILED",
+      "Description": "Failed to build YAML doc",
+      "Category": "ManifestFailure"
+    },
+    {
+      "Hex": "0x8a150025",
+      "Decimal": -1978335195,
+      "Symbol": "APPINSTALLER_CLI_ERROR_YAML_INVALID_EMITTER_STATE",
+      "Description": "Invalid YAML emitter state",
+      "Category": "ManifestFailure"
+    },
+    {
+      "Hex": "0x8a150026",
+      "Decimal": -1978335194,
+      "Symbol": "APPINSTALLER_CLI_ERROR_YAML_INVALID_DATA",
+      "Description": "Invalid YAML data",
+      "Category": "ManifestFailure"
+    },
+    {
+      "Hex": "0x8a150027",
+      "Decimal": -1978335193,
+      "Symbol": "APPINSTALLER_CLI_ERROR_LIBYAML_ERROR",
+      "Description": "LibYAML error",
+      "Category": "ManifestFailure"
+    },
+    {
+      "Hex": "0x8a150028",
+      "Decimal": -1978335192,
+      "Symbol": "APPINSTALLER_CLI_ERROR_MANIFEST_VALIDATION_WARNING",
+      "Description": "Manifest validation succeeded with warning",
+      "Category": "ManifestFailure"
+    },
+    {
+      "Hex": "0x8a150029",
+      "Decimal": -1978335191,
+      "Symbol": "APPINSTALLER_CLI_ERROR_MANIFEST_VALIDATION_FAILURE",
+      "Description": "Manifest validation failed",
+      "Category": "ManifestFailure"
+    },
+    {
+      "Hex": "0x8a15002a",
+      "Decimal": -1978335190,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INVALID_MANIFEST",
+      "Description": "Manifest is invalid",
+      "Category": "ManifestFailure"
+    },
+    {
+      "Hex": "0x8a15002b",
+      "Decimal": -1978335189,
+      "Symbol": "APPINSTALLER_CLI_ERROR_UPDATE_NOT_APPLICABLE",
+      "Description": "No applicable update found",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15002c",
+      "Decimal": -1978335188,
+      "Symbol": "APPINSTALLER_CLI_ERROR_UPDATE_ALL_HAS_FAILURE",
+      "Description": "winget upgrade --all completed with failures",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15002d",
+      "Decimal": -1978335187,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALLER_SECURITY_CHECK_FAILED",
+      "Description": "Installer failed security check",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15002e",
+      "Decimal": -1978335186,
+      "Symbol": "APPINSTALLER_CLI_ERROR_DOWNLOAD_SIZE_MISMATCH",
+      "Description": "Download size does not match expected content length",
+      "Category": "DownloadFailure"
+    },
+    {
+      "Hex": "0x8a15002f",
+      "Decimal": -1978335185,
+      "Symbol": "APPINSTALLER_CLI_ERROR_NO_UNINSTALL_INFO_FOUND",
+      "Description": "Uninstall command not found",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150030",
+      "Decimal": -1978335184,
+      "Symbol": "APPINSTALLER_CLI_ERROR_EXEC_UNINSTALL_COMMAND_FAILED",
+      "Description": "Running uninstall command failed",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150031",
+      "Decimal": -1978335183,
+      "Symbol": "APPINSTALLER_CLI_ERROR_ICU_BREAK_ITERATOR_ERROR",
+      "Description": "ICU break iterator error",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150032",
+      "Decimal": -1978335182,
+      "Symbol": "APPINSTALLER_CLI_ERROR_ICU_CASEMAP_ERROR",
+      "Description": "ICU casemap error",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150033",
+      "Decimal": -1978335181,
+      "Symbol": "APPINSTALLER_CLI_ERROR_ICU_REGEX_ERROR",
+      "Description": "ICU regex error",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150034",
+      "Decimal": -1978335180,
+      "Symbol": "APPINSTALLER_CLI_ERROR_IMPORT_INSTALL_FAILED",
+      "Description": "Failed to install one or more imported packages",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150035",
+      "Decimal": -1978335179,
+      "Symbol": "APPINSTALLER_CLI_ERROR_NOT_ALL_PACKAGES_FOUND",
+      "Description": "Could not find one or more requested packages",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150036",
+      "Decimal": -1978335178,
+      "Symbol": "APPINSTALLER_CLI_ERROR_JSON_INVALID_FILE",
+      "Description": "Json file is invalid",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150037",
+      "Decimal": -1978335177,
+      "Symbol": "APPINSTALLER_CLI_ERROR_SOURCE_NOT_REMOTE",
+      "Description": "The source location is not remote",
+      "Category": "CatalogOrSourceFailure"
+    },
+    {
+      "Hex": "0x8a150038",
+      "Decimal": -1978335176,
+      "Symbol": "APPINSTALLER_CLI_ERROR_UNSUPPORTED_RESTSOURCE",
+      "Description": "The configured rest source is not supported",
+      "Category": "CatalogOrSourceFailure"
+    },
+    {
+      "Hex": "0x8a150039",
+      "Decimal": -1978335175,
+      "Symbol": "APPINSTALLER_CLI_ERROR_RESTSOURCE_INVALID_DATA",
+      "Description": "Invalid data returned by rest source",
+      "Category": "CatalogOrSourceFailure"
+    },
+    {
+      "Hex": "0x8a15003a",
+      "Decimal": -1978335174,
+      "Symbol": "APPINSTALLER_CLI_ERROR_BLOCKED_BY_POLICY",
+      "Description": "Operation is blocked by Group Policy",
+      "Category": "PolicyBlocked"
+    },
+    {
+      "Hex": "0x8a15003b",
+      "Decimal": -1978335173,
+      "Symbol": "APPINSTALLER_CLI_ERROR_RESTAPI_INTERNAL_ERROR",
+      "Description": "Rest API internal error",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15003c",
+      "Decimal": -1978335172,
+      "Symbol": "APPINSTALLER_CLI_ERROR_RESTSOURCE_INVALID_URL",
+      "Description": "Invalid rest source url",
+      "Category": "CatalogOrSourceFailure"
+    },
+    {
+      "Hex": "0x8a15003d",
+      "Decimal": -1978335171,
+      "Symbol": "APPINSTALLER_CLI_ERROR_RESTAPI_UNSUPPORTED_MIME_TYPE",
+      "Description": "Unsupported MIME type returned by rest API",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15003e",
+      "Decimal": -1978335170,
+      "Symbol": "APPINSTALLER_CLI_ERROR_RESTSOURCE_INVALID_VERSION",
+      "Description": "Invalid rest source contract version",
+      "Category": "CatalogOrSourceFailure"
+    },
+    {
+      "Hex": "0x8a15003f",
+      "Decimal": -1978335169,
+      "Symbol": "APPINSTALLER_CLI_ERROR_SOURCE_DATA_INTEGRITY_FAILURE",
+      "Description": "The source data is corrupted or tampered",
+      "Category": "IntegrityFailure"
+    },
+    {
+      "Hex": "0x8a150040",
+      "Decimal": -1978335168,
+      "Symbol": "APPINSTALLER_CLI_ERROR_STREAM_READ_FAILURE",
+      "Description": "Error reading from the stream",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150041",
+      "Decimal": -1978335167,
+      "Symbol": "APPINSTALLER_CLI_ERROR_PACKAGE_AGREEMENTS_NOT_ACCEPTED",
+      "Description": "Package agreements were not agreed to",
+      "Category": "AgreementRequired"
+    },
+    {
+      "Hex": "0x8a150042",
+      "Decimal": -1978335166,
+      "Symbol": "APPINSTALLER_CLI_ERROR_PROMPT_INPUT_ERROR",
+      "Description": "Error reading input in prompt",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150043",
+      "Decimal": -1978335165,
+      "Symbol": "APPINSTALLER_CLI_ERROR_UNSUPPORTED_SOURCE_REQUEST",
+      "Description": "The search request is not supported by one or more sources",
+      "Category": "CatalogOrSourceFailure"
+    },
+    {
+      "Hex": "0x8a150044",
+      "Decimal": -1978335164,
+      "Symbol": "APPINSTALLER_CLI_ERROR_RESTAPI_ENDPOINT_NOT_FOUND",
+      "Description": "The rest API endpoint is not found.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150045",
+      "Decimal": -1978335163,
+      "Symbol": "APPINSTALLER_CLI_ERROR_SOURCE_OPEN_FAILED",
+      "Description": "Failed to open the source.",
+      "Category": "CatalogOrSourceFailure"
+    },
+    {
+      "Hex": "0x8a150046",
+      "Decimal": -1978335162,
+      "Symbol": "APPINSTALLER_CLI_ERROR_SOURCE_AGREEMENTS_NOT_ACCEPTED",
+      "Description": "Source agreements were not agreed to",
+      "Category": "AgreementRequired"
+    },
+    {
+      "Hex": "0x8a150047",
+      "Decimal": -1978335161,
+      "Symbol": "APPINSTALLER_CLI_ERROR_CUSTOMHEADER_EXCEEDS_MAXLENGTH",
+      "Description": "Header size exceeds the allowable limit of 1024 characters. Please reduce the size and try again.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150048",
+      "Decimal": -1978335160,
+      "Symbol": "APPINSTALLER_CLI_ERROR_MISSING_RESOURCE_FILE",
+      "Description": "Missing resource file",
+      "Category": "CatalogOrSourceFailure"
+    },
+    {
+      "Hex": "0x8a150049",
+      "Decimal": -1978335159,
+      "Symbol": "APPINSTALLER_CLI_ERROR_MSI_INSTALL_FAILED",
+      "Description": "Running MSI install failed",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a15004a",
+      "Decimal": -1978335158,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INVALID_MSIEXEC_ARGUMENT",
+      "Description": "Arguments for msiexec are invalid",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15004b",
+      "Decimal": -1978335157,
+      "Symbol": "APPINSTALLER_CLI_ERROR_FAILED_TO_OPEN_ALL_SOURCES",
+      "Description": "Failed to open one or more sources",
+      "Category": "CatalogOrSourceFailure"
+    },
+    {
+      "Hex": "0x8a15004c",
+      "Decimal": -1978335156,
+      "Symbol": "APPINSTALLER_CLI_ERROR_DEPENDENCIES_VALIDATION_FAILED",
+      "Description": "Failed to validate dependencies",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15004d",
+      "Decimal": -1978335155,
+      "Symbol": "APPINSTALLER_CLI_ERROR_MISSING_PACKAGE",
+      "Description": "One or more package is missing",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15004e",
+      "Decimal": -1978335154,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INVALID_TABLE_COLUMN",
+      "Description": "Invalid table column",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15004f",
+      "Decimal": -1978335153,
+      "Symbol": "APPINSTALLER_CLI_ERROR_UPGRADE_VERSION_NOT_NEWER",
+      "Description": "The upgrade version is not newer than the installed version",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150050",
+      "Decimal": -1978335152,
+      "Symbol": "APPINSTALLER_CLI_ERROR_UPGRADE_VERSION_UNKNOWN",
+      "Description": "Upgrade version is unknown and override is not specified",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150051",
+      "Decimal": -1978335151,
+      "Symbol": "APPINSTALLER_CLI_ERROR_ICU_CONVERSION_ERROR",
+      "Description": "ICU conversion error",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150052",
+      "Decimal": -1978335150,
+      "Symbol": "APPINSTALLER_CLI_ERROR_PORTABLE_INSTALL_FAILED",
+      "Description": "Failed to install portable package",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150053",
+      "Decimal": -1978335149,
+      "Symbol": "APPINSTALLER_CLI_ERROR_PORTABLE_REPARSE_POINT_NOT_SUPPORTED",
+      "Description": "Volume does not support reparse points",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150054",
+      "Decimal": -1978335148,
+      "Symbol": "APPINSTALLER_CLI_ERROR_PORTABLE_PACKAGE_ALREADY_EXISTS",
+      "Description": "Portable package from a different source already exists.",
+      "Category": "AlreadyInstalled"
+    },
+    {
+      "Hex": "0x8a150055",
+      "Decimal": -1978335147,
+      "Symbol": "APPINSTALLER_CLI_ERROR_PORTABLE_SYMLINK_PATH_IS_DIRECTORY",
+      "Description": "Unable to create symlink, path points to a directory.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150056",
+      "Decimal": -1978335146,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALLER_PROHIBITS_ELEVATION",
+      "Description": "The installer cannot be run from an administrator context.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150057",
+      "Decimal": -1978335145,
+      "Symbol": "APPINSTALLER_CLI_ERROR_PORTABLE_UNINSTALL_FAILED",
+      "Description": "Failed to uninstall portable package",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150058",
+      "Decimal": -1978335144,
+      "Symbol": "APPINSTALLER_CLI_ERROR_ARP_VERSION_VALIDATION_FAILED",
+      "Description": "Failed to validate DisplayVersion values against index.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150059",
+      "Decimal": -1978335143,
+      "Symbol": "APPINSTALLER_CLI_ERROR_UNSUPPORTED_ARGUMENT",
+      "Description": "One or more arguments are not supported.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15005a",
+      "Decimal": -1978335142,
+      "Symbol": "APPINSTALLER_CLI_ERROR_BIND_WITH_EMBEDDED_NULL",
+      "Description": "Embedded null characters are disallowed for SQLite",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15005b",
+      "Decimal": -1978335141,
+      "Symbol": "APPINSTALLER_CLI_ERROR_NESTEDINSTALLER_NOT_FOUND",
+      "Description": "Failed to find the nested installer in the archive.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15005c",
+      "Decimal": -1978335140,
+      "Symbol": "APPINSTALLER_CLI_ERROR_EXTRACT_ARCHIVE_FAILED",
+      "Description": "Failed to extract archive.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15005d",
+      "Decimal": -1978335139,
+      "Symbol": "APPINSTALLER_CLI_ERROR_NESTEDINSTALLER_INVALID_PATH",
+      "Description": "Invalid relative file path to nested installer provided.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15005e",
+      "Decimal": -1978335138,
+      "Symbol": "APPINSTALLER_CLI_ERROR_PINNED_CERTIFICATE_MISMATCH",
+      "Description": "The server certificate did not match any of the expected values.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15005f",
+      "Decimal": -1978335137,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_LOCATION_REQUIRED",
+      "Description": "Install location must be provided.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150060",
+      "Decimal": -1978335136,
+      "Symbol": "APPINSTALLER_CLI_ERROR_ARCHIVE_SCAN_FAILED",
+      "Description": "Archive malware scan failed.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150061",
+      "Decimal": -1978335135,
+      "Symbol": "APPINSTALLER_CLI_ERROR_PACKAGE_ALREADY_INSTALLED",
+      "Description": "Found at least one version of the package installed.",
+      "Category": "AlreadyInstalled"
+    },
+    {
+      "Hex": "0x8a150062",
+      "Decimal": -1978335134,
+      "Symbol": "APPINSTALLER_CLI_ERROR_PIN_ALREADY_EXISTS",
+      "Description": "A pin already exists for the package.",
+      "Category": "AlreadyInstalled"
+    },
+    {
+      "Hex": "0x8a150063",
+      "Decimal": -1978335133,
+      "Symbol": "APPINSTALLER_CLI_ERROR_PIN_DOES_NOT_EXIST",
+      "Description": "There is no pin for the package.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150064",
+      "Decimal": -1978335132,
+      "Symbol": "APPINSTALLER_CLI_ERROR_CANNOT_OPEN_PINNING_INDEX",
+      "Description": "Unable to open the pin database.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150065",
+      "Decimal": -1978335131,
+      "Symbol": "APPINSTALLER_CLI_ERROR_MULTIPLE_INSTALL_FAILED",
+      "Description": "One or more applications failed to install",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150066",
+      "Decimal": -1978335130,
+      "Symbol": "APPINSTALLER_CLI_ERROR_MULTIPLE_UNINSTALL_FAILED",
+      "Description": "One or more applications failed to uninstall",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150067",
+      "Decimal": -1978335129,
+      "Symbol": "APPINSTALLER_CLI_ERROR_NOT_ALL_QUERIES_FOUND_SINGLE",
+      "Description": "One or more queries did not return exactly one match",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150068",
+      "Decimal": -1978335128,
+      "Symbol": "APPINSTALLER_CLI_ERROR_PACKAGE_IS_PINNED",
+      "Description": "The package has a pin that prevents upgrade.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150069",
+      "Decimal": -1978335127,
+      "Symbol": "APPINSTALLER_CLI_ERROR_PACKAGE_IS_STUB",
+      "Description": "The package currently installed is the stub package",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15006a",
+      "Decimal": -1978335126,
+      "Symbol": "APPINSTALLER_CLI_ERROR_APPTERMINATION_RECEIVED",
+      "Description": "Application shutdown signal received",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15006b",
+      "Decimal": -1978335125,
+      "Symbol": "APPINSTALLER_CLI_ERROR_DOWNLOAD_DEPENDENCIES",
+      "Description": "Failed to download package dependencies.",
+      "Category": "DownloadFailure"
+    },
+    {
+      "Hex": "0x8a15006c",
+      "Decimal": -1978335124,
+      "Symbol": "APPINSTALLER_CLI_ERROR_DOWNLOAD_COMMAND_PROHIBITED",
+      "Description": "Failed to download package. Download for offline installation is prohibited.",
+      "Category": "DownloadFailure"
+    },
+    {
+      "Hex": "0x8a15006d",
+      "Decimal": -1978335123,
+      "Symbol": "APPINSTALLER_CLI_ERROR_SERVICE_UNAVAILABLE",
+      "Description": "A required service is busy or unavailable. Try again later.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15006e",
+      "Decimal": -1978335122,
+      "Symbol": "APPINSTALLER_CLI_ERROR_RESUME_ID_NOT_FOUND",
+      "Description": "The guid provided does not correspond to a valid resume state.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15006f",
+      "Decimal": -1978335121,
+      "Symbol": "APPINSTALLER_CLI_ERROR_CLIENT_VERSION_MISMATCH",
+      "Description": "The current client version did not match the client version of the saved state.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150070",
+      "Decimal": -1978335120,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INVALID_RESUME_STATE",
+      "Description": "The resume state data is invalid.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150071",
+      "Decimal": -1978335119,
+      "Symbol": "APPINSTALLER_CLI_ERROR_CANNOT_OPEN_CHECKPOINT_INDEX",
+      "Description": "Unable to open the checkpoint database.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150072",
+      "Decimal": -1978335118,
+      "Symbol": "APPINSTALLER_CLI_ERROR_RESUME_LIMIT_EXCEEDED",
+      "Description": "Exceeded max resume limit.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150073",
+      "Decimal": -1978335117,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INVALID_AUTHENTICATION_INFO",
+      "Description": "Invalid authentication info.",
+      "Category": "AuthenticationRequired"
+    },
+    {
+      "Hex": "0x8a150074",
+      "Decimal": -1978335116,
+      "Symbol": "APPINSTALLER_CLI_ERROR_AUTHENTICATION_TYPE_NOT_SUPPORTED",
+      "Description": "Authentication method not supported.",
+      "Category": "AuthenticationRequired"
+    },
+    {
+      "Hex": "0x8a150075",
+      "Decimal": -1978335115,
+      "Symbol": "APPINSTALLER_CLI_ERROR_AUTHENTICATION_FAILED",
+      "Description": "Authentication failed.",
+      "Category": "AuthenticationRequired"
+    },
+    {
+      "Hex": "0x8a150076",
+      "Decimal": -1978335114,
+      "Symbol": "APPINSTALLER_CLI_ERROR_AUTHENTICATION_INTERACTIVE_REQUIRED",
+      "Description": "Authentication failed. Interactive authentication required.",
+      "Category": "AuthenticationRequired"
+    },
+    {
+      "Hex": "0x8a150077",
+      "Decimal": -1978335113,
+      "Symbol": "APPINSTALLER_CLI_ERROR_AUTHENTICATION_CANCELLED_BY_USER",
+      "Description": "Authentication failed. User cancelled.",
+      "Category": "Cancelled"
+    },
+    {
+      "Hex": "0x8a150078",
+      "Decimal": -1978335112,
+      "Symbol": "APPINSTALLER_CLI_ERROR_AUTHENTICATION_INCORRECT_ACCOUNT",
+      "Description": "Authentication failed. Authenticated account is not the desired account.",
+      "Category": "AuthenticationRequired"
+    },
+    {
+      "Hex": "0x8a150079",
+      "Decimal": -1978335111,
+      "Symbol": "APPINSTALLER_CLI_ERROR_NO_REPAIR_INFO_FOUND",
+      "Description": "Repair command not found.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a15007a",
+      "Decimal": -1978335110,
+      "Symbol": "APPINSTALLER_CLI_ERROR_REPAIR_NOT_APPLICABLE",
+      "Description": "Repair operation is not applicable.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a15007b",
+      "Decimal": -1978335109,
+      "Symbol": "APPINSTALLER_CLI_ERROR_EXEC_REPAIR_FAILED",
+      "Description": "Repair operation failed.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a15007c",
+      "Decimal": -1978335108,
+      "Symbol": "APPINSTALLER_CLI_ERROR_REPAIR_NOT_SUPPORTED",
+      "Description": "The installer technology in use doesn't support repair.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a15007d",
+      "Decimal": -1978335107,
+      "Symbol": "APPINSTALLER_CLI_ERROR_ADMIN_CONTEXT_ACTION_PROHIBITED",
+      "Description": "The requested operation is not permitted from an administrator context on packages installed within the user scope.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15007e",
+      "Decimal": -1978335106,
+      "Symbol": "APPINSTALLER_CLI_ERROR_SQLITE_CONNECTION_TERMINATED",
+      "Description": "The SQLite connection was terminated to prevent corruption.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15007f",
+      "Decimal": -1978335105,
+      "Symbol": "APPINSTALLER_CLI_ERROR_DISPLAYCATALOG_API_FAILED",
+      "Description": "Failed to get Microsoft Store package catalog.",
+      "Category": "CatalogOrSourceFailure"
+    },
+    {
+      "Hex": "0x8a150080",
+      "Decimal": -1978335104,
+      "Symbol": "APPINSTALLER_CLI_ERROR_NO_APPLICABLE_DISPLAYCATALOG_PACKAGE",
+      "Description": "No applicable Microsoft Store package found from Microsoft Store package catalog.",
+      "Category": "CatalogOrSourceFailure"
+    },
+    {
+      "Hex": "0x8a150081",
+      "Decimal": -1978335103,
+      "Symbol": "APPINSTALLER_CLI_ERROR_SFSCLIENT_API_FAILED",
+      "Description": "Failed to get Microsoft Store package download information.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150082",
+      "Decimal": -1978335102,
+      "Symbol": "APPINSTALLER_CLI_ERROR_NO_APPLICABLE_SFSCLIENT_PACKAGE",
+      "Description": "No applicable Microsoft Store package download information found.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150083",
+      "Decimal": -1978335101,
+      "Symbol": "APPINSTALLER_CLI_ERROR_LICENSING_API_FAILED",
+      "Description": "Failed to retrieve Microsoft Store package license.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150084",
+      "Decimal": -1978335100,
+      "Symbol": "APPINSTALLER_CLI_ERROR_SFSCLIENT_PACKAGE_NOT_SUPPORTED",
+      "Description": "The Microsoft Store package does not support download.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150085",
+      "Decimal": -1978335099,
+      "Symbol": "APPINSTALLER_CLI_ERROR_LICENSING_API_FAILED_FORBIDDEN",
+      "Description": "Failed to retrieve Microsoft Store package license. The Microsoft Entra Id account does not have the required privilege.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150086",
+      "Decimal": -1978335098,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALLER_ZERO_BYTE_FILE",
+      "Description": "Downloaded zero byte installer; ensure that your network connection is working properly.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150087",
+      "Decimal": -1978335097,
+      "Symbol": "APPINSTALLER_CLI_ERROR_FONT_INSTALL_FAILED",
+      "Description": "Failed installing one or more fonts.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150088",
+      "Decimal": -1978335096,
+      "Symbol": "APPINSTALLER_CLI_ERROR_FONT_FILE_NOT_SUPPORTED",
+      "Description": "Font file is not supported and cannot be installed.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a150089",
+      "Decimal": -1978335095,
+      "Symbol": "APPINSTALLER_CLI_ERROR_FONT_ALREADY_INSTALLED",
+      "Description": "Font package is already installed.",
+      "Category": "AlreadyInstalled"
+    },
+    {
+      "Hex": "0x8a15008a",
+      "Decimal": -1978335094,
+      "Symbol": "APPINSTALLER_CLI_ERROR_FONT_FILE_NOT_FOUND",
+      "Description": "Font file not found.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15008b",
+      "Decimal": -1978335093,
+      "Symbol": "APPINSTALLER_CLI_ERROR_FONT_UNINSTALL_FAILED",
+      "Description": "Font uninstall failed. The font may not be in a good state. Try uninstalling after a restart.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a15008c",
+      "Decimal": -1978335092,
+      "Symbol": "APPINSTALLER_CLI_ERROR_FONT_VALIDATION_FAILED",
+      "Description": "Font validation failed.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15008d",
+      "Decimal": -1978335091,
+      "Symbol": "APPINSTALLER_CLI_ERROR_FONT_ROLLBACK_FAILED",
+      "Description": "Font rollback failed. The font may not be in a good state. Try uninstalling after a restart.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15008e",
+      "Decimal": -1978335090,
+      "Symbol": "APPINSTALLER_CLI_ERROR_UPDATE_INSTALL_TECHNOLOGY_MISMATCH",
+      "Description": "An upgrade is available but uses a different install technology than the current installation",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150101",
+      "Decimal": -1978334975,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_PACKAGE_IN_USE",
+      "Description": "Application is currently running. Exit the application then try again.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150102",
+      "Decimal": -1978334974,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_INSTALL_IN_PROGRESS",
+      "Description": "Another installation is already in progress. Try again later.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150103",
+      "Decimal": -1978334973,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_FILE_IN_USE",
+      "Description": "One or more file is being used. Exit the application then try again.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150104",
+      "Decimal": -1978334972,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_MISSING_DEPENDENCY",
+      "Description": "This package has a dependency missing from your system.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150105",
+      "Decimal": -1978334971,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_DISK_FULL",
+      "Description": "There's no more space on your PC. Make space, then try again.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150106",
+      "Decimal": -1978334970,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_INSUFFICIENT_MEMORY",
+      "Description": "There's not enough memory available to install. Close other applications then try again.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150107",
+      "Decimal": -1978334969,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_NO_NETWORK",
+      "Description": "This application requires internet connectivity. Connect to a network then try again.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150108",
+      "Decimal": -1978334968,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_CONTACT_SUPPORT",
+      "Description": "This application encountered an error during installation. Contact support.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150109",
+      "Decimal": -1978334967,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_REBOOT_REQUIRED_TO_FINISH",
+      "Description": "Restart your PC to finish installation.",
+      "Category": "RebootRequired"
+    },
+    {
+      "Hex": "0x8a15010a",
+      "Decimal": -1978334966,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_REBOOT_REQUIRED_FOR_INSTALL",
+      "Description": "Installation failed. Restart your PC then try again.",
+      "Category": "RebootRequired"
+    },
+    {
+      "Hex": "0x8a15010b",
+      "Decimal": -1978334965,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_REBOOT_INITIATED",
+      "Description": "Your PC will restart to finish installation.",
+      "Category": "RebootRequired"
+    },
+    {
+      "Hex": "0x8a15010c",
+      "Decimal": -1978334964,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_CANCELLED_BY_USER",
+      "Description": "You cancelled the installation.",
+      "Category": "Cancelled"
+    },
+    {
+      "Hex": "0x8a15010d",
+      "Decimal": -1978334963,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_ALREADY_INSTALLED",
+      "Description": "Another version of this application is already installed.",
+      "Category": "AlreadyInstalled"
+    },
+    {
+      "Hex": "0x8a15010e",
+      "Decimal": -1978334962,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_DOWNGRADE",
+      "Description": "A higher version of this application is already installed.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a15010f",
+      "Decimal": -1978334961,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_BLOCKED_BY_POLICY",
+      "Description": "Organization policies are preventing installation. Contact your admin.",
+      "Category": "PolicyBlocked"
+    },
+    {
+      "Hex": "0x8a150110",
+      "Decimal": -1978334960,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_DEPENDENCIES",
+      "Description": "Failed to install package dependencies.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150111",
+      "Decimal": -1978334959,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_PACKAGE_IN_USE_BY_APPLICATION",
+      "Description": "Application is currently in use by another application.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150112",
+      "Decimal": -1978334958,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_INVALID_PARAMETER",
+      "Description": "Invalid parameter.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150113",
+      "Decimal": -1978334957,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_SYSTEM_NOT_SUPPORTED",
+      "Description": "Package not supported by the system.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150114",
+      "Decimal": -1978334956,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_UPGRADE_NOT_SUPPORTED",
+      "Description": "The installer does not support upgrading an existing package.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150115",
+      "Decimal": -1978334955,
+      "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_CUSTOM_ERROR",
+      "Description": "Installation failed with a custom installer error.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150201",
+      "Decimal": -1978334719,
+      "Symbol": "WINGET_INSTALLED_STATUS_ARP_ENTRY_NOT_FOUND",
+      "Description": "The Apps and Features Entry for the package could not be found.",
+      "Category": "Unknown"
+    },
+    {
+      "Hex": "0x0a150202",
+      "Decimal": 169148930,
+      "Symbol": "WINGET_INSTALLED_STATUS_INSTALL_LOCATION_NOT_APPLICABLE",
+      "Description": "The install location is not applicable.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150203",
+      "Decimal": -1978334717,
+      "Symbol": "WINGET_INSTALLED_STATUS_INSTALL_LOCATION_NOT_FOUND",
+      "Description": "The install location could not be found.",
+      "Category": "InstallerFailure"
+    },
+    {
+      "Hex": "0x8a150204",
+      "Decimal": -1978334716,
+      "Symbol": "WINGET_INSTALLED_STATUS_FILE_HASH_MISMATCH",
+      "Description": "The hash of the existing file did not match.",
+      "Category": "IntegrityFailure"
+    },
+    {
+      "Hex": "0x8a150205",
+      "Decimal": -1978334715,
+      "Symbol": "WINGET_INSTALLED_STATUS_FILE_NOT_FOUND",
+      "Description": "File not found.",
+      "Category": "Unknown"
+    },
+    {
+      "Hex": "0x0a150206",
+      "Decimal": 169148934,
+      "Symbol": "WINGET_INSTALLED_STATUS_FILE_FOUND_WITHOUT_HASH_CHECK",
+      "Description": "The file was found but the hash was not checked.",
+      "Category": "Unknown"
+    },
+    {
+      "Hex": "0x8a150207",
+      "Decimal": -1978334713,
+      "Symbol": "WINGET_INSTALLED_STATUS_FILE_ACCESS_ERROR",
+      "Description": "The file could not be accessed.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c001",
+      "Decimal": -1978286079,
+      "Symbol": "WINGET_CONFIG_ERROR_INVALID_CONFIGURATION_FILE",
+      "Description": "The configuration file is invalid.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c002",
+      "Decimal": -1978286078,
+      "Symbol": "WINGET_CONFIG_ERROR_INVALID_YAML",
+      "Description": "The YAML syntax is invalid.",
+      "Category": "ManifestFailure"
+    },
+    {
+      "Hex": "0x8a15c003",
+      "Decimal": -1978286077,
+      "Symbol": "WINGET_CONFIG_ERROR_INVALID_FIELD_TYPE",
+      "Description": "A configuration field has an invalid type.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c004",
+      "Decimal": -1978286076,
+      "Symbol": "WINGET_CONFIG_ERROR_UNKNOWN_CONFIGURATION_FILE_VERSION",
+      "Description": "The configuration has an unknown version.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c005",
+      "Decimal": -1978286075,
+      "Symbol": "WINGET_CONFIG_ERROR_SET_APPLY_FAILED",
+      "Description": "An error occurred while applying the configuration.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c006",
+      "Decimal": -1978286074,
+      "Symbol": "WINGET_CONFIG_ERROR_DUPLICATE_IDENTIFIER",
+      "Description": "The configuration contains a duplicate identifier.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c007",
+      "Decimal": -1978286073,
+      "Symbol": "WINGET_CONFIG_ERROR_MISSING_DEPENDENCY",
+      "Description": "The configuration is missing a dependency.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c008",
+      "Decimal": -1978286072,
+      "Symbol": "WINGET_CONFIG_ERROR_DEPENDENCY_UNSATISFIED",
+      "Description": "The configuration has an unsatisfied dependency.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c009",
+      "Decimal": -1978286071,
+      "Symbol": "WINGET_CONFIG_ERROR_ASSERTION_FAILED",
+      "Description": "An assertion for the configuration unit failed.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c00a",
+      "Decimal": -1978286070,
+      "Symbol": "WINGET_CONFIG_ERROR_MANUALLY_SKIPPED",
+      "Description": "The configuration was manually skipped.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c00b",
+      "Decimal": -1978286069,
+      "Symbol": "WINGET_CONFIG_ERROR_WARNING_NOT_ACCEPTED",
+      "Description": "The user declined to continue execution.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c00c",
+      "Decimal": -1978286068,
+      "Symbol": "WINGET_CONFIG_ERROR_SET_DEPENDENCY_CYCLE",
+      "Description": "The dependency graph contains a cycle which cannot be resolved.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c00d",
+      "Decimal": -1978286067,
+      "Symbol": "WINGET_CONFIG_ERROR_INVALID_FIELD_VALUE",
+      "Description": "The configuration has an invalid field value.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c00e",
+      "Decimal": -1978286066,
+      "Symbol": "WINGET_CONFIG_ERROR_MISSING_FIELD",
+      "Description": "The configuration is missing a field.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c00f",
+      "Decimal": -1978286065,
+      "Symbol": "WINGET_CONFIG_ERROR_TEST_FAILED",
+      "Description": "Some of the configuration units failed while testing their state.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c010",
+      "Decimal": -1978286064,
+      "Symbol": "WINGET_CONFIG_ERROR_TEST_NOT_RUN",
+      "Description": "Configuration state was not tested.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c011",
+      "Decimal": -1978286063,
+      "Symbol": "WINGET_CONFIG_ERROR_GET_FAILED",
+      "Description": "The configuration unit failed getting its properties.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c012",
+      "Decimal": -1978286062,
+      "Symbol": "WINGET_CONFIG_ERROR_HISTORY_ITEM_NOT_FOUND",
+      "Description": "The specified configuration could not be found.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c013",
+      "Decimal": -1978286061,
+      "Symbol": "WINGET_CONFIG_ERROR_PARAMETER_INTEGRITY_BOUNDARY",
+      "Description": "Parameter cannot be passed across integrity boundary.",
+      "Category": "IntegrityFailure"
+    },
+    {
+      "Hex": "0x8a15c101",
+      "Decimal": -1978285823,
+      "Symbol": "WINGET_CONFIG_ERROR_UNIT_NOT_INSTALLED",
+      "Description": "The configuration unit was not installed.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c102",
+      "Decimal": -1978285822,
+      "Symbol": "WINGET_CONFIG_ERROR_UNIT_NOT_FOUND_REPOSITORY",
+      "Description": "The configuration unit could not be found.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c103",
+      "Decimal": -1978285821,
+      "Symbol": "WINGET_CONFIG_ERROR_UNIT_MULTIPLE_MATCHES",
+      "Description": "Multiple matches were found for the configuration unit; specify the module to select the correct one.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c104",
+      "Decimal": -1978285820,
+      "Symbol": "WINGET_CONFIG_ERROR_UNIT_INVOKE_GET",
+      "Description": "The configuration unit failed while attempting to get the current system state.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c105",
+      "Decimal": -1978285819,
+      "Symbol": "WINGET_CONFIG_ERROR_UNIT_INVOKE_TEST",
+      "Description": "The configuration unit failed while attempting to test the current system state.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c106",
+      "Decimal": -1978285818,
+      "Symbol": "WINGET_CONFIG_ERROR_UNIT_INVOKE_SET",
+      "Description": "The configuration unit failed while attempting to apply the desired state.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c107",
+      "Decimal": -1978285817,
+      "Symbol": "WINGET_CONFIG_ERROR_UNIT_MODULE_CONFLICT",
+      "Description": "The module for the configuration unit is available in multiple locations with the same version.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c108",
+      "Decimal": -1978285816,
+      "Symbol": "WINGET_CONFIG_ERROR_UNIT_IMPORT_MODULE",
+      "Description": "Loading the module for the configuration unit failed.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c109",
+      "Decimal": -1978285815,
+      "Symbol": "WINGET_CONFIG_ERROR_UNIT_INVOKE_INVALID_RESULT",
+      "Description": "The configuration unit returned an unexpected result during execution.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c110",
+      "Decimal": -1978285808,
+      "Symbol": "WINGET_CONFIG_ERROR_UNIT_SETTING_CONFIG_ROOT",
+      "Description": "A unit contains a setting that requires the config root.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c111",
+      "Decimal": -1978285807,
+      "Symbol": "WINGET_CONFIG_ERROR_UNIT_IMPORT_MODULE_ADMIN",
+      "Description": "Loading the module for the configuration unit failed because it requires administrator privileges to run.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c112",
+      "Decimal": -1978285806,
+      "Symbol": "WINGET_CONFIG_ERROR_NOT_SUPPORTED_BY_PROCESSOR",
+      "Description": "Operation is not supported by the configuration processor.",
+      "Category": "InternalFailure"
+    },
+    {
+      "Hex": "0x8a15c113",
+      "Decimal": -1978285805,
+      "Symbol": "WINGET_CONFIG_ERROR_PROCESSOR_HASH_MISMATCH",
+      "Description": "The DSC processor hash provided does not match hash of the target file.",
+      "Category": "IntegrityFailure"
+    }
+  ]
+}
