@@ -3,7 +3,7 @@
 **Branch:** `icones-padronizacao-wip`  
 **Workspace:** `C:\Projetos\WinProvision Store-v2`  
 **Fonte fornecida:** `C:\Users\GABRIEL\Downloads\Nova pasta`  
-**Estado:** inventário inicial concluído; etapas de solução, migração e verificação ainda não executadas.
+**Estado:** etapas 1–2 concluídas; estrutura, migração integral e gate final pendentes.
 
 ## Preservação do workspace
 
@@ -81,9 +81,37 @@ Fontes consultadas:
 
 O caminho de publish encontrado no checkout contém arquivos SVG antigos, mas não contém `WinProvision.Store.exe` no diretório pesquisado, então não é uma base válida para comparar o tamanho de um publish executável. A medida observada para todo o diretório é 292.615.247 bytes, incluindo subpastas geradas recursivamente; ela não será tratada como tamanho final de publish funcional. Antes/depois será medido em saídas limpas e comparáveis na etapa 5.
 
-## Etapa 2 — pesquisa documental
+## Etapa 2 — pesquisa documental e protótipo
 
-Decisão e protótipo serão registrados após confirmar, no Windows App SDK 2.7.0, URI de arquivo local para app unpackaged, renderização de `SvgImageSource` em `ImageIcon`, coloração por tema/estado e custo de carregar o conjunto. A documentação de `SvgImageSource` declara URI ou stream, carregamento assíncrono e eventos `Opened`/`OpenFailed`; a documentação de `ImageIcon` enumera formatos raster e afirma que `Foreground` não troca a cor da imagem. Isso não basta para concluir que `ImageIcon` suporta SVG ou que `file:///` funciona no cenário unpackaged. Protótipo descartável será necessário antes de escolher.
+### O que a documentação garante
+
+- `SvgImageSource` aceita URI ou stream, carrega assincronamente, e expõe `Opened`/`OpenFailed`. A documentação permite URI local, mas não detalha de modo inequívoco o cenário unpackaged com uma raiz arbitrária de arquivo. O teste abaixo confirma essa forma no ambiente observado.
+- `ImageIcon.Foreground` não recolore o bitmap. A lista documentada de formatos de imagem é raster e não garante explicitamente `SvgImageSource` como fonte. A atribuição funcionou nos testes em 2.7.0, mas é uma dependência observada, não uma garantia documental.
+- `SvgImageSource` não oferece uma propriedade de paleta/brush para reescrever cores internas do SVG. Há duas opções gerais: preservar a arte original ou transformar o XML do arquivo carregado e passá-lo como stream. A segunda foi prototipada sem copiar paths para código.
+- A documentação de SVG Direct2D cobre paths e gradientes encontrados nos 56 arquivos funcionais; os sete logos ficam fora do conjunto funcional. Filtros não suportados de logos não são critério de migração de ícones.
+
+### Protótipo descartável
+
+Foi criado fora do repositório em `%TEMP%\SvgIconPrototype`, com Windows App SDK 2.7.0, WinUI 3, unpackaged, self-contained, `win-x64` e publicação AOT. Não houve alteração no app nesta etapa.
+
+| Teste | Resultado observado |
+|---|---|
+| Caminho local | `new SvgImageSource(new Uri(path))`, com URI `file:///.../Assets/Icons/Agendar.svg`, abriu e renderizou no app unpackaged; evento `Opened` foi observado. |
+| `Image` e `ImageIcon` | Ambos renderizaram `SvgImageSource` no Windows App SDK 2.7.0. A documentação de `ImageIcon` não garante SVG; `Image` + `SvgImageSource` fica como opção com suporte explícito mais claro. |
+| Cor original | O SVG multicolorido carregado por URI manteve suas cores. Definir `ImageIcon.Foreground=Red` não alterou o desenho. |
+| Recolorir | Transformar genericamente atributos `fill`/`stroke` não-none do XML lido do arquivo e entregar o resultado via `SetSourceAsync(InMemoryRandomAccessStream)` produziu cor sólida no protótipo. Nenhum `path/@d` foi extraído. Essa transformação destrói a paleta multicolorida original, por isso deve depender do papel de cor do manifesto, não de identidade do arquivo. |
+| Estado desabilitado | O ícone ficou com a mesma cor quando o controle pai foi desabilitado. A camada genérica precisa projetar o estado/brush efetivo do controle consumidor para o carregador; estilos de estado do controle não alcançam automaticamente as cores dentro do SVG. |
+| AOT | A publicação AOT exibiu os SVGs por URI local e via stream recolorido. Os arquivos estavam presentes na pasta publicada. |
+| Recursos XAML publicados | Duas primeiras publicações fecharam ao abrir com `0xc000027b`, porque o protótipo não copiava `.pri` e `.xbf` ao publish. Ao copiar esses recursos com um target equivalente ao já existente no Store, a publicação AOT abriu. Causa específica comprovada do protótipo; não é defeito demonstrado no app. |
+| Carga em escala | Em processo AOT, 56 SVGs distintos foram transformados/carregados, com 200 `ImageIcon`s compartilhando as 56 fontes. Resultado observado: `elapsedMs=3501`, aumento de memória privada de `93117232` bytes, aumento de heap gerenciado de `3493848` bytes, `svgOpened=56`, `svgFailed=0`. A medição de memória inclui o processo WinUI e seus objetos nativos; não isola o custo SVG. É uma amostra, não uma garantia de desempenho em todos os equipamentos. |
+
+### Decisão proposta para implementação
+
+Usar um componente especialista único que lê o manifesto com `System.Text.Json` source generation, resolve uma raiz única sob `AppContext.BaseDirectory` e lê o arquivo SVG pelo caminho relativo. O componente transforma o XML genericamente segundo o papel de cor e estado recebido, usa `SvgImageSource.SetSourceAsync` e mantém cache por caminho relativo + cor efetiva. Cada arquivo continua como conteúdo; nenhum dado de path vai para C#, XAML ou recursos compilados. A raiz fica encapsulada em um único resolvedor, preparado para que futuramente a configuração selecione outra raiz e reinicie o app.
+
+`Image` + `SvgImageSource` é a alternativa de menor risco documental; para manter compatibilidade com todos os atuais pontos que esperam `IconElement`, o protótipo usou `ImageIcon` e confirmou o cenário em 2.7.0. A decisão final entre trocar os consumidores para `Image` ou manter `ImageIcon` deve considerar essa diferença entre teste positivo e documentação não explícita. Não usar `Foreground` como mecanismo de tintura.
+
+Alternativas rejeitadas: embutir paths/gerar geometria (contraria o requisito de arquivo), gerar raster (perde escalabilidade e aumenta variantes), ou deixar cada consumidor transformar SVG (duplica política e impede consistência). Risco de AOT: XML e `SvgImageSource` foram exercitados em publicação AOT; serialização do manifesto ainda precisa ser implementada/testada via source generation no app. Não há necessidade de reflexão na proposta.
 
 - [SvgImageSource — Windows App SDK](https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.imaging.svgimagesource)
 - [ImageIcon — Windows App SDK](https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.imageicon)
@@ -97,11 +125,12 @@ Nenhuma cópia de SVG, alteração de código/XAML/JSON/csproj, migração, test
 
 ## Não verificado / decisão do proprietário
 
-- O caminho `file:///` e `ImageIcon` com `SvgImageSource` ainda não foram demonstrados no Windows App SDK 2.7.0 unpackaged/AOT.
-- A cor precisa ser aplicada ao conteúdo SVG carregado porque `ImageIcon.Foreground` não recolore o SVG; a alternativa mais geral, que respeita o desenho como arquivo, será escolhida após o protótipo. Custos e decisão pendentes.
+- A documentação não garante explicitamente `ImageIcon` com `SvgImageSource`, embora o protótipo 2.7.0/AOT tenha funcionado; confirmar se a migração aceita o risco ou converte os pontos de uso a `Image`.
+- O contrato uniforme para estado desabilitado ainda depende da integração com todos os consumidores e precisa ser verificado no app real.
+- O teste em mais de um tema foi prototipado de forma limitada; faltam testes sistemáticos no app em tema claro, escuro e estados dos controles.
 - A fonte individual/licença dos sete logotipos listados acima não foi verificada.
 - Não foi possível medir um publish executável de base no diretório atual; a etapa 5 precisa gerar uma saída de base reproduzível antes da migração.
-- Nenhuma chave atual foi ainda comparada com o arquivo correspondente. Se faltar desenho funcional, será listado sem substituto e a migração dessa chave aguardará decisão do proprietário.
+- A correspondência semântica entre as 56 chaves atuais e os 56 SVGs ainda não foi aprovada item a item. Se faltar desenho funcional, será listado sem substituto e a migração dessa chave aguardará decisão do proprietário.
 
 ## Apêndice A — ocorrências de ícones no XAML e C#
 
