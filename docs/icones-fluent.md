@@ -35,6 +35,29 @@ Estado observado em 20/11/2026, branch `icones-padronizacao-wip`:
 
 O diff de ícones do workspace antes da implementação era o WIP de `AppIconCatalog.cs`; os commits `4ee625e`, `fd899db` e `cb419fe` deste trabalho alteraram somente `docs/icones-fluent.md`. O restante do WIP não foi incluído nesses commits.
 
+## Etapa 1 — servidor MCP Fluent Icons
+
+O servidor indicado foi consultado diretamente em `https://fluenticons.co/mcp` via Streamable HTTP, sem autenticação. `initialize` respondeu HTTP 200 e anunciou `fluent-icons` versão `1.0.0`. `tools/list` expôs exatamente:
+
+| Ferramenta | Uso permitido nesta tarefa |
+|---|---|
+| `search_icons` | Buscar nomes reais por significado. |
+| `recommend_icons` | Recomendar ícones para itens de interface. |
+| `get_icon` | Consultar variantes e URLs oficiais de SVG. |
+| `get_icon_code` | Disponível, mas não chamado; proibido aproveitar código. |
+| `find_similar_icons` | Encontrar alternativas semelhantes. |
+
+O servidor informa o pacote `@fluentui/svg-icons` na versão `1.1.341`. A resposta de `get_icon` confirmou `source.package=@fluentui/svg-icons`, `source.version=1.1.341` e URLs versionadas no CDN jsDelivr. Buscas enviaram somente termos semânticos curtos (como “dismiss close cancel icon”); nenhum código ou nome de projeto foi enviado.
+
+A configuração foi acrescentada a `C:\Users\GABRIEL\.codex\config.toml`:
+
+```toml
+[mcp_servers.fluent-icons]
+url = "https://fluenticons.co/mcp"
+```
+
+`codex mcp list` exibiu `fluent-icons https://fluenticons.co/mcp ... enabled`. O formato URL em `[mcp_servers.<nome>]` está documentado pela OpenAI no [guia de conexão do Docs MCP](https://developers.openai.com/learn/docs-mcp/). O servidor está registrado no perfil global do Codex, fora do repositório.
+
 ## Etapa 1 — inventário
 
 ### Pasta de origem
