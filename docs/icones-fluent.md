@@ -720,7 +720,8 @@ O ícone é marcado como descontinuado pelo MCP nesta data. O desenho armazenado
 
 - Manifesto/catálogo: `Sync-IconManifest.ps1 -Generate` e `-Validate` passaram com 58 chaves, 91 SVGs e 100 aliases.
 - Office Apps: o ativo local corresponde ao arquivo do proprietário; monocromático e grade 24 confirmados.
-- Builds Debug/Release, publicação AOT, execução do app, capturas em tema claro/escuro e estados, alinhamento óptico dos oito ícones e comparação do tamanho de publicação antes/depois: pendentes nesta atualização; não declarados verificados.
+- Build Debug x64: êxito, 0 avisos e 0 erros. Build Release x64: êxito, 102 avisos XAML `WMC1510` e 0 erros. Publish AOT `win-x64`: concluído, EXE iniciado e janela principal aberta. Capturas da navegação em tema escuro e claro confirmaram os oito glifos; árvore de acessibilidade confirmou a lista completa. Estados selecionados observados em Descobrir e Configurações. Alinhamento óptico comparativo detalhado dos oito itens e estados adicionais não foram medidos. Pasta de referência AOT: 674 arquivos / 203.281.906 bytes. Publish atual: 680 arquivos / 203.294.570 bytes; diferença +6 arquivos / +12.664 bytes.
 - Não executar o gate modular de WinGet neste workspace.
 
 Pergunta exata caso a decisão precise ser confirmada: **“O Office Apps exato está marcado como descontinuado pelo MCP; o site ainda o oferece em Regular e Filled 24×24, enquanto o histórico do repositório oficial registra a remoção. Você confirma manter `OfficeApps.svg` da pasta do proprietário, com grade 24 e desenho monocromático?”** A cópia atual da pasta do proprietário corresponde à decisão fixa já fornecida e foi integrada.
+
