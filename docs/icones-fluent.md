@@ -762,3 +762,11 @@ A base anterior a 862e602 é 149c8da0afa661bf548058b970414a87f13df420. Foi criad
 Office consta no manifesto e a navegação aponta para action.office-apps. A cor efetiva por pixel nos dois temas continua sem medição. O histórico de capturas não basta para atribuir a causa ao pincel, ao carregamento ou ao contraste. Também falta determinar se PC Local já tinha um ícone no fluxo afetado.
 
 Continuam sem prova a matriz de estados e escalas, a reprodução automatizada no publish anterior, a comparação após correção, as reversões cirúrgicas, o contraste, o ensaio de 50 trocas e a explicação dos avisos com builds limpos. Nenhuma célula foi marcada como aprovada. Os commits de implementação continuam como hipótese até a etapa de prova. O gate modular de WinGet não foi executado.
+
+## Conserto da cor do SVG ao trocar tema
+
+Na captura Debug em tema claro, Office, Filtros e Recarregar estavam sem glifo. A sonda registrou Office com `theme=Light brush=#E4000000` e `loaded=True source=True contrast=?`. O pincel de Office já era escuro. O formato antigo, executado com cultura pt-BR, produziu `rgba(0,0,0,0,894)`. O novo produz `rgba(0,0,0,0.894)`. A mudança no carregador central corrige a sintaxe da cor sem alterar os arquivos SVG.
+
+A sonda Debug é acionada com Ctrl+Shift+F8 e grava em %TEMP%\WinProvision.IconThemeProbe.txt. Ela marca como indeterminado o contraste sobre fundos que não consegue resolver pela árvore visual. Antes da correção, a primeira execução registrou também `FALHA key=action.search theme=Light brush=#E4000000 background= state=normal loaded=True source=False contrast=?` no cabeçalho de Descobrir. Essa linha indica ausência de Source. A sua causa ainda não foi estabelecida.
+
+Manifesto validado com 58 chaves, 91 SVGs e 100 aliases. O worktree descartável de 149c8da foi removido. A execução de todas as telas, as dez trocas de tema e a prova no novo publish permanecem pendentes até o registro da verificação.
