@@ -63,6 +63,9 @@ public sealed partial class MainWindow : Window
     {
         _services = services;
         InitializeComponent();
+#if DEBUG
+        Icons.IconThemeProbe.Attach(Root);
+#endif
         _shell = MainShellDefinition.LoadEmbedded();
         _shellCommands = new MainShellCommandRegistry();
         RegisterShellCommands();
