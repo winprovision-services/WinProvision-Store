@@ -74,6 +74,22 @@ foreach ($asset in $sources.assets) {
     $absolute = [IO.Path]::GetFullPath((Join-Path $root $relative))
     if (-not $absolute.StartsWith($assetRoot, [StringComparison]::OrdinalIgnoreCase)) { $errors.Add("Recurso fora da raiz: $relative"); continue }
     if (-not (Test-Path -LiteralPath $absolute -PathType Leaf)) { $errors.Add("Recurso ausente: $relative"); continue }
+    if ($asset.ContainsKey('maxLogicalSize')) {
+        $logicalSize = [int]$asset.maxLogicalSize
+        $bytes = [IO.File]::ReadAllBytes($absolute)
+        if ($logicalSize -le 0 -or $bytes.Length -lt 33 -or
+            [Convert]::ToHexString($bytes, 0, 16) -ne '89504E470D0A1A0A0000000D49484452') {
+            $errors.Add("PNG ou tamanho lógico inválido: $relative")
+            continue
+        }
+        $width = [Net.IPAddress]::NetworkToHostOrder([BitConverter]::ToInt32($bytes, 16))
+        $height = [Net.IPAddress]::NetworkToHostOrder([BitConverter]::ToInt32($bytes, 20))
+        $minimum = 2L * $logicalSize
+        if ($width -lt $minimum -or $height -lt $minimum) {
+            $errors.Add("Bitmap abaixo de 2x: $relative ($width x $height px, mínimo $minimum x $minimum px)")
+            continue
+        }
+    }
     [void]$declaredAssets.Add($absolute)
     $brandAssets.Add([ordered]@{ path=$relative; category=[string]$asset.category })
 }

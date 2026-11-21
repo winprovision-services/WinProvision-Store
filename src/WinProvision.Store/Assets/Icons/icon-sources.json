@@ -717,6 +717,12 @@
       "category": "MARCA"
     },
     {
+      "path": "winget.png",
+      "origin": "Assets/ThirdPartyIconSources.json",
+      "category": "MARCA",
+      "maxLogicalSize": 64
+    },
+    {
       "version": "not provided",
       "path": "winget.svg",
       "origin": "Assets/Icons",
