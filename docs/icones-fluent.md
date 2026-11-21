@@ -3,11 +3,37 @@
 **Branch:** `icones-padronizacao-wip`  
 **Workspace:** `C:\Projetos\WinProvision Store-v2`  
 **Fonte fornecida:** `C:\Users\GABRIEL\Downloads\Nova pasta`  
-**Estado:** inventário e protótipo concluídos; migração bloqueada por chaves atuais sem SVG semanticamente equivalente confirmado.
+**Estado:** auditoria concluída; servidor Fluent conectado e lacunas de desenhos cobertas por resultados oficiais. Implementação ainda não iniciada.
 
 ## Preservação do workspace
 
 Antes desta tarefa já havia alterações locais em `docs/icones-fase0.md`, `docs/xamlmcp.md`, `src/WinProvision.Store/Icons/AppIconCatalog.cs`, além dos novos documentos `docs/downloads-arquitetura.md`, `docs/icones-arquitetura.md` e `docs/modularizacao-winget.md`. Nenhum desses arquivos foi incluído nesta etapa. A alteração local existente em `AppIconCatalog.cs` (cache de texto de geometria e uso de `XamlBindingHelper.ConvertValue`) foi mantida intacta.
+
+## Etapa 0 — auditoria do estado atual
+
+Estado observado em 20/11/2026, branch `icones-padronizacao-wip`:
+
+| Item | Estado | Evidência |
+|---|---|---|
+| Pasta SVG funcional dentro do projeto | PARCIAL | Existe `Assets/Icons/fluent/_shared` com 56 SVGs da biblioteca anterior. Os SVGs do proprietário ainda não foram copiados. |
+| Manifesto runtime chave → caminho, estilo e tamanho | NÃO FEITO | `icons.json` tem chave/tamanho/papel de cor; `fluent/library.json` aponta para a biblioteca antiga. O app não lê nenhum deles em runtime. |
+| Componente que carrega SVG do arquivo | NÃO FEITO | `AppIconCatalog` cria `Geometry` a partir de dados gerados; não há carregador `SvgImageSource`. |
+| Migração dos pontos de uso | NÃO FEITO | 135 ocorrências diretas em 38 arquivos usam `AppIconElement`, `AppIconFactory` ou `{AppIcon}`; `OperationsQueuePanel.xaml` ainda tem dois `PathIcon.Data` desenhados diretamente. |
+| Testes de manifesto/arquivo/SVG | NÃO FEITO | Há teste de resolução de fallback do catálogo, mas nenhum teste de carregamento de SVG ou cobertura do manifesto. |
+| `docs/icones-fluent.md` | FEITO | Contém inventário da fonte e pesquisa/protótipo; agora recebe esta auditoria. |
+| Licença e aviso | PARCIAL | `Assets/Icons/fluent/LICENSE` existe para a biblioteca anterior; a origem/licença de cada SVG fornecido e os arquivos novos ainda precisam ser registrados. |
+| Build Debug | FEITO como evidência de base | Executado antes da migração: 0 erros e 0 avisos. Não valida os novos SVGs. |
+| Release/AOT, tema e estado desabilitado no app | NÃO FEITO | Só o protótipo temporário foi publicado/testado; o app não foi migrado. |
+
+### Estado Git e defeito reportado
+
+`git status --short` mostra como WIP anterior `docs/icones-fase0.md`, `docs/xamlmcp.md`, `src/WinProvision.Store/Icons/AppIconCatalog.cs` e três documentos novos sem rastreamento (`downloads-arquitetura.md`, `icones-arquitetura.md`, `modularizacao-winget.md`). Nenhum SVG/manifesto da nova integração estava alterado. `git diff --stat` para `AppIconCatalog.cs` é 22 adições e 4 remoções: cache de texto de path e `XamlBindingHelper.ConvertValue` no lugar de `Geometry.Parse`.
+
+`CS0117` não foi reproduzido no build Debug anterior: `Compilação com êxito; 0 Aviso(s); 0 Erro(s)`. O diff atual de `AppIconCatalog.cs` não contém referência `CS0117`; sua causa não está demonstrada. Não foi aplicado remendo. A classe de risco que a migração elimina é converter dados de path em geometria C# e atribuí-los a `PathIcon`.
+
+`Icons/Generated/AppIcons.g.cs` e `Geometries.fluent.g.cs` contêm paths SVG como literais C#. Também há paths XAML para dois chevrons em `Controls/OperationsQueuePanel.xaml`. A busca não encontrou dados de path em JSON/RESX. As ocorrências encontradas são dados C# gerados e XAML.
+
+O diff de ícones do workspace antes da implementação era o WIP de `AppIconCatalog.cs`; os commits `4ee625e`, `fd899db` e `cb419fe` deste trabalho alteraram somente `docs/icones-fluent.md`. O restante do WIP não foi incluído nesses commits.
 
 ## Etapa 1 — inventário
 
