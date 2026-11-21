@@ -750,3 +750,15 @@ Fontes: [ThemeResource](https://learn.microsoft.com/en-us/windows/apps/develop/p
 Lacunas: protótipos isolados, matriz completa e capturas, razão de contraste, inventário de consumidores, logs de transição, harness gráfico, alto contraste, 50 trocas com memória e publish AOT após a correção. O aviso de carga existente aparece na automação e no tooltip, ainda sem marcador persistente no lugar do ícone.
 
 Pergunta condicionada à confirmação da lacuna: “Se PC Local nunca teve ícone nessa lista, qual desenho Fluent você quer para essa fonte?”
+
+## Auditoria de causa da troca de tema
+
+**NÃO RESOLVIDO.** O relato de ícones ausentes em várias telas é a premissa da auditoria. O publish abre a janela, mas isso não demonstra correção de nenhuma célula de renderização.
+
+O [inventário estático](icones-tema/inventario.md) reúne XAML e pontos de uso encontrados por busca. A cobertura ainda não foi validada na árvore visual. A página principal troca PageHost.Content diretamente. O inventário distingue referências diretas de chaves ainda sem consumidor direto identificado.
+
+A base anterior a 862e602 é 149c8da0afa661bf548058b970414a87f13df420. Foi criado o worktree descartável em TEMP nesse commit e iniciada a reconstrução AOT. O artefato anterior já disponível WinProvisionIconsAot tem 680 arquivos e 203.294.570 bytes. A saída literal da publicação com a hipótese de correção inclui “Generating native code” e “WinProvision.Store -> C:\Users\GABRIEL\AppData\Local\Temp\WinProvisionThemeAot\”. Essa pasta tem 680 arquivos e 203.299.840 bytes, diferença de 5.270 bytes. WinProvision.Store.exe abriu uma janela WinProvision Store, observada no processo 2648.
+
+Office consta no manifesto e a navegação aponta para action.office-apps. A cor efetiva por pixel nos dois temas continua sem medição. O histórico de capturas não basta para atribuir a causa ao pincel, ao carregamento ou ao contraste. Também falta determinar se PC Local já tinha um ícone no fluxo afetado.
+
+Continuam sem prova a matriz de estados e escalas, a reprodução automatizada no publish anterior, a comparação após correção, as reversões cirúrgicas, o contraste, o ensaio de 50 trocas e a explicação dos avisos com builds limpos. Nenhuma célula foi marcada como aprovada. Os commits de implementação continuam como hipótese até a etapa de prova. O gate modular de WinGet não foi executado.
