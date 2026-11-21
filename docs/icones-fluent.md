@@ -724,3 +724,29 @@ O ícone é marcado como descontinuado pelo MCP nesta data. O desenho armazenado
 - Não executar o gate modular de WinGet neste workspace.
 
 Pergunta exata caso a decisão precise ser confirmada: **“O Office Apps exato está marcado como descontinuado pelo MCP; o site ainda o oferece em Regular e Filled 24×24, enquanto o histórico do repositório oficial registra a remoção. Você confirma manter `OfficeApps.svg` da pasta do proprietário, com grade 24 e desenho monocromático?”** A cópia atual da pasta do proprietário corresponde à decisão fixa já fornecida e foi integrada.
+
+## Ícones durante a troca de tema
+
+| Item | Evidência anterior | Verificação na versão corrigida |
+|---|---|---|
+| Office em Descobrir | Na captura anterior, os nove pontos aparecem em escuro e não são distinguíveis em claro. Nenhuma amostragem de pixels. | Pendente |
+| Barra de comandos, PC Local e botões da janela | Sintomas relatados pelo proprietário em Instalados. Sem medição independente desta etapa. | Pendente |
+
+| Hipótese | Resultado da inspeção |
+|---|---|
+| H1 | Parcial. O carregador original observava escala e troca de Foreground, sem ouvir ActualThemeChanged. |
+| H2 | Parcial. O pincel já vem de ThemeResource, mas o SVG recebe um valor de cor por renderização. A mudança de Color no mesmo pincel não era observada. |
+| H3 | Não apareceu cache de SVG rasterizado no carregador. Cada chamada cria uma instância de SvgImageSource. |
+| H4 | Contraste por estado não medido. |
+| H5 | Parcial. A inicialização configurava a barra personalizada sem atualizar a cor dos botões nativos no evento de tema. |
+| H6 | PC Local permanece sem alteração. Não foi comprovado se o consumidor tinha ícone no tema escuro. |
+| H7 | Confirmada por inspeção estática. ProvisioningPage.xaml tem cinco declarações Foreground="White" em AppIconElement. |
+| H8 | Ausência do arquivo e da chave refutadas no catálogo. Office usa action.office-apps e o SVG local 24×24. |
+
+O componente agora observa mudanças de tema, escala e cor efetiva do pincel. As notificações entram na mesma fila e uma carga superada perde a permissão de publicar o resultado. Unloaded remove a observação de Color e de tema. A barra personalizada usa a cor de um ThemeResource para atualizar o primeiro plano normal dos botões nativos. Variantes de SVG por tema duplicariam os ativos. A inspeção não encontrou cache que exigisse invalidação.
+
+Fontes: [ThemeResource](https://learn.microsoft.com/en-us/windows/apps/develop/platform/xaml/xaml-theme-resources) e [AppWindowTitleBar](https://learn.microsoft.com/en-us/windows/apps/develop/title-bar).
+
+Lacunas: protótipos isolados, matriz completa e capturas, razão de contraste, inventário de consumidores, logs de transição, harness gráfico, alto contraste, 50 trocas com memória e publish AOT após a correção. O aviso de carga existente aparece na automação e no tooltip, ainda sem marcador persistente no lugar do ícone.
+
+Pergunta condicionada à confirmação da lacuna: “Se PC Local nunca teve ícone nessa lista, qual desenho Fluent você quer para essa fonte?”
