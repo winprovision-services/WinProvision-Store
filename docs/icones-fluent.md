@@ -724,4 +724,3 @@ O ícone é marcado como descontinuado pelo MCP nesta data. O desenho armazenado
 - Não executar o gate modular de WinGet neste workspace.
 
 Pergunta exata caso a decisão precise ser confirmada: **“O Office Apps exato está marcado como descontinuado pelo MCP; o site ainda o oferece em Regular e Filled 24×24, enquanto o histórico do repositório oficial registra a remoção. Você confirma manter `OfficeApps.svg` da pasta do proprietário, com grade 24 e desenho monocromático?”** A cópia atual da pasta do proprietário corresponde à decisão fixa já fornecida e foi integrada.
-
