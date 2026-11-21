@@ -245,9 +245,7 @@ internal static class IconSvgLoader
         using var input = new MemoryStream(bytes, writable: false);
         using XmlReader reader = XmlReader.Create(input, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
         XDocument document = XDocument.Load(reader, LoadOptions.None);
-        string value = color.A == byte.MaxValue
-            ? $"#{color.R:X2}{color.G:X2}{color.B:X2}"
-            : FormattableString.Invariant($"rgba({color.R},{color.G},{color.B},{color.A / 255d:0.###})");
+        string value = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
         XElement root = document.Root ?? throw new InvalidDataException("IconSvgRootMissing");
         if (root.Attribute("fill") is null) root.SetAttributeValue("fill", value);
         foreach (XElement element in root.DescendantsAndSelf())
@@ -264,6 +262,14 @@ internal static class IconSvgLoader
                         ? $"{pair[0]}:{value}"
                         : declaration;
                 }));
+        }
+        if (color.A != byte.MaxValue)
+        {
+            XNode[] contents = root.Nodes().ToArray();
+            root.RemoveNodes();
+            root.Add(new XElement(root.Name.Namespace + "g",
+                new XAttribute("opacity", FormattableString.Invariant($"{color.A / 255d:0.###}")),
+                contents));
         }
         return System.Text.Encoding.UTF8.GetBytes(document.ToString(SaveOptions.DisableFormatting));
     }
