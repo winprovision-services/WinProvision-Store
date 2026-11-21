@@ -608,3 +608,84 @@ A tabela abaixo foi derivada de todos os SVGs presentes na raiz de ícones e das
 | `recurso de marca` | MARCA | `winprovision-store.svg` | #06020D, #0D0817, #140729, #18053B, #280B52, #4311A8, #4A0D9E, #4A178C, #6B12E8, #761CEB, #8F14E8, #9B4DFF, #A838FF, #B114FF, #B94DFF, #D484FF, #E09EFF, #E5B8FF, #E7B5FF, #F2D4FF, #F6E5FF, #F8E8FF, #FFFFFF | #06020D, #0D0817, #140729, #18053B, #280B52, #4311A8, #4A0D9E, #4A178C, #6B12E8, #761CEB, #8F14E8, #9B4DFF, #A838FF, #B114FF, #B94DFF, #D484FF, #E09EFF, #E5B8FF, #E7B5FF, #F2D4FF, #F6E5FF, #F8E8FF, #FFFFFF | 9 | True |
 
 Commit da substituição de assets, catálogo e gate: `80cac104b1210418c5ef220e8b707fcd4e8d08c2`.
+
+## Nitidez dos ícones em 20/11/2026
+
+### Medições da base
+
+Base de código `af4dbd5`, branch `icones-padronizacao-wip`, workspace principal. A Store abriu no monitor de 1920 × 1080 px. A captura inicial foi feita a 96 DPI, com janela de 1226 × 753 px. Os recortes em [antes](icones-hd/antes/) mostram a tela Descobrir no tema escuro, ampliados a 400% por vizinho mais próximo. Também foram capturadas amostras da base a 120 e 144 DPI com o processo aberto.
+
+O [inventário de 56 chaves](icones-hd/antes/catalogo.csv) registra tamanho lógico, SVG, viewBox e tamanho físico calculado até 200%. Os tamanhos de 16 DIP correspondem a 16, 20, 24 e 32 px. Os de 20 DIP correspondem a 20, 25, 30 e 40 px. Há 4 chaves de 16 DIP com grade 16, 11 de 16 DIP com grade 24, 34 de 20 DIP com grade 20 e 7 de 20 DIP com grade 24. O tamanho configurado no catálogo descreve as chaves do carregador comum. Controles nativos do WinUI e imagens de marcas têm caminhos de exibição próprios.
+
+| Fonte em Descobrir | Lógico | Arquivo | Resolução ou grade |
+|---|---:|---|---|
+| WinGet | 16 DIP | `winget.png` | 684 × 684 px |
+| Microsoft Store | 16 DIP | `microsoft-store.svg` | viewBox 512 × 512, sem imagem raster incorporada |
+| Chocolatey | 16 DIP | `chocolatey.svg` | viewBox 24 × 24, sem imagem raster incorporada |
+
+### Diagnóstico
+
+| Hipótese | Resultado | Evidência |
+|---|---|---|
+| H1. Rasterização no tamanho intrínseco | Parcial | O contrato publicado descreve propriedades em pixels lógicos e, por padrão, tamanho decidido pelo layout. A medição mostra que deixar as propriedades vazias muda a cobertura de borda neste caminho de `ImageIcon`. A textura interna e sua dimensão não foram instrumentadas. |
+| H2. Diferença entre tamanho lógico e grade | Parcial | 18 chaves têm diferença, listadas pelo filtro `grade_viewBox = 0 0 24 24` no inventário. O teste H1 conservou o mesmo SVG de 24 e a mesma exibição de 16 DIP. A comparação com desenho nativo equivalente de 16 ou 20 está pendente. |
+| H3. Posição ou tamanho fracionário | Parcial | Os tamanhos do catálogo são inteiros. A busca encontrou arredondamento explícito em Configurações e Sincronização de conta. O ajuste ativa `UseLayoutRounding` no próprio ícone. O isolamento de posição, margens e transformações dos contêineres ainda está pendente. |
+| H4. Bitmap de baixa resolução nas fontes | Refutada para os arquivos exibidos | WinGet tem 684 px para 16 DIP nos filtros e atende mesmo ao limite de 64 DIP do painel de operações. Microsoft Store e Chocolatey usam SVG. |
+| H5. DPI do processo | Refutada nas escalas medidas | `PerMonitorV2` consta no manifesto e foi confirmado para o HWND com `AreDpiAwarenessContextsEqual`. `GetDpiForWindow` retornou 96, 120 e 144 sem reiniciar a Store. |
+
+O projeto referencia o SDK 2.7.0, que a Microsoft lista dentro da família 2.0. A referência descreve `RasterizePixelWidth` e `RasterizePixelHeight` em pixels lógicos e os valores padrão como NaN. `XamlRoot.RasterizationScale` informa a razão entre pixels físicos e pixels da vista. A escolha de passar o alvo físico em `ImageIcon` com `SetSourceAsync` é empírica para o caminho medido. Ela não comprova a unidade efetiva da textura interna. [Versões do SDK](https://learn.microsoft.com/windows/apps/windows-app-sdk/release-channels) · [SvgImageSource](https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.imaging.svgimagesource?view=windows-app-sdk-2.0) · [RasterizePixelHeight](https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.imaging.svgimagesource.rasterizepixelheight?view=windows-app-sdk-2.0) · [XamlRoot](https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.xamlroot?view=windows-app-sdk-2.0)
+
+### Protótipo e solução
+
+Em um projeto temporário fora do repositório, três `ImageIcon` de 16 DIP exibiram o mesmo `Recarregar.svg` de grade 24. A única diferença entre as colunas foi deixar os campos de rasterização vazios, usar 16, ou usar 16 × escala. O fundo era preto e o ícone branco. A tabela conta tons intermediários de cinza sobre todos os pixels não pretos no recorte isolado. [Recortes do protótipo](icones-hd/diagnostico/)
+
+| Escala | Padrão | Explícito com 16 | Explícito com alvo físico |
+|---|---:|---:|---:|
+| 100% | 0/34 | 69/70 | 69/70 |
+| 125% | 0/55 | 175/175 | 100/114 |
+| 150% | 12/89 | 259/259 | 113/126 |
+
+A rasterização explícita no tamanho lógico deu bordas com poucos ou nenhum pixel branco nas escalas fracionárias. O alvo físico recuperou um núcleo branco e manteve transições nas bordas. A contagem é uma medida de cobertura, sujeita ao desenho, alinhamento e contraste. Ela não estabelece nitidez ótima para todos os ícones.
+
+O carregador agora calcula o alvo com `Size × XamlRoot.RasterizationScale` e arredonda ao inteiro físico mais próximo. Ele volta a carregar quando a escala muda, encerra a assinatura ao sair da árvore visual e descarta respostas assíncronas ultrapassadas. O catálogo continua fornecendo o tamanho lógico. Nenhuma grade nova entrou, pois o resultado de H1 foi obtido com os arquivos existentes e ainda não há comparação controlada de H2 com variantes equivalentes. A validação estrita de grades fica pendente. Ativá-la agora invalidaria 18 chaves. A pasta do proprietário contém 63 SVGs. A busca pelos 18 nomes encontrou os desenhos existentes somente na grade 24.
+
+Nos três filtros, as artes existentes foram preservadas. O repositório atribui o PNG de WinGet a uma renderização local de arte registrada como MIT. Essa atribuição não comprova autorização de marca da Microsoft. O projeto oficial registra uma discussão sobre um logo oficial. A Microsoft Store já usa SVG, e o material oficial de badges tem uma finalidade diferente. O Chocolatey publica arte vetorial e condições de uso nominativo e de autorização em seu design system. O SVG local já é vetorial. Sua identidade com o arquivo oficial não foi demonstrada. [WinGet](https://github.com/microsoft/winget-cli/issues/2074) · [Marcas Microsoft](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks) · [Badge da Microsoft Store](https://download.microsoft.com/download/0/7/D/07DF43D4-B1A8-4D38-BC02-4903BB36CEE8/Microsoft_Store_Badge_Guidelines.pdf) · [Marca Chocolatey](https://design.chocolatey.org/foundations/logos)
+
+### Comparação no aplicativo
+
+Amostra de Recarregar na barra de comandos. Em cada escala, o recorte foi centrado no ícone e excluiu o texto. A contagem considera luminância de 55 a 224 como meio-tom e luminância a partir de 55 como cobertura. [Recortes depois](icones-hd/depois/)
+
+| Escala | Antes | Depois |
+|---|---:|---:|
+| 100% | 0/34 | 54/65 |
+| 125% | 0/55 | 69/101 |
+| 150% | 4/89 | 77/123 |
+
+Na Store atualizada, PID 5388 e HWND 657374 permaneceram os mesmos na mudança de 96 para 120 e 144 DPI, com os ícones desenhados após cada mudança. A escala do monitor voltou a 100%. A lista de escalas ofereceu até 175%. 200%, troca física de monitor e medição dedicada de traço de um pixel ficaram pendentes.
+
+O tema claro também foi capturado a 100%, 125% e 150%, com os dois executáveis AOT. Em Recarregar, os pixels no mesmo recorte ficaram entre luminância 251 e 255 nas duas versões. O contraste insuficiente aparece na base e impediu uma comparação de contorno nesse tema. A preferência de tema original foi restaurada após as capturas.
+
+O Chrome em modo headless rasterizou o mesmo SVG a 16, 20, 24 e 32 px. Pelo critério do protótipo, resultaram 63/68, 103/113, 116/128 e 151/218 pixels intermediários por cobertura. As três primeiras razões ficaram próximas às do protótipo WinUI com alvo físico. A quarta mede apenas a referência externa de 200%. [Render externo](icones-hd/diagnostico/render-externo-400.png)
+
+### Memória
+
+Ensaio sintético fora do repositório a 100%, com 400 instâncias de `ImageIcon` carregando o mesmo SVG em streams separados, em processos novos para cada amostra. Memória coletada após o último carregamento e uma espera de um segundo. O modo padrão pode usar dimensões maiores quando a imagem ainda não informou sua demanda de layout. Estes valores são do protótipo e não representam o uso da Store com 400 itens.
+
+| Alvo | Bytes privados, rodadas 1 e 2 | Working set, rodadas 1 e 2 |
+|---|---:|---:|
+| Padrão | 3.324.436.480 / 3.325.026.304 | 3.401.957.376 / 3.402.571.776 |
+| Explícito físico | 51.916.800 / 52.211.712 | 135.467.008 / 136.245.248 |
+
+### Builds e garantias
+
+- Debug x64 final retornou literalmente `Compilação com êxito.`, `0 Aviso(s)` e `0 Erro(s)`. A execução comparativa de Debug da base encontrou `MSB3027` e `MSB3021` devido a DLLs bloqueadas pelo processo aberto para a captura.
+- Release x64 da base e do carregador novo retornaram `102 Aviso(s)` e `0 Erro(s)`. Os dois publishes concluíram `Generating native code` e os dois EXEs abriram uma janela WinProvision Store. O publish novo registrou também `CS1697` durante a recompilação incremental de `ProvisioningPage.xaml`.
+- A pasta AOT da base tem 674 arquivos e 203.281.906 bytes. A atual tem 674 arquivos e 203.286.147 bytes, diferença de 4.241 bytes.
+- O script ativo desta branch chama-se `Sync-IconManifest.ps1`. Geração e validação concluíram com 56 chaves, 85 SVGs e 99 aliases. Em uma cópia temporária, trocar o PNG de 684 px por um de 127 px causou a falha esperada `Bitmap abaixo de 2x: winget.png (127 x 127 px, mínimo 128 x 128 px)`.
+- Três dimensões redundantes em `ProvisioningPage.xaml` foram removidas. A busca por escrita de `RasterizePixelWidth` e `RasterizePixelHeight` nos consumidores dos ícones funcionais ficou vazia.
+- A verificação geral de todos os bitmaps e a rejeição de tamanhos sem grade ainda estão pendentes. A comparação quantitativa principal usou Descobrir no tema escuro. A comparação em tema claro registrou o problema de contraste preexistente.
+
+### Perguntas pendentes
+
+- Para as 18 chaves com desenho de grade 24, há versões dos mesmos desenhos nas grades 16 e 20 que possam ser usadas sem mudar a escolha visual?
+- Há SVGs oficiais autorizados dos desenhos atuais de WinGet e Microsoft Store, ou algum registro de permissão de uso dessas artes no seletor? Para Chocolatey, o arquivo existente veio do kit oficial?
