@@ -1,0 +1,57 @@
+chave,arquivo,tipo,logico_DIP,fisico_100%,fisico_125%,fisico_150%,fisico_200%,grade_viewBox
+action.add,fluent/owner/Adicionar.svg,SVG,20,20,25.0,30.0,40,0 0 24 24
+action.alert,fluent/mcp/service_bell_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.apps,fluent/mcp/apps_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.apps-list,fluent/mcp/list_bar_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.box,fluent/owner/Pacote.svg,SVG,20,20,25.0,30.0,40,0 0 24 24
+action.chevron-down,fluent/owner/Seta abaixo.svg,SVG,16,16,20.0,24.0,32,0 0 24 24
+action.chevron-left,fluent/owner/Seta esquerda.svg,SVG,16,16,20.0,24.0,32,0 0 24 24
+action.chevron-right,fluent/owner/Seta direita.svg,SVG,16,16,20.0,24.0,32,0 0 24 24
+action.chevron-up,fluent/owner/Seta acima.svg,SVG,16,16,20.0,24.0,32,0 0 24 24
+action.clipboard,fluent/owner/Prancheta.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.clock,fluent/mcp/clock_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.cloud,fluent/mcp/cloud_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.code,fluent/mcp/code_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.collections,fluent/mcp/collections_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.copy,fluent/owner/Copiar.svg,SVG,16,16,20.0,24.0,32,0 0 24 24
+action.database,fluent/owner/Banco de Dados.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.delete,fluent/owner/Lixeira.svg,SVG,16,16,20.0,24.0,32,0 0 24 24
+action.desktop,fluent/owner/PC.svg,SVG,20,20,25.0,30.0,40,0 0 24 24
+action.dismiss,fluent/mcp/dismiss_16_regular.svg,SVG,16,16,20.0,24.0,32,0 0 16 16
+action.document,fluent/mcp/document_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.document-search,fluent/mcp/document_search_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.download,fluent/owner/Download.svg,SVG,16,16,20.0,24.0,32,0 0 24 24
+action.export,fluent/owner/Exportar máquina.svg,SVG,20,20,25.0,30.0,40,0 0 24 24
+action.filter,fluent/owner/Filtro.svg,SVG,16,16,20.0,24.0,32,0 0 24 24
+action.folder,fluent/owner/Pasta.svg,SVG,20,20,25.0,30.0,40,0 0 24 24
+action.grid,fluent/owner/Visualização card.svg,SVG,16,16,20.0,24.0,32,0 0 24 24
+action.history,fluent/mcp/history_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.ignore,fluent/mcp/eye_off_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.import,fluent/mcp/arrow_import_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.info,fluent/mcp/info_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.link,fluent/mcp/link_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.list,fluent/mcp/list_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.more,fluent/owner/Mais.svg,SVG,16,16,20.0,24.0,32,0 0 24 24
+action.open-folder,fluent/mcp/folder_open_16_regular.svg,SVG,16,16,20.0,24.0,32,0 0 16 16
+action.other,fluent/mcp/globe_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.paint,fluent/mcp/paint_brush_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.pause,fluent/mcp/pause_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.person,fluent/mcp/person_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.refresh,fluent/owner/Recarregar.svg,SVG,16,16,20.0,24.0,32,0 0 24 24
+action.repeat,fluent/mcp/arrow_repeat_all_16_regular.svg,SVG,16,16,20.0,24.0,32,0 0 16 16
+action.save,fluent/owner/Save.svg,SVG,20,20,25.0,30.0,40,0 0 24 24
+action.search,fluent/owner/Pesquisar.svg,SVG,20,20,25.0,30.0,40,0 0 24 24
+action.select-all,fluent/mcp/select_all_on_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.settings,fluent/mcp/settings_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.shield,fluent/mcp/shield_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.sync,fluent/mcp/arrow_sync_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.tag,fluent/mcp/tag_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.terminal,fluent/owner/Terminal.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+action.undo,fluent/mcp/arrow_undo_16_regular.svg,SVG,16,16,20.0,24.0,32,0 0 16 16
+status.error,fluent/mcp/error_circle_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+status.neutral,fluent/mcp/circle_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+status.play,fluent/mcp/play_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+status.prohibited,fluent/mcp/prohibited_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+status.success,fluent/mcp/checkmark_circle_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+status.sync,fluent/mcp/arrow_sync_circle_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
+status.warning,fluent/mcp/warning_20_regular.svg,SVG,20,20,25.0,30.0,40,0 0 20 20
