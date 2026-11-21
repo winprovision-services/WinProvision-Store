@@ -247,7 +247,7 @@ internal static class IconSvgLoader
         XDocument document = XDocument.Load(reader, LoadOptions.None);
         string value = color.A == byte.MaxValue
             ? $"#{color.R:X2}{color.G:X2}{color.B:X2}"
-            : $"rgba({color.R},{color.G},{color.B},{color.A / 255d:0.###})";
+            : FormattableString.Invariant($"rgba({color.R},{color.G},{color.B},{color.A / 255d:0.###})");
         XElement root = document.Root ?? throw new InvalidDataException("IconSvgRootMissing");
         if (root.Attribute("fill") is null) root.SetAttributeValue("fill", value);
         foreach (XElement element in root.DescendantsAndSelf())
