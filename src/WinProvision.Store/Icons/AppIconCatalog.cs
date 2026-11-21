@@ -93,6 +93,9 @@ public sealed partial class AppIconElement : ImageIcon
     }
 
     private XamlRoot? _iconRoot;
+    private SolidColorBrush? _foreground;
+    private long _colorCallback;
+    private bool _renderQueued;
     private double _scale;
     private int _loadVersion;
 
@@ -103,14 +106,16 @@ public sealed partial class AppIconElement : ImageIcon
         Unloaded += OnUnloaded;
         RegisterPropertyChangedCallback(ForegroundProperty, (_, _) =>
         {
-            if (_iconRoot is not null) _ = LoadAsync();
+            if (_iconRoot is null) return;
+            ObserveForeground();
+            QueueRender();
         });
     }
 
     private static void OnKeyChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
     {
         var icon = (AppIconElement)sender;
-        if (icon._iconRoot is not null) _ = icon.LoadAsync();
+        icon.QueueRender();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs args)
@@ -120,13 +125,18 @@ public sealed partial class AppIconElement : ImageIcon
         if (_iconRoot is null) return;
         _iconRoot.Changed += OnRootChanged;
         _scale = _iconRoot.RasterizationScale;
-        _ = LoadAsync();
+        ActualThemeChanged -= OnThemeChanged;
+        ActualThemeChanged += OnThemeChanged;
+        ObserveForeground();
+        QueueRender();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs args)
     {
         if (_iconRoot is not null) _iconRoot.Changed -= OnRootChanged;
         _iconRoot = null;
+        ActualThemeChanged -= OnThemeChanged;
+        ObserveForeground();
         _loadVersion++;
     }
 
@@ -135,7 +145,31 @@ public sealed partial class AppIconElement : ImageIcon
         double scale = root.RasterizationScale;
         if (scale == _scale) return;
         _scale = scale;
-        _ = LoadAsync();
+        QueueRender();
+    }
+
+    private void OnThemeChanged(FrameworkElement sender, object args) => QueueRender();
+
+    private void ObserveForeground()
+    {
+        if (_foreground is not null)
+            _foreground.UnregisterPropertyChangedCallback(SolidColorBrush.ColorProperty, _colorCallback);
+        _foreground = _iconRoot is null ? null : Foreground as SolidColorBrush;
+        if (_foreground is not null)
+            _colorCallback = _foreground.RegisterPropertyChangedCallback(
+                SolidColorBrush.ColorProperty, (_, _) => QueueRender());
+    }
+
+    private void QueueRender()
+    {
+        if (_iconRoot is null) return;
+        _loadVersion++;
+        if (_renderQueued) return;
+        _renderQueued = DispatcherQueue.TryEnqueue(() =>
+        {
+            _renderQueued = false;
+            if (_iconRoot is not null) _ = LoadAsync();
+        });
     }
 
     private async Task LoadAsync()
@@ -146,13 +180,18 @@ public sealed partial class AppIconElement : ImageIcon
             string key = AppIconCatalog.ResolveKey(Key);
             if (key.Length == 0) throw new KeyNotFoundException($"IconKeyNotFound: {Key}");
             RuntimeIcon icon = AppIconCatalog.Resolve(key);
-            Style = AppIconCatalog.FindStyle(App.Current.Resources, $"AppIcon.{icon.ColorRole}")
+            Style style = AppIconCatalog.FindStyle(App.Current.Resources, $"AppIcon.{icon.ColorRole}")
                 ?? throw new InvalidOperationException($"IconColorRoleNotFound: {icon.ColorRole}");
+            if (Style != style)
+            {
+                Style = style;
+                version = ++_loadVersion;
+            }
             Width = icon.Size;
             Height = icon.Size;
             string path = IconAssetRoot.Resolve(icon.Path);
             int pixelSize = (int)Math.Round(icon.Size * _scale, MidpointRounding.AwayFromZero);
-            SvgImageSource source = await IconSvgLoader.LoadAsync(path, icon.Style, Foreground as SolidColorBrush, pixelSize);
+            SvgImageSource source = await IconSvgLoader.LoadAsync(path, icon.Style, (Foreground as SolidColorBrush)?.Color, pixelSize);
             if (version != _loadVersion) return;
             Source = source;
             if (ToolTipService.GetToolTip(this) is string error && error.StartsWith("IconLoadError:", StringComparison.Ordinal))
@@ -177,11 +216,11 @@ public sealed partial class AppIconElement : ImageIcon
 /// <summary>Single file-reading and generic SVG color-role transformation specialist.</summary>
 internal static class IconSvgLoader
 {
-    internal static async Task<SvgImageSource> LoadAsync(string path, string style, SolidColorBrush? brush, int pixelSize)
+    internal static async Task<SvgImageSource> LoadAsync(string path, string style, Windows.UI.Color? color, int pixelSize)
     {
         byte[] bytes = await File.ReadAllBytesAsync(path);
-        if (style is "regular" or "original" && brush is not null)
-            bytes = Recolor(bytes, brush.Color);
+        if (style is "regular" or "original" && color is { } paint)
+            bytes = Recolor(bytes, paint);
         using var stream = new InMemoryRandomAccessStream();
         using (var writer = new DataWriter(stream.GetOutputStreamAt(0)))
         {

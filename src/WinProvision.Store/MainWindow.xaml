@@ -23,6 +23,7 @@
    </Grid.Resources>
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <TitleBar x:Name="AppTitleBar" Grid.Row="0" Title="WinProvision Store" Height="48" Background="Transparent"
+             Foreground="{ThemeResource TextFillColorPrimaryBrush}"
              IsPaneToggleButtonVisible="True" PaneToggleRequested="AppTitleBar_PaneToggleRequested">
     <TitleBar.Resources>
      <HorizontalAlignment x:Key="TitleBarContentHorizontalAlignment">Stretch</HorizontalAlignment>

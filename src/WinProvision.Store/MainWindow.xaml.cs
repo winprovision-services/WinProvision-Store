@@ -96,6 +96,7 @@ public sealed partial class MainWindow : Window
             if (_isClosing) return;
             QueuePanel.RequestedTheme = Root.ActualTheme;
             _windowBackdrop.RefreshTheme();
+            EnqueueWhileWindowOpen(UpdateCaptionForeground);
             EnqueueWhileWindowOpen(ApplyNavigationPaneBackground);
         };
         RootNavigation.ActualThemeChanged += (_, _) =>
@@ -120,6 +121,8 @@ public sealed partial class MainWindow : Window
         UpdateTaskbarBadge();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
+        AppTitleBar.Loaded += (_, _) => UpdateCaptionForeground();
+        AppTitleBar.RegisterPropertyChangedCallback(Control.ForegroundProperty, (_, _) => UpdateCaptionForeground());
         AppWindow.Changed += (_, _) => EnqueueWhileWindowOpen(() => { ClampOperationsPanelHeight(); UpdateOperationsPanelLayout(); UpdateTitleBarInputRegions(); });
         if (_shell.Search.Shortcut.Equals("Ctrl+F", StringComparison.OrdinalIgnoreCase))
         {
@@ -171,6 +174,12 @@ public sealed partial class MainWindow : Window
     {
         if (sender is Button { Tag: ToastMessageItem item })
             _toastMessages.Dismiss(item);
+    }
+
+    private void UpdateCaptionForeground()
+    {
+        if (_isClosing || AppTitleBar.Foreground is not Microsoft.UI.Xaml.Media.SolidColorBrush brush) return;
+        AppWindow.TitleBar.ButtonForegroundColor = brush.Color;
     }
 
     private void AppTitleBar_PaneToggleRequested(TitleBar sender, object args) =>
