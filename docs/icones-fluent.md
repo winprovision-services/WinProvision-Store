@@ -401,3 +401,210 @@ src/WinProvision.Store\Styles\AppDetails.xaml:172:<Style x:Key="AppDetailsSmallI
 src/WinProvision.Store\Styles\AppDetails.xaml:174:<Style x:Key="AppDetailsFallbackIconStyle" TargetType="icons:AppIconElement" BasedOn="{StaticResource AppDetailsIconStyle}">
 src/WinProvision.Store\Services\OperationActionIconRegistry.cs:32:    public static AppIconElement CreateIcon(string iconId) => AppIconFactory.Create(GetIconKey(iconId)) as AppIconElement
 ```
+
+## Substituição de ícones coloridos — auditoria e verificação (20/11/2026)
+
+Esta seção registra a tarefa de substituir ícones funcionais coloridos por Fluent monocromáticos e **atualiza o estado histórico descrito nas seções anteriores**. Foi feita no workspace principal, na branch `icones-padronizacao-wip`. Nenhum consumidor XAML/C# foi editado para trocar chave; as chaves semânticas foram mantidas. O WIP anterior fora desta tarefa foi preservado e não entrou nos commits desta etapa.
+
+### Inventário integral dos SVGs
+
+A varredura atual encontra 85 SVGs no diretório de ícones: 56 desenhos ativos com chaves lógicas (todos `INTERFACE`), 22 fontes legadas declaradas `unused` sem chave ativa e 7 recursos de marca classificados `MARCA`. O apêndice gerado ao final desta seção lista cada arquivo com chave/status, cores literais, paints fixos, número de gradientes e opacidade fixa. Entre os ativos, os 13 SVGs anteriormente coloridos tinham múltiplas cores/gradientes; os outros 43 ativos já eram monocromáticos/herdados. Dos 43, 21 arquivos de origem do proprietário continham `#212121` explícito e foram normalizados para `currentColor`, sem mudar a geometria. Os 22 itens `unused` não entram no manifesto de runtime; ficam catalogados como fontes não selecionadas e ainda podem conter tintas fixas. Os 7 logos são marca e, portanto, não se submetem à regra de monocromia de ícones de interface.
+
+### Causa e pontos de uso
+
+Os 13 ícones substituídos usavam SVGs de cor fixa e gradientes. O carregador de ícones transforma SVGs de estilo `regular`/`original` para usar `currentColor` e os colore pelo brush semântico do controle. A antiga variante `style=color` tomava o caminho que preservava as tintas internas; assim, o `Foreground` do consumidor não conseguia harmonizar o desenho com o tema. A causa raiz era o conteúdo multicolorido mais a classificação de estilo que bypassava recoloração, não uma cor específica em cada tela.
+
+| Chave semântica | Usos observados | Mudança |
+|---|---|---|
+| `action.apps` | navegação Descobrir, cabeçalho/placeholder de catálogo e fallback de ícone | Apps regular 20 |
+| `action.sync` | navegação Atualizações e ações de sincronização | ArrowSync regular 20 |
+| `action.collections` | navegação Coleções | Collections regular 20 |
+| `action.apps` | navegação Office | compartilha Apps com Descobrir, sem equivalência adicional |
+| `action.list` | botão de modo Lista | List regular 20 |
+| `action.apps-list` | botão de modo Lista detalhada | ListBar regular 20 |
+| `action.alert` | configurações/notificações e protótipo de configurações rápidas | ServiceBell regular 20 |
+| `action.document` | ações e dados de documento | Document regular 20 |
+| `action.history` | histórico | History regular 20 |
+| `action.paint` | personalização | PaintBrush regular 20 |
+| `action.person` | conta/perfil | Person regular 20 |
+| `action.settings` | configurações | Settings regular 20 |
+| `status.error` | estado de erro | ErrorCircle regular 20 |
+| `status.success` | estado de sucesso | CheckmarkCircle regular 20 |
+
+Não houve edição dos pontos de uso. A chave `action.apps` já é consumida em mais de um local semântico (incluindo Office); mantive a associação existente sem criar equivalência nem uma chave especial para a tela.
+
+### Pesquisa MCP, candidatos e procedência
+
+A consulta a `https://fluenticons.co/mcp` respondeu HTTP 200; `initialize` informou `fluent-icons 1.0.0`, instruções com `@fluentui/svg-icons` `1.1.341`. Foram usados `search_icons`, `recommend_icons`, `get_icon` e `find_similar_icons`. `get_icon_code` não foi chamado. Foram baixados somente SVGs crus das URLs retornadas. Todos os escolhidos são estilo `regular`, tamanho 20, pacote `@fluentui/svg-icons` versão `1.1.341`.
+
+| Chave | Escolhido | Alternativas MCP avaliadas | Motivo |
+|---|---|---|---|
+| `action.alert` | ServiceBell | Alert, AlertBadge, AlertOn | associa-se ao papel de notificações sem a arte colorida anterior |
+| `action.apps` | Apps | AppsList, Briefcase | grade de aplicativos; também corresponde ao símbolo Office já compartilhado |
+| `action.apps-list` | ListBar | ListBarTree, AppsList | lista detalhada com estrutura, mantendo tamanho 20 |
+| `action.collections` | Collections | Library, Stack | semântica direta de coleção |
+| `action.document` | Document | DocumentSearch, DocumentAdd | mantém o conceito genérico de documento |
+| `action.history` | History | ChatHistory, HistoryDismiss | símbolo direto de histórico |
+| `action.list` | List | TextBulletList, AppsList | modo de lista simples; tamanho 20 consistente com `action.apps-list` |
+| `action.paint` | PaintBrush | PaintBucket, PaintBrushSparkle | ação de personalização/pincel |
+| `action.person` | Person | PersonAccounts, PersonEdit | identidade/perfil genérico |
+| `action.settings` | Settings | SettingsCogMultiple, TableSettings | configuração genérica |
+| `action.sync` | ArrowSync | ArrowSyncCircle, ArrowSyncCheckmark | atualização/sincronização sem adornos de estado |
+| `status.error` | ErrorCircle | ErrorCircleHint, ErrorCircleSettings | status de erro explícito |
+| `status.success` | CheckmarkCircle | CheckmarkWarning, CheckmarkUnderlineCircle | estado de sucesso explícito |
+
+O `source-manifest.json` registra nome MCP, versão, URL de origem e SHA-256 de cada SVG. `NOTICE.md` registra MIT e a procedência. A licença MIT foi adicionada/associada somente aos novos arquivos da biblioteca Fluent, não aos logos.
+
+### Categorias no manifesto
+
+`icons.json` declara categoria `INTERFACE` nas 56 chaves semânticas. `icon-sources.json` declara os recursos de marca como `MARCA`: `chocolatey.svg`, `microsoft-office-black.svg`, `microsoft-office-white.svg`, `microsoft-office.svg`, `microsoft-store.svg`, `winget.svg` e `winprovision-store.svg`. A geração inclui categoria nos registros runtime e nos assets. Os sete arquivos foram comparados por hash com `HEAD`; todos permaneceram idênticos. WinGet, Microsoft Store e Chocolatey continuam coloridos como marcas. Pergunta pendente do proprietário: **os logos de WinGet, Microsoft Store e Chocolatey devem permanecer coloridos?**
+
+### Gate de recorrência
+
+`Sync-IconManifest.ps1` lê os SVGs declarados como dado XML, verifica categoria, e falha para uma chave `INTERFACE` se encontrar mais de uma cor, paint fixo, gradiente ou opacidade fixa. Também exige categoria e verifica que cada SVG sob a raiz esteja declarado como ícone, asset ou `unused`. A geração/validação do manifesto continua integrada ao target de build.
+
+Validação real do catálogo:
+
+```text
+pwsh -NoProfile -File scripts/Sync-IconManifest.ps1 -Generate
+Manifesto gerado: 56 chaves, 85 SVGs (inclui unused), 99 aliases.
+
+pwsh -NoProfile -File scripts/Sync-IconManifest.ps1 -Validate
+Manifesto validado: 56 chaves, 85 SVGs (inclui unused), 99 aliases.
+```
+
+Testes negativos foram feitos em uma cópia descartável em `%TEMP%`, sem corromper os arquivos do workspace. Cada caso de violação terminou com exit 1 e a mensagem correspondente: paint fixo (`SVG INTERFACE não monocromático ... fixedPaint=#ff0000`), múltiplas cores (`colors=#ff0000,#0000ff`), gradiente (`gradients=1`), opacidade fixa (`fixedOpacity=True`) e categoria ausente (`Categoria ausente: action.alert`). A tabela completa é por amostra sintética, e não modifica os arquivos reais.
+
+### Build, publish e abertura
+
+Comandos executados no workspace após regenerar o manifesto:
+
+```text
+dotnet build src/WinProvision.Store/WinProvision.Store.csproj -c Debug -p:Platform=x64 -p:RuntimeIdentifier=win-x64 --no-restore
+Compilação com êxito.
+    0 Aviso(s)
+    0 Erro(s)
+Tempo Decorrido 00:01:48.92
+EXIT=0
+
+dotnet build src/WinProvision.Store/WinProvision.Store.csproj -c Release -p:Platform=x64 -p:RuntimeIdentifier=win-x64 --no-restore
+Compilação com êxito.
+    102 Aviso(s)
+    0 Erro(s)
+Tempo Decorrido 00:00:57.39
+EXIT=0
+
+dotnet publish src/WinProvision.Store/WinProvision.Store.csproj -c Release -p:Platform=x64 -p:RuntimeIdentifier=win-x64 -p:PublishAot=true -p:PublishDir=C:\Users\GABRIEL\AppData\Local\Temp\WinProvisionStoreMonochromePublish\ --no-restore
+EXIT=0
+```
+
+O Release manteve os 102 avisos `WMC1510` de binding AOT vistos na linha-base desta integração; nenhum novo aviso foi atribuído ao catálogo monocromático. O publish novo contém 674 arquivos e 203.282.464 bytes. O publish-base comparável tinha 674 arquivos e 203.240.366 bytes: delta de +42.098 bytes. O EXE AOT novo mede 42.206.720 bytes; o anterior media 42.165.760 bytes. Timestamp do EXE novo: `2026-11-20 23:05:19`.
+
+EXE validado: `C:\Users\GABRIEL\AppData\Local\Temp\WinProvisionStoreMonochromePublish\WinProvision.Store.exe`. A janela ficou aberta com PID 7660 e título `WinProvision Store`. Log do app em `%LOCALAPPDATA%\WinProvisionStore\Logs\app-2026-11-21.jsonl`:
+
+```text
+APP version=1.0.15.0 path=C:\Users\GABRIEL\AppData\Local\Temp\WinProvisionStoreMonochromePublish\WinProvision.Store.exe elevator=True
+APP NOTIFICATIONS registered=true
+```
+
+Não apareceu erro de ícone no log desse processo.
+
+### Conferência visual no app publicado
+
+A interface foi inspecionada no app AOT em execução, sem depender de comparação de screenshots geradas por automação. Tema claro e escuro foram alternados pela página Interface e inicialização. Nos dois temas, Descobrir, Atualizações, Coleções, Office e os dois modos de visualização ficaram monocromáticos, com contraste legível contra o fundo; o item selecionado manteve o indicador/fundo de seleção do tema e o glyph continuou legível. Os logos WinGet, Microsoft Store, Chocolatey e Microsoft 365 permaneceram coloridos.
+
+Limite observado: nenhum item da barra lateral estava desabilitado; a árvore de acessibilidade marcou todos como `selectable`. Portanto o estado desabilitado **da barra lateral não pôde ser verificado**. A tela exibiu botões de ação desabilitados (por exemplo, Instalar sem resultados), mas isso não prova estilo desabilitado de um item de navegação.
+
+### Apêndice — resultado por arquivo
+
+A tabela abaixo foi derivada de todos os SVGs presentes na raiz de ícones e das declarações dos dois JSONs. `cores` são valores de paint literais encontrados, incluindo valores de parada de gradiente; `paint fixo` conta qualquer fill/stroke/color/stop-color/flood-color literal diferente de `currentColor`, `inherit`, `none`, `transparent` ou referência URL. `opacidade fixa` sinaliza valor diferente de 1.
+
+| Chave/status | Categoria | Arquivo | Cores literais | Paint fixo | Gradientes | Opacidade fixa |
+|---|---|---|---|---|---:|---|
+| `recurso de marca` | MARCA | `chocolatey.svg` | #80B5E3 | #80B5E3 | 0 | False |
+| `action.apps` | INTERFACE | `fluent/mcp/apps_20_regular.svg` | — | — | 0 | False |
+| `action.import` | INTERFACE | `fluent/mcp/arrow_import_20_regular.svg` | — | — | 0 | False |
+| `action.repeat` | INTERFACE | `fluent/mcp/arrow_repeat_all_16_regular.svg` | — | — | 0 | False |
+| `action.sync` | INTERFACE | `fluent/mcp/arrow_sync_20_regular.svg` | — | — | 0 | False |
+| `status.sync` | INTERFACE | `fluent/mcp/arrow_sync_circle_20_regular.svg` | — | — | 0 | False |
+| `action.undo` | INTERFACE | `fluent/mcp/arrow_undo_16_regular.svg` | — | — | 0 | False |
+| `status.success` | INTERFACE | `fluent/mcp/checkmark_circle_20_regular.svg` | — | — | 0 | False |
+| `status.neutral` | INTERFACE | `fluent/mcp/circle_20_regular.svg` | — | — | 0 | False |
+| `action.clock` | INTERFACE | `fluent/mcp/clock_20_regular.svg` | — | — | 0 | False |
+| `action.cloud` | INTERFACE | `fluent/mcp/cloud_20_regular.svg` | — | — | 0 | False |
+| `action.code` | INTERFACE | `fluent/mcp/code_20_regular.svg` | — | — | 0 | False |
+| `action.collections` | INTERFACE | `fluent/mcp/collections_20_regular.svg` | — | — | 0 | False |
+| `action.dismiss` | INTERFACE | `fluent/mcp/dismiss_16_regular.svg` | — | — | 0 | False |
+| `action.document` | INTERFACE | `fluent/mcp/document_20_regular.svg` | — | — | 0 | False |
+| `action.document-search` | INTERFACE | `fluent/mcp/document_search_20_regular.svg` | — | — | 0 | False |
+| `status.error` | INTERFACE | `fluent/mcp/error_circle_20_regular.svg` | — | — | 0 | False |
+| `action.ignore` | INTERFACE | `fluent/mcp/eye_off_20_regular.svg` | — | — | 0 | False |
+| `action.open-folder` | INTERFACE | `fluent/mcp/folder_open_16_regular.svg` | — | — | 0 | False |
+| `action.other` | INTERFACE | `fluent/mcp/globe_20_regular.svg` | — | — | 0 | False |
+| `action.history` | INTERFACE | `fluent/mcp/history_20_regular.svg` | — | — | 0 | False |
+| `action.info` | INTERFACE | `fluent/mcp/info_20_regular.svg` | — | — | 0 | False |
+| `action.link` | INTERFACE | `fluent/mcp/link_20_regular.svg` | — | — | 0 | False |
+| `action.list` | INTERFACE | `fluent/mcp/list_20_regular.svg` | — | — | 0 | False |
+| `action.apps-list` | INTERFACE | `fluent/mcp/list_bar_20_regular.svg` | — | — | 0 | False |
+| `action.paint` | INTERFACE | `fluent/mcp/paint_brush_20_regular.svg` | — | — | 0 | False |
+| `action.pause` | INTERFACE | `fluent/mcp/pause_20_regular.svg` | — | — | 0 | False |
+| `action.person` | INTERFACE | `fluent/mcp/person_20_regular.svg` | — | — | 0 | False |
+| `status.play` | INTERFACE | `fluent/mcp/play_20_regular.svg` | — | — | 0 | False |
+| `status.prohibited` | INTERFACE | `fluent/mcp/prohibited_20_regular.svg` | — | — | 0 | False |
+| `action.select-all` | INTERFACE | `fluent/mcp/select_all_on_20_regular.svg` | — | — | 0 | False |
+| `action.alert` | INTERFACE | `fluent/mcp/service_bell_20_regular.svg` | — | — | 0 | False |
+| `action.settings` | INTERFACE | `fluent/mcp/settings_20_regular.svg` | — | — | 0 | False |
+| `action.shield` | INTERFACE | `fluent/mcp/shield_20_regular.svg` | — | — | 0 | False |
+| `action.tag` | INTERFACE | `fluent/mcp/tag_20_regular.svg` | — | — | 0 | False |
+| `status.warning` | INTERFACE | `fluent/mcp/warning_20_regular.svg` | — | — | 0 | False |
+| `action.add` | INTERFACE | `fluent/owner/Adicionar.svg` | — | — | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Agendar.svg` | #0094f0, #1ec8b0, #2764e7, #4a43cb, #8cd0ff, #b3e0ff, #d1d1ff, #dcf8ff, #fdfdfd, #ff6ce8 | #0094f0, #1ec8b0, #2764e7, #4a43cb, #8cd0ff, #b3e0ff, #d1d1ff, #dcf8ff, #fdfdfd, #ff6ce8 | 6 | True |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Agulha.svg` | #102784, #1384b1, #43e5ca, #7b7bff, #96f, #e362f8 | #102784, #1384b1, #43e5ca, #7b7bff, #96f, #e362f8 | 3 | True |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Alerta UAC.svg` | #212121 | #212121 | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Baixar na nuvem.svg` | #212121 | #212121 | 0 | False |
+| `action.database` | INTERFACE | `fluent/owner/Banco de Dados.svg` | — | — | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/CD.svg` | #212121 | #212121 | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Compartilhar.svg` | #212121 | #212121 | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Configurações Apps.svg` | #212121 | #212121 | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Configurações UAC.svg` | #212121 | #212121 | 0 | False |
+| `action.copy` | INTERFACE | `fluent/owner/Copiar.svg` | — | — | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Documento CSV.svg` | #212121 | #212121 | 0 | False |
+| `action.download` | INTERFACE | `fluent/owner/Download.svg` | — | — | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Editar PC.svg` | #212121 | #212121 | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Estrela.svg` | #ff6f47, #ffcd0f | #ff6f47, #ffcd0f | 1 | False |
+| `action.export` | INTERFACE | `fluent/owner/Exportar máquina.svg` | — | — | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Falha.svg` | #ca2134, #f83f54, #fdfdfd, #fecbe6 | #ca2134, #f83f54, #fdfdfd, #fecbe6 | 2 | False |
+| `action.filter` | INTERFACE | `fluent/owner/Filtro.svg` | — | — | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Home.svg` | #944600, #cd8e02, #eb4824, #ff921f, #ffb357, #ffd394 | #944600, #cd8e02, #eb4824, #ff921f, #ffb357, #ffd394 | 4 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Jogos.svg` | #212121 | #212121 | 0 | False |
+| `action.delete` | INTERFACE | `fluent/owner/Lixeira.svg` | — | — | 0 | False |
+| `action.more` | INTERFACE | `fluent/owner/Mais.svg` | — | — | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Pacote Nuvem.svg` | #212121 | #212121 | 0 | False |
+| `action.box` | INTERFACE | `fluent/owner/Pacote.svg` | — | — | 0 | False |
+| `action.folder` | INTERFACE | `fluent/owner/Pasta.svg` | — | — | 0 | False |
+| `action.desktop` | INTERFACE | `fluent/owner/PC.svg` | — | — | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Pesquisa de Pacote.svg` | #212121 | #212121 | 0 | False |
+| `action.search` | INTERFACE | `fluent/owner/Pesquisar.svg` | — | — | 0 | False |
+| `action.clipboard` | INTERFACE | `fluent/owner/Prancheta.svg` | — | — | 0 | False |
+| `action.refresh` | INTERFACE | `fluent/owner/Recarregar.svg` | — | — | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Salvar na nuvem.svg` | #212121 | #212121 | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Saúde.svg` | #d7257d, #f97dbd | #d7257d, #f97dbd | 1 | False |
+| `action.save` | INTERFACE | `fluent/owner/Save.svg` | — | — | 0 | False |
+| `action.chevron-down` | INTERFACE | `fluent/owner/Seta abaixo.svg` | — | — | 0 | False |
+| `action.chevron-up` | INTERFACE | `fluent/owner/Seta acima.svg` | — | — | 0 | False |
+| `action.chevron-right` | INTERFACE | `fluent/owner/Seta direita.svg` | — | — | 0 | False |
+| `action.chevron-left` | INTERFACE | `fluent/owner/Seta esquerda.svg` | — | — | 0 | False |
+| `action.terminal` | INTERFACE | `fluent/owner/Terminal.svg` | — | — | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/UAC.svg` | #212121 | #212121 | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Vassoura.svg` | #212121 | #212121 | 0 | False |
+| `action.grid` | INTERFACE | `fluent/owner/Visualização card.svg` | — | — | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Wallpaper.svg` | #212121 | #212121 | 0 | False |
+| `UNUSED (sem chave ativa)` | fonte não usada | `fluent/owner/Wifi.svg` | #212121 | #212121 | 0 | False |
+| `recurso de marca` | MARCA | `microsoft-office-black.svg` | #000000 | #000000 | 0 | False |
+| `recurso de marca` | MARCA | `microsoft-office-white.svg` | #FFFFFF | #FFFFFF | 0 | False |
+| `recurso de marca` | MARCA | `microsoft-office.svg` | #800600, #a4070a, #b85ba2, #b95799, #bc4b81, #c13959, #c72127, #d83b01, #db4401, #e25c01, #ef8400, #f32b44, #ffb900 | #800600, #a4070a, #b85ba2, #b95799, #bc4b81, #c13959, #c72127, #d83b01, #db4401, #e25c01, #ef8400, #f32b44, #ffb900 | 6 | True |
+| `recurso de marca` | MARCA | `microsoft-store.svg` | #0088f0, #0094d4, #00a4ef, #0669bc, #11a2f8, #15528e, #18b7ea, #22bcff, #243a5f, #30daff, #7fba00, #f25022, #ffb900 | #0088f0, #0094d4, #00a4ef, #0669bc, #11a2f8, #15528e, #18b7ea, #22bcff, #243a5f, #30daff, #7fba00, #f25022, #ffb900 | 3 | False |
+| `recurso de marca` | MARCA | `winget.svg` | #000, #9c640a, #9f680f, #a9731e, #ba8636, #bc822a, #dcb374, #f0f0f0, #f8f8f8, #fefefe | #000, #9c640a, #9f680f, #a9731e, #ba8636, #bc822a, #dcb374, #f0f0f0, #f8f8f8, #fefefe | 4 | True |
+| `recurso de marca` | MARCA | `winprovision-store.svg` | #06020D, #0D0817, #140729, #18053B, #280B52, #4311A8, #4A0D9E, #4A178C, #6B12E8, #761CEB, #8F14E8, #9B4DFF, #A838FF, #B114FF, #B94DFF, #D484FF, #E09EFF, #E5B8FF, #E7B5FF, #F2D4FF, #F6E5FF, #F8E8FF, #FFFFFF | #06020D, #0D0817, #140729, #18053B, #280B52, #4311A8, #4A0D9E, #4A178C, #6B12E8, #761CEB, #8F14E8, #9B4DFF, #A838FF, #B114FF, #B94DFF, #D484FF, #E09EFF, #E5B8FF, #E7B5FF, #F2D4FF, #F6E5FF, #F8E8FF, #FFFFFF | 9 | True |
+
+Commit da substituição de assets, catálogo e gate: `80cac104b1210418c5ef220e8b707fcd4e8d08c2`.
