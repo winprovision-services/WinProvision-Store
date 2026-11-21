@@ -3,7 +3,7 @@
 **Branch:** `icones-padronizacao-wip`  
 **Workspace:** `C:\Projetos\WinProvision Store-v2`  
 **Fonte fornecida:** `C:\Users\GABRIEL\Downloads\Nova pasta`  
-**Estado:** auditoria concluída; servidor Fluent conectado e lacunas de desenhos cobertas por resultados oficiais. Implementação ainda não iniciada.
+**Estado:** integração implementada no workspace; Debug, Release e publish AOT concluídos. O EXE AOT abre e registra inicialização sem erro de ícone. A verificação visual foi feita no app publicado anterior à última correção genérica de cor; a última publicação foi aberta e permaneceu ativa, mas a tela não foi recapturada após essa correção.
 
 ## Preservação do workspace
 
@@ -183,9 +183,72 @@ O MCP forneceu os desenhos sem equivalência adequada na pasta: 22 chaves, todas
 
 Em 13 arquivos do proprietário, os IDs internos identificam uma variante oficial `24_color`. O MCP confirmou o mesmo nome Fluent e ofereceu `24_color` e `24_regular` na versão `1.1.341`; a seleção registrada mantém o arquivo do proprietário e seu estilo `color`. Nomes confirmados: `Alert`, `Apps`, `AppsList`, `AppsListDetail`, `ArrowSync`, `CheckmarkCircle`, `Document`, `ErrorCircle`, `History`, `Library`, `PaintBrush`, `Person` e `Settings`. Não há duas fontes para a mesma chave no manifesto. Os arquivos do proprietário sem nome interno foram escolhidos apenas quando o nome do arquivo corresponde diretamente à função atual; os demais ficam no grupo `unused` com origem registrada.
 
-## Etapas 3–5 — pendentes
+## Etapas 3–5 — resultado atualizado em 20/11/2026
 
-A estrutura de origem já está no projeto, mas o manifesto runtime ainda não foi gerado, o carregador e a migração dos consumidores ainda não existem, e a biblioteca anterior ainda permanece ao lado dos arquivos novos. Falta validar testes, builds Debug/Release/AOT, publicação, temas, estado desabilitado, abertura do app, captura e tamanho comparável de publish.
+As etapas 3–5 foram implementadas. O histórico desta página acima registra o estado da auditoria anterior à implementação; este resultado atualizado prevalece onde os textos divergirem. O manifesto runtime e `IconKeys.g.cs` são gerados por `scripts/Sync-IconManifest.ps1`; os SVGs são conteúdo copiado para build e publish. O runtime desserializa o manifesto com `System.Text.Json` source generation e resolve todos os caminhos em `IconAssetRoot`. O carregador lê o SVG do arquivo e recolore de forma genérica estilos monocromáticos. Os 56 usos funcionais têm um mapeamento; os 22 SVGs não usados ficam explicitamente declarados.
+
+### Resultado das verificações
+
+Validação do catálogo:
+
+```text
+Manifesto gerado: 56 chaves, 78 SVGs (inclui unused), 99 aliases.
+Manifesto validado: 56 chaves, 78 SVGs (inclui unused), 99 aliases.
+```
+
+Build Debug x64, `dotnet build src/WinProvision.Store/WinProvision.Store.csproj -c Debug -p:Platform=x64 -p:RuntimeIdentifier=win-x64 --no-restore`:
+
+```text
+Compilação com êxito.
+    0 Aviso(s)
+    0 Erro(s)
+Tempo Decorrido 00:00:54.38
+```
+
+Build Release x64, mesmo comando com `-c Release`:
+
+```text
+Compilação com êxito.
+    102 Aviso(s)
+    0 Erro(s)
+Tempo Decorrido 00:00:49.99
+```
+
+Os 102 avisos são `WMC1510` de bindings reflexivos/AOT em XAML; não foram suprimidos nem corrigidos nesta tarefa. A build Debug não produziu esses avisos.
+
+Publish executado com `dotnet publish src/WinProvision.Store/WinProvision.Store.csproj -c Release -p:Platform=x64 -p:RuntimeIdentifier=win-x64 -p:PublishAot=true -p:PublishDir=C:\Users\GABRIEL\AppData\Local\Temp\WinProvisionStoreIconsPublishFinal\ --no-restore`. O EXE novo é `C:\Users\GABRIEL\AppData\Local\Temp\WinProvisionStoreIconsPublishFinal\WinProvision.Store.exe`, timestamp `2026-11-20 22:19:51`, 42.165.760 bytes. A pasta tem 674 arquivos e 203.240.366 bytes; `Assets/Icons/icon-manifest.json` e 78 SVGs em `Assets/Icons/fluent` estão presentes. O processo `16164` ficou ativo com janela `WinProvision Store`. O log `app-2026-11-21.jsonl` registra `APP version=1.0.15.0 path=...WinProvision.Store.exe elevator=True` e `APP NOTIFICATIONS registered=true`; não há aviso de carga de ícones para esse processo.
+
+Uma publicação AOT anterior, imediatamente antes do ajuste genérico de cor, tinha 203.241.338 bytes. A atual tem 203.240.366 bytes (diferença de -972 bytes). A antiga pasta de publicação não AOT de 292.615.247 bytes não continha EXE e não serve como comparação válida com AOT.
+
+O app AOT foi inspecionado visualmente em tema escuro e claro, com ícones coloridos visíveis e ação desabilitada visível. Isso ocorreu no publish `WinProvisionStoreIconsPublishFixed`, antes do último ajuste na cor padrão herdada dos SVGs regulares. A publicação final foi iniciada e permaneceu aberta, e seu log não contém falha de ícone; uma captura visual posterior ao último ajuste não foi feita.
+
+### Causas encontradas e corrigidas durante a integração
+
+Na primeira abertura AOT, o log registrou literalmente: `The JSON value could not be converted to System.Collections.Generic.Dictionary\`2[System.String,WinProvision.Store.Icons.RuntimeIcon]. Path: $.icons | LineNumber: 2 | BytePositionInLine: 12.` A causa foi incompatibilidade de formato: o gerador grava `icons` como array, mas o modelo inicial esperava um dicionário. O modelo agora desserializa a lista e cria um índice em memória separado. O publish seguinte abriu e não registrou esse erro.
+
+Uma varredura dos SVGs `regular`/`original` encontrou 22 desenhos cuja cor de preenchimento é implícita pelo padrão SVG. Alterar apenas atributos existentes deixaria esses desenhos na cor preta padrão, independente do papel de cor do tema. A correção estrutural define `fill` herdável na raiz quando ausente e transforma os atributos explícitos existentes, preservando `none` e referências `url(...)`. Não foram incluídas exceções por arquivo ou chave.
+
+O publish inicial com `--no-restore` terminou sem criar EXE porque o restore anterior não incluía `Microsoft.DotNet.ILCompiler` para Release/AOT. Após restore com `Configuration=Release`, `Platform=x64`, `RuntimeIdentifier=win-x64` e `PublishAot=true`, o pacote ILCompiler apareceu em `project.assets.json` e a publicação AOT gerou o executável.
+
+### Testes e varreduras
+
+`dotnet test tests/WinProvision.Core.Tests/WinProvision.Core.Tests.csproj -c Debug -p:Platform=x64 --no-restore` compilou o projeto de testes. Resultado observado: 1.079 aprovados, 2 falharam, 1 ignorado (1.082 total). As falhas são `MsiInstallerElevationReaderTests.DecisionTableUsesRealAuthoredDefaults(...)`, linha 64, nos casos `null/perUser=1` e `null/perUser=bogus`; a falha de ambos foi `Assert.True`. `PackageManagerCatalogTests.EmbeddedManagerSvgAssetsResolveToSvgUris` foi ignorado. Essas falhas não exercitam o sistema de ícones.
+
+`Sync-IconManifest.ps1 -Validate` verifica duplicidade/cobertura entre catálogo e manifesto, alias órfão, caminho fora da raiz, arquivo ausente, XML/SVG sem `viewBox` e SVG sem declaração. A busca por `Geometry.Parse`, `PathIcon`, `FluentIcons.WinUI`, `FluentIcon`, `FontIcon`, `SymbolIcon` e `<PathIcon` em C#/XAML/csproj da Store não encontrou consumidor restante. A busca por chaves `action.*`/`status.*` em C# encontrou apenas constantes geradas e textos de localização `status.disabled`, não uma chave de ícone embutida em lógica. Os valores estáticos XAML são tokens `IconKey` resolvidos contra as constantes geradas.
+
+### Estado e limites ainda não verificados
+
+- A captura de tela da publicação final após a correção de preenchimento herdado não foi feita. A captura anterior demonstrou claro, escuro e estado desabilitado; a final abriu e não registrou erros de ícone.
+- Não existe publish AOT executável de base registrado antes da integração; por isso a comparação base→final de tamanho permanece sem verificação. Só a comparação entre as duas saídas AOT acima é válida.
+- O teste em Windows 10 não foi feito; validação visual e build foram neste ambiente Windows.
+- `ImageIcon` com `SvgImageSource` em stream funcionou no protótipo AOT e no app publicado; a documentação WinUI consultada não dá garantia explícita para essa combinação.
+- O log da execução corrigida inicial e a execução final confirmam abertura sem erro do carregador. Não foi executado teste de cobertura automatizada que instancie cada uma das 56 chaves em cada tela.
+- A versão/origem individual dos 56 SVGs fornecidos pelo proprietário não foi incluída na pasta fonte. A licença local MIT foi mantida, mas a procedência individual desses arquivos não pode ser provada pelos dados fornecidos.
+
+### Commits desta integração
+
+- Etapa 2, catálogo Fluent SVG e proveniência: `e89309cbddf96362dcac43b70307ab8596b4669d` (`Add Fluent SVG source catalog`).
+- As etapas de runtime/migração e este relatório ainda precisam ser gravadas em commits isolados após a verificação do estado Git final.
 
 ## Não verificado / decisão do proprietário
 
