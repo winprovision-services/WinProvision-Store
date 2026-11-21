@@ -3,27 +3,27 @@
   "icons": [
     {
       "key": "action.alert",
-      "path": "fluent/owner/Sino.svg",
-      "style": "color",
+      "path": "fluent/mcp/service_bell_20_regular.svg",
+      "style": "regular",
       "size": 20,
-      "source": "owner",
-      "version": "not provided by supplied folder"
+      "source": "mcp",
+      "version": "1.1.341"
     },
     {
       "key": "action.apps",
-      "path": "fluent/owner/Aplicativos.svg",
-      "style": "color",
+      "path": "fluent/mcp/apps_20_regular.svg",
+      "style": "regular",
       "size": 20,
-      "source": "owner",
-      "version": "not provided by supplied folder"
+      "source": "mcp",
+      "version": "1.1.341"
     },
     {
       "key": "action.apps-list",
-      "path": "fluent/owner/Visualização detalhada.svg",
-      "style": "color",
+      "path": "fluent/mcp/list_bar_20_regular.svg",
+      "style": "regular",
       "size": 20,
-      "source": "owner",
-      "version": "not provided by supplied folder"
+      "source": "mcp",
+      "version": "1.1.341"
     },
     {
       "key": "action.refresh",
@@ -35,11 +35,11 @@
     },
     {
       "key": "action.sync",
-      "path": "fluent/owner/Sincronização.svg",
-      "style": "color",
+      "path": "fluent/mcp/arrow_sync_20_regular.svg",
+      "style": "regular",
       "size": 20,
-      "source": "owner",
-      "version": "not provided by supplied folder"
+      "source": "mcp",
+      "version": "1.1.341"
     },
     {
       "key": "action.chevron-down",
@@ -147,11 +147,11 @@
     },
     {
       "key": "action.history",
-      "path": "fluent/owner/Histórico.svg",
-      "style": "color",
+      "path": "fluent/mcp/history_20_regular.svg",
+      "style": "regular",
       "size": 20,
-      "source": "owner",
-      "version": "not provided by supplied folder"
+      "source": "mcp",
+      "version": "1.1.341"
     },
     {
       "key": "action.link",
@@ -171,11 +171,11 @@
     },
     {
       "key": "action.paint",
-      "path": "fluent/owner/Pincel.svg",
-      "style": "color",
+      "path": "fluent/mcp/paint_brush_20_regular.svg",
+      "style": "regular",
       "size": 20,
-      "source": "owner",
-      "version": "not provided by supplied folder"
+      "source": "mcp",
+      "version": "1.1.341"
     },
     {
       "key": "action.pause",
@@ -187,11 +187,11 @@
     },
     {
       "key": "action.person",
-      "path": "fluent/owner/Conta.svg",
-      "style": "color",
+      "path": "fluent/mcp/person_20_regular.svg",
+      "style": "regular",
       "size": 20,
-      "source": "owner",
-      "version": "not provided by supplied folder"
+      "source": "mcp",
+      "version": "1.1.341"
     },
     {
       "key": "action.search",
@@ -203,11 +203,11 @@
     },
     {
       "key": "action.settings",
-      "path": "fluent/owner/Configurações.svg",
-      "style": "color",
+      "path": "fluent/mcp/settings_20_regular.svg",
+      "style": "regular",
       "size": 20,
-      "source": "owner",
-      "version": "not provided by supplied folder"
+      "source": "mcp",
+      "version": "1.1.341"
     },
     {
       "key": "action.shield",
@@ -219,11 +219,11 @@
     },
     {
       "key": "action.list",
-      "path": "fluent/owner/Visualização em lista.svg",
-      "style": "color",
+      "path": "fluent/mcp/list_20_regular.svg",
+      "style": "regular",
       "size": 16,
-      "source": "owner",
-      "version": "not provided by supplied folder"
+      "source": "mcp",
+      "version": "1.1.341"
     },
     {
       "key": "action.box",
@@ -259,11 +259,11 @@
     },
     {
       "key": "action.collections",
-      "path": "fluent/owner/Catálogo.svg",
-      "style": "color",
+      "path": "fluent/mcp/collections_20_regular.svg",
+      "style": "regular",
       "size": 20,
-      "source": "owner",
-      "version": "not provided by supplied folder"
+      "source": "mcp",
+      "version": "1.1.341"
     },
     {
       "key": "action.add",
@@ -339,19 +339,19 @@
     },
     {
       "key": "status.error",
-      "path": "fluent/owner/Alerta.svg",
-      "style": "color",
+      "path": "fluent/mcp/error_circle_20_regular.svg",
+      "style": "regular",
       "size": 20,
-      "source": "owner",
-      "version": "not provided by supplied folder"
+      "source": "mcp",
+      "version": "1.1.341"
     },
     {
       "key": "status.success",
-      "path": "fluent/owner/Sucesso.svg",
-      "style": "color",
+      "path": "fluent/mcp/checkmark_circle_20_regular.svg",
+      "style": "regular",
       "size": 20,
-      "source": "owner",
-      "version": "not provided by supplied folder"
+      "source": "mcp",
+      "version": "1.1.341"
     },
     {
       "key": "status.neutral",
@@ -387,11 +387,11 @@
     },
     {
       "key": "action.document",
-      "path": "fluent/owner/Documento.svg",
-      "style": "color",
+      "path": "fluent/mcp/document_20_regular.svg",
+      "style": "regular",
       "size": 20,
-      "source": "owner",
-      "version": "not provided by supplied folder"
+      "source": "mcp",
+      "version": "1.1.341"
     },
     {
       "key": "action.tag",
@@ -683,6 +683,50 @@
       "source": "owner",
       "version": "not provided by supplied folder",
       "reason": "not selected by a current semantic icon key"
+    }
+  ],
+  "assets": [
+    {
+      "version": "not provided",
+      "path": "chocolatey.svg",
+      "origin": "Assets/Icons",
+      "category": "MARCA"
+    },
+    {
+      "version": "not provided",
+      "path": "microsoft-office-black.svg",
+      "origin": "Assets/Icons",
+      "category": "MARCA"
+    },
+    {
+      "version": "not provided",
+      "path": "microsoft-office-white.svg",
+      "origin": "Assets/Icons",
+      "category": "MARCA"
+    },
+    {
+      "version": "not provided",
+      "path": "microsoft-office.svg",
+      "origin": "Assets/Icons",
+      "category": "MARCA"
+    },
+    {
+      "version": "not provided",
+      "path": "microsoft-store.svg",
+      "origin": "Assets/Icons",
+      "category": "MARCA"
+    },
+    {
+      "version": "not provided",
+      "path": "winget.svg",
+      "origin": "Assets/Icons",
+      "category": "MARCA"
+    },
+    {
+      "version": "not provided",
+      "path": "winprovision-store.svg",
+      "origin": "Assets/Icons",
+      "category": "MARCA"
     }
   ]
 }

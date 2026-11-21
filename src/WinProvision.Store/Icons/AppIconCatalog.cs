@@ -14,8 +14,9 @@ using WinProvision.Core.Services;
 
 namespace WinProvision.Store.Icons;
 
-internal sealed record RuntimeIcon(string Key, string Path, string Style, int Size, string ColorRole);
-internal sealed record RuntimeIconManifest(int SchemaVersion, List<RuntimeIcon> Icons, Dictionary<string, string> Aliases);
+internal sealed record RuntimeIcon(string Key, string Path, string Style, int Size, string ColorRole, string Category);
+internal sealed record RuntimeIconAsset(string Path, string Category);
+internal sealed record RuntimeIconManifest(int SchemaVersion, List<RuntimeIcon> Icons, List<RuntimeIconAsset> Assets, Dictionary<string, string> Aliases);
 
 internal static class IconAssetRoot
 {
