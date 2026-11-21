@@ -1,0 +1,680 @@
+{
+  "schemaVersion": 1,
+  "icons": [
+    {
+      "key": "action.alert",
+      "path": "fluent/owner/Sino.svg",
+      "style": "color",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.apps",
+      "path": "fluent/owner/Aplicativos.svg",
+      "style": "color",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.apps-list",
+      "path": "fluent/owner/Visualização detalhada.svg",
+      "style": "color",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.refresh",
+      "path": "fluent/owner/Recarregar.svg",
+      "style": "original",
+      "size": 16,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.sync",
+      "path": "fluent/owner/Sincronização.svg",
+      "style": "color",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.chevron-down",
+      "path": "fluent/owner/Seta abaixo.svg",
+      "style": "original",
+      "size": 16,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.chevron-left",
+      "path": "fluent/owner/Seta esquerda.svg",
+      "style": "original",
+      "size": 16,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.chevron-right",
+      "path": "fluent/owner/Seta direita.svg",
+      "style": "original",
+      "size": 16,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.chevron-up",
+      "path": "fluent/owner/Seta acima.svg",
+      "style": "original",
+      "size": 16,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.clipboard",
+      "path": "fluent/owner/Prancheta.svg",
+      "style": "original",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.clock",
+      "path": "fluent/mcp/clock_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "action.cloud",
+      "path": "fluent/mcp/cloud_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "action.code",
+      "path": "fluent/mcp/code_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "action.database",
+      "path": "fluent/owner/Banco de Dados.svg",
+      "style": "original",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.delete",
+      "path": "fluent/owner/Lixeira.svg",
+      "style": "original",
+      "size": 16,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.dismiss",
+      "path": "fluent/mcp/dismiss_16_regular.svg",
+      "style": "regular",
+      "size": 16,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "action.filter",
+      "path": "fluent/owner/Filtro.svg",
+      "style": "original",
+      "size": 16,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.grid",
+      "path": "fluent/owner/Visualização card.svg",
+      "style": "original",
+      "size": 16,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.history",
+      "path": "fluent/owner/Histórico.svg",
+      "style": "color",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.link",
+      "path": "fluent/mcp/link_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "action.more",
+      "path": "fluent/owner/Mais.svg",
+      "style": "original",
+      "size": 16,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.paint",
+      "path": "fluent/owner/Pincel.svg",
+      "style": "color",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.pause",
+      "path": "fluent/mcp/pause_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "action.person",
+      "path": "fluent/owner/Conta.svg",
+      "style": "color",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.search",
+      "path": "fluent/owner/Pesquisar.svg",
+      "style": "original",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.settings",
+      "path": "fluent/owner/Configurações.svg",
+      "style": "color",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.shield",
+      "path": "fluent/mcp/shield_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "action.list",
+      "path": "fluent/owner/Visualização em lista.svg",
+      "style": "color",
+      "size": 16,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.box",
+      "path": "fluent/owner/Pacote.svg",
+      "style": "original",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.download",
+      "path": "fluent/owner/Download.svg",
+      "style": "original",
+      "size": 16,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.export",
+      "path": "fluent/owner/Exportar máquina.svg",
+      "style": "original",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.import",
+      "path": "fluent/mcp/arrow_import_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "action.collections",
+      "path": "fluent/owner/Catálogo.svg",
+      "style": "color",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.add",
+      "path": "fluent/owner/Adicionar.svg",
+      "style": "original",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.select-all",
+      "path": "fluent/mcp/select_all_on_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "action.info",
+      "path": "fluent/mcp/info_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "action.terminal",
+      "path": "fluent/owner/Terminal.svg",
+      "style": "original",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.ignore",
+      "path": "fluent/mcp/eye_off_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "action.undo",
+      "path": "fluent/mcp/arrow_undo_16_regular.svg",
+      "style": "regular",
+      "size": 16,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "action.save",
+      "path": "fluent/owner/Save.svg",
+      "style": "original",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.copy",
+      "path": "fluent/owner/Copiar.svg",
+      "style": "original",
+      "size": 16,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.open-folder",
+      "path": "fluent/mcp/folder_open_16_regular.svg",
+      "style": "regular",
+      "size": 16,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "status.error",
+      "path": "fluent/owner/Alerta.svg",
+      "style": "color",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "status.success",
+      "path": "fluent/owner/Sucesso.svg",
+      "style": "color",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "status.neutral",
+      "path": "fluent/mcp/circle_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "status.warning",
+      "path": "fluent/mcp/warning_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "status.play",
+      "path": "fluent/mcp/play_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "action.desktop",
+      "path": "fluent/owner/PC.svg",
+      "style": "original",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.document",
+      "path": "fluent/owner/Documento.svg",
+      "style": "color",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.tag",
+      "path": "fluent/mcp/tag_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "status.prohibited",
+      "path": "fluent/mcp/prohibited_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "status.sync",
+      "path": "fluent/mcp/arrow_sync_circle_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "action.repeat",
+      "path": "fluent/mcp/arrow_repeat_all_16_regular.svg",
+      "style": "regular",
+      "size": 16,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "action.document-search",
+      "path": "fluent/mcp/document_search_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "source": "mcp",
+      "version": "1.1.341"
+    },
+    {
+      "key": "action.folder",
+      "path": "fluent/owner/Pasta.svg",
+      "style": "original",
+      "size": 20,
+      "source": "owner",
+      "version": "not provided by supplied folder"
+    },
+    {
+      "key": "action.other",
+      "path": "fluent/mcp/globe_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "source": "mcp",
+      "version": "1.1.341"
+    }
+  ],
+  "aliases": {
+    "Alert": "action.alert",
+    "Apps": "action.apps",
+    "AppsList": "action.apps-list",
+    "ArrowClockwise": "action.refresh",
+    "ArrowClockwiseDashes": "action.refresh",
+    "ArrowSync": "action.sync",
+    "ChevronDown": "action.chevron-down",
+    "ChevronLeft": "action.chevron-left",
+    "ChevronRight": "action.chevron-right",
+    "ChevronUp": "action.chevron-up",
+    "Clipboard": "action.clipboard",
+    "Clock": "action.clock",
+    "Cloud": "action.cloud",
+    "Code": "action.code",
+    "Database": "action.database",
+    "delete": "action.delete",
+    "Dismiss": "action.dismiss",
+    "Filter": "action.filter",
+    "Grid": "action.grid",
+    "history": "action.history",
+    "LinkMultiple": "action.link",
+    "MoreHorizontal": "action.more",
+    "PaintBrush": "action.paint",
+    "Pause": "action.pause",
+    "Person": "action.person",
+    "Search": "action.search",
+    "settings": "action.settings",
+    "Shield": "action.shield",
+    "TextBulletList": "action.list",
+    "Box": "action.box",
+    "ArrowDownload": "action.download",
+    "ArrowExport": "action.export",
+    "ArrowImport": "action.import",
+    "collections": "action.collections",
+    "Add": "action.add",
+    "AddCircle": "action.add",
+    "SelectAllOn": "action.select-all",
+    "Checkmark": "status.success",
+    "CheckmarkCircle": "status.success",
+    "CircleLine": "status.neutral",
+    "Prohibited": "status.prohibited",
+    "ErrorCircle": "status.error",
+    "ArrowSyncCircle": "status.sync",
+    "info": "action.info",
+    "terminal": "action.terminal",
+    "WindowConsole": "action.terminal",
+    "ignore": "action.ignore",
+    "EyeOff": "action.ignore",
+    "restore": "action.undo",
+    "ArrowUndo": "action.undo",
+    "save": "action.save",
+    "Copy": "action.copy",
+    "openFolder": "action.open-folder",
+    "Play": "status.play",
+    "Desktop": "action.desktop",
+    "Document": "action.document",
+    "Folder": "action.folder",
+    "Repeat": "action.repeat",
+    "DocumentSearch": "action.document-search",
+    "packageFallback": "action.box",
+    "discover": "action.apps",
+    "updates": "action.sync",
+    "installed": "action.box",
+    "office": "action.apps",
+    "details": "action.info",
+    "Megaphone": "action.info",
+    "update": "action.sync",
+    "infoCircle": "action.info",
+    "DismissCircle": "action.dismiss",
+    "refresh": "action.refresh",
+    "install": "action.download",
+    "uninstall": "action.delete",
+    "download": "action.download",
+    "export": "action.export",
+    "import": "action.import",
+    "collection": "action.collections",
+    "selectAll": "action.select-all",
+    "cancel": "action.dismiss",
+    "collectionAdd": "action.add",
+    "local": "action.desktop",
+    "package": "action.box",
+    "manager": "action.settings",
+    "success": "status.success",
+    "warning": "status.warning",
+    "error": "status.error",
+    "Globe": "action.other",
+    "CheckmarkCircle24": "status.success",
+    "CircleLine24": "status.neutral",
+    "Prohibited24": "status.prohibited",
+    "ErrorCircle24": "status.error",
+    "ArrowSyncCircle24": "status.sync"
+  },
+  "unused": [
+    {
+      "path": "fluent/owner/Agendar.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Agulha.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Alerta UAC.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Baixar na nuvem.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/CD.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Compartilhar.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Configurações Apps.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Configurações UAC.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Documento CSV.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Editar PC.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Estrela.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Falha.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Home.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Jogos.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Pacote Nuvem.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Pesquisa de Pacote.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Salvar na nuvem.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Saúde.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/UAC.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Vassoura.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Wallpaper.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Wifi.svg",
+      "source": "owner",
+      "version": "not provided by supplied folder",
+      "reason": "not selected by a current semantic icon key"
+    }
+  ]
+}

@@ -156,9 +156,9 @@ Foi criado fora do repositório em `%TEMP%\SvgIconPrototype`, com Windows App SD
 
 ### Decisão proposta para implementação
 
-Usar um componente especialista único que lê o manifesto com `System.Text.Json` source generation, resolve uma raiz única sob `AppContext.BaseDirectory` e lê o arquivo SVG pelo caminho relativo. O componente transforma o XML genericamente segundo o papel de cor e estado recebido, usa `SvgImageSource.SetSourceAsync` e mantém cache por caminho relativo + cor efetiva. Cada arquivo continua como conteúdo; nenhum dado de path vai para C#, XAML ou recursos compilados. A raiz fica encapsulada em um único resolvedor, preparado para que futuramente a configuração selecione outra raiz e reinicie o app.
+Usar um componente especialista único que lê o manifesto com `System.Text.Json` source generation, resolve uma raiz única sob `AppContext.BaseDirectory` e lê o arquivo SVG pelo caminho relativo. O componente usa `SvgImageSource.SetSourceAsync`; SVGs `regular`/`original` recebem a cor efetiva por transformação XML genérica em memória. SVGs com estilo `color` preservam a paleta própria. A fonte renderizada é cacheada por caminho e cor efetiva quando recolorida. Cada arquivo continua como conteúdo; nenhum dado de path vai para C#, XAML ou recursos compilados. A raiz fica encapsulada em um único resolvedor, preparado para futura troca da pasta ativa após reiniciar o app.
 
-`Image` + `SvgImageSource` é a alternativa de menor risco documental; para manter compatibilidade com todos os atuais pontos que esperam `IconElement`, o protótipo usou `ImageIcon` e confirmou o cenário em 2.7.0. A decisão final entre trocar os consumidores para `Image` ou manter `ImageIcon` deve considerar essa diferença entre teste positivo e documentação não explícita. Não usar `Foreground` como mecanismo de tintura.
+`ImageIcon` mantém os atuais contratos que esperam `IconElement`; o protótipo confirmou a renderização em 2.7.0/AOT. A documentação enumera formatos raster, então esse suporte a SVG permanece dependência testada, sem garantia explícita. `Foreground` não é usado para tintura: o carregador lê a brush efetiva e transforma as propriedades de cor do XML quando o estilo do SVG permite.
 
 Alternativas rejeitadas: embutir paths/gerar geometria (contraria o requisito de arquivo), gerar raster (perde escalabilidade e aumenta variantes), ou deixar cada consumidor transformar SVG (duplica política e impede consistência). Risco de AOT: XML e `SvgImageSource` foram exercitados em publicação AOT; serialização do manifesto ainda precisa ser implementada/testada via source generation no app. Não há necessidade de reflexão na proposta.
 
@@ -168,33 +168,24 @@ Alternativas rejeitadas: embutir paths/gerar geometria (contraria o requisito de
 - [Image.Source e URIs de conteúdo local](https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.image.source)
 - [Release channels do Windows App SDK: estável 2.7.0](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/release-channels)
 
+## Etapa 2 — conciliação das fontes
+
+Os SVGs funcionais foram copiados byte a byte da pasta fornecida para `Assets/Icons/fluent/owner/`; validação de hash confirmou 56/56 idênticos e 56/56 arquivos parseados como XML. Os sete logos de produto foram excluídos da biblioteca funcional. A pasta do proprietário não informa versão/commit do pacote, então cada origem está marcada como `not provided by supplied folder`.
+
+O MCP forneceu os desenhos sem equivalência adequada na pasta: 22 chaves, todas `regular`, em tamanhos 16 ou 20 conforme o catálogo atual. Os arquivos vieram de `@fluentui/svg-icons` versão `1.1.341`; validação SHA-256 confirmou 22/22. O manifesto de origem [icon-sources.json](../src/WinProvision.Store/Assets/Icons/icon-sources.json) registra chave → caminho, estilo, tamanho, fonte e versão. [source-manifest.json](../src/WinProvision.Store/Assets/Icons/fluent/mcp/source-manifest.json) registra nome Fluent oficial, URL retornada por `get_icon` e SHA-256 por arquivo. As 22 URLs são versionadas no CDN jsDelivr; nenhum código foi solicitado nem baixado.
+
+| Fonte | Quantidade de chaves | Estilos registrados |
+|---|---:|---|
+| Pasta do proprietário | 34 | 13 `color` identificados por IDs oficiais no SVG; 21 `original` sem variante nomeada. |
+| MCP Fluent Icons | 22 | 22 `regular`. |
+| SVGs do proprietário declarados não usados | 22 | Não entram no catálogo runtime. |
+| Logos excluídos da biblioteca funcional | 7 | Preservados como arte de produto, fora desta migração. |
+
+Em 13 arquivos do proprietário, os IDs internos identificam uma variante oficial `24_color`. O MCP confirmou o mesmo nome Fluent e ofereceu `24_color` e `24_regular` na versão `1.1.341`; a seleção registrada mantém o arquivo do proprietário e seu estilo `color`. Nomes confirmados: `Alert`, `Apps`, `AppsList`, `AppsListDetail`, `ArrowSync`, `CheckmarkCircle`, `Document`, `ErrorCircle`, `History`, `Library`, `PaintBrush`, `Person` e `Settings`. Não há duas fontes para a mesma chave no manifesto. Os arquivos do proprietário sem nome interno foram escolhidos apenas quando o nome do arquivo corresponde diretamente à função atual; os demais ficam no grupo `unused` com origem registrada.
+
 ## Etapas 3–5 — pendentes
 
-Nenhuma cópia de SVG, alteração de código/XAML/JSON/csproj, migração, teste de tema, publicação ou remoção do sistema atual foi feita nesta etapa de inventário. Próximos passos: protótipo documental/experimental, estrutura de conteúdo e manifesto, migração dos usos confirmados, remoção dos dados C# de paths e validação Debug/Release/AOT, tema, desabilitado e captura do app.
-
-## Gate de correspondência antes da migração
-
-A quantidade de arquivos (56) igual à quantidade de chaves (56) não prova equivalência semântica. O conjunto fornecido nomeia desenhos como `Adicionar`, `Agendar`, `Aplicativos`, `Baixar na nuvem`, `Banco de Dados`, `Compartilhar`, `Documento CSV`, `Exportar máquina`, `Pesquisa de Pacote`, `Salvar na nuvem`, `UAC`, `Vassoura`, `Wallpaper` e `Wifi`; o catálogo atual também exige funções distintas como dispensar, pausar, selecionar tudo, ignorar, neutro, reproduzir, etiquetar, proibir, repetir, pesquisar documento e tipo “outro”. Não há correspondência semântica inequívoca para as seguintes chaves, sem reinterpretar o desenho ou usar substituto:
-
-| Chave atual | Correspondência no material fornecido | Decisão necessária |
-|---|---|---|
-| `action.dismiss` | Nenhuma ação de fechar/dispensar identificada | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso funcional. |
-| `action.link` | `Compartilhar.svg` não é semanticamente equivalente a link | Informar se existe um SVG de link ou se a função deve ser retirada. |
-| `action.pause` | Nenhum desenho de pausa identificado | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
-| `action.select-all` | Nenhum desenho de seleção total identificado | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
-| `action.ignore` | Nenhum desenho de ignorar/ocultar identificado | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
-| `status.neutral` | Nenhum estado neutro/círculo identificado | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
-| `status.play` | Nenhum desenho de reprodução identificado | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
-| `action.tag` | Nenhum desenho de etiqueta/tag identificado | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
-| `status.prohibited` | `Alerta UAC.svg` não foi comprovado como símbolo de proibição | Confirmar equivalência visual/documental ou fornecer o SVG correspondente. |
-| `action.repeat` | `Recarregar.svg` é atualização, não repetição de ação | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
-| `action.document-search` | `Pesquisa de Pacote.svg` limita a busca a pacote, não documento | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
-| `action.other` | `Wifi.svg` não foi comprovado como representação de “outro” | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
-| `action.import` | Não há desenho de importação identificado; `Exportar máquina.svg` é exportação | Fornecer o SVG correspondente ou autorizar retirar/substituir o uso. |
-
-Também há SVGs fornecidos sem consumidor atual claramente correspondente, incluindo desenhos de CD, jogos, wallpaper, Wi-Fi, compartilhamento, CSV, agulha, estrela e saúde. Eles podem ficar declarados como não usados no manifesto, mas a lista definitiva depende de aprovação da tabela de correspondência. Não foi criado o manifesto runtime, copiado nenhum SVG nem removido nenhum dado antigo: fazê-lo antes de resolver as chaves acima exigiria omitir chaves, escolher substitutos ou produzir erros deliberados nos pontos de uso, contra o contrato solicitado.
-
-**Pergunta ao proprietário:** para cada chave da tabela, você fornecerá um SVG correspondente, autorizará remover a função/uso que requer a chave, ou autorizará formalmente um mapeamento sem equivalência literal? A migração integral aguarda essa decisão.
+A estrutura de origem já está no projeto, mas o manifesto runtime ainda não foi gerado, o carregador e a migração dos consumidores ainda não existem, e a biblioteca anterior ainda permanece ao lado dos arquivos novos. Falta validar testes, builds Debug/Release/AOT, publicação, temas, estado desabilitado, abertura do app, captura e tamanho comparável de publish.
 
 ## Não verificado / decisão do proprietário
 
@@ -203,7 +194,8 @@ Também há SVGs fornecidos sem consumidor atual claramente correspondente, incl
 - O teste em mais de um tema foi prototipado de forma limitada; faltam testes sistemáticos no app em tema claro, escuro e estados dos controles.
 - A fonte individual/licença dos sete logotipos listados acima não foi verificada.
 - Não foi possível medir um publish executável de base no diretório atual; a etapa 5 precisa gerar uma saída de base reproduzível antes da migração.
-- A correspondência semântica entre as 56 chaves atuais e os 56 SVGs ainda não foi aprovada item a item; ver o gate acima. A migração não foi iniciada.
+- Os 34 mapeamentos para arquivos do proprietário ainda precisam de inspeção visual integrada no app. Os 22 mapeamentos MCP usam os nomes retornados pelo servidor e foram obtidos por significado, sem substitutos desenhados à mão.
+- Os 22 arquivos do proprietário marcados `unused` precisam continuar declarados no manifesto gerado para que a cobertura de arquivos seja verificável.
 
 ## Apêndice A — ocorrências de ícones no XAML e C#
 
