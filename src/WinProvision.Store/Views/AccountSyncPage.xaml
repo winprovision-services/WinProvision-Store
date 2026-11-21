@@ -16,7 +16,7 @@
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <Border Grid.Column="0" Style="{StaticResource PageHeaderIconTileStyle}">
-          <icons:AppIconElement Key="action.person" />
+          <icons:AppIconElement Key="{icons:IconKey Key=ActionPerson}" />
         </Border>
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
           <TextBlock Text="Conta &amp; Sincronização" Style="{StaticResource FluentPageTitleStyle}" x:Name="AccountPageTitle" />
@@ -34,7 +34,7 @@
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Border Width="40" Height="40" CornerRadius="{StaticResource ControlCornerRadius}" Background="{ThemeResource LayerFillColorDefaultBrush}">
-                  <icons:AppIconElement HorizontalAlignment="Center" VerticalAlignment="Center" Key="action.person" />
+                  <icons:AppIconElement HorizontalAlignment="Center" VerticalAlignment="Center" Key="{icons:IconKey Key=ActionPerson}" />
                 </Border>
                 <StackPanel Grid.Column="2" VerticalAlignment="Center">
                   <TextBlock Text="Conta GitHub" FontSize="16" FontWeight="SemiBold" />
@@ -46,7 +46,7 @@
                   <TextBlock Text="Sua conta ainda não está conectada." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
                   <Button x:Name="ConnectButton" AutomationProperties.AutomationId="ConnectButton" HorizontalAlignment="Left" IsEnabled="{Binding CanStartAuthentication}" Style="{StaticResource PagePrimaryActionButtonStyle}" Command="{Binding ConnectCommand}">
                     <StackPanel Orientation="Horizontal">
-                      <icons:AppIconElement Margin="0,0,8,0" Key="action.link" />
+                      <icons:AppIconElement Margin="0,0,8,0" Key="{icons:IconKey Key=ActionLink}" />
                       <TextBlock Text="Conectar ao GitHub" VerticalAlignment="Center" />
                     </StackPanel>
                   </Button>
@@ -58,14 +58,14 @@
                     <StackPanel Orientation="Horizontal">
                       <TextBlock x:Name="OAuthUserCodeText" Text="{Binding UserCode}" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{ThemeResource SystemAccentColorPrimaryBrush}" Margin="0,0,12,0" />
                       <Button Style="{StaticResource StoreActionButtonStyle}" MinHeight="32" Padding="10,0" Click="CopyOAuthCodeButton_Click" ToolTipService.ToolTip="Copiar código" x:Name="CopyOAuthCodeButton" AutomationProperties.AutomationId="CopyOAuthCodeButton" AutomationProperties.Name="Copiar código de autorização">
-                        <icons:AppIconElement Key="action.clipboard" />
+                        <icons:AppIconElement Key="{icons:IconKey Key=ActionClipboard}" />
                       </Button>
                     </StackPanel>
                   </Border>
                   <ProgressRing Width="18" Height="18" Margin="0,0,0,10" HorizontalAlignment="Left" Foreground="{ThemeResource SystemAccentColorPrimaryBrush}" IsActive="{Binding IsAuthenticating}" />
                   <Button x:Name="CancelOAuthButton" AutomationProperties.AutomationId="CancelOAuthButton" HorizontalAlignment="Left" Style="{StaticResource StoreActionButtonStyle}" Command="{Binding CancelAuthenticationCommand}">
                     <StackPanel Orientation="Horizontal">
-                      <icons:AppIconElement Margin="0,0,8,0" Key="action.dismiss" />
+                      <icons:AppIconElement Margin="0,0,8,0" Key="{icons:IconKey Key=ActionDismiss}" />
                       <TextBlock Text="Cancelar" VerticalAlignment="Center" />
                     </StackPanel>
                   </Button>
@@ -81,7 +81,7 @@
                   </Grid.ColumnDefinitions>
                   <Border Width="56" Height="56" CornerRadius="28" Background="{ThemeResource SystemAccentColorPrimaryBrush}" controls:RoundedClip.IsEnabled="True">
                     <Grid>
-                      <icons:AppIconElement HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding (services:AsyncImage.HasContent), ElementName=AvatarImage, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Key="action.person" />
+                      <icons:AppIconElement HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding (services:AsyncImage.HasContent), ElementName=AvatarImage, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Key="{icons:IconKey Key=ActionPerson}" />
                       <Image x:Name="AvatarImage" Stretch="UniformToFill" Visibility="{Binding (services:AsyncImage.HasContent), ElementName=AvatarImage, Converter={StaticResource BoolToVisibilityConverter}}" services:AsyncImage.SourceUrl="{Binding AvatarUrl}" services:AsyncImage.DecodePixelWidth="112" />
                     </Grid>
                   </Border>
@@ -91,7 +91,7 @@
                   </StackPanel>
                   <Button x:Name="DisconnectButton" AutomationProperties.AutomationId="DisconnectButton" Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource StoreActionButtonStyle}" Command="{Binding DisconnectCommand}" ToolTipService.ToolTip="Desvincular conta">
                     <StackPanel Orientation="Horizontal">
-                      <icons:AppIconElement Margin="0,0,8,0" Key="action.dismiss" />
+                      <icons:AppIconElement Margin="0,0,8,0" Key="{icons:IconKey Key=ActionDismiss}" />
                       <TextBlock Text="Desvincular" VerticalAlignment="Center" />
                     </StackPanel>
                   </Button>
@@ -107,12 +107,12 @@
                     <ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
                   <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <icons:AppIconElement Margin="0,0,8,0" Key="action.sync" />
+                    <icons:AppIconElement Margin="0,0,8,0" Key="{icons:IconKey Key=ActionSync}" />
                     <TextBlock Text="Backup" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <TextBlock x:Name="SyncActiveText" Text="Manual ●" Margin="8,0,0,0" Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
                   </StackPanel>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" x:Name="LastSyncPanel">
-                    <icons:AppIconElement Margin="0,0,8,0" Key="action.history" />
+                    <icons:AppIconElement Margin="0,0,8,0" Key="{icons:IconKey Key=ActionHistory}" />
                     <TextBlock Text="Última sincronização:" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <TextBlock x:Name="LastSyncText" Text="{Binding LastSyncText}" Margin="6,0,0,0" />
                   </StackPanel>
@@ -129,7 +129,7 @@
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Border Width="40" Height="40" CornerRadius="{StaticResource ControlCornerRadius}" Background="{ThemeResource LayerFillColorDefaultBrush}">
-                  <icons:AppIconElement HorizontalAlignment="Center" VerticalAlignment="Center" Key="action.cloud" />
+                  <icons:AppIconElement HorizontalAlignment="Center" VerticalAlignment="Center" Key="{icons:IconKey Key=ActionCloud}" />
                 </Border>
                 <StackPanel Grid.Column="2" VerticalAlignment="Center">
                   <TextBlock Text="Backup e restauração" FontSize="16" FontWeight="SemiBold" />
@@ -139,7 +139,7 @@
               <controls:WrapPanel Margin="52,0,0,0" x:Name="AccountActionsPanel">
                 <Button x:Name="BackupButton" AutomationProperties.AutomationId="BackupButton" IsEnabled="{Binding CanSaveBackup}" Style="{StaticResource StoreActionButtonStyle}" Margin="0,0,8,8" Command="{Binding SaveBackupCommand}">
                   <StackPanel Orientation="Horizontal">
-                    <icons:AppIconElement Margin="0,0,8,0" Key="action.cloud" />
+                    <icons:AppIconElement Margin="0,0,8,0" Key="{icons:IconKey Key=ActionCloud}" />
                     <TextBlock Text="Fazer backup" VerticalAlignment="Center" />
                   </StackPanel>
                 </Button>

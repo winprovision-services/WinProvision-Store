@@ -30,7 +30,7 @@
                     Margin="{StaticResource PageHeaderMargin}">
             <Button x:Name="OfficePreferencesBackButton" Style="{StaticResource PackageManagerIconButtonStyle}"
                     AutomationProperties.Name="Voltar para Office" Click="Back_Click" VerticalAlignment="Center">
-                <icons:AppIconElement Key="action.settings" />
+                <icons:AppIconElement Key="{icons:IconKey Key=ActionSettings}" />
             </Button>
             <TextBlock Text="Configurações do Office" Style="{StaticResource FluentPageTitleStyle}"
                        VerticalAlignment="Center" />

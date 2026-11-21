@@ -298,8 +298,8 @@ public sealed partial class OperationHistoryRowViewModel(OperationHistoryRecord 
         OnPropertyChanged(nameof(StatusForeground));
     }
     public string TypeLabel => Record.Type switch { OperationHistoryType.Install => "Instalar", OperationHistoryType.Uninstall => "Desinstalar", OperationHistoryType.Update => "Atualizar", _ => "Baixar" };
-    public string TypeIconKey => Record.Type switch { OperationHistoryType.Install => "action.download", OperationHistoryType.Uninstall => "action.delete", OperationHistoryType.Update => "action.sync", _ => "action.code" };
-    public string StatusIconKey => Record.Status switch { OperationHistoryStatus.Succeeded => "status.success", OperationHistoryStatus.Failed => "status.error", _ => string.Empty };
+    public string TypeIconKey => Record.Type switch { OperationHistoryType.Install => WinProvision.Store.Icons.IconKeys.ActionDownload, OperationHistoryType.Uninstall => WinProvision.Store.Icons.IconKeys.ActionDelete, OperationHistoryType.Update => WinProvision.Store.Icons.IconKeys.ActionSync, _ => WinProvision.Store.Icons.IconKeys.ActionCode };
+    public string StatusIconKey => Record.Status switch { OperationHistoryStatus.Succeeded => WinProvision.Store.Icons.IconKeys.StatusSuccess, OperationHistoryStatus.Failed => WinProvision.Store.Icons.IconKeys.StatusError, _ => string.Empty };
     public bool HasStatusIconKey => Record.Status != OperationHistoryStatus.Cancelled;
     public string PackageNameLabel => Record.PackageName ?? Record.PackageId ?? "—";
     public string PackageIdLabel => string.Equals(Record.PackageId, "Office", StringComparison.OrdinalIgnoreCase) ? "Office" : Record.PackageId ?? string.Empty;

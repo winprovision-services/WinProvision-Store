@@ -20,7 +20,7 @@ public sealed partial class PackageManagerRowViewModel : ObservableObject
     public string Id => Definition.Id;
     public string DisplayName { get; }
     public string Description { get; }
-    public string IconKey => Definition.IconKey ?? "action.box";
+    public string IconKey => Definition.IconKey ?? WinProvision.Store.Icons.IconKeys.ActionBox;
     public string? IconUri => Definition.IconUri;
     public bool HasIconUri => !string.IsNullOrWhiteSpace(IconUri);
     public SvgImageSource? IconSource => Uri.TryCreate(IconUri, UriKind.Absolute, out Uri? iconUri)

@@ -240,7 +240,7 @@ public sealed partial class PackageScreenRowView : UserControl
         }
         else
         {
-            string key = AppIconCatalog.ResolveKey(state?.Icon) is { Length: > 0 } resolved ? resolved : "status.neutral";
+            string key = AppIconCatalog.ResolveKey(state?.Icon) is { Length: > 0 } resolved ? resolved : WinProvision.Store.Icons.IconKeys.StatusNeutral;
             glyph = AppIconFactory.Create(key);
             glyph.HorizontalAlignment = HorizontalAlignment.Center;
             glyph.VerticalAlignment = VerticalAlignment.Center;
@@ -307,7 +307,7 @@ public sealed partial class PackageScreenRowView : UserControl
                 }
                 else
                 {
-                    _sourceIcon.Content = AppIconFactory.Create(string.IsNullOrWhiteSpace(row.SourceIconKey) ? "action.apps" : row.SourceIconKey);
+                    _sourceIcon.Content = AppIconFactory.Create(string.IsNullOrWhiteSpace(row.SourceIconKey) ? WinProvision.Store.Icons.IconKeys.ActionApps : row.SourceIconKey);
                 }
             }
             if (_image is not null)

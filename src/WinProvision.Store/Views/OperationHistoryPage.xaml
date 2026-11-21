@@ -27,7 +27,7 @@
       <TabViewItem IsClosable="False">
         <TabViewItem.Header>
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <icons:AppIconElement Key="action.history" />
+            <icons:AppIconElement Key="{icons:IconKey Key=ActionHistory}" />
             <TextBlock Text="Histórico" VerticalAlignment="Center"/>
           </StackPanel>
         </TabViewItem.Header>
@@ -60,23 +60,23 @@
                     </Border>
                     <TextBlock Grid.Column="5" Text="{x:Bind TimestampLabel, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind TimestampTooltip, Mode=OneWay}" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="4,0"/>
                     <StackPanel Grid.Column="6" Orientation="Horizontal" HorizontalAlignment="Left" Spacing="0">
-                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="{x:Bind UndoTooltip, Mode=OneWay}" AutomationProperties.Name="Desfazer operação" IsEnabled="{x:Bind CanUndo, Mode=OneWay}" Tag="{x:Bind Record, Mode=OneWay}" Click="Undo_Click"><icons:AppIconElement Key="action.undo" /></Button>
-                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="{x:Bind RepeatTooltip, Mode=OneWay}" AutomationProperties.Name="Repetir operação" IsEnabled="{x:Bind CanRepeat, Mode=OneWay}" Tag="{x:Bind Record, Mode=OneWay}" Click="Repeat_Click"><icons:AppIconElement Key="action.refresh" /></Button>
-                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="Ver saída completa" AutomationProperties.Name="Ver saída" IsEnabled="{x:Bind HasOutput, Mode=OneWay}" Tag="{x:Bind Record, Mode=OneWay}" Click="ViewOutput_Click"><icons:AppIconElement Key="action.document-search" /></Button>
-                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="Remover do histórico" AutomationProperties.Name="Remover do histórico" Tag="{x:Bind Record, Mode=OneWay}" Click="Remove_Click"><icons:AppIconElement Key="action.dismiss" /></Button>
+                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="{x:Bind UndoTooltip, Mode=OneWay}" AutomationProperties.Name="Desfazer operação" IsEnabled="{x:Bind CanUndo, Mode=OneWay}" Tag="{x:Bind Record, Mode=OneWay}" Click="Undo_Click"><icons:AppIconElement Key="{icons:IconKey Key=ActionUndo}" /></Button>
+                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="{x:Bind RepeatTooltip, Mode=OneWay}" AutomationProperties.Name="Repetir operação" IsEnabled="{x:Bind CanRepeat, Mode=OneWay}" Tag="{x:Bind Record, Mode=OneWay}" Click="Repeat_Click"><icons:AppIconElement Key="{icons:IconKey Key=ActionRefresh}" /></Button>
+                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="Ver saída completa" AutomationProperties.Name="Ver saída" IsEnabled="{x:Bind HasOutput, Mode=OneWay}" Tag="{x:Bind Record, Mode=OneWay}" Click="ViewOutput_Click"><icons:AppIconElement Key="{icons:IconKey Key=ActionDocumentSearch}" /></Button>
+                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="Remover do histórico" AutomationProperties.Name="Remover do histórico" Tag="{x:Bind Record, Mode=OneWay}" Click="Remove_Click"><icons:AppIconElement Key="{icons:IconKey Key=ActionDismiss}" /></Button>
                     </StackPanel>
                   </Grid>
                 </DataTemplate>
               </ListView.ItemTemplate>
             </ListView>
             <StackPanel IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-              <icons:AppIconElement HorizontalAlignment="Center" Key="action.history" />
+              <icons:AppIconElement HorizontalAlignment="Center" Key="{icons:IconKey Key=ActionHistory}" />
               <TextBlock Text="{x:Bind ViewModel.EmptyMessage, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
             </StackPanel>
           </Grid>
           <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0,2,0,0">
             <Button Grid.Column="0" Click="ClearHistory_Click" Height="36" Padding="10,4" AutomationProperties.Name="Limpar histórico">
-              <StackPanel Orientation="Horizontal" Spacing="8"><icons:AppIconElement Key="action.delete" /><TextBlock Text="Limpar histórico" VerticalAlignment="Center"/></StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8"><icons:AppIconElement Key="{icons:IconKey Key=ActionDelete}" /><TextBlock Text="Limpar histórico" VerticalAlignment="Center"/></StackPanel>
             </Button>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
               <ComboBox Width="145" ItemsSource="{x:Bind ViewModel.StatusOptions, Mode=OneWay}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{x:Bind ViewModel.SelectedStatus, Mode=TwoWay}" AutomationProperties.Name="Filtrar por status"/>
@@ -88,7 +88,7 @@
       </TabViewItem>
       <TabViewItem IsClosable="False">
         <TabViewItem.Header>
-          <StackPanel Orientation="Horizontal" Spacing="8"><icons:AppIconElement Key="action.document-search" /><TextBlock Text="Registro" VerticalAlignment="Center"/></StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8"><icons:AppIconElement Key="{icons:IconKey Key=ActionDocumentSearch}" /><TextBlock Text="Registro" VerticalAlignment="Center"/></StackPanel>
         </TabViewItem.Header>
         <Grid HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
           <controls:ManagerLogViewer x:Name="HistoryLogViewer" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>

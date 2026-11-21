@@ -20,7 +20,7 @@
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
                    Visibility="{Binding HasDescription, ElementName=Root, Converter={StaticResource BoolVisibility}}" />
       </StackPanel>
-      <icons:AppIconElement Grid.Column="1" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" Key="action.chevron-right" />
+      <icons:AppIconElement Grid.Column="1" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" Key="{icons:IconKey Key=ActionChevronRight}" />
     </Grid>
   </Button>
 </UserControl>

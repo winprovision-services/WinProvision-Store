@@ -18,8 +18,8 @@
                         Command="{Binding ToggleQueueCommand}" AutomationProperties.Name="{Binding CollapseAutomationText}"
                         ToolTipService.ToolTip="{Binding CollapseAutomationText}">
                     <Grid Width="10" Height="10">
-                        <PathIcon Width="10" Height="10" Data="M0,0 L5,6 L10,0" Visibility="{Binding IsQueueExpanded, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"/>
-                        <PathIcon Width="10" Height="10" Data="M0,6 L5,0 L10,6" Visibility="{Binding IsQueueExpanded, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        <icons:AppIconElement Key="{icons:IconKey Key=ActionChevronDown}" Visibility="{Binding IsQueueExpanded, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}"/>
+                        <icons:AppIconElement Key="{icons:IconKey Key=ActionChevronUp}" Visibility="{Binding IsQueueExpanded, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     </Grid>
                 </Button>
                 <TextBlock Grid.Column="1" Text="{Binding HeaderText}" FontSize="12" Opacity="0.6" VerticalAlignment="Center" Margin="4,0,0,0"/>
@@ -47,7 +47,7 @@
                         <ColumnDefinition Width="{Binding MoreButtonColumnGridLength}"/>
                     </Grid.ColumnDefinitions>
                                 <Grid Grid.Column="0" Width="{Binding IconSize}" Height="{Binding RowIconHeight}" VerticalAlignment="Center">
-                                    <icons:AppIconElement x:Name="IconFallback" HorizontalAlignment="Center" VerticalAlignment="Center" Key="action.apps" />
+                                    <icons:AppIconElement x:Name="IconFallback" HorizontalAlignment="Center" VerticalAlignment="Center" Key="{icons:IconKey Key=ActionApps}" />
                                     <Image x:Name="OperationImage" Stretch="Uniform" ImageOpened="OperationImage_Opened" ImageFailed="OperationImage_Failed"/>
                                 </Grid>
                                 <Grid x:Name="FlexibleRegion" Grid.Column="1" MinWidth="{Binding DescriptionMinWidth}" ColumnSpacing="{Binding FlexibleColumnSpacing}" ColumnDefinitions="Auto,*" SizeChanged="FlexibleRegion_SizeChanged">

@@ -67,8 +67,8 @@ public sealed partial class DiscoverShowcase : UserControl
         var shelf = Storefront.CurrentShelf;
         PopularShelfCard.Visibility = shelf == StorefrontViewModel.ShelfView.Store ? Visibility.Collapsed : Visibility.Visible;
         StoreShelfCard.Visibility = shelf == StorefrontViewModel.ShelfView.Popular ? Visibility.Collapsed : Visibility.Visible;
-        PopularMoreIcon.Key = shelf == StorefrontViewModel.ShelfView.Popular ? "action.chevron-left" : "action.chevron-right";
-        StoreMoreIcon.Key = shelf == StorefrontViewModel.ShelfView.Store ? "action.chevron-left" : "action.chevron-right";
+        PopularMoreIcon.Key = shelf == StorefrontViewModel.ShelfView.Popular ? WinProvision.Store.Icons.IconKeys.ActionChevronLeft : WinProvision.Store.Icons.IconKeys.ActionChevronRight;
+        StoreMoreIcon.Key = shelf == StorefrontViewModel.ShelfView.Store ? WinProvision.Store.Icons.IconKeys.ActionChevronLeft : WinProvision.Store.Icons.IconKeys.ActionChevronRight;
         RefreshHeroTimer(); UpdateStorefrontLayout(ActualWidth);
     }
     private void Control_SizeChanged(object sender, SizeChangedEventArgs args) => UpdateStorefrontLayout(args.NewSize.Width);
@@ -97,7 +97,7 @@ public sealed partial class DiscoverShowcase : UserControl
         _heroRotationPaused = !isPlaying;
         string action = isPlaying ? "Pausar" : "Retomar";
         string label = $"{action} rotação automática";
-        HeroRotationIcon.Key = isPlaying ? "action.pause" : "status.play";
+        HeroRotationIcon.Key = isPlaying ? WinProvision.Store.Icons.IconKeys.ActionPause : WinProvision.Store.Icons.IconKeys.StatusPlay;
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(HeroRotationToggleButton, label);
         ToolTipService.SetToolTip(HeroRotationToggleButton, label);
         RefreshHeroTimer();
@@ -175,17 +175,17 @@ public sealed partial class DiscoverShowcase : UserControl
     {
         string iconKey = action switch
         {
-            "install" => "action.download",
-            "options" => "action.settings",
-            "manual" => "action.code",
-            "admin" => "action.shield",
-            "interactive" => "action.code",
-            "skip-hash" => "action.shield",
-            "download" => "action.download",
-            "details" => "action.info",
-            "copy-id" => "action.tag",
-            "copy-link" => "action.link",
-            _ => "action.apps"
+            "install" => WinProvision.Store.Icons.IconKeys.ActionDownload,
+            "options" => WinProvision.Store.Icons.IconKeys.ActionSettings,
+            "manual" => WinProvision.Store.Icons.IconKeys.ActionCode,
+            "admin" => WinProvision.Store.Icons.IconKeys.ActionShield,
+            "interactive" => WinProvision.Store.Icons.IconKeys.ActionCode,
+            "skip-hash" => WinProvision.Store.Icons.IconKeys.ActionShield,
+            "download" => WinProvision.Store.Icons.IconKeys.ActionDownload,
+            "details" => WinProvision.Store.Icons.IconKeys.ActionInfo,
+            "copy-id" => WinProvision.Store.Icons.IconKeys.ActionTag,
+            "copy-link" => WinProvision.Store.Icons.IconKeys.ActionLink,
+            _ => WinProvision.Store.Icons.IconKeys.ActionApps
         };
         var item = new MenuFlyoutItem { Text = text, Tag = (app, action), Icon = AppIconFactory.Create(iconKey) };
         item.Click += ContextMenuItem_Click;

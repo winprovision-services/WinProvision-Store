@@ -59,7 +59,6 @@
     <Content Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="app.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Assets\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Remove="Assets\Icons\fluent\**\*.svg" />
     <Content Remove="Assets\Notifications\notification-policy.json" />
     <EmbeddedResource Include="Assets\Notifications\notification-policy.json" LogicalName="WinProvision.Store.Assets.Notifications.notification-policy.json" />
     <Content Remove="Assets\main-shell.json" />
@@ -106,7 +105,7 @@
     <ProjectReference Include="../WinProvision.Providers.WinGet.Com/WinProvision.Providers.WinGet.Com.csproj" />
   </ItemGroup>
   <Target Name="ValidateAppIcons" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'">
-    <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)\..\..\scripts\Sync-Icons.ps1&quot; -Validate" />
+    <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)\..\..\scripts\Sync-IconManifest.ps1&quot; -Validate" />
   </Target>
   <Target Name="ExcludeUnavailableRuntimeInstrumentation"
           BeforeTargets="_CopyOutOfDateSourceItemsToOutputDirectory">

@@ -27,9 +27,9 @@
             <Grid MinHeight="{StaticResource PackageManagerStatusRowMinimumHeight}"
                   ColumnSpacing="{StaticResource PackageManagerControlSpacing}">
               <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-              <icons:AppIconElement Key="action.list" />
+              <icons:AppIconElement Key="{icons:IconKey Key=ActionList}" />
               <TextBlock Grid.Column="1" Text="{x:Bind Label, Mode=OneTime}" VerticalAlignment="Center" />
-              <icons:AppIconElement Grid.Column="2" Key="action.chevron-right" />
+              <icons:AppIconElement Grid.Column="2" Key="{icons:IconKey Key=ActionChevronRight}" />
             </Grid>
           </Button>
         </Grid>
@@ -192,7 +192,7 @@
                             IsEnabled="{x:Bind HasDetailsPage, Mode=OneWay}"
                             Visibility="{x:Bind HasDetailsPage, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
                             AutomationProperties.Name="{x:Bind DetailsAutomationName, Mode=OneWay}">
-                      <icons:AppIconElement Key="action.chevron-right" />
+                      <icons:AppIconElement Key="{icons:IconKey Key=ActionChevronRight}" />
                     </Button>
                   </Grid>
                 </Border>
@@ -233,7 +233,7 @@
                         Background="Transparent" BorderThickness="{StaticResource PackageManagerZeroThickness}"
                         VerticalAlignment="Center" Click="OfficeDetails_Click"
                         AutomationProperties.Name="Configurações do Office">
-                  <icons:AppIconElement Key="action.chevron-right" />
+                  <icons:AppIconElement Key="{icons:IconKey Key=ActionChevronRight}" />
                 </Button>
               </Grid>
             </Border>
@@ -257,7 +257,7 @@
       <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{StaticResource PackageManagerControlSpacing}" Margin="{StaticResource PageHeaderMargin}">
         <Button Style="{StaticResource PackageManagerIconButtonStyle}" AutomationProperties.Name="Voltar para gerenciadores de pacotes"
                 Click="Back_Click" VerticalAlignment="Center">
-          <icons:AppIconElement Key="action.chevron-left" />
+          <icons:AppIconElement Key="{icons:IconKey Key=ActionChevronLeft}" />
         </Button>
         <TextBlock Text="{Binding SelectedPageTitle}" Style="{StaticResource FluentPageTitleStyle}" VerticalAlignment="Center" />
       </StackPanel>
@@ -316,7 +316,7 @@
                              IsReadOnly="True" FontFamily="Consolas" VerticalAlignment="Center" AutomationProperties.Name="Executável atual" />
                     <Button Grid.Column="1" Style="{StaticResource PackageManagerIconButtonStyle}" Click="CopyExecutable_Click"
                             AutomationProperties.Name="Copiar caminho do executável">
-                      <icons:AppIconElement Key="action.clipboard" />
+                      <icons:AppIconElement Key="{icons:IconKey Key=ActionClipboard}" />
                     </Button>
                     <Button Grid.Column="2" Content="Verificar novamente" Command="{Binding CheckSelectedManagerCommand}"
                             Style="{StaticResource PackageManagerActionButtonStyle}" />
@@ -397,7 +397,7 @@
                     </ItemsControl>
                     <Button Style="{StaticResource PackageManagerIconButtonStyle}" Command="{Binding RefreshSelectedSourcesCommand}"
                             IsEnabled="{Binding CanRefreshSources}" AutomationProperties.Name="{Binding RefreshSourcesAutomationName}">
-                      <icons:AppIconElement Key="action.refresh" />
+                      <icons:AppIconElement Key="{icons:IconKey Key=ActionRefresh}" />
                     </Button>
                   </StackPanel>
                 </Grid>
@@ -421,7 +421,7 @@
                                 Command="{x:Bind RemoveCommand, Mode=OneWay}"
                                 AutomationProperties.Name="{x:Bind RemoveAutomationName, Mode=OneTime}"
                                 ToolTipService.ToolTip="Remover fonte">
-                          <icons:AppIconElement Key="action.delete" />
+                          <icons:AppIconElement Key="{icons:IconKey Key=ActionDelete}" />
                         </Button>
                       </Grid>
                     </DataTemplate>

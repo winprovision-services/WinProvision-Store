@@ -15,7 +15,7 @@
       <TextBlock Text="{Binding PendingSummary}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
      </StackPanel>
      <Button Grid.Column="3" Tag="{Binding}" Click="ToastDismiss_Click" AutomationProperties.Name="Fechar notificação" VerticalAlignment="Top" Margin="2,4,4,0" Padding="6" Background="Transparent" BorderThickness="0" CornerRadius="4">
-      <icons:AppIconElement Key="action.dismiss" />
+      <icons:AppIconElement Key="{icons:IconKey Key=ActionDismiss}" />
      </Button>
     </Grid>
    </Border>
@@ -44,7 +44,7 @@
       </ContentControl>
       <Button x:Name="CompactTitleBarSearchButton" HorizontalAlignment="Center" VerticalAlignment="Center"
               Visibility="Collapsed" AutomationProperties.Name="Abrir pesquisa" KeyboardAcceleratorPlacementMode="Hidden">
-       <icons:AppIconElement Key="action.search" />
+       <icons:AppIconElement Key="{icons:IconKey Key=ActionSearch}" />
        <Button.Flyout>
         <Flyout x:Name="CompactTitleBarSearchFlyout" Placement="Bottom"
                 Opened="CompactTitleBarSearchFlyout_Opened" Closed="CompactTitleBarSearchFlyout_Closed">
@@ -82,7 +82,7 @@
     </Grid>
     <NavigationView.FooterMenuItems>
      <NavigationViewItem x:Name="MoreFlyoutNavigationItem" Content="Mais" AutomationProperties.Name="Mais" AutomationProperties.AutomationId="MoreFlyoutNavigationItem" Tapped="MoreFlyoutNavigationItem_Tapped" KeyDown="MoreFlyoutNavigationItem_KeyDown">
-      <NavigationViewItem.Icon><icons:AppIcon Key="action.more" /></NavigationViewItem.Icon>
+      <NavigationViewItem.Icon><icons:AppIcon Key="{icons:IconKey Key=ActionMore}" /></NavigationViewItem.Icon>
      </NavigationViewItem>
     </NavigationView.FooterMenuItems>
    </NavigationView>

@@ -541,7 +541,15 @@
     "CircleLine24": "status.neutral",
     "Prohibited24": "status.prohibited",
     "ErrorCircle24": "status.error",
-    "ArrowSyncCircle24": "status.sync"
+    "ArrowSyncCircle24": "status.sync",
+    "shield": "action.shield",
+    "dismiss": "action.dismiss",
+    "apps": "action.apps",
+    "arrowClockwise": "action.refresh",
+    "document": "action.document",
+    "desktop": "action.desktop",
+    "folderOpen": "action.open-folder",
+    "checkmark": "status.success"
   },
   "unused": [
     {

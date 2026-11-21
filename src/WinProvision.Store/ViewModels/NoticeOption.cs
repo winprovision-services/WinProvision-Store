@@ -14,10 +14,10 @@ public sealed partial class NoticeOption
     public string? Secondary { get; }
     public string IconKey => Definition.Severity.ToLowerInvariant() switch
     {
-        "info" => "action.info",
-        "success" => "status.success",
-        "critical" or "error" => "status.error",
-        _ => "status.warning"
+        "info" => WinProvision.Store.Icons.IconKeys.ActionInfo,
+        "success" => WinProvision.Store.Icons.IconKeys.StatusSuccess,
+        "critical" or "error" => WinProvision.Store.Icons.IconKeys.StatusError,
+        _ => WinProvision.Store.Icons.IconKeys.StatusWarning
     };
     public bool IsDismissible => Definition.Dismissible
         && !Definition.Severity.Equals("critical", StringComparison.OrdinalIgnoreCase)

@@ -13,21 +13,9 @@ public static class OperationActionIconRegistry
         _ => null
     };
 
-    public static string GetIconKey(string iconId) => iconId switch
-    {
-        "apps" => "action.apps",
-        "document" => "action.document",
-        "info" => "action.info",
-        "settings" => "action.settings",
-        "folderOpen" => "action.open-folder",
-        "arrowClockwise" => "action.refresh",
-        "shield" => "action.shield",
-        "desktop" => "action.desktop",
-        "dismiss" => "action.dismiss",
-        "delete" => "action.delete",
-        "checkmark" => "status.success",
-        _ => throw new KeyNotFoundException($"Ícone de ação não registrado: {iconId}")
-    };
+    public static string GetIconKey(string iconId) => AppIconCatalog.ResolveKey(iconId) is { Length: > 0 } key
+        ? key
+        : throw new KeyNotFoundException($"IconKeyNotFound: {iconId}");
 
     public static AppIconElement CreateIcon(string iconId) => AppIconFactory.Create(GetIconKey(iconId)) as AppIconElement
         ?? throw new InvalidOperationException("A fábrica de ícones retornou um tipo inesperado.");
