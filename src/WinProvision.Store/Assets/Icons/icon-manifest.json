@@ -34,9 +34,17 @@
       "category": "INTERFACE"
     },
     {
+      "key": "action.archive-multiple",
+      "path": "fluent/mcp/archive_multiple_20_regular.svg",
+      "style": "regular",
+      "size": 20,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
       "key": "action.box",
-      "path": "fluent/owner/Pacote.svg",
-      "style": "original",
+      "path": "fluent/mcp/archive_20_regular.svg",
+      "style": "regular",
       "size": 20,
       "colorRole": "primary",
       "category": "INTERFACE"
@@ -107,7 +115,7 @@
     },
     {
       "key": "action.collections",
-      "path": "fluent/mcp/collections_20_regular.svg",
+      "path": "fluent/mcp/collections_add_20_regular.svg",
       "style": "regular",
       "size": 20,
       "colorRole": "primary",
@@ -259,9 +267,17 @@
     },
     {
       "key": "action.more",
-      "path": "fluent/owner/Mais.svg",
-      "style": "original",
+      "path": "fluent/mcp/more_horizontal_16_regular.svg",
+      "style": "regular",
       "size": 16,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
+      "key": "action.office-apps",
+      "path": "fluent/owner/OfficeApps.svg",
+      "style": "original",
+      "size": 24,
       "colorRole": "primary",
       "category": "INTERFACE"
     },
@@ -331,8 +347,8 @@
     },
     {
       "key": "action.search",
-      "path": "fluent/owner/Pesquisar.svg",
-      "style": "original",
+      "path": "fluent/mcp/search_20_regular.svg",
+      "style": "regular",
       "size": 20,
       "colorRole": "primary",
       "category": "INTERFACE"
@@ -486,7 +502,6 @@
   ],
   "aliases": {
     "Alert": "action.alert",
-    "Apps": "action.apps",
     "AppsList": "action.apps-list",
     "ArrowClockwise": "action.refresh",
     "ArrowClockwiseDashes": "action.refresh",
@@ -545,10 +560,8 @@
     "Repeat": "action.repeat",
     "DocumentSearch": "action.document-search",
     "packageFallback": "action.box",
-    "discover": "action.apps",
     "updates": "action.sync",
     "installed": "action.box",
-    "office": "action.apps",
     "details": "action.info",
     "Megaphone": "action.info",
     "update": "action.sync",
@@ -566,7 +579,7 @@
     "collectionAdd": "action.add",
     "local": "action.desktop",
     "package": "action.box",
-    "manager": "action.settings",
+    "manager": "action.box",
     "success": "status.success",
     "warning": "status.warning",
     "error": "status.error",
@@ -578,11 +591,15 @@
     "ArrowSyncCircle24": "status.sync",
     "shield": "action.shield",
     "dismiss": "action.dismiss",
-    "apps": "action.apps",
     "arrowClockwise": "action.refresh",
     "document": "action.document",
     "desktop": "action.desktop",
     "folderOpen": "action.open-folder",
-    "checkmark": "status.success"
+    "checkmark": "status.success",
+    "Archive": "action.box",
+    "archive": "action.box",
+    "discover": "action.search",
+    "office": "action.office-apps",
+    "ArchiveMultiple": "action.archive-multiple"
   }
 }

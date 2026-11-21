@@ -689,3 +689,38 @@ Ensaio sintético fora do repositório a 100%, com 400 instâncias de `ImageIcon
 
 - Para as 18 chaves com desenho de grade 24, há versões dos mesmos desenhos nas grades 16 e 20 que possam ser usadas sem mudar a escolha visual?
 - Há SVGs oficiais autorizados dos desenhos atuais de WinGet e Microsoft Store, ou algum registro de permissão de uso dessas artes no seletor? Para Chocolatey, o arquivo existente veio do kit oficial?
+
+## Navegação principal — oito escolhas do proprietário
+
+Data da consulta Office Apps: 2026-11-21.
+
+| Área | Chave | Nome Fluent | Arquivo ativo | Grade | Origem / versão |
+|---|---|---|---|---|---|
+| Descobrir | `action.search` | Search | `fluent/mcp/search_20_regular.svg` | 20 | Fluent Icons MCP, `@fluentui/svg-icons` 1.1.341 |
+| Atualizações | `action.sync` | Arrow Sync | `fluent/mcp/arrow_sync_20_regular.svg` | 20 | Fluent Icons MCP, `@fluentui/svg-icons` 1.1.341 |
+| Instalados | `action.box` | Archive | `fluent/mcp/archive_20_regular.svg` | 20 | Fluent Icons MCP, `@fluentui/svg-icons` 1.1.341 |
+| Coleções | `action.collections` | Collections Add | `fluent/mcp/collections_add_20_regular.svg` | 20 | Fluent Icons MCP, `@fluentui/svg-icons` 1.1.341 |
+| Office | `action.office-apps` | Office Apps | `fluent/owner/OfficeApps.svg` | 24 | Pasta do proprietário; versão do pacote não informada |
+| Configurações | `action.settings` | Settings | `fluent/mcp/settings_20_regular.svg` | 20 | Fluent Icons MCP, `@fluentui/svg-icons` 1.1.341 |
+| Gerenciadores de pacotes | `action.archive-multiple` | Archive Multiple | `fluent/mcp/archive_multiple_20_regular.svg` | 20 | Fluent Icons MCP, `@fluentui/svg-icons` 1.1.341 |
+| Mais | `action.more` | More Horizontal | `fluent/mcp/more_horizontal_16_regular.svg` | 16 | Fluent Icons MCP, `@fluentui/svg-icons` 1.1.341 |
+
+Os sete arquivos MCP vieram de URLs oficiais do pacote na versão registrada; cada chave tem uma única entrada de origem em `icon-sources.json`. Office Apps foi copiado sem transformação de `C:\Users\GABRIEL\Downloads\Nova pasta\OfficeApps.svg`; grade `viewBox=0 0 24 24`, `width=24`, `height=24`; traço monocromático `#212121`, sem gradiente e sem opacidade fixa. Licença MIT, copyright Microsoft, desenho Fluent UI. SHA-256: `0ed19e63db24c7f652d32845be7ca571c6cbc607a89d1364bf66ebbbbfb47459`.
+
+### Investigação da divergência Office Apps
+
+- **Pasta do proprietário:** candidato exato `C:\Users\GABRIEL\Downloads\Nova pasta\OfficeApps.svg`; SVG 24×24 e monocromático. `Aplicativos.svg`, `Visualização detalhada.svg` e `Visualização em lista.svg` são desenhos distintos, coloridos; não foram escolhidos.
+- **Site fluenticons.co:** página `https://fluenticons.co/icon/office-apps/` existe e apresenta Office Apps como ícone Microsoft Fluent UI retirado dos pacotes oficiais. Mostra variantes Regular/Filled e grade escalável 24×24, com nomes de download `ic_fluent_office_apps_24_regular.svg` e `_filled.svg`; informa licença MIT © Microsoft.
+- **Repositório oficial `microsoft/fluentui-system-icons`:** histórico de `assets/Office Apps/SVG/ic_fluent_office_apps_24_regular.svg` registra remoção/obsolescência no commit `6475d6a30eff52dbd31644b7658628bc250f45e1` (2021-10-08, “Deprecate old files that have been renamed (#331)”). O commit remove Office Apps 20, 24 e 28, Regular e Filled. O caminho legado de 24px está registrado acima; o repositório atual não fornece esses arquivos nesse caminho. O histórico também contém renomeação em `1e972c733752f97c52a193556b4c81227dc67c15` (2021-01-07). Consulta ao clone oficial, HEAD `6c2c9075cf8952ef48369b2475233b6e9761efed`.
+- **MCP Fluent Icons em 2026-11-21:** `get_icon("Office Apps")` retorna literalmente `deprecated: true`; nota `Retired from Microsoft's packages: not available in @fluentui/react-icons. Use a related icon.`; `styles: []`, `sizes: {}`, `svgUrls: {}`. Nomes relacionados: `Apps`, `AppsAddIn`, `AppsAddInOff`, `AppsBulletList`, `AppsList`, `AppsListDetail`, `AppsSettings`, `AppsShield`. `search_icons("Office Apps")` retorna `Apps` como primeiro relacionado (score 0.59), seguido de itens próximos; nenhum substituto foi aplicado. A página ainda apresenta variantes regular e filled para download, divergindo do MCP.
+
+O ícone é marcado como descontinuado pelo MCP nesta data. O desenho armazenado localmente não depende da disponibilidade do ícone em atualizações do pacote. Uma futura verificação pode comparar hashes e nomes dos arquivos locais de navegação com os arquivos do pacote Fluent e listar ausências, renomes e diferenças, sem atualizar automaticamente. Essa verificação futura não foi implementada.
+
+### Verificação
+
+- Manifesto/catálogo: `Sync-IconManifest.ps1 -Generate` e `-Validate` passaram com 58 chaves, 91 SVGs e 100 aliases.
+- Office Apps: o ativo local corresponde ao arquivo do proprietário; monocromático e grade 24 confirmados.
+- Builds Debug/Release, publicação AOT, execução do app, capturas em tema claro/escuro e estados, alinhamento óptico dos oito ícones e comparação do tamanho de publicação antes/depois: pendentes nesta atualização; não declarados verificados.
+- Não executar o gate modular de WinGet neste workspace.
+
+Pergunta exata caso a decisão precise ser confirmada: **“O Office Apps exato está marcado como descontinuado pelo MCP; o site ainda o oferece em Regular e Filled 24×24, enquanto o histórico do repositório oficial registra a remoção. Você confirma manter `OfficeApps.svg` da pasta do proprietário, com grade 24 e desenho monocromático?”** A cópia atual da pasta do proprietário corresponde à decisão fixa já fornecida e foi integrada.

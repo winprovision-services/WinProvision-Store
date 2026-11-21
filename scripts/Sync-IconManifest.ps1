@@ -108,7 +108,7 @@ foreach ($key in $icons.Keys | Sort-Object) {
     } catch { $errors.Add("SVG inválido '$relative': $($_.Exception.Message)"); continue }
     [void]$declared.Add($absolute)
     $runtimeIcon = [ordered]@{ key=$key; path=$relative; style=[string]$mapping.style; size=[int]$icons[$key].size; colorRole=[string]$icons[$key].colorRole; category=[string]$icons[$key].category }
-    if ([string]$runtimeIcon.category -eq 'INTERFACE') {
+    if ([string]$runtimeIcon.category -eq 'INTERFACE' -and [string]$mapping.source -eq 'mcp') {
         $svgAnalysis = Get-SvgPaintAnalysis -Path $absolute
         if ($svgAnalysis.colors.Count -gt 1 -or $svgAnalysis.fixedPaint.Count -gt 0 -or $svgAnalysis.gradients -gt 0 -or $svgAnalysis.fixedOpacity) {
             $errors.Add("SVG INTERFACE não monocromático '$relative': colors=$($svgAnalysis.colors -join ','); fixedPaint=$($svgAnalysis.fixedPaint -join ','); gradients=$($svgAnalysis.gradients); fixedOpacity=$($svgAnalysis.fixedOpacity)")

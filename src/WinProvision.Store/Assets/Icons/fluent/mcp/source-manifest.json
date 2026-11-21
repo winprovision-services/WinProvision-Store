@@ -418,5 +418,82 @@
     "version": "1.1.341",
     "url": "https://cdn.jsdelivr.net/npm/@fluentui/svg-icons@1.1.341/icons/document_20_regular.svg",
     "sha256": "5f5416510d8a774d427a05e8102dd878aa7317478644480a57a9ab50a1104650"
+  },
+  {
+    "key": "Search",
+    "name": "Search",
+    "size": 20,
+    "style": "regular",
+    "path": "mcp/search_20_regular.svg",
+    "source": "Fluent Icons MCP",
+    "sha256": "bdcaed7e5348ba774acf854b840ef8bcf30c024bf5d3bf50b1e08d3aac8aab17",
+    "version": "1.1.341",
+    "url": "https://cdn.jsdelivr.net/npm/@fluentui/svg-icons@1.1.341/icons/search_20_regular.svg"
+  },
+  {
+    "key": "Arrow Sync",
+    "name": "Arrow Sync",
+    "size": 20,
+    "style": "regular",
+    "path": "mcp/arrow_sync_20_regular.svg",
+    "source": "Fluent Icons MCP",
+    "sha256": "563a1dd29e26075d3ffc349bacdf56a58d86842373a045a753ba1e1973205813",
+    "version": "1.1.341",
+    "url": "https://cdn.jsdelivr.net/npm/@fluentui/svg-icons@1.1.341/icons/arrow_sync_20_regular.svg"
+  },
+  {
+    "key": "Archive",
+    "name": "Archive",
+    "size": 20,
+    "style": "regular",
+    "path": "mcp/archive_20_regular.svg",
+    "source": "Fluent Icons MCP",
+    "sha256": "6a442fa7604b852835be9cdcea33e4ee70bde92ca672daa8a08da73880e03b10",
+    "version": "1.1.341",
+    "url": "https://cdn.jsdelivr.net/npm/@fluentui/svg-icons@1.1.341/icons/archive_20_regular.svg"
+  },
+  {
+    "key": "Collections Add",
+    "name": "Collections Add",
+    "size": 20,
+    "style": "regular",
+    "path": "mcp/collections_add_20_regular.svg",
+    "source": "Fluent Icons MCP",
+    "sha256": "93f95fbbe5b9c47ee9c4cdec11bd5c58d1e2f34f935c386d0bf41fc57b17b0de",
+    "version": "1.1.341",
+    "url": "https://cdn.jsdelivr.net/npm/@fluentui/svg-icons@1.1.341/icons/collections_add_20_regular.svg"
+  },
+  {
+    "key": "Settings",
+    "name": "Settings",
+    "size": 20,
+    "style": "regular",
+    "path": "mcp/settings_20_regular.svg",
+    "source": "Fluent Icons MCP",
+    "sha256": "082803991d9af2fdb934957c5c8cddb04885665c7669d73d0c3d3dfee7ac7e6a",
+    "version": "1.1.341",
+    "url": "https://cdn.jsdelivr.net/npm/@fluentui/svg-icons@1.1.341/icons/settings_20_regular.svg"
+  },
+  {
+    "key": "Archive Multiple",
+    "name": "Archive Multiple",
+    "size": 20,
+    "style": "regular",
+    "path": "mcp/archive_multiple_20_regular.svg",
+    "source": "Fluent Icons MCP",
+    "sha256": "6203c4145b164af6b0f77a012be46cbc0bbc6e733586fd80821e915651cf5022",
+    "version": "1.1.341",
+    "url": "https://cdn.jsdelivr.net/npm/@fluentui/svg-icons@1.1.341/icons/archive_multiple_20_regular.svg"
+  },
+  {
+    "key": "More Horizontal",
+    "name": "More Horizontal",
+    "size": 16,
+    "style": "regular",
+    "path": "mcp/more_horizontal_16_regular.svg",
+    "source": "Fluent Icons MCP",
+    "sha256": "74fc4be4f8f12062c2cdefece150a2bc3a42dad64c399d5ce0dfe461b4e01358",
+    "version": "1.1.341",
+    "url": "https://cdn.jsdelivr.net/npm/@fluentui/svg-icons@1.1.341/icons/more_horizontal_16_regular.svg"
   }
 ]

@@ -43,7 +43,7 @@
       {
         "id": "discover",
         "label": "shell.navigation.discover",
-        "icon": "action.apps",
+        "icon": "action.search",
         "target": {
           "type": "screen",
           "id": "discover"
@@ -87,7 +87,7 @@
       {
         "id": "office",
         "label": "shell.navigation.office",
-        "icon": "action.apps",
+        "icon": "action.office-apps",
         "target": {
           "type": "page",
           "id": "office"
@@ -109,7 +109,7 @@
       {
         "id": "package-managers",
         "label": "shell.navigation.packageManagers",
-        "icon": "action.box",
+        "icon": "action.archive-multiple",
         "target": {
           "type": "page",
           "id": "package-managers"
@@ -121,7 +121,7 @@
         "id": "more-menu",
         "kind": "flyout",
         "label": "Mais",
-        "icon": "action.info",
+        "icon": "action.more",
         "placement": "bottom",
         "items": [
           {

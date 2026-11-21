@@ -3,16 +3,22 @@
   "activeLibrary": "fluent",
   "icons": [
     {
+      "key": "action.add",
+      "size": 20,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
       "key": "action.alert",
       "size": 20,
       "colorRole": "primary",
       "category": "INTERFACE"
     },
     {
-      "key": "action.apps",
       "size": 20,
       "colorRole": "primary",
-      "category": "INTERFACE"
+      "category": "INTERFACE",
+      "key": "action.apps"
     },
     {
       "key": "action.apps-list",
@@ -21,16 +27,16 @@
       "category": "INTERFACE"
     },
     {
-      "key": "action.refresh",
-      "size": 16,
       "colorRole": "primary",
-      "category": "INTERFACE"
+      "size": 20,
+      "category": "INTERFACE",
+      "key": "action.archive-multiple"
     },
     {
-      "key": "action.sync",
-      "size": 20,
       "colorRole": "primary",
-      "category": "INTERFACE"
+      "category": "INTERFACE",
+      "key": "action.box",
+      "size": 20
     },
     {
       "key": "action.chevron-down",
@@ -81,6 +87,18 @@
       "category": "INTERFACE"
     },
     {
+      "key": "action.collections",
+      "size": 20,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
+      "key": "action.copy",
+      "size": 16,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
       "key": "action.database",
       "size": 20,
       "colorRole": "primary",
@@ -93,14 +111,50 @@
       "category": "INTERFACE"
     },
     {
+      "key": "action.desktop",
+      "size": 20,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
       "key": "action.dismiss",
       "size": 16,
       "colorRole": "primary",
       "category": "INTERFACE"
     },
     {
+      "key": "action.document",
+      "size": 20,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
+      "key": "action.document-search",
+      "size": 20,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
+      "key": "action.download",
+      "size": 16,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
+      "key": "action.export",
+      "size": 20,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
       "key": "action.filter",
       "size": 16,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
+      "key": "action.folder",
+      "size": 20,
       "colorRole": "primary",
       "category": "INTERFACE"
     },
@@ -117,7 +171,31 @@
       "category": "INTERFACE"
     },
     {
+      "key": "action.ignore",
+      "size": 20,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
+      "key": "action.import",
+      "size": 20,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
+      "key": "action.info",
+      "size": 20,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
       "key": "action.link",
+      "size": 20,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
+      "key": "action.list",
       "size": 20,
       "colorRole": "primary",
       "category": "INTERFACE"
@@ -126,6 +204,24 @@
       "key": "action.more",
       "size": 16,
       "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
+      "colorRole": "primary",
+      "category": "INTERFACE",
+      "key": "action.office-apps",
+      "size": 24
+    },
+    {
+      "key": "action.open-folder",
+      "size": 16,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
+      "colorRole": "secondary",
+      "size": 20,
+      "key": "action.other",
       "category": "INTERFACE"
     },
     {
@@ -147,7 +243,31 @@
       "category": "INTERFACE"
     },
     {
+      "key": "action.refresh",
+      "size": 16,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
+      "key": "action.repeat",
+      "size": 16,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
+      "key": "action.save",
+      "size": 20,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
       "key": "action.search",
+      "size": 20,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
+      "key": "action.select-all",
       "size": 20,
       "colorRole": "primary",
       "category": "INTERFACE"
@@ -165,133 +285,7 @@
       "category": "INTERFACE"
     },
     {
-      "key": "action.list",
-      "size": 20,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "action.box",
-      "size": 20,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "action.download",
-      "size": 16,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "action.export",
-      "size": 20,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "action.import",
-      "size": 20,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "action.collections",
-      "size": 20,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "action.add",
-      "size": 20,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "action.select-all",
-      "size": 20,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "action.info",
-      "size": 20,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "action.terminal",
-      "size": 20,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "action.ignore",
-      "size": 20,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "action.undo",
-      "size": 16,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "action.save",
-      "size": 20,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "action.copy",
-      "size": 16,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "action.open-folder",
-      "size": 16,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "status.error",
-      "size": 20,
-      "colorRole": "critical",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "status.success",
-      "size": 20,
-      "colorRole": "success",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "status.neutral",
-      "size": 20,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "status.warning",
-      "size": 20,
-      "colorRole": "warning",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "status.play",
-      "size": 20,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "action.desktop",
-      "size": 20,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "action.document",
+      "key": "action.sync",
       "size": 20,
       "colorRole": "primary",
       "category": "INTERFACE"
@@ -303,9 +297,45 @@
       "category": "INTERFACE"
     },
     {
+      "key": "action.terminal",
+      "size": 20,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
+      "key": "action.undo",
+      "size": 16,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
+      "key": "status.error",
+      "size": 20,
+      "colorRole": "critical",
+      "category": "INTERFACE"
+    },
+    {
+      "key": "status.neutral",
+      "size": 20,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
+      "key": "status.play",
+      "size": 20,
+      "colorRole": "primary",
+      "category": "INTERFACE"
+    },
+    {
       "key": "status.prohibited",
       "size": 20,
       "colorRole": "tertiary",
+      "category": "INTERFACE"
+    },
+    {
+      "key": "status.success",
+      "size": 20,
+      "colorRole": "success",
       "category": "INTERFACE"
     },
     {
@@ -315,27 +345,9 @@
       "category": "INTERFACE"
     },
     {
-      "key": "action.repeat",
-      "size": 16,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "action.document-search",
+      "key": "status.warning",
       "size": 20,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "key": "action.folder",
-      "size": 20,
-      "colorRole": "primary",
-      "category": "INTERFACE"
-    },
-    {
-      "colorRole": "secondary",
-      "size": 20,
-      "key": "action.other",
+      "colorRole": "warning",
       "category": "INTERFACE"
     }
   ]

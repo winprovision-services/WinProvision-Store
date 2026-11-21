@@ -10,14 +10,6 @@
       "version": "1.1.341"
     },
     {
-      "key": "action.apps",
-      "path": "fluent/mcp/apps_20_regular.svg",
-      "style": "regular",
-      "size": 20,
-      "source": "mcp",
-      "version": "1.1.341"
-    },
-    {
       "key": "action.apps-list",
       "path": "fluent/mcp/list_bar_20_regular.svg",
       "style": "regular",
@@ -163,11 +155,11 @@
     },
     {
       "key": "action.more",
-      "path": "fluent/owner/Mais.svg",
-      "style": "original",
+      "path": "fluent/mcp/more_horizontal_16_regular.svg",
+      "style": "regular",
       "size": 16,
-      "source": "owner",
-      "version": "not provided by supplied folder"
+      "source": "mcp",
+      "version": "1.1.341"
     },
     {
       "key": "action.paint",
@@ -195,11 +187,11 @@
     },
     {
       "key": "action.search",
-      "path": "fluent/owner/Pesquisar.svg",
-      "style": "original",
+      "path": "fluent/mcp/search_20_regular.svg",
+      "style": "regular",
       "size": 20,
-      "source": "owner",
-      "version": "not provided by supplied folder"
+      "source": "mcp",
+      "version": "1.1.341"
     },
     {
       "key": "action.settings",
@@ -227,11 +219,11 @@
     },
     {
       "key": "action.box",
-      "path": "fluent/owner/Pacote.svg",
-      "style": "original",
+      "path": "fluent/mcp/archive_20_regular.svg",
+      "style": "regular",
       "size": 20,
-      "source": "owner",
-      "version": "not provided by supplied folder"
+      "source": "mcp",
+      "version": "1.1.341"
     },
     {
       "key": "action.download",
@@ -259,7 +251,7 @@
     },
     {
       "key": "action.collections",
-      "path": "fluent/mcp/collections_20_regular.svg",
+      "path": "fluent/mcp/collections_add_20_regular.svg",
       "style": "regular",
       "size": 20,
       "source": "mcp",
@@ -448,11 +440,34 @@
       "size": 20,
       "source": "mcp",
       "version": "1.1.341"
+    },
+    {
+      "key": "action.office-apps",
+      "path": "fluent/owner/OfficeApps.svg",
+      "style": "original",
+      "size": 24,
+      "source": "owner",
+      "version": "owner supplied; Fluenticons listing @fluentui/svg-icons 1.1.341; MIT; retirement verified 2026-11-21"
+    },
+    {
+      "size": 20,
+      "key": "action.apps",
+      "style": "regular",
+      "version": "1.1.341",
+      "path": "fluent/mcp/apps_20_regular.svg",
+      "source": "mcp"
+    },
+    {
+      "size": 20,
+      "version": "1.1.341",
+      "key": "action.archive-multiple",
+      "style": "regular",
+      "path": "fluent/mcp/archive_multiple_20_regular.svg",
+      "source": "mcp"
     }
   ],
   "aliases": {
     "Alert": "action.alert",
-    "Apps": "action.apps",
     "AppsList": "action.apps-list",
     "ArrowClockwise": "action.refresh",
     "ArrowClockwiseDashes": "action.refresh",
@@ -511,10 +526,8 @@
     "Repeat": "action.repeat",
     "DocumentSearch": "action.document-search",
     "packageFallback": "action.box",
-    "discover": "action.apps",
     "updates": "action.sync",
     "installed": "action.box",
-    "office": "action.apps",
     "details": "action.info",
     "Megaphone": "action.info",
     "update": "action.sync",
@@ -532,7 +545,7 @@
     "collectionAdd": "action.add",
     "local": "action.desktop",
     "package": "action.box",
-    "manager": "action.settings",
+    "manager": "action.box",
     "success": "status.success",
     "warning": "status.warning",
     "error": "status.error",
@@ -544,12 +557,16 @@
     "ArrowSyncCircle24": "status.sync",
     "shield": "action.shield",
     "dismiss": "action.dismiss",
-    "apps": "action.apps",
     "arrowClockwise": "action.refresh",
     "document": "action.document",
     "desktop": "action.desktop",
     "folderOpen": "action.open-folder",
-    "checkmark": "status.success"
+    "checkmark": "status.success",
+    "Archive": "action.box",
+    "archive": "action.box",
+    "discover": "action.search",
+    "office": "action.office-apps",
+    "ArchiveMultiple": "action.archive-multiple"
   },
   "unused": [
     {
@@ -683,6 +700,42 @@
       "source": "owner",
       "version": "not provided by supplied folder",
       "reason": "not selected by a current semantic icon key"
+    },
+    {
+      "path": "fluent/owner/Pesquisar.svg",
+      "reason": "Substituído em action.search pela variante Fluent MCP Search regular 20."
+    },
+    {
+      "path": "fluent/owner/Mais.svg",
+      "reason": "Substituído em action.more pela variante Fluent MCP MoreHorizontal regular 16."
+    },
+    {
+      "path": "fluent/owner/Pacote.svg",
+      "reason": "Sem consumidores depois de substituir navegação Archive."
+    },
+    {
+      "path": "fluent/mcp/apps_20_regular.svg",
+      "reason": "Replaced as discovery navigation icon by Search. No other icon key references this file."
+    },
+    {
+      "reason": "No current consumers; source drawing retained in the active asset catalog for the Collections design but no active semantic key references it.",
+      "path": "fluent/mcp/collections_20_regular.svg"
+    },
+    {
+      "reason": "Original menu search icon replaced by the chosen Fluent Search asset; no remaining consumers.",
+      "path": "fluent/owner/Pesquisar.svg"
+    },
+    {
+      "reason": "Original navigation More icon replaced by the chosen Fluent MoreHorizontal asset; no remaining consumers.",
+      "path": "fluent/owner/Mais.svg"
+    },
+    {
+      "reason": "Original package navigation icon replaced by the chosen Fluent Archive asset; no remaining consumers.",
+      "path": "fluent/owner/Pacote.svg"
+    },
+    {
+      "reason": "Original Office navigation drawing is retained for existing non-navigation consumer(s), no longer used by navigation.",
+      "path": "fluent/mcp/apps_20_regular.svg"
     }
   ],
   "assets": [

@@ -8,6 +8,7 @@ public static class IconKeys
     public const string ActionAlert = "action.alert";
     public const string ActionApps = "action.apps";
     public const string ActionAppsList = "action.apps-list";
+    public const string ActionArchiveMultiple = "action.archive-multiple";
     public const string ActionBox = "action.box";
     public const string ActionChevronDown = "action.chevron-down";
     public const string ActionChevronLeft = "action.chevron-left";
@@ -37,6 +38,7 @@ public static class IconKeys
     public const string ActionLink = "action.link";
     public const string ActionList = "action.list";
     public const string ActionMore = "action.more";
+    public const string ActionOfficeApps = "action.office-apps";
     public const string ActionOpenFolder = "action.open-folder";
     public const string ActionOther = "action.other";
     public const string ActionPaint = "action.paint";
@@ -60,7 +62,7 @@ public static class IconKeys
     public const string StatusSuccess = "status.success";
     public const string StatusSync = "status.sync";
     public const string StatusWarning = "status.warning";
-    public static readonly string[] All = [IconKeys.ActionAdd, IconKeys.ActionAlert, IconKeys.ActionApps, IconKeys.ActionAppsList, IconKeys.ActionBox, IconKeys.ActionChevronDown, IconKeys.ActionChevronLeft, IconKeys.ActionChevronRight, IconKeys.ActionChevronUp, IconKeys.ActionClipboard, IconKeys.ActionClock, IconKeys.ActionCloud, IconKeys.ActionCode, IconKeys.ActionCollections, IconKeys.ActionCopy, IconKeys.ActionDatabase, IconKeys.ActionDelete, IconKeys.ActionDesktop, IconKeys.ActionDismiss, IconKeys.ActionDocument, IconKeys.ActionDocumentSearch, IconKeys.ActionDownload, IconKeys.ActionExport, IconKeys.ActionFilter, IconKeys.ActionFolder, IconKeys.ActionGrid, IconKeys.ActionHistory, IconKeys.ActionIgnore, IconKeys.ActionImport, IconKeys.ActionInfo, IconKeys.ActionLink, IconKeys.ActionList, IconKeys.ActionMore, IconKeys.ActionOpenFolder, IconKeys.ActionOther, IconKeys.ActionPaint, IconKeys.ActionPause, IconKeys.ActionPerson, IconKeys.ActionRefresh, IconKeys.ActionRepeat, IconKeys.ActionSave, IconKeys.ActionSearch, IconKeys.ActionSelectAll, IconKeys.ActionSettings, IconKeys.ActionShield, IconKeys.ActionSync, IconKeys.ActionTag, IconKeys.ActionTerminal, IconKeys.ActionUndo, IconKeys.StatusError, IconKeys.StatusNeutral, IconKeys.StatusPlay, IconKeys.StatusProhibited, IconKeys.StatusSuccess, IconKeys.StatusSync, IconKeys.StatusWarning];
+    public static readonly string[] All = [IconKeys.ActionAdd, IconKeys.ActionAlert, IconKeys.ActionApps, IconKeys.ActionAppsList, IconKeys.ActionArchiveMultiple, IconKeys.ActionBox, IconKeys.ActionChevronDown, IconKeys.ActionChevronLeft, IconKeys.ActionChevronRight, IconKeys.ActionChevronUp, IconKeys.ActionClipboard, IconKeys.ActionClock, IconKeys.ActionCloud, IconKeys.ActionCode, IconKeys.ActionCollections, IconKeys.ActionCopy, IconKeys.ActionDatabase, IconKeys.ActionDelete, IconKeys.ActionDesktop, IconKeys.ActionDismiss, IconKeys.ActionDocument, IconKeys.ActionDocumentSearch, IconKeys.ActionDownload, IconKeys.ActionExport, IconKeys.ActionFilter, IconKeys.ActionFolder, IconKeys.ActionGrid, IconKeys.ActionHistory, IconKeys.ActionIgnore, IconKeys.ActionImport, IconKeys.ActionInfo, IconKeys.ActionLink, IconKeys.ActionList, IconKeys.ActionMore, IconKeys.ActionOfficeApps, IconKeys.ActionOpenFolder, IconKeys.ActionOther, IconKeys.ActionPaint, IconKeys.ActionPause, IconKeys.ActionPerson, IconKeys.ActionRefresh, IconKeys.ActionRepeat, IconKeys.ActionSave, IconKeys.ActionSearch, IconKeys.ActionSelectAll, IconKeys.ActionSettings, IconKeys.ActionShield, IconKeys.ActionSync, IconKeys.ActionTag, IconKeys.ActionTerminal, IconKeys.ActionUndo, IconKeys.StatusError, IconKeys.StatusNeutral, IconKeys.StatusPlay, IconKeys.StatusProhibited, IconKeys.StatusSuccess, IconKeys.StatusSync, IconKeys.StatusWarning];
 }
 
 public enum AppIconKey
@@ -69,6 +71,7 @@ public enum AppIconKey
     ActionAlert,
     ActionApps,
     ActionAppsList,
+    ActionArchiveMultiple,
     ActionBox,
     ActionChevronDown,
     ActionChevronLeft,
@@ -98,6 +101,7 @@ public enum AppIconKey
     ActionLink,
     ActionList,
     ActionMore,
+    ActionOfficeApps,
     ActionOpenFolder,
     ActionOther,
     ActionPaint,
