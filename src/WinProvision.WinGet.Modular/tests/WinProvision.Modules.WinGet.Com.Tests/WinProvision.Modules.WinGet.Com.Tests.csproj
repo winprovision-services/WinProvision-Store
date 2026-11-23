@@ -11,6 +11,7 @@
   <ItemGroup>
     <None Update="WinGetComNativeSurface.v1.29.380.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Update="installed-removal-privilege.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="uninstall-scope.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="com-host-inventory.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Update="installer-parity-cases.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../docs/winget-causas-v1.29.380.json" Link="winget-causas-v1.29.380.json" CopyToOutputDirectory="PreserveNewest" />

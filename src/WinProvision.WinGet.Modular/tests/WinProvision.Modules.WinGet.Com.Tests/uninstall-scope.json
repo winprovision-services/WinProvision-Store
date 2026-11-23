@@ -1,0 +1,11 @@
+[
+  {"Scope":"User","Technology":"portable","Prohibited":false,"Requirement":"DoesNotRequireElevation","Source":"InstalledPackageScope"},
+  {"Scope":"user","Technology":"msi","Prohibited":false,"Requirement":"DoesNotRequireElevation","Source":"InstalledPackageScope"},
+  {"Scope":"System","Technology":"exe","Prohibited":false,"Requirement":"RequiresElevation","Source":"InstalledPackageScope"},
+  {"Scope":"Machine","Technology":"msi","Prohibited":false,"Requirement":"RequiresElevation","Source":"InstalledMachineMsi"},
+  {"Scope":"System","Technology":"wix","Prohibited":false,"Requirement":"RequiresElevation","Source":"InstalledMachineMsi"},
+  {"Scope":null,"Technology":"msi","Prohibited":false,"Requirement":"Unknown","Source":"None"},
+  {"Scope":"","Technology":"portable","Prohibited":false,"Requirement":"Unknown","Source":"None"},
+  {"Scope":"System","Technology":"wix","Prohibited":true,"Requirement":"MustNotBeElevated","Source":"InstallerElevationRequirement"},
+  {"Scope":null,"Technology":"exe","Prohibited":true,"Requirement":"MustNotBeElevated","Source":"InstallerElevationRequirement"}
+]

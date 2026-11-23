@@ -137,6 +137,27 @@ public sealed class WinGetComModuleTests
         }
     }
 
+    public static IEnumerable<object?[]> UninstallScopeCases()
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "uninstall-scope.json")));
+        foreach (var row in document.RootElement.EnumerateArray())
+            yield return [row.GetProperty("Scope").GetString(), row.GetProperty("Technology").GetString(),
+                row.GetProperty("Prohibited").GetBoolean(),
+                Enum.Parse<PackagePrivilegeRequirement>(row.GetProperty("Requirement").GetString()!),
+                Enum.Parse<PackagePrivilegeSource>(row.GetProperty("Source").GetString()!)];
+    }
+
+    [Theory]
+    [MemberData(nameof(UninstallScopeCases))]
+    public void Uninstall_routes_using_installed_scope_and_manifest_prohibition(string? scope, string? technology,
+        bool prohibited, PackagePrivilegeRequirement privilege, PackagePrivilegeSource source)
+    {
+        var requirements = WinGetComApiAdapterBase.ResolveUninstallPrivilege(scope, technology, prohibited);
+        Assert.Equal(privilege, requirements.PrivilegeRequirement);
+        Assert.Equal(source, requirements.PrivilegeSource);
+    }
+
     public static IEnumerable<object?[]> InstalledRemovalCases =>
         File.ReadLines(Path.Combine(AppContext.BaseDirectory, "installed-removal-privilege.txt"))
             .Select(line => line.Split('\t'))
