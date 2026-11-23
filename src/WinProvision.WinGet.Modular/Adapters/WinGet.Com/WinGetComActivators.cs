@@ -67,7 +67,17 @@ public sealed partial class WinGetInProcessComActivator : IWinGetComActivator
         string enginePath = Path.Combine(root, "WindowsPackageManager.dll");
         string shimPath = Path.Combine(root, "Microsoft.Management.Deployment.InProc.dll");
         uint flags = LoadLibrarySearchDllLoadDir | LoadLibrarySearchDefaultDirs;
-        return (LoadModule(enginePath, flags), LoadModule(shimPath, flags));
+        nint engine = LoadModule(enginePath, flags);
+        try
+        {
+            nint shim = WinProvision.WinGet.Host.InProcBootstrap.Run(() => LoadModule(shimPath, flags));
+            return (engine, shim);
+        }
+        catch
+        {
+            NativeLibrary.Free(engine);
+            throw;
+        }
     }
 
     private static nint LoadModule(string path, uint flags)

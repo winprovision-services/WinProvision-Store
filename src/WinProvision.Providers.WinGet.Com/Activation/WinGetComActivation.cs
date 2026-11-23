@@ -106,6 +106,9 @@ internal sealed partial class WinGetComActivation
     [LibraryImport("ole32.dll")]
     private static partial int CoCreateInstance(ref Guid clsid, nint outer, uint context, ref Guid iid, out nint instance);
 
+    [LibraryImport("kernel32.dll", EntryPoint = "LoadLibraryExW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    private static partial nint LoadLibraryEx(string path, nint file, uint flags);
+
     private static class InProcFactory
     {
         private static readonly Lazy<nint> Shim = new(LoadShim);
@@ -118,8 +121,20 @@ internal sealed partial class WinGetComActivation
             string engine = Path.Combine(root, "WindowsPackageManager.dll");
             string shim = Path.Combine(root, "Microsoft.Management.Deployment.InProc.dll");
             Verify(engine, EngineHash); Verify(shim, ShimHash);
-            _ = NativeLibrary.Load(engine);
-            return NativeLibrary.Load(shim);
+            nint engineModule = NativeLibrary.Load(engine);
+            try { return WinProvision.WinGet.Host.InProcBootstrap.Run(() => LoadShimNative(shim)); }
+            catch
+            {
+                NativeLibrary.Free(engineModule);
+                throw;
+            }
+        }
+
+        private static nint LoadShimNative(string path)
+        {
+            nint result = LoadLibraryEx(path, 0, 0x00001100);
+            if (result == 0) throw new COMException("WinGet InProc shim initialization failed.", Marshal.GetHRForLastWin32Error());
+            return result;
         }
 
         private static void Verify(string path, string expected)

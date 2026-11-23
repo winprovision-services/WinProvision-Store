@@ -12,6 +12,7 @@
     <NuGetLockFilePath Condition="'$(PublishAot)' == 'true'">packages.aot.lock.json</NuGetLockFilePath>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../WinProvision.WinGet.Host/InProcBootstrap.cs" Link="InProcBootstrap.cs" />
     <ProjectReference Include="../WinProvision.WinGet.Contracts/WinProvision.WinGet.Contracts.csproj" />
     <InternalsVisibleTo Include="WinProvision.Core.Tests" />
     <PackageReference Include="Microsoft.WindowsPackageManager.ComInterop" Version="1.29.380" />

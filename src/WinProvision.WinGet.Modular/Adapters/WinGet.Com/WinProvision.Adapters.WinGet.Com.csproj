@@ -9,6 +9,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../../WinProvision.WinGet.Host/InProcBootstrap.cs" Link="InProcBootstrap.cs" />
     <ProjectReference Include="../../Packages.Contracts/WinProvision.Packages.Contracts.csproj" />
     <InternalsVisibleTo Include="WinProvision.Modules.WinGet.Com.Tests" />
     <PackageReference Include="Microsoft.WindowsPackageManager.ComInterop" />
