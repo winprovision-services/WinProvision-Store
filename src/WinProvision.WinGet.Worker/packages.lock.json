@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0-windows10.0.26100": {
+      "Microsoft.WindowsPackageManager.ComInterop": {
+        "type": "Direct",
+        "requested": "[1.29.380, )",
+        "resolved": "1.29.380",
+        "contentHash": "O2KWbqShmCi9KZgmweDo2DxPFDskM8IDtXkhnVt1d/lNL22eBqPAM69YobFLbMUB+cdTQrApQJx+qhQRXkiltw=="
+      },
+      "Microsoft.WindowsPackageManager.InProcCom": {
+        "type": "Direct",
+        "requested": "[1.29.380, )",
+        "resolved": "1.29.380",
+        "contentHash": "SNmWtGjAPcAPLq+GM4GtGUZtkwsybptnSF2vinrjryfZhps5X6N2dmRgZrp2DkDBo9cnaUnTAAAy19WJWBeZZg=="
+      },
+      "Microsoft.Windows.CsWinRT": {
+        "type": "Transitive",
+        "resolved": "2.1.6",
+        "contentHash": "k5G30dezZjGnGyLokTkj+yBX9gyAhDSm8pY7MqEUX1Dorl4GfSywfodOA8wmhFaNuUd4OI6q1MuQQaxQIA/t0w=="
+      },
+      "Microsoft.WindowsPackageManager.Configuration.OutOfProc": {
+        "type": "Transitive",
+        "resolved": "1.29.380",
+        "contentHash": "1FLL1cjymz2SYY+Fl9rbS032Qz6I4Zzx/IRMci0OUUEetiFo7UYz3t0rJ4oeIV5XR+14sBZVqKla7Q3OnWacdw==",
+        "dependencies": {
+          "Microsoft.Windows.CsWinRT": "2.1.6"
+        }
+      },
+      "winprovision.adapters.winget.com": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.WindowsPackageManager.ComInterop": "[1.29.380, )",
+          "Microsoft.WindowsPackageManager.Configuration.OutOfProc": "[1.29.380, )",
+          "WinProvision.Packages.Contracts": "[1.0.0, )"
+        }
+      },
+      "winprovision.modules.winget.com": {
+        "type": "Project",
+        "dependencies": {
+          "WinProvision.Packages.Contracts": "[1.0.0, )"
+        }
+      },
+      "winprovision.packages.contracts": {
+        "type": "Project"
+      }
+    },
+    "net10.0-windows10.0.26100/win-x64": {
+      "Microsoft.WindowsPackageManager.InProcCom": {
+        "type": "Direct",
+        "requested": "[1.29.380, )",
+        "resolved": "1.29.380",
+        "contentHash": "SNmWtGjAPcAPLq+GM4GtGUZtkwsybptnSF2vinrjryfZhps5X6N2dmRgZrp2DkDBo9cnaUnTAAAy19WJWBeZZg=="
+      },
+      "Microsoft.WindowsPackageManager.Configuration.OutOfProc": {
+        "type": "Transitive",
+        "resolved": "1.29.380",
+        "contentHash": "1FLL1cjymz2SYY+Fl9rbS032Qz6I4Zzx/IRMci0OUUEetiFo7UYz3t0rJ4oeIV5XR+14sBZVqKla7Q3OnWacdw==",
+        "dependencies": {
+          "Microsoft.Windows.CsWinRT": "2.1.6"
+        }
+      }
+    }
+  }
+}
