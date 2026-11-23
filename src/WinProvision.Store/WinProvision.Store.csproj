@@ -112,7 +112,7 @@
              Link="Tool/winget-com/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="ValidateAppIcons" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'">
-    <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)\..\..\scripts\Sync-Icons.ps1&quot; -Validate" />
+    <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)\..\..\scripts\Sync-IconManifest.ps1&quot; -Validate" />
   </Target>
   <Target Name="ExcludeUnavailableRuntimeInstrumentation"
           BeforeTargets="_CopyOutOfDateSourceItemsToOutputDirectory">
