@@ -315,6 +315,14 @@
           "Microsoft.WindowsAppSDK.InteractiveExperiences": "2.7.0"
         }
       },
+      "Microsoft.WindowsPackageManager.Configuration.OutOfProc": {
+        "type": "Transitive",
+        "resolved": "1.29.380",
+        "contentHash": "1FLL1cjymz2SYY+Fl9rbS032Qz6I4Zzx/IRMci0OUUEetiFo7UYz3t0rJ4oeIV5XR+14sBZVqKla7Q3OnWacdw==",
+        "dependencies": {
+          "Microsoft.Windows.CsWinRT": "2.1.6"
+        }
+      },
       "Microsoft.Xaml.Behaviors.WinUI.Managed": {
         "type": "Transitive",
         "resolved": "3.0.0",
@@ -400,6 +408,20 @@
         "resolved": "16.3.0",
         "contentHash": "SgMOdxbz8X65z8hraIs6hOEdnkH6hESTAIUa7viEngHOYaH+6q5XJmwr1+yb9vJpNQ19hCQY69xbFsLtXpobQA=="
       },
+      "winprovision.adapters.winget.cli.process": {
+        "type": "Project",
+        "dependencies": {
+          "WinProvision.Packages.Contracts": "[1.0.0, )"
+        }
+      },
+      "winprovision.adapters.winget.com": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.WindowsPackageManager.ComInterop": "[1.29.380, )",
+          "Microsoft.WindowsPackageManager.Configuration.OutOfProc": "[1.29.380, )",
+          "WinProvision.Packages.Contracts": "[1.0.0, )"
+        }
+      },
       "winprovision.core": {
         "type": "Project",
         "dependencies": {
@@ -421,6 +443,28 @@
       "winprovision.elevation": {
         "type": "Project"
       },
+      "winprovision.kernel": {
+        "type": "Project"
+      },
+      "winprovision.modules.winget.cli": {
+        "type": "Project",
+        "dependencies": {
+          "WinProvision.Packages.Contracts": "[1.0.0, )"
+        }
+      },
+      "winprovision.modules.winget.com": {
+        "type": "Project",
+        "dependencies": {
+          "WinProvision.Packages.Contracts": "[1.0.0, )"
+        }
+      },
+      "winprovision.orchestration.packages": {
+        "type": "Project",
+        "dependencies": {
+          "WinProvision.Kernel": "[1.0.0, )",
+          "WinProvision.Packages.Contracts": "[1.0.0, )"
+        }
+      },
       "winprovision.packagemanagement": {
         "type": "Project",
         "dependencies": {
@@ -428,6 +472,9 @@
           "WinProvision.Providers.WinGet.Cli": "[1.0.0, )",
           "WinProvision.Providers.WinGet.Com": "[1.0.0, )"
         }
+      },
+      "winprovision.packages.contracts": {
+        "type": "Project"
       },
       "winprovision.providers.winget.cli": {
         "type": "Project",
@@ -486,6 +533,14 @@
           "Microsoft.WindowsAppSDK.InteractiveExperiences": "[2.7.0, 3.0.0)"
         }
       },
+      "Microsoft.WindowsPackageManager.Configuration.OutOfProc": {
+        "type": "Transitive",
+        "resolved": "1.29.380",
+        "contentHash": "1FLL1cjymz2SYY+Fl9rbS032Qz6I4Zzx/IRMci0OUUEetiFo7UYz3t0rJ4oeIV5XR+14sBZVqKla7Q3OnWacdw==",
+        "dependencies": {
+          "Microsoft.Windows.CsWinRT": "2.1.6"
+        }
+      },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
         "resolved": "2.88.9",
@@ -530,6 +585,14 @@
         "dependencies": {
           "Microsoft.WindowsAppSDK.Base": "[2.7.0, 3.0.0)",
           "Microsoft.WindowsAppSDK.InteractiveExperiences": "[2.7.0, 3.0.0)"
+        }
+      },
+      "Microsoft.WindowsPackageManager.Configuration.OutOfProc": {
+        "type": "Transitive",
+        "resolved": "1.29.380",
+        "contentHash": "1FLL1cjymz2SYY+Fl9rbS032Qz6I4Zzx/IRMci0OUUEetiFo7UYz3t0rJ4oeIV5XR+14sBZVqKla7Q3OnWacdw==",
+        "dependencies": {
+          "Microsoft.Windows.CsWinRT": "2.1.6"
         }
       },
       "SkiaSharp.NativeAssets.macOS": {

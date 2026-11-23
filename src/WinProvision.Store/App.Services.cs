@@ -143,6 +143,7 @@ public partial class App
         services.AddSingleton<IElevatorSettingsService, ElevatorSettingsService>();
         services.AddSingleton<ICacheSettingsService, CacheSettingsService>();
         services.AddSingleton<InstalledIconResolver>();
+        services.AddSingleton<ModularWinGetStoreAdapter>();
         services.AddSingleton<IInstalledPackagesService, InstalledPackagesService>();
         services.AddSingleton<ApplicationPreferencesService>();
         services.AddSingleton<PackageVisualPreferencesService>();

@@ -19,6 +19,8 @@
     <EmbeddedResource Include="Fixtures\winget-search-*.txt" />
     <EmbeddedResource Include="Fixtures\catalog-v2\*" />
     <EmbeddedResource Include="..\..\src\WinProvision.Store\Assets\catalog-bits.json" LogicalName="WinProvision.Store.Assets.catalog-bits.json" />
+    <Compile Include="..\..\src\WinProvision.Store\Services\UpdateInventory.cs" Link="Services\UpdateInventory.cs" />
+    <Compile Include="..\..\src\WinProvision.Store\Services\ModularWinGetInstallerFailure.cs" Link="Services\ModularWinGetInstallerFailure.cs" />
     <Compile Include="..\WinProvision.Viper.Tests\ViperTestServer.cs" Link="Fixtures\ViperTestServer.cs" />
     <Compile Include="..\..\src\WinProvision.Store\Services\ManualInstallCommandBuilder.cs" Link="Services\ManualInstallCommandBuilder.cs" />
     <Compile Include="..\..\src\WinProvision.Store\Services\CollectionScriptService.cs" Link="Services\CollectionScriptService.cs" />
@@ -56,6 +58,7 @@
     <ProjectReference Include="..\..\src\WinProvision.Elevation\WinProvision.Elevation.csproj" />
     <ProjectReference Include="..\..\src\WinProvision.Core\WinProvision.Core.csproj" SetTargetFramework="TargetFramework=net10.0-windows" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="..\..\src\WinProvision.Cli\WinProvision.Cli.csproj" />
+    <ProjectReference Include="..\..\src\WinProvision.WinGet.Modular\Packages.Contracts\WinProvision.Packages.Contracts.csproj" />
     <ProjectReference Include="..\..\src\WinProvision.Providers.WinGet.Com\WinProvision.Providers.WinGet.Com.csproj" />
     <ProjectReference Include="..\..\src\WinProvision.Providers.WinGet.Cli\WinProvision.Providers.WinGet.Cli.csproj" />
   </ItemGroup>

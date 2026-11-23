@@ -472,10 +472,17 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
         Status = $"Atualizações para '{id}' restauradas.";
     }
 
+    public void RestoreIgnored(IgnoredUpdateEntry entry)
+    {
+        _ignoredUpdates.Unignore(entry);
+        RefreshIgnoredUpdates();
+        Status = $"Atualizações para '{entry.AppId}' restauradas.";
+    }
+
     public void RestoreAllIgnored()
     {
         foreach (var entry in IgnoredUpdates.ToArray())
-            _ignoredUpdates.Unignore(entry.AppId);
+            _ignoredUpdates.Unignore(entry);
         RefreshIgnoredUpdates();
         Status = "Todas as atualizações ignoradas foram restauradas.";
     }

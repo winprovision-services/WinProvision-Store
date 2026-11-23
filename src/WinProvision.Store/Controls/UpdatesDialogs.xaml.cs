@@ -40,6 +40,24 @@ public sealed partial class UpdatesDialogs : UserControl
             ViewModel.SelectedPackage = ViewModel.Packages.FirstOrDefault(package => package.IsSelectedForUpdate)
                 ?? ViewModel.Packages.FirstOrDefault();
             ManualPackageIdBox.Text = ViewModel.SelectedPackage?.Id ?? string.Empty;
+            ManualOffersPanel.Children.Clear();
+            foreach (var offer in ViewModel.ManualOffers)
+            {
+                var row = new StackPanel { Spacing = 4 };
+                row.Children.Add(new TextBlock
+                {
+                    Text = ManualWinGetOffers.Describe(offer.Key, offer.Value),
+                    TextWrapping = TextWrapping.Wrap
+                });
+                var ignore = new Button { Content = "Ignorar esta versão" };
+                ignore.Click += (_, _) =>
+                {
+                    ViewModel.Ignore(new[] { offer.Key });
+                    ManualOffersPanel.Children.Remove(row);
+                };
+                row.Children.Add(ignore);
+                ManualOffersPanel.Children.Add(row);
+            }
             ManualUpdateOverlay.Visibility = Visibility.Visible;
             ManualPackageIdBox.Focus(FocusState.Programmatic);
         }

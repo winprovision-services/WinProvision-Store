@@ -1,8 +1,6 @@
 using System.Text.RegularExpressions;
 using WinProvision.Core.Models;
 using WinProvision.Core.Services;
-using WinProvision.Providers.WinGet.Com;
-using WinProvision.Providers.WinGet.Com.Contracts;
 
 namespace WinProvision.Store.Services;
 
@@ -23,8 +21,7 @@ public sealed record InstalledPackageInfo(
     bool IsSystemComponent);
 
 public sealed partial class InstalledPackagesService(
-    WingetBootstrapper bootstrapper,
-    WingetExecutor executor,
+    ModularWinGetStoreAdapter modular,
     IStoreCatalog store,
     InstalledAppsService installedApps, InstalledIconResolver icons,
     ApplicationPreferencesService preferences, ChocolateyService chocolatey) : IInstalledPackagesService, IAsyncDisposable
@@ -177,12 +174,8 @@ public sealed partial class InstalledPackagesService(
         {
             try
             {
-                var bootstrap = await bootstrapper.EnsureOnceAsync(WinProvisionLog.Write, cancellationToken);
-                if (bootstrap.IsUsable && !WinGetFactoryHelper.IsComDisabled)
-                {
-                    packages.AddRange(await GetComTask(catalog, cancellationToken).WaitAsync(TimeSpan.FromSeconds(30), cancellationToken));
-                    hasSuccessfulSource = true;
-                }
+                packages.AddRange(await GetComTask(catalog, cancellationToken).WaitAsync(TimeSpan.FromSeconds(30), cancellationToken));
+                hasSuccessfulSource = true;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -194,37 +187,6 @@ public sealed partial class InstalledPackagesService(
                 WinProvisionLog.Warning(exception, "InstalledPackagesService.ListFromCom");
             }
 
-            try
-            {
-                foreach (string? source in new string?[] { null, "msstore" })
-                {
-                    try
-                    {
-                        var cli = await executor.ListInstalledPackagesAsync(cancellationToken, source);
-                        hasSuccessfulSource = true;
-                        WinProvisionLog.Write($"INSTALLED LIST CLI source={source ?? "all"} count={cli.Count}");
-                        foreach (var package in cli)
-                        {
-                            var app = catalog.FindById(package.Id);
-                            Merge(packages, new InstalledPackageInfo(package.Name, package.Id, package.CurrentVersion,
-                                string.IsNullOrWhiteSpace(package.Source) ? source ?? (package.Id.StartsWith("MSIX\\", StringComparison.OrdinalIgnoreCase) ? "msstore" : "local") : package.Source,
-                                app?.IconUrl ?? "", "", "", "", IsSystemComponent(package.Name, package.Id)));
-                        }
-                    }
-                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-                    catch (Exception exception) { failures.Add(exception); WinProvisionLog.Warning(exception, "InstalledCLI:" + source); }
-                }
-            }
-
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception exception)
-            {
-                failures.Add(exception);
-                WinProvisionLog.Warning(exception, "InstalledPackagesService.ListFromWingetList");
-            }
         }
 
         if (preferences.ChocolateyEnabled)
@@ -326,26 +288,22 @@ public sealed partial class InstalledPackagesService(
             .Any(term => value.Contains(term, StringComparison.OrdinalIgnoreCase)) || id.StartsWith("O365", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static async Task<IReadOnlyList<InstalledPackageInfo>> ListFromComAsync(
+    private async Task<IReadOnlyList<InstalledPackageInfo>> ListFromComAsync(
         CatalogLookup catalog,
         CancellationToken cancellationToken)
     {
-        var result = await new WinGetComClient().ListInstalledAsync(
-            new WinGetComQueryOptions(InstalledInformationOnly: true), cancellationToken).ConfigureAwait(false);
-        if (result.Status != WinGetComStatus.Success || result.Value is null)
-            throw new InvalidOperationException($"Falha na consulta do inventário COM: {result.Status} ({result.TechnicalMessage}).",
-                result.HResult == 0 ? null : new System.Runtime.InteropServices.COMException(result.TechnicalMessage, result.HResult));
+        var result = await modular.InventoryAsync(false, cancellationToken).ConfigureAwait(false);
         var packages = new List<InstalledPackageInfo>();
-        foreach (var item in result.Value)
+        foreach (var item in result)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (string.IsNullOrWhiteSpace(item.Id) || item.InstalledVersion is null)
+            if (string.IsNullOrWhiteSpace(item.Id) || item.CurrentVersion is null)
                 continue;
             var catalogApp = catalog.FindByIdOrName(item.Id, item.Name);
             packages.Add(new InstalledPackageInfo(
                 item.Name,
                 item.Id,
-                item.InstalledVersion,
+                item.CurrentVersion,
                 item.Source,
                 catalogApp?.IconUrl ?? string.Empty,
                 string.Empty,
@@ -354,8 +312,7 @@ public sealed partial class InstalledPackagesService(
                 IsSystemComponent(item.Name, item.Id)));
         }
 
-        WinGetFactoryHelper.ReportComSuccess();
-        WinProvisionLog.Write($"INSTALLED LIST COM count={packages.Count}");
+        WinProvisionLog.Write($"INSTALLED LIST MODULAR count={packages.Count}");
         return packages;
     }
 

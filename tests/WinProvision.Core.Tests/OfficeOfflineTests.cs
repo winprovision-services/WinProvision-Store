@@ -255,6 +255,7 @@ public sealed class OfficeOfflineTests : IDisposable
         Assert.True(result.Office!.IncludesPayload);
         Assert.Equal(1, source.DownloadCalls);
         string relocated = Path.Combine(_root, "outro local");
+        Assert.NotNull(result.FilePath);
         ZipFile.ExtractToDirectory(result.FilePath, relocated);
         string office = Path.Combine(relocated, "Office");
         var xml = XDocument.Load(Path.Combine(office, "configuration.xml"));

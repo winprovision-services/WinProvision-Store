@@ -81,6 +81,9 @@
                 <StackPanel>
                     <TextBlock Text="Atualização manual" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4" />
                     <TextBlock Text="Informe o ID do pacote ou parâmetros do WinGet para atualizar manualmente:" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" Margin="0,0,0,16" TextWrapping="Wrap" />
+                    <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="ManualOffersPanel" Spacing="8" />
+                    </ScrollViewer>
                     <TextBox x:Name="ManualPackageIdBox" AutomationProperties.AutomationId="ManualPackageIdBox" PlaceholderText="Ex: Microsoft.VisualStudioCode" Height="36" Margin="0,0,0,16" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Content="Cancelar" Margin="0,0,8,0" Click="CloseManualOverlay_Click" HorizontalAlignment="Stretch" VerticalAlignment="Center" />

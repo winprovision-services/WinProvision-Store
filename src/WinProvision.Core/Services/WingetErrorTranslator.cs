@@ -193,7 +193,7 @@ public static class WingetErrorTranslator
             $"A verificação de segurança de \"{appName}\" falhou. O instalador não foi executado.",
 
         WingetFailureReason.InstallError =>
-            $"O instalador de \"{appName}\" encontrou um erro.",
+            $"O instalador de \"{appName}\" retornou um erro. Consulte o log da operação antes de tentar novamente.",
 
         WingetFailureReason.CatalogError =>
             "Não foi possível acessar o catálogo. Tente novamente.",

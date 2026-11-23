@@ -157,9 +157,10 @@ public static partial class OperationRunner
         bool forceCloseProcesses = false,
         bool uninstallPrevious = false,
         string? requestedVersion = null,
-        PackageInstallOptions? packageOptions = null)
+        PackageInstallOptions? packageOptions = null,
+        Func<string, Action<string>?, CancellationToken, PackageInstallOptions, Action<InstallProgressUpdate>?, string, Task<WingetExecutionResult>>? operationHandler = null)
     {
-        var installHandler = _installHandler;
+        var installHandler = operationHandler ?? _installHandler;
         PackageInstallOptions? savedOptions = useSavedPackageOptions
             ? _packageInstallOptionsProvider?.Invoke(appId, source)
             : null;
@@ -259,8 +260,12 @@ public static partial class OperationRunner
                 item.IsIndeterminate = false;
                 item.Progress = 100;
             }
+            if (result.IsDivergent || result.IsNotApplicable || result.IsUnconfirmed)
+                item.StatusText = result.Output;
             item.State = result.Success
                 ? OperationState.Completed
+                : result.IsNotApplicable ? OperationState.NotApplicable
+                : result.IsDivergent ? OperationState.Divergent
                 : result.IsUnconfirmed
                     ? OperationState.Unconfirmed
                 : IsCanceledResult(item, result)
@@ -284,7 +289,6 @@ public static partial class OperationRunner
             else if (result.IsUnconfirmed)
             {
                 installedAppsService?.MarkInstalled();
-                item.StatusText = result.Output;
             }
             else if (item.State is OperationState.Failed or OperationState.Canceled)
             {
@@ -327,7 +331,8 @@ public static partial class OperationRunner
         PackageInstallOptions? packageOptions = null,
         IEnumerable<string>? processesToClose = null,
         bool forceCloseProcesses = false,
-        bool runUpdateHooks = false)
+        bool runUpdateHooks = false,
+        Func<string, Action<string>?, CancellationToken, string, Action<InstallProgressUpdate>?, UpgradablePackage?, PackageInstallOptions?, Task<WingetExecutionResult>>? operationHandler = null)
     {
         PackageInstallOptions? savedOptions = useSavedPackageOptions
             ? _packageInstallOptionsProvider?.Invoke(appId, source)
@@ -361,7 +366,7 @@ public static partial class OperationRunner
         {
             using var slot = await OperationLimits.Packages.EnterAsync(item.CancellationTokenSource.Token);
             item.State = OperationState.Running;
-            var updateHandler = _updateHandler;
+            var updateHandler = operationHandler ?? _updateHandler;
             var onLogReceived = new Action<string>(line => ReportProgress(item, line));
             var onProgress = new Action<InstallProgressUpdate>(update => ReportInstallProgress(item, update));
             onLogReceived($"Atualizando {appName} ({appId}) pela fonte {source}.");
@@ -425,19 +430,19 @@ public static partial class OperationRunner
                 item.IsIndeterminate = false;
                 item.Progress = 100;
             }
+            if (result.IsDivergent || result.IsNotApplicable || result.IsUnconfirmed)
+                item.StatusText = result.Output;
             item.State = result.Success
                 ? OperationState.Completed
+                : result.IsNotApplicable ? OperationState.NotApplicable
+                : result.IsDivergent ? OperationState.Divergent
                 : result.IsUnconfirmed
                     ? OperationState.Unconfirmed
                 : IsCanceledResult(item, result)
                     ? OperationState.Canceled
                     : OperationState.Failed;
 
-            if (result.IsUnconfirmed)
-            {
-                item.StatusText = result.Output;
-            }
-            else if (!result.Success && item.State is OperationState.Failed or OperationState.Canceled)
+            if (!result.Success && item.State is OperationState.Failed or OperationState.Canceled)
             {
                 if (result.InstallHookFailed || result.Output.StartsWith("A atualização foi executada, mas não foi confirmada.", StringComparison.Ordinal))
                     item.StatusText = result.Output;
@@ -470,11 +475,13 @@ public static partial class OperationRunner
     public static async Task<WingetExecutionResult> RunUninstallWithHandlerAsync(
         OperationsQueueService queue,
         InstalledAppDetail app,
-        Func<Action<string>, CancellationToken, Task<WingetExecutionResult>> handler,
+        Func<Action<string>, CancellationToken, Task<WingetExecutionResult>>? handler,
         InstalledAppsService? installedAppsService = null,
         PackageInstallOptions? packageOptions = null,
-        string? iconUrl = null)
+        string? iconUrl = null,
+        Func<Action<string>, Action<InstallProgressUpdate>, CancellationToken, Task<WingetExecutionResult>>? progressHandler = null)
     {
+        if (progressHandler is null) ArgumentNullException.ThrowIfNull(handler);
         var item = queue.Enqueue(app.DisplayName, OperationKind.Uninstall, iconUrl);
         item.PackageId = app.Id;
         item.ManagerOverride = "winget";
@@ -495,7 +502,10 @@ public static partial class OperationRunner
                 || await PackageInstallHookRunner.RunAsync(packageOptions.PreUninstallScript, item.CancellationTokenSource.Token).ConfigureAwait(false);
             WingetExecutionResult result = !preScriptSucceeded && packageOptions.AbortUninstallOnPreScriptFailure
                 ? PackageInstallHookRunner.Failure("pré-desinstalação")
-                : await handler(line => ReportProgress(item, line), item.CancellationTokenSource.Token).ConfigureAwait(false);
+                : progressHandler is null
+                    ? await handler!(line => ReportProgress(item, line), item.CancellationTokenSource.Token).ConfigureAwait(false)
+                    : await progressHandler(line => ReportProgress(item, line), update => ReportInstallProgress(item, update),
+                        item.CancellationTokenSource.Token).ConfigureAwait(false);
             if (result.Success && packageOptions.RunUninstallHooks
                 && !await PackageInstallHookRunner.RunAsync(packageOptions.PostUninstallScript, item.CancellationTokenSource.Token).ConfigureAwait(false))
                 result = PackageInstallHookRunner.Failure("pós-desinstalação");
@@ -513,11 +523,14 @@ public static partial class OperationRunner
             }
             else
             {
-                item.State = item.CancellationTokenSource.IsCancellationRequested
-                    ? OperationState.Canceled
-                    : OperationState.Failed;
+                if (result.IsDivergent || result.IsUnconfirmed)
+                    item.StatusText = result.Output;
+                item.State = result.IsDivergent ? OperationState.Divergent
+                    : result.IsUnconfirmed ? OperationState.Unconfirmed
+                    : item.CancellationTokenSource.IsCancellationRequested ? OperationState.Canceled : OperationState.Failed;
                 if (result.InstallHookFailed) item.StatusText = result.Output;
-                else SetTranslatedFailureStatus(item, result.FailureReason, "desinstalar", app.DisplayName);
+                else if (item.State is OperationState.Failed or OperationState.Canceled)
+                    SetTranslatedFailureStatus(item, result.FailureReason, "desinstalar", app.DisplayName);
             }
 
             return result;
@@ -861,7 +874,7 @@ public static partial class OperationRunner
         string exitText = result.ExitCode < 0
             ? $"{result.ExitCode} (0x{exitCode:X8})"
             : result.ExitCode.ToString();
-        item.AppendLog($"Resultado final: {(result.Success ? "sucesso" : "falha")}; fonte={source}; método={item.Method}; código={exitText}; motivo={result.FailureReason}.");
+        item.AppendLog($"Resultado final: {(result.IsNotApplicable ? "não aplicável" : result.IsDivergent ? "estado divergente" : result.IsUnconfirmed ? "não confirmado" : result.Success ? "sucesso" : "falha")}; fonte={source}; método={item.Method}; código={exitText}; motivo={result.FailureReason}.");
 
         if (result.RebootRequired)
             item.AppendLog(InstallerExitCodes.Describe(result.ExitCode));
@@ -926,6 +939,12 @@ public static partial class OperationRunner
 
         switch (update.Phase)
         {
+            case InstallProgressPhase.Installing when item.Kind == OperationKind.Uninstall:
+                item.IsIndeterminate = update.Percent is null;
+                if (update.Percent is double uninstallPercent)
+                    item.Progress = Math.Clamp(uninstallPercent, 0, 100);
+                item.SetStatusMessage("operations.message.running.uninstall");
+                break;
             case InstallProgressPhase.Downloading when update.Percent is double percent:
                 item.IsIndeterminate = false;
                 item.Progress = Math.Clamp(percent, 0, 100);
@@ -934,6 +953,10 @@ public static partial class OperationRunner
             case InstallProgressPhase.Downloading:
                 item.IsIndeterminate = true;
                 item.SetStatusMessage("operations.message.downloading");
+                break;
+            case InstallProgressPhase.Preparing when item.Kind == OperationKind.Uninstall:
+                item.IsIndeterminate = true;
+                item.SetStatusMessage("operations.message.preparing.uninstall");
                 break;
             case InstallProgressPhase.Preparing:
                 item.IsIndeterminate = true;

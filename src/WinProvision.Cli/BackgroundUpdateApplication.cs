@@ -19,7 +19,7 @@ public static class BackgroundUpdateApplication
         token.ThrowIfCancellationRequested();
         if (!preferences.AutoUpdateAtStartup && !force) return 0;
         var candidates = (await backend.UpdatesAsync(log, token))
-            .Where(p => !ignored.IsIgnored(p.Id, p.AvailableVersion))
+            .Where(p => !ignored.IsIgnored(p.Source, p.Id, p.CurrentVersion, p.AvailableVersion))
             .GroupBy(p => $"{p.Source}:{p.Id}", StringComparer.OrdinalIgnoreCase)
             .Select(g => g.First()).ToArray();
         string inventory = string.Join('\n', candidates.Select(p => $"{p.Source}:{p.Id}:{p.AvailableVersion}")

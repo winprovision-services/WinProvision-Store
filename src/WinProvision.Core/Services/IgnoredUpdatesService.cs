@@ -5,7 +5,11 @@ namespace WinProvision.Core.Services;
 #if WINDOWS
 [WinRT.GeneratedBindableCustomProperty]
 #endif
-public sealed partial record IgnoredUpdateEntry(string AppId, string Version);
+public sealed partial record IgnoredUpdateEntry(string AppId, string Version)
+{
+    public string? Source { get; init; }
+    public string? InstalledVersion { get; init; }
+}
 
 public sealed class IgnoredUpdatesService
 {
@@ -62,7 +66,13 @@ public sealed class IgnoredUpdatesService
     }
 
     public IReadOnlyList<IgnoredUpdateEntry> GetIgnoredUpdates() => _ignored
-        .Select(entry => new IgnoredUpdateEntry(entry.Key, entry.Value))
+        .Select(entry =>
+        {
+            string[] parts = entry.Key.Split('\u001f');
+            return parts.Length == 3
+                ? new IgnoredUpdateEntry(parts[1], entry.Value) { Source = parts[0], InstalledVersion = parts[2] }
+                : new IgnoredUpdateEntry(entry.Key, entry.Value);
+        })
         .OrderBy(entry => entry.AppId, StringComparer.OrdinalIgnoreCase)
         .ToArray();
 
@@ -79,6 +89,26 @@ public sealed class IgnoredUpdatesService
             Save();
         }
     }
+
+    public void Ignore(string source, string appId, string installedVersion, string availableVersion) =>
+        Ignore(OfferKey(source, appId, installedVersion), availableVersion);
+
+    public void Unignore(IgnoredUpdateEntry entry) =>
+        Unignore(entry.Source is null ? entry.AppId : OfferKey(entry.Source, entry.AppId, entry.InstalledVersion ?? ""));
+
+    public bool IsIgnored(string source, string appId, string installedVersion, string availableVersion)
+    {
+        string prefix = $"{source}\u001f{appId}\u001f";
+        string[] expired = _ignored.Where(entry => entry.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(entry.Value, availableVersion, StringComparison.OrdinalIgnoreCase))
+            .Select(entry => entry.Key).ToArray();
+        foreach (string key in expired) _ignored.Remove(key);
+        if (expired.Length > 0) Save();
+        return IsIgnored(OfferKey(source, appId, installedVersion), availableVersion) || IsIgnored(appId, availableVersion);
+    }
+
+    private static string OfferKey(string source, string appId, string installedVersion) =>
+        $"{source}\u001f{appId}\u001f{installedVersion}";
 
     public bool IsIgnored(string appId, string availableVersion) =>
         _ignored.TryGetValue(appId, out string? ignoredVersion) &&

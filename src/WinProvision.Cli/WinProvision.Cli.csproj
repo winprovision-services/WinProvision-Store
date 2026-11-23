@@ -43,7 +43,6 @@
     <Compile Include="../WinProvision.Store/Services/WindowsAppNotificationService.cs" Link="Shared/WindowsAppNotificationService.cs" />
     <Compile Include="../WinProvision.Store/Services/ToastMessageService.cs" Link="Shared/ToastMessageService.cs" />
     <Compile Include="../WinProvision.Store/Services/ToastMessageItem.cs" Link="Shared/ToastMessageItem.cs" />
-    <Compile Include="../WinProvision.Store/Icons/Generated/IconKeys.g.cs" Link="Shared/IconKeys.g.cs" />
     <EmbeddedResource Include="../WinProvision.Store/Assets/Notifications/notification-policy.json" LogicalName="WinProvision.Store.Assets.Notifications.notification-policy.json" />
   </ItemGroup>
   <Target Name="IncludeWinGetMetadata" AfterTargets="ComputeFilesToPublish">

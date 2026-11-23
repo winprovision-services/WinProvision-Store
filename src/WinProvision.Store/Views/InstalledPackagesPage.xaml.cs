@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Media;
 using WinProvision.Store.ViewModels;
 using WinProvision.Store.Services;
 using WinProvision.Core.Models;
+using WinProvision.Core.Services;
 
 namespace WinProvision.Store.Views;
 
@@ -97,10 +98,10 @@ public sealed partial class InstalledPackagesPage : Page
                     VerticalAlignment = VerticalAlignment.Center,
                     TextTrimming = TextTrimming.CharacterEllipsis
                 });
-                var restore = new Button { Content = "Restaurar", Tag = entry.AppId };
+                var restore = new Button { Content = "Restaurar", Tag = entry };
                 restore.Click += (_, _) =>
                 {
-                    if (restore.Tag is string id) ViewModel.RestoreIgnored(id);
+                    if (restore.Tag is IgnoredUpdateEntry ignored) ViewModel.RestoreIgnored(ignored);
                     ViewModel.RefreshIgnoredUpdates();
                     if (_ignoredUpdatesDialog is not null)
                         _ignoredUpdatesDialog.Content = new ScrollViewer { Content = CreateIgnoredUpdatesContent(), MaxHeight = 400, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };

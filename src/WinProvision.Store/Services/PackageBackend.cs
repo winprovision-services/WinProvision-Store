@@ -39,17 +39,19 @@ public sealed partial class PackageBackend : IPackageBackend, IAsyncDisposable
     private readonly InstalledAppsService _installed;
     private readonly WinProvision.PackageManagement.ApplicationEngine _engine;
     private readonly OfficeDeploymentToolService _office;
+    private readonly ModularWinGetStoreAdapter _modular;
     private CancellationTokenSource _waiting = new();
     private readonly List<CancellationTokenSource> _retiredTokens = [];
     private readonly object _gate = new();
     private readonly HashSet<Task> _tasks = [];
     private readonly HashSet<string> _packages = new(StringComparer.OrdinalIgnoreCase);
     private bool _stopping;
-    public PackageBackend(OperationsQueueService queue, WingetExecutor executor, InstalledAppsService installed, PackageInstallOptionsService options, OfficeDeploymentToolService office, WinProvision.PackageManagement.ApplicationEngine engine, ApplicationPreferencesService applicationPreferences, ChocolateyService chocolatey)
+    public PackageBackend(OperationsQueueService queue, WingetExecutor executor, InstalledAppsService installed, PackageInstallOptionsService options, OfficeDeploymentToolService office, WinProvision.PackageManagement.ApplicationEngine engine, ApplicationPreferencesService applicationPreferences, ChocolateyService chocolatey, ModularWinGetStoreAdapter modular)
     {
         _queue = queue; _executor = executor; _installed = installed; _packageOptions = options;
         _applicationPreferences = applicationPreferences;
         _chocolatey = chocolatey;
+        _modular = modular;
         _engine = engine; _office = office;
         OperationRunner.ConfigureInstallHandler(engine.InstallPreferredAsync);
         OperationRunner.ConfigureUpdateHandler(engine.UpdateAsync);
@@ -67,10 +69,7 @@ public sealed partial class PackageBackend : IPackageBackend, IAsyncDisposable
             return installed.FirstOrDefault(package => package.Id.Equals(packageId, StringComparison.OrdinalIgnoreCase))?.Version;
         }
 
-        string? source = sourceName?.Equals("Microsoft Store", StringComparison.OrdinalIgnoreCase) == true ? "msstore"
-            : sourceName?.Equals("winget", StringComparison.OrdinalIgnoreCase) == true ? "winget"
-            : null;
-        List<UpgradablePackage> packages = await _executor.ListInstalledPackagesAsync(token, source).ConfigureAwait(false);
+        List<UpgradablePackage> packages = await _modular.InventoryAsync(false, token).ConfigureAwait(false);
         return packages.FirstOrDefault(package => package.Id.Equals(packageId, StringComparison.OrdinalIgnoreCase))?.CurrentVersion;
     }
     private static Task<WingetExecutionResult> SelfManagementBlocked() => Task.FromResult(new WingetExecutionResult
@@ -214,7 +213,7 @@ public sealed partial class PackageBackend : IPackageBackend, IAsyncDisposable
         : TrackAsync($"{app.Source}:{app.Id}", async token =>
     {
         token.ThrowIfCancellationRequested();
-        return await OperationRunner.RunInstallAsync(_queue, _executor, app.Id, app.Name, app.IconUrl, _installed, installLocation: options?.InstallLocation, source: app.Source, interactive: options?.Interactive == true, scope: options?.Scope, architecture: options?.Architecture, ignoreSecurityHash: options?.IgnoreSecurityHash == true, useSavedPackageOptions: options is null, requiresElevation: options?.RequiresElevation == true, version: options?.Version, customArguments: options?.CustomArguments, overrideArguments: options?.OverrideArguments, preInstallScript: options?.PreInstallScript, postInstallScript: options?.PostInstallScript, runInstallHooks: options?.RunInstallHooks == true, abortInstallOnPreScriptFailure: options?.AbortInstallOnPreScriptFailure ?? true, processesToClose: options?.ProcessesToClose, forceCloseProcesses: options?.ForceCloseProcesses == true, uninstallPrevious: options?.UninstallPrevious == true, requestedVersion: NormalizeVersion(app.Version), packageOptions: options);
+        return await OperationRunner.RunInstallAsync(_queue, _executor, app.Id, app.Name, app.IconUrl, _installed, installLocation: options?.InstallLocation, source: app.Source, interactive: options?.Interactive == true, scope: options?.Scope, architecture: options?.Architecture, ignoreSecurityHash: options?.IgnoreSecurityHash == true, useSavedPackageOptions: options is null, requiresElevation: options?.RequiresElevation == true, version: options?.Version, customArguments: options?.CustomArguments, overrideArguments: options?.OverrideArguments, preInstallScript: options?.PreInstallScript, postInstallScript: options?.PostInstallScript, runInstallHooks: options?.RunInstallHooks == true, abortInstallOnPreScriptFailure: options?.AbortInstallOnPreScriptFailure ?? true, processesToClose: options?.ProcessesToClose, forceCloseProcesses: options?.ForceCloseProcesses == true, uninstallPrevious: options?.UninstallPrevious == true, requestedVersion: NormalizeVersion(app.Version), packageOptions: options, operationHandler: _modular.InstallAsync);
     });
     public Task<WingetExecutionResult> UpdateAsync(UpgradablePackage package, PackageInstallOptions? options = null) => IsChocolateyDisabled(package.Source) ? ChocolateyDisabledBlocked() : IsWingetDisabled(package.Source) ? WingetDisabledBlocked() : ApplicationPackagePolicy.IsSelf(package.Id, package.Name) ? SelfManagementBlocked() : IsChocolatey(package.Source)
         ? TrackAsync($"{package.Source}:{package.Id}", token => RunChocolateyQueuedAsync(package.Id, package.Name, package.IconUrl,
@@ -227,7 +226,7 @@ public sealed partial class PackageBackend : IPackageBackend, IAsyncDisposable
         if (_applicationPreferences.ForceWinGetInstallLocationOnUpdate
             && _packageOptions.GetPackageOverride(package.Id, package.Source) is { InstallLocation: { Length: > 0 } savedLocation })
             effectiveOptions = (effectiveOptions ?? new PackageInstallOptions()) with { InstallLocation = savedLocation };
-        return await OperationRunner.RunUpdateAsync(_queue, _executor, package.Id, package.Name, package.IconUrl, source: package.Source, elevated: effectiveOptions?.RequiresElevation == true, interactive: effectiveOptions?.Interactive == true, scope: effectiveOptions?.Scope, architecture: effectiveOptions?.Architecture, ignoreSecurityHash: effectiveOptions?.IgnoreSecurityHash == true, useSavedPackageOptions: effectiveOptions is null, version: effectiveOptions?.Version, offeredPackage: package, packageOptions: effectiveOptions);
+        return await OperationRunner.RunUpdateAsync(_queue, _executor, package.Id, package.Name, package.IconUrl, source: package.Source, elevated: effectiveOptions?.RequiresElevation == true, interactive: effectiveOptions?.Interactive == true, scope: effectiveOptions?.Scope, architecture: effectiveOptions?.Architecture, ignoreSecurityHash: effectiveOptions?.IgnoreSecurityHash == true, useSavedPackageOptions: effectiveOptions is null, version: effectiveOptions?.Version, offeredPackage: package, packageOptions: effectiveOptions, operationHandler: _modular.UpgradeAsync);
     });
     public Task<WingetExecutionResult> UninstallAsync(AppEntry app, bool interactive = false, bool requiresElevation = false, PackageInstallOptions? options = null) => IsChocolateyDisabled(app.Source) ? ChocolateyDisabledBlocked() : IsWingetDisabled(app.Source) ? WingetDisabledBlocked() : app.IsSelf ? SelfManagementBlocked() : IsChocolatey(app.Source)
         ? TrackAsync($"{app.Source}:{app.Id}", token => RunChocolateyQueuedAsync(app.Id, app.Name, app.IconUrl, OperationKind.Uninstall,
@@ -257,10 +256,14 @@ public sealed partial class PackageBackend : IPackageBackend, IAsyncDisposable
         WingetExecutionResult result = await OperationRunner.RunUninstallWithHandlerAsync(
                 _queue,
                 match,
-                (log, ct) => _engine.UninstallAsync(app.Id, app.Source, log, ct, interactive, requiresElevation, options),
+                null,
                 _installed,
                 options,
-                app.IconUrl);
+                app.IconUrl,
+                progressHandler: (log, progress, ct) => _modular.MutateAsync(
+                    global::WinProvision.Packages.Contracts.PackageOperation.Uninstall, app.Id, app.Source,
+                    (options ?? new()) with { Interactive = interactive || options?.Interactive == true,
+                        RequiresElevation = requiresElevation || options?.RequiresElevation == true }, log, progress, ct));
         return result;
 
     });
@@ -292,9 +295,14 @@ public sealed partial class PackageBackend : IPackageBackend, IAsyncDisposable
             if (category is not null)
             {
                 string output = string.IsNullOrWhiteSpace(result.Output) ? string.Empty : Environment.NewLine + result.Output;
+                bool neutral = result.IsNotApplicable || result.IsDivergent || result.IsUnconfirmed;
+                string outcome = result.IsNotApplicable ? "não aplicável"
+                    : result.IsDivergent ? "estado divergente"
+                    : result.IsUnconfirmed ? "não confirmada"
+                    : result.Success ? "concluída" : "falhou";
                 WinProvisionLog.WritePackageOperation(source,
-                    $"Operação para {packageId}: {(result.Success ? "concluída" : "falhou")} (código {result.ExitCode}).{output}",
-                    failed: !result.Success);
+                    $"Operação para {packageId}: {outcome} (código {result.ExitCode}).{output}",
+                    failed: !result.Success && !neutral);
             }
             return result;
         }
@@ -392,7 +400,7 @@ public sealed partial class PackageBackend : IPackageBackend, IAsyncDisposable
         var pending = new List<Task<UpdateSourceScanResult>>(2);
         if (_applicationPreferences.WingetEnabled)
             pending.Add(QuerySourceAsync("WinGet", "WinGetService.ScanUpdatesAsync", WinGetUpdateTimeout,
-                token, sourceToken => _engine.ScanUpdatesAsync(null, sourceToken), exitCode: null));
+                token, sourceToken => _modular.InventoryAsync(true, sourceToken), exitCode: null));
         if (_applicationPreferences.ChocolateyEnabled)
         {
             string? chocolateyPath = _chocolatey.ExecutablePath;
@@ -416,6 +424,7 @@ public sealed partial class PackageBackend : IPackageBackend, IAsyncDisposable
                 pending.Remove(completed);
                 UpdateSourceScanResult result = await completed.ConfigureAwait(false);
                 packages.AddRange(result.Packages);
+                WinProvisionLog.Write($"UPDATE STAGE provider-route provider={result.Source} count={result.Packages.Count} sample={UpdateInventory.Sample(result.Packages)}");
                 if (onSourceCompleted is not null) await onSourceCompleted(result).ConfigureAwait(false);
             }
         }

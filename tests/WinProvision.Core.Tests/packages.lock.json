@@ -405,6 +405,9 @@
           "WinProvision.Providers.WinGet.Com": "[1.0.0, )"
         }
       },
+      "winprovision.packages.contracts": {
+        "type": "Project"
+      },
       "winprovision.providers.winget.cli": {
         "type": "Project",
         "dependencies": {

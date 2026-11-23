@@ -103,9 +103,16 @@
     <ProjectReference Include="../WinProvision.Core/WinProvision.Core.csproj" SetTargetFramework="TargetFramework=net10.0-windows" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="../WinProvision.PackageManagement/WinProvision.PackageManagement.csproj" />
     <ProjectReference Include="../WinProvision.Providers.WinGet.Com/WinProvision.Providers.WinGet.Com.csproj" />
+    <ProjectReference Include="../WinProvision.WinGet.Modular/Modules/WinGet.Com/WinProvision.Modules.WinGet.Com.csproj" />
+    <ProjectReference Include="../WinProvision.WinGet.Modular/Adapters/WinGet.Com/WinProvision.Adapters.WinGet.Com.csproj" />
+    <ProjectReference Include="../WinProvision.WinGet.Modular/Modules/WinGet.Cli/WinProvision.Modules.WinGet.Cli.csproj" />
+    <ProjectReference Include="../WinProvision.WinGet.Modular/Adapters/WinGet.Cli.Process/WinProvision.Adapters.WinGet.Cli.Process.csproj" />
+    <ProjectReference Include="../WinProvision.WinGet.Modular/Orchestration.Packages/WinProvision.Orchestration.Packages.csproj" />
+    <Content Include="$(NuGetPackageRoot)microsoft.windowspackagemanager.inproccom/1.29.380/runtimes/$(RuntimeIdentifier)/native/*"
+             Link="Tool/winget-com/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="ValidateAppIcons" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'">
-    <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)\..\..\scripts\Sync-IconManifest.ps1&quot; -Validate" />
+    <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)\..\..\scripts\Sync-Icons.ps1&quot; -Validate" />
   </Target>
   <Target Name="ExcludeUnavailableRuntimeInstrumentation"
           BeforeTargets="_CopyOutOfDateSourceItemsToOutputDirectory">

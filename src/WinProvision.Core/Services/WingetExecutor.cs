@@ -61,8 +61,9 @@ public class WingetExecutionResult
     public bool UpdateAlreadySatisfied { get; set; }
     [JsonIgnore]
     public bool InstallationVerified { get; set; }
-    [JsonIgnore]
-    public bool IsUnconfirmed => VerificationStatus == OperationVerificationStatus.Unconfirmed;
+    [JsonIgnore] public bool IsNotApplicable => FailureReason == WingetFailureReason.NoApplicableUpgrade;
+    [JsonIgnore] public bool IsDivergent => VerificationStatus == OperationVerificationStatus.Divergent;
+    [JsonIgnore] public bool IsUnconfirmed => VerificationStatus == OperationVerificationStatus.Unconfirmed;
 
     /// <summary>
     /// Motivo canônico da falha (ver <see cref="WingetErrorTranslator"/>), já classificado a

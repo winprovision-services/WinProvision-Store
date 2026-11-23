@@ -1,0 +1,370 @@
+using System.Text.Json;
+using System.Security.Principal;
+using WinProvision.Adapters.WinGet.Cli.Process;
+using WinProvision.Adapters.WinGet.Com;
+using WinProvision.Core.Models;
+using WinProvision.Core.Services;
+using WinProvision.Elevation;
+using WinProvision.Modules.WinGet.Cli;
+using WinProvision.Modules.WinGet.Com;
+using WinProvision.Orchestration.Packages.Execution;
+using WinProvision.Orchestration.Packages.Fallback;
+using WinProvision.Orchestration.Packages.Privilege;
+using WinProvision.Orchestration.Packages.Selection;
+using WinProvision.Packages.Contracts;
+using WinProvision.Providers.WinGet.Cli.Discovery;
+using WinProvision.Providers.WinGet.Cli.Parsing;
+
+namespace WinProvision.Store.Services;
+
+public sealed class ModularWinGetStoreAdapter
+{
+    private readonly WinGetComModule _com = new(new WinGetInProcessComApiAdapter());
+    private readonly WinGetComModule _updateDiscovery = new(new WinGetInProcessComApiAdapter(selectUpgradeInstallers: true));
+    private readonly WinGetCliModule _cli = new(new WinGetProcessAdapter());
+    private readonly SemaphoreSlim _mutations = new(1, 1);
+
+    internal Task<WingetExecutionResult> InstallAsync(string id, Action<string>? log, CancellationToken token,
+        PackageInstallOptions options, Action<InstallProgressUpdate>? progress, string source) =>
+        MutateAsync(PackageOperation.Install, id, source, options, log, progress, token);
+
+    internal Task<WingetExecutionResult> UpgradeAsync(string id, Action<string>? log, CancellationToken token,
+        string source, Action<InstallProgressUpdate>? progress, UpgradablePackage? offered, PackageInstallOptions? options) =>
+        MutateAsync(PackageOperation.Upgrade, id, source,
+            (options ?? new()) with { Version = options?.Version ?? offered?.AvailableVersion }, log, progress, token);
+
+    internal async Task<List<UpgradablePackage>> InventoryAsync(bool updates, CancellationToken token)
+    {
+        EnsureStandardToken();
+        var session = new Session(updates ? _updateDiscovery : _com, _cli, null, null, null, comOnly: updates);
+        PackageCoordinatorResult outcome = await session.RunAsync(new(PackageOperation.List), token).ConfigureAwait(false);
+        if (updates)
+            WinProvisionLog.Write($"UPDATE STAGE raw provider=WinGet route=com category={outcome.Result?.Category} code={outcome.Result?.RawCode} count={UpdateInventory.Count(outcome.Result?.StructuredData)} sample={UpdateInventory.Sample(outcome.Result?.StructuredData)}");
+        if (outcome.Result is not { } result || result.Category is not (PackageResultCategory.Success or PackageResultCategory.PackageNotFound or PackageResultCategory.NothingApplicable or PackageResultCategory.NoApplicableUpgrade))
+            throw new InvalidOperationException($"Inventário WinGet: {outcome.Result?.Category} {outcome.Result?.RawCode} {outcome.Result?.StandardError}");
+        if (result.Category != PackageResultCategory.Success)
+            return [];
+        if (outcome.RegistrationKey == "cli")
+        {
+            if (!WinGetCliUpgradeTableParser.TryParse(result.StandardOutput ?? "", out var rows, false, true))
+                throw new InvalidOperationException($"Não foi possível interpretar o inventário WinGet: {result.StandardOutput}");
+            return rows.Select(row => new UpgradablePackage
+            {
+                Id = row.Id, Name = row.Name, Source = row.Source,
+                CurrentVersion = row.CurrentVersion, AvailableVersion = row.AvailableVersion
+            }).ToList();
+        }
+        if (result.StructuredData is not { ValueKind: JsonValueKind.Array } data)
+            throw new InvalidOperationException("O inventário COM não retornou uma lista.");
+        var parsed = UpdateInventory.Parse(data);
+        if (updates) WinProvisionLog.Write($"UPDATE STAGE parsed provider=WinGet count={parsed.Count} sample={UpdateInventory.Sample(parsed.Select(row => row.Package))}");
+        List<UpgradablePackage> offers = UpdateInventory.Select(parsed, updates);
+        if (updates) WinProvisionLog.Write($"UPDATE STAGE offers provider=WinGet count={offers.Count} sample={UpdateInventory.Sample(offers)}");
+        return offers;
+    }
+
+    private static void EnsureStandardToken()
+    {
+        using WindowsIdentity identity = WindowsIdentity.GetCurrent();
+        if (new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
+            throw new InvalidOperationException("Abra a Store sem elevação para executar operações de pacote.");
+    }
+
+    internal async Task<WingetExecutionResult> MutateAsync(PackageOperation operation, string id, string? source,
+        PackageInstallOptions options, Action<string>? log, Action<InstallProgressUpdate>? progress, CancellationToken token)
+    {
+        EnsureStandardToken();
+        if (operation == PackageOperation.Uninstall && !string.IsNullOrWhiteSpace(options.UninstallArguments))
+            return new WingetExecutionResult { ExitCode = 1, Output = "UnsupportedOption: argumentos personalizados de desinstalação." };
+        await _mutations.WaitAsync(token).ConfigureAwait(false);
+        try
+        {
+            var session = new Session(_com, _cli, options, log, progress, comOnly: false);
+            var request = new PackageOperationRequest(operation, PackageId: id, Source: source, Version: options.Version);
+            using var beforeTimeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+            beforeTimeout.CancelAfter(TimeSpan.FromSeconds(15));
+            string? before = await ObserveInstalledAsync(id, source, beforeTimeout.Token).ConfigureAwait(false);
+            PackageCoordinatorResult outcome = await session.RunAsync(request, token).ConfigureAwait(false);
+            PackageOperationResult? result = outcome.Result;
+            int raw = unchecked((int)(result?.ExtendedRawCode?.Value ?? result?.RawCode?.Value ?? 1));
+            string cause = outcome.MessageKey?.ToString() ?? outcome.Kind.ToString();
+            string summary = $"categoria={result?.Category.ToString() ?? outcome.Kind.ToString()} rota={session.Route ?? outcome.RegistrationKey ?? "nenhuma"} " +
+                $"fonte={session.Source ?? "não informada"} escopo={options.Scope ?? "não solicitado"} " +
+                $"iniciada={result?.OperationStarted} fase={session.LastPhase ?? "não informada"} com-execução={session.ComInvoked} pré-verificação-com={session.ComEvaluated} fallback={session.FallbackAttempted} motivo-fallback={session.FallbackReason(result)} elevação={session.WasElevated} " +
+                $"token-winget={(session.Route == "cli" && !session.WasElevated ? "padrão herdado" : "não observado")} autoelevação-instalador=não observada " +
+                $"bruto=0x{unchecked((uint)raw):X8} status={Code(result?.RawCode)} hresult={Code(result?.ExtendedRawCode)} " +
+                $"instalador={Code(result?.InstallerRawCode)} reinício={result?.RebootRequired} causa={cause}";
+            bool engineSucceeded = result?.Category is PackageResultCategory.Success or PackageResultCategory.RebootRequired;
+            using var observationTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            string? after = await ObserveInstalledAsync(id, source, observationTimeout.Token).ConfigureAwait(false);
+            OperationVerificationStatus verification = WingetCatalogVerification.Evaluate(
+                operation == PackageOperation.Uninstall, operation == PackageOperation.Upgrade,
+                engineSucceeded, options.Version, before, after);
+            bool notApplicable = operation == PackageOperation.Upgrade && result?.Category is
+                PackageResultCategory.NoApplicableUpgrade or PackageResultCategory.NothingApplicable or PackageResultCategory.NoApplicableInstaller;
+            if (notApplicable)
+                verification = OperationVerificationStatus.NotChecked;
+            string comparison = $"Motor: 0x{unchecked((uint)raw):X8} ({result?.Category}). Catálogo composto: antes={DescribeObservation(before)}, depois={DescribeObservation(after)}, alvo={options.Version ?? "não informado"}.";
+            string outcomeText = notApplicable
+                ? "Não aplicável. O WinGet recusou a atualização. Use o método do fornecedor ou ignore esta versão."
+                : verification == OperationVerificationStatus.Divergent ? "Estado divergente."
+                : verification == OperationVerificationStatus.Unconfirmed ? "Estado não confirmado."
+                : "";
+            log?.Invoke(summary + Environment.NewLine + comparison);
+            return new WingetExecutionResult
+            {
+                Success = engineSucceeded && verification == OperationVerificationStatus.Confirmed,
+                VerificationStatus = verification,
+                ExitCode = raw, FailureReason = notApplicable ? WingetFailureReason.NoApplicableUpgrade : ModularWinGetInstallerFailure.Classify(operation, result?.Category, raw,
+                    result?.InstallerRawCode is { } installer ? unchecked((int)installer.Value) : null),
+                Output = string.Join(Environment.NewLine, outcomeText, comparison, summary, result?.StandardOutput, result?.StandardError),
+                StandardOutput = result?.StandardOutput ?? "", StandardError = result?.StandardError ?? "",
+                InstallerStarted = result is { OperationStarted: not PackageOperationStarted.No },
+                RebootRequired = result?.RebootRequired == true, WasElevated = session.WasElevated,
+                EffectiveSource = session.Source
+            };
+        }
+        finally { _mutations.Release(); }
+    }
+
+    private async Task<string?> ObserveInstalledAsync(string id, string? source, CancellationToken token)
+    {
+        try
+        {
+            PackageOperationResult result = await _com.ExecuteAsync(
+                new(PackageOperation.List, PackageId: id, Source: source), null, token).ConfigureAwait(false);
+            if (result.Category != PackageResultCategory.Success || result.StructuredData is not { ValueKind: JsonValueKind.Array } data)
+                return null;
+            var matches = UpdateInventory.Parse(data).Select(row => row.Package)
+                .Where(package => string.Equals(package.Id, id, StringComparison.OrdinalIgnoreCase))
+                .Take(2).ToArray();
+            return matches.Length switch
+            {
+                0 => "",
+                1 => string.IsNullOrWhiteSpace(matches[0].CurrentVersion) ? null : matches[0].CurrentVersion,
+                _ => null
+            };
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { return null; }
+        catch (Exception ex)
+        {
+            WinProvisionLog.Warning(ex, "WinGet.CatalogVerification");
+            return null;
+        }
+    }
+
+    private static string DescribeObservation(string? version) => version switch
+    {
+        null => "indeterminado",
+        "" => "ausente",
+        _ => version
+    };
+
+    private static string Code(RawResultCode? code) => code is null
+        ? "não informado" : $"{code.Domain}:0x{unchecked((uint)code.Value):X8}/{code.Symbol}";
+
+    private static long _temporaryFallbackCount;
+
+    // Temporary until the COM and CLI comparators select the same installers.
+    private static bool IsTemporaryComInstallerFallback(PackageOperationResult result) =>
+        result.Category == PackageResultCategory.NoApplicableInstaller
+        && result.OperationStarted == PackageOperationStarted.No
+        && result.RawCode?.Domain == RawResultDomain.WinGetComStatus
+        && result.ExtendedRawCode is { Domain: RawResultDomain.HResult } code
+        && unchecked((uint)code.Value) == 0x8A150010u;
+
+    private sealed class Session(WinGetComModule com, WinGetCliModule cli, PackageInstallOptions? options,
+        Action<string>? log, Action<InstallProgressUpdate>? ui, bool comOnly)
+        : IPackageDescriptorReader, IPackageModuleInvoker, IPackageScopePolicy, IPackageExecutionPort, IPackageEngineInformationReader
+    {
+        private bool _comInfrastructureFailure;
+        private bool _comInstallerSelectionEmpty;
+        private long? _temporaryFallbackNumber;
+        private bool _cliAttempted;
+        private PackageOperationResult? _lastCliResult;
+        public string? LastPhase { get; private set; }
+        public bool ComInvoked { get; private set; }
+        public bool ComEvaluated { get; private set; }
+        public bool WasElevated { get; private set; }
+        public bool FallbackAttempted { get; private set; }
+        public string? Route { get; private set; }
+
+        private string? CliOnlyReason(PackageOperation operation) => operation == PackageOperation.Uninstall
+            ? options switch
+            {
+                { Purge: true, AllVersions: true } => "opções-cli:purge,all-versions",
+                { Purge: true } => "opção-cli:purge",
+                { AllVersions: true } => "opção-cli:all-versions",
+                _ => null
+            }
+            : options switch
+            {
+                { UninstallPrevious: true } => "opção-cli:uninstall-previous",
+                { Locale.Length: > 0 } value when !string.IsNullOrWhiteSpace(value.Locale) => "opção-cli:locale",
+                _ => null
+            };
+
+        public string FallbackReason(PackageOperationResult? result) =>
+            _temporaryFallbackNumber is long number ? $"COM sem instalador aplicável (temporário, ocorrência {number})"
+                : FallbackAttempted ? "infraestrutura-com-indisponível-antes-do-início"
+                : WasElevated ? "rota-privilegiada"
+                : result?.OperationStarted is PackageOperationStarted.Yes or PackageOperationStarted.Unknown
+                    ? "operação-iniciada-ou-início-indeterminado"
+                    : result?.Category.ToString() ?? "nenhuma-tentativa";
+        public string? Source { get; private set; }
+
+        public ValueTask<PackageCoordinatorResult> RunAsync(PackageOperationRequest request, CancellationToken token) =>
+            new PackageCoordinator(this, this, this, this, new PackageFallbackPolicy(request.Operation is PackageOperation.Install or PackageOperation.Upgrade ? IsTemporaryComInstallerFallback : null), new[] { "com", "cli" }, engineInformation: this)
+                .ExecuteAsync(request, null, token);
+
+        public ValueTask<IReadOnlyList<PackageModuleRegistration>> ReadAsync(PackageOperation operation, CancellationToken token) =>
+            ValueTask.FromResult<IReadOnlyList<PackageModuleRegistration>>(
+                comOnly ? new PackageModuleRegistration[] { new("com", com.Descriptor) }
+                : CliOnlyReason(operation) is not null
+                    ? new PackageModuleRegistration[] { new("cli", cli.Descriptor) }
+                    : new PackageModuleRegistration[] { new("com", com.Descriptor, AllowInfrastructureFallback: true), new("cli", cli.Descriptor) });
+
+        public async ValueTask<PackageEngineInformation?> ReadAsync(string key, PackageEngineTarget? target, CancellationToken token) =>
+            (await Module(key).ExecuteAsync(new(PackageOperation.Version), null, token).ConfigureAwait(false)).EngineInformation;
+
+        public async ValueTask<PackageOperationRequirements> EvaluateRequirementsAsync(string key,
+            PackageOperationRequest request, CancellationToken token)
+        {
+            Source = request.Source;
+            ComEvaluated |= key == "com";
+            LastPhase = "pré-verificação";
+            PackageOperationRequirements requirements = await Module(key).EvaluateRequirementsAsync(Build(request, key), token).ConfigureAwait(false);
+            if (key == "com" && requirements.FailureCategory == PackageResultCategory.EngineFailure)
+                _comInfrastructureFailure = true;
+            if (requirements.FailureCategory is not null)
+                Route = key;
+            log?.Invoke($"privilégio rota={key} decisão={requirements.PrivilegeRequirement} causa={requirements.PrivilegeCause ?? "indeterminada"} fonte={requirements.PrivilegeSource}");
+            if (options?.RequiresElevation == true && requirements.PrivilegeRequirement == PackagePrivilegeRequirement.Unknown)
+                return requirements with { PrivilegeRequirement = PackagePrivilegeRequirement.RequiresElevation };
+            return requirements;
+        }
+
+        public ValueTask<bool> RequiresElevationAsync(PackageOperationRequest request, PackageInstallerDescriptor? installer,
+            CancellationToken token) => ValueTask.FromResult(false);
+
+        public ValueTask<PackageOperationResult> ExecuteAsync(string key, PackageOperationRequest request,
+            IProgress<PackageProgress>? progress, CancellationToken token) =>
+            InvokeAsync(key, Module(key), request, token);
+
+        public async ValueTask<PackageExecutionResponse> ExecuteAsync(PackageExecutionRequest request,
+            IProgress<PackageExecutionProgress>? progress, CancellationToken token)
+        {
+            WasElevated = true;
+            // The privileged execution port only starts the CLI through the existing Elevator runtime.
+            PackageOperationResult result = await InvokeAsync("cli", new WinGetCliModule(new ElevatorProcess()),
+                request.Operation, token, elevated: true).ConfigureAwait(false);
+            return new(request.CorrelationId, result);
+        }
+
+        private IPackageModule Module(string key) => key == "com" ? com : cli;
+
+        private async ValueTask<PackageOperationResult> InvokeAsync(string key, IPackageModule module,
+            PackageOperationRequest request, CancellationToken token, bool elevated = false)
+        {
+            bool isCom = key == "com";
+            if (!isCom && _cliAttempted && !elevated && _lastCliResult is { } previous)
+                return previous;
+            bool fallback = !isCom && (_comInfrastructureFailure || _comInstallerSelectionEmpty);
+            FallbackAttempted |= fallback;
+            if (fallback && _comInstallerSelectionEmpty)
+                _temporaryFallbackNumber = Interlocked.Increment(ref _temporaryFallbackCount);
+            Route = key;
+            LastPhase = "preparação";
+            ComInvoked |= isCom;
+            if (!isCom) _cliAttempted = true;
+            WingetMethod method = isCom ? WingetMethod.ComApi : WingetMethod.WingetExe;
+            log?.Invoke(isCom ? "API COM" : fallback ? $"fallback para winget.exe: {FallbackReason(null)}" : CliOnlyReason(request.Operation) ?? "winget.exe");
+            ui?.Invoke(new(InstallProgressPhase.Preparing, Method: method, IsFallback: fallback));
+            PackageOperationResult result = await module.ExecuteAsync(Build(request, key), new InlineProgress<PackageProgress>(update =>
+            {
+                if (update.RawMessage is { Length: > 0 } line) log?.Invoke(line);
+                if (update.Phase is PackageProgressPhase.Download or PackageProgressPhase.Install)
+                {
+                    LastPhase = update.Phase == PackageProgressPhase.Install && request.Operation == PackageOperation.Uninstall
+                        ? nameof(PackageOperation.Uninstall) : update.Phase.ToString();
+                    ui?.Invoke(new(update.Phase == PackageProgressPhase.Download
+                        ? InstallProgressPhase.Downloading : InstallProgressPhase.Installing,
+                        update.Percentage, method, fallback));
+                }
+            }), token).ConfigureAwait(false);
+            if (isCom)
+            {
+                _comInfrastructureFailure = result.Category == PackageResultCategory.EngineFailure
+                    && result.OperationStarted == PackageOperationStarted.No;
+                _comInstallerSelectionEmpty = IsTemporaryComInstallerFallback(result);
+            }
+            else
+                _lastCliResult = result;
+            return result;
+        }
+
+        private PackageOperationRequest Build(PackageOperationRequest request, string key)
+        {
+            bool isCom = key == "com";
+            if (options is null && !isCom && request.Operation is (PackageOperation.List or PackageOperation.Upgrade))
+                return request with { Options = new PackageOption[] { new("disable-interactivity", "true") } };
+            if (options is null)
+                return request;
+
+            var flags = new List<PackageOption>();
+            void Set(string name, string? value) { if (!string.IsNullOrWhiteSpace(value)) flags.Add(new(name, value)); }
+            bool uninstall = request.Operation == PackageOperation.Uninstall;
+            if (isCom)
+            {
+                Set(uninstall ? "uninstall-mode" : "install-mode", options.Interactive ? "Interactive" : "Silent");
+                Set("scope", options.Scope?.Equals("machine", StringComparison.OrdinalIgnoreCase) == true ? "System" : options.Scope);
+            }
+            else
+            {
+                Set("exact", "true");
+                Set(options.Interactive ? "interactive" : "silent", "true");
+                Set("scope", options.Scope);
+            }
+            if (!isCom && uninstall)
+            {
+                if (options.Purge) Set("purge", "true");
+                if (options.AllVersions) Set("all-versions", "true");
+            }
+            if (!uninstall)
+            {
+                Set("architecture", options.Architecture);
+                Set("location", options.InstallLocation);
+                Set("installer-type", options.InstallerType);
+                Set("locale", options.Locale);
+                Set(isCom ? "additional-installer-arguments" : "custom",
+                    request.Operation == PackageOperation.Upgrade ? options.UpdateArguments ?? options.CustomArguments : options.CustomArguments);
+                Set(isCom ? "replacement-installer-arguments" : "override", options.OverrideArguments);
+                if (options.IgnoreSecurityHash) Set(isCom ? "allow-hash-mismatch" : "ignore-security-hash", "true");
+                if (!isCom && options.UninstallPrevious) Set("uninstall-previous", "true");
+            }
+            return request with { Options = flags };
+        }
+    }
+
+    private sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
+    {
+        public void Report(T value) => report(value);
+    }
+
+    private sealed class ElevatorProcess : ICommandProcessPort
+    {
+        public async ValueTask<ProcessCommandResult> RunAsync(IReadOnlyList<string> arguments, string? structuredOutputPath,
+            StructuredOutputKind structuredOutputKind, IProgress<ProcessCommandProgress>? progress, CancellationToken token,
+            JsonElement? inputData = null)
+        {
+            string path = new WinGetCliDiscovery().Resolve() ?? throw new InvalidOperationException("winget.exe indisponível.");
+            var command = new ElevatedCommand(path, arguments, ElevationCategory.WinGet);
+            ElevationResult result = await ElevationRuntime.Current.RunAsync(command,
+                new InlineProgress<string>(line => progress?.Report(new ProcessCommandProgress(line, null))), token).ConfigureAwait(false);
+            if (result.Status is ElevationStatus.UacCancelled or ElevationStatus.Cancelled)
+                throw new OperationCanceledException(result.Error, token);
+            return new(result.ExitCode ?? throw new InvalidOperationException(result.Error ?? result.Status.ToString()),
+                result.StandardOutput, result.StandardError);
+        }
+    }
+}

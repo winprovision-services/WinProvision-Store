@@ -33,7 +33,9 @@ public sealed record PackageInstallOptions(
     bool UninstallPrevious = false,
     bool AllowPrerelease = false,
     string? InstallerType = null,
-    string? Locale = null)
+    string? Locale = null,
+    bool Purge = false,
+    bool AllVersions = false)
 {
     public bool RequiresWingetCli => Interactive
         || RequiresElevation
@@ -43,7 +45,7 @@ public sealed record PackageInstallOptions(
         || !string.IsNullOrWhiteSpace(OverrideArguments)
         || !string.IsNullOrWhiteSpace(UpdateArguments)
         || !string.IsNullOrWhiteSpace(UninstallArguments)
-        || UninstallPrevious
+        || Purge || AllVersions || UninstallPrevious
         || !string.IsNullOrWhiteSpace(Scope)
         || !string.IsNullOrWhiteSpace(Architecture);
 }

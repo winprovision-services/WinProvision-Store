@@ -19,14 +19,17 @@ public enum OperationState
     Completed,
     Failed,
     Canceled,
-    Unconfirmed
+    Unconfirmed,
+    NotApplicable,
+    Divergent
 }
 
 public enum OperationVerificationStatus
 {
     NotChecked,
     Confirmed,
-    Unconfirmed
+    Unconfirmed,
+    Divergent
 }
 
 /// <summary>
@@ -220,7 +223,7 @@ public partial class OperationItem : INotifyPropertyChanged, IDisposable
         }
     }
 
-    public bool IsFinished => State is OperationState.Completed or OperationState.Failed or OperationState.Canceled or OperationState.Unconfirmed;
+    public bool IsFinished => State is OperationState.Completed or OperationState.Failed or OperationState.Canceled or OperationState.Unconfirmed or OperationState.NotApplicable or OperationState.Divergent;
 
 
     public bool CanCancel

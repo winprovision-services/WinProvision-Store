@@ -3,8 +3,10 @@
     <Platform Name="x64" />
   </Configurations>
   <Folder Name="/src/">
+    <Project Path="src/WinProvision.WinGet.Modular/Analyzers/WinProvision.LiteralPolicy.Analyzers/WinProvision.LiteralPolicy.Analyzers.csproj" />
     <Project Path="src/WinProvision.WinGet.Modular/Kernel/WinProvision.Kernel.csproj" />
     <Project Path="src/WinProvision.WinGet.Modular/Packages.Contracts/WinProvision.Packages.Contracts.csproj" />
+    <Project Path="src/WinProvision.WinGet.Modular/Orchestration.Packages/WinProvision.Orchestration.Packages.csproj" />
     <Project Path="src/WinProvision.WinGet.Modular/Modules/WinGet.Cli/WinProvision.Modules.WinGet.Cli.csproj" />
     <Project Path="src/WinProvision.WinGet.Modular/Modules/WinGet.Com/WinProvision.Modules.WinGet.Com.csproj" />
     <Project Path="src/WinProvision.WinGet.Modular/Adapters/WinGet.Cli.Process/WinProvision.Adapters.WinGet.Cli.Process.csproj" />
@@ -27,6 +29,7 @@
     <Project Path="src/WinProvision.WinGet.Modular/tests/WinProvision.Modules.WinGet.Cli.Tests/WinProvision.Modules.WinGet.Cli.Tests.csproj" />
     <Project Path="src/WinProvision.WinGet.Modular/tests/WinProvision.Modules.WinGet.Com.Tests/WinProvision.Modules.WinGet.Com.Tests.csproj" />
     <Project Path="src/WinProvision.WinGet.Modular/tests/WinProvision.Architecture.Tests/WinProvision.Architecture.Tests.csproj" />
+    <Project Path="src/WinProvision.WinGet.Modular/tests/WinProvision.Orchestration.Packages.Tests/WinProvision.Orchestration.Packages.Tests.csproj" />
     <Project Path="tests/WinProvision.Core.Tests/WinProvision.Core.Tests.csproj" />
     <Project Path="tests/WinProvision.Viper.Tests/WinProvision.Viper.Tests.csproj" />
   </Folder>

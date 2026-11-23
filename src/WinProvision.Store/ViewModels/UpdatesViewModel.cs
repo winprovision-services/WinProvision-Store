@@ -34,6 +34,9 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
 
     // Coleções
     private readonly List<UpgradablePackage> _rawPackages = [];
+    private readonly ManualWinGetOffers _manualOffers = new();
+    private readonly Dictionary<UpgradablePackage, int> _manualOfferMessages = [];
+    internal IReadOnlyDictionary<UpgradablePackage, int> ManualOffers => _manualOfferMessages;
     private readonly ObservableCollection<UpgradablePackage> _filteredPackages = [];
     private readonly ObservableCollection<IgnoredUpdateEntry> _ignoredPackages = [];
 
@@ -141,8 +144,9 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
         var selected = packages.ToArray();
         foreach (var package in selected)
         {
-            _ignoredUpdatesService.Ignore(package.Id, package.AvailableVersion);
+            _ignoredUpdatesService.Ignore(package.Source, package.Id, package.CurrentVersion, package.AvailableVersion);
             _rawPackages.Remove(package);
+            _manualOfferMessages.Remove(package);
         }
         RefreshIgnoredUpdates();
         ApplyFilters();
@@ -151,7 +155,7 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
     public Task RestoreAsync(IEnumerable<IgnoredUpdateEntry> entries) => ObserveAsync(RestoreCoreAsync(entries.ToArray()));
     private async Task RestoreCoreAsync(IEnumerable<IgnoredUpdateEntry> entries)
     {
-        foreach (var entry in entries.ToArray()) _ignoredUpdatesService.Unignore(entry.AppId);
+        foreach (var entry in entries.ToArray()) _ignoredUpdatesService.Unignore(entry);
         RefreshIgnoredUpdates();
         await CheckUpdatesAsync();
     }
@@ -207,6 +211,7 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
         }
         HasError = false;
         ErrorMessage = string.Empty;
+        _manualOfferMessages.Clear();
         StatusText = "Procurando atualizações disponíveis...";
         SubtitleText = "Procurando atualizações disponíveis...";
         using var scanLifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
@@ -284,6 +289,7 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
         // Mesmo quando o CLI indica erro, linhas válidas de outdated continuam sendo
         // dados de atualização e não devem desaparecer por causa do código de saída.
         AddFilteredUpdates(result.Packages);
+        WinProvisionLog.Write($"UPDATE STAGE view-model provider={result.Source} count={_rawPackages.Count} sample={UpdateInventory.Sample(_rawPackages)}");
         if (result.ErrorMessage is null)
         {
             _successfulUpdateSources.Add(result.Source);
@@ -321,10 +327,17 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
                 && (string.IsNullOrWhiteSpace(package.IconUrl) || package.IconUrl == IconService.DefaultIconPackUri))
                 package.IconUrl = WinGetManifestIconService.GetPublishedIconUrl(package.Id, package.Source) ?? package.IconUrl;
 
-            if (!HasNewerAvailableVersion(package)
-                || _ignoredUpdatesService.IsIgnored(package.Id, package.AvailableVersion)
-                || (_packageOptions.Get(package.Id, package.Source)?.SkipMinorVersionSegments is { } skipLevel
-                    && IsMinorUpdate(package.CurrentVersion, package.AvailableVersion, skipLevel)))
+            if (_ignoredUpdatesService.IsIgnored(package.Source, package.Id, package.CurrentVersion, package.AvailableVersion))
+                continue;
+
+            if (_manualOffers.Find(package) is int rejectedCode)
+            {
+                _manualOfferMessages[package] = rejectedCode;
+                continue;
+            }
+
+            if (_packageOptions.Get(package.Id, package.Source)?.SkipMinorVersionSegments is { } skipLevel
+                && IsMinorUpdate(package.CurrentVersion, package.AvailableVersion, skipLevel))
                 continue;
 
             package.IsSelectedForUpdate = _selectAllByDefault;
@@ -341,36 +354,13 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
             ? $"Encontradas {_rawPackages.Count} atualizações."
             : pending.Length > 0 ? pending : "Nenhuma atualização disponível. Tudo em dia.";
         string warnings = _sourceWarnings.Count == 0 ? string.Empty : string.Join(" ", _sourceWarnings);
+        if (_manualOfferMessages.Count > 0)
+        {
+            if (_rawPackages.Count == 0 && pending.Length == 0)
+                result = "Nenhuma atualização executável disponível.";
+            result += " Atualização manual — " + string.Join(" | ", _manualOfferMessages.Select(offer => ManualWinGetOffers.Describe(offer.Key, offer.Value)).Distinct());
+        }
         return string.Join(" ", new[] { result, warnings }.Where(part => !string.IsNullOrWhiteSpace(part)));
-    }
-
-    private static bool HasNewerAvailableVersion(UpgradablePackage package)
-    {
-        string current = package.CurrentVersion.Trim();
-        string available = package.AvailableVersion.Trim();
-
-        if (string.IsNullOrEmpty(current)
-            || string.IsNullOrEmpty(available)
-            || current.Equals("Unknown", StringComparison.OrdinalIgnoreCase)
-            || available.Equals("Unknown", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        if (current.Equals(available, StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        // `choco outdated` has already applied NuGet/Chocolatey version semantics.
-        // Re-parsing its SemVer output as a numeric-only version would hide valid
-        // updates that include prerelease or metadata suffixes.
-        if (package.Source.Contains("chocolatey", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        return WinProvisionApiService.IsStrictlyNewerNumericVersion(NormalizeVersionQualifier(current), NormalizeVersionQualifier(available));
     }
 
     private static bool IsMinorUpdate(string current, string available, int level)
@@ -483,6 +473,7 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
         };
 
         var filteredList = queryable.ToList();
+        WinProvisionLog.Write($"UPDATE STAGE screen count={filteredList.Count} sample={UpdateInventory.Sample(filteredList)}");
         _filteredPackages.Clear();
         foreach (var item in filteredList)
         {
@@ -613,7 +604,8 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
         IsBusy = true; CanUpdate = false; CanSelect = false; CanReload = false;
         StatusText = $"Iniciando atualização de {selected.Count} aplicativo(s)...";
         using var operationBatch = _backend.BeginBatch();
-        int succeeded = 0, failed = 0;
+        int succeeded = 0, failed = 0, notApplicable = 0, divergent = 0;
+        var manualUpdates = new List<string>();
         try
         {
             using var batchGate = new SemaphoreSlim(_operationPreferences.Load().ParallelOperations);
@@ -630,7 +622,22 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
                             { Interactive = interactive || _packageOptions.Get(package.Id,package.Source)?.Interactive == true, IgnoreSecurityHash = ignoreSecurityHash, RequiresElevation = elevated || _packageOptions.Get(package.Id,package.Source)?.RequiresElevation == true } : null;
                         var result = await _backend.UpdateAsync(package, options);
                         if (result.Success) { succeeded++; _rawPackages.Remove(package); _filteredPackages.Remove(package); }
-                        else { failed++; package.IsSelectedForUpdate = false; }
+                        else
+                        {
+                            if (result.IsNotApplicable) notApplicable++;
+                            else if (result.IsDivergent || result.IsUnconfirmed) divergent++;
+                            else failed++;
+                            package.IsSelectedForUpdate = false;
+                            string? requestedVersion = options?.Version ?? _packageOptions.Get(package.Id, package.Source)?.Version;
+                            if (result.FailureReason == WingetFailureReason.NoApplicableUpgrade
+                                && (requestedVersion is null || requestedVersion == package.AvailableVersion))
+                            {
+                                _manualOffers.Record(package, result.ExitCode);
+                                _manualOfferMessages[package] = result.ExitCode;
+                                _rawPackages.Remove(package);
+                                manualUpdates.Add(ManualWinGetOffers.Describe(package, result.ExitCode));
+                            }
+                        }
                     }
                     catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
                     catch (Exception ex) { WinProvisionLog.Write($"Update failed {package.Id}: {ex}"); failed++; package.IsSelectedForUpdate = false; }
@@ -640,6 +647,10 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
             }));
             StatusText = failed == 0 ? $"Atualização concluída: {succeeded} pacote(s) atualizado(s) com sucesso."
                 : $"Atualização concluída: {succeeded} sucesso(s), {failed} falha(s). Verifique a fila.";
+            if (notApplicable > 0 || divergent > 0)
+                StatusText += $" {notApplicable} não aplicável(is), {divergent} com estado divergente ou não confirmado.";
+            if (manualUpdates.Count > 0)
+                StatusText += " Requer atualização manual — " + string.Join(" | ", manualUpdates);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { StatusText = "Atualização cancelada."; }
         finally { IsBusy = false; CanReload = true; ApplyFilters(); }
@@ -655,7 +666,10 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
         {
             token.ThrowIfCancellationRequested();
             if (!package.Source.Equals("winget", StringComparison.OrdinalIgnoreCase)
-                || string.IsNullOrWhiteSpace(package.CurrentVersion) || string.IsNullOrWhiteSpace(package.AvailableVersion))
+                || string.IsNullOrWhiteSpace(package.CurrentVersion) || string.IsNullOrWhiteSpace(package.AvailableVersion)
+                || string.Equals(package.CurrentVersion.Trim(), "Unknown", StringComparison.OrdinalIgnoreCase)
+                || package.CurrentVersion.StartsWith("< ", StringComparison.Ordinal)
+                || package.CurrentVersion.StartsWith("> ", StringComparison.Ordinal))
             { approved.Add(package); continue; }
             try
             {
