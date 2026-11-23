@@ -15,7 +15,7 @@ public static class OperationActionIconRegistry
 
     public static string GetIconKey(string iconId) => AppIconCatalog.ResolveKey(iconId) is { Length: > 0 } key
         ? key
-        : throw new KeyNotFoundException($"IconKeyNotFound: {iconId}");
+        : IconKeys.ActionApps;
 
     public static AppIconElement CreateIcon(string iconId) => AppIconFactory.Create(GetIconKey(iconId)) as AppIconElement
         ?? throw new InvalidOperationException("A fábrica de ícones retornou um tipo inesperado.");

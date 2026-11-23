@@ -21,6 +21,8 @@
     <EmbeddedResource Include="..\..\src\WinProvision.Store\Assets\catalog-bits.json" LogicalName="WinProvision.Store.Assets.catalog-bits.json" />
     <Compile Include="..\..\src\WinProvision.Store\Services\UpdateInventory.cs" Link="Services\UpdateInventory.cs" />
     <Compile Include="..\..\src\WinProvision.Store\Services\ModularWinGetInstallerFailure.cs" Link="Services\ModularWinGetInstallerFailure.cs" />
+    <Compile Include="..\..\src\WinProvision.Store\Services\WinGetStoreFaultBoundary.cs" Link="Services\WinGetStoreFaultBoundary.cs" />
+    <EmbeddedResource Include="..\..\src\WinProvision.Store\Assets\Icons\icon-manifest.json" LogicalName="OperationStateTests.icon-manifest.json" />
     <Compile Include="..\WinProvision.Viper.Tests\ViperTestServer.cs" Link="Fixtures\ViperTestServer.cs" />
     <Compile Include="..\..\src\WinProvision.Store\Services\ManualInstallCommandBuilder.cs" Link="Services\ManualInstallCommandBuilder.cs" />
     <Compile Include="..\..\src\WinProvision.Store\Services\CollectionScriptService.cs" Link="Services\CollectionScriptService.cs" />

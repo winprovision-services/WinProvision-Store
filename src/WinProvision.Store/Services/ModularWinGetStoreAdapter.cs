@@ -213,9 +213,22 @@ public sealed class ModularWinGetStoreAdapter
                     : result?.Category.ToString() ?? "nenhuma-tentativa";
         public string? Source { get; private set; }
 
-        public ValueTask<PackageCoordinatorResult> RunAsync(PackageOperationRequest request, CancellationToken token) =>
-            new PackageCoordinator(this, this, this, this, new PackageFallbackPolicy(request.Operation is PackageOperation.Install or PackageOperation.Upgrade ? IsTemporaryComInstallerFallback : null), new[] { "com", "cli" }, engineInformation: this)
-                .ExecuteAsync(request, null, token);
+        public async ValueTask<PackageCoordinatorResult> RunAsync(PackageOperationRequest request, CancellationToken token)
+        {
+            try
+            {
+                return await new PackageCoordinator(this, this, this, this,
+                    new PackageFallbackPolicy(request.Operation is PackageOperation.Install or PackageOperation.Upgrade ? IsTemporaryComInstallerFallback : null),
+                    new[] { "com", "cli" }, engineInformation: this)
+                    .ExecuteAsync(request, null, token).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                return new(PackageCoordinatorResultKind.Completed,
+                    WinGetStoreFaultBoundary.Classify(exception, token,
+                        ComInvoked || _cliAttempted ? PackageOperationStarted.Unknown : PackageOperationStarted.No), Route);
+            }
+        }
 
         public ValueTask<IReadOnlyList<PackageModuleRegistration>> ReadAsync(PackageOperation operation, CancellationToken token) =>
             ValueTask.FromResult<IReadOnlyList<PackageModuleRegistration>>(
@@ -231,6 +244,7 @@ public sealed class ModularWinGetStoreAdapter
             PackageOperationRequest request, CancellationToken token)
         {
             Source = request.Source;
+            Route = key;
             ComEvaluated |= key == "com";
             LastPhase = "pré-verificação";
             PackageOperationRequirements requirements = await Module(key).EvaluateRequirementsAsync(Build(request, key), token).ConfigureAwait(false);
@@ -280,7 +294,8 @@ public sealed class ModularWinGetStoreAdapter
             WingetMethod method = isCom ? WingetMethod.ComApi : WingetMethod.WingetExe;
             log?.Invoke(isCom ? "API COM" : fallback ? $"fallback para winget.exe: {FallbackReason(null)}" : CliOnlyReason(request.Operation) ?? "winget.exe");
             ui?.Invoke(new(InstallProgressPhase.Preparing, Method: method, IsFallback: fallback));
-            PackageOperationResult result = await module.ExecuteAsync(Build(request, key), new InlineProgress<PackageProgress>(update =>
+            var callback = new WinGetStoreFaultBoundary();
+            PackageOperationResult result = await module.ExecuteAsync(Build(request, key), new InlineProgress<PackageProgress>(update => callback.Report(() =>
             {
                 if (update.RawMessage is { Length: > 0 } line) log?.Invoke(line);
                 if (update.Phase is PackageProgressPhase.Download or PackageProgressPhase.Install)
@@ -291,7 +306,8 @@ public sealed class ModularWinGetStoreAdapter
                         ? InstallProgressPhase.Downloading : InstallProgressPhase.Installing,
                         update.Percentage, method, fallback));
                 }
-            }), token).ConfigureAwait(false);
+            })), token).ConfigureAwait(false);
+            result = callback.Complete(result, token);
             if (isCom)
             {
                 _comInfrastructureFailure = result.Category == PackageResultCategory.EngineFailure

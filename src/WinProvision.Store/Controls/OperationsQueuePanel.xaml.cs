@@ -158,6 +158,12 @@ public sealed partial class OperationsQueuePanel : UserControl
     }
     private static async void LoadIcon(FrameworkElement root, Image image, OperationViewModel model)
     {
+        try { await LoadIconAsync(root, image, model); }
+        catch (Exception exception) { Services.WinProvisionLog.Warning(exception, "OperationsQueue.LoadIcon"); }
+    }
+
+    private static async Task LoadIconAsync(FrameworkElement root, Image image, OperationViewModel model)
+    {
         var fallback = FindFallback(root);
         if (image is null || fallback is null) return;
         if (fallback is AppIconElement stateIcon)

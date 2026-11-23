@@ -467,6 +467,7 @@
     }
   ],
   "aliases": {
+    "apps": "action.apps",
     "Alert": "action.alert",
     "AppsList": "action.apps-list",
     "ArrowClockwise": "action.refresh",
