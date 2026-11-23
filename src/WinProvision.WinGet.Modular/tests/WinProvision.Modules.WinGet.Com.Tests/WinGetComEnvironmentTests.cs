@@ -42,6 +42,41 @@ public sealed class WinGetComEnvironmentTests
         Assert.NotNull(result.Data);
     }
 
+    [ComInProcessFact]
+    [Trait("Category", "COM-Environment")]
+    public async Task Explicit_versions_with_cli_installer_also_have_a_com_installer()
+    {
+        var adapter = new WinGetInProcessComApiAdapter();
+        foreach (string row in File.ReadLines(Path.Combine(AppContext.BaseDirectory, "installer-parity-cases.txt")))
+        {
+            string[] fields = row.Split('\t');
+            string id = fields[0];
+            string version = fields[1];
+            var start = new System.Diagnostics.ProcessStartInfo("winget")
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+            foreach (string arg in new[] { "show", "--id", id, "--exact", "--source", "winget",
+                "--version", version, "--disable-interactivity" })
+                start.ArgumentList.Add(arg);
+
+            using var process = System.Diagnostics.Process.Start(start)!;
+            Task<string> stdout = process.StandardOutput.ReadToEndAsync();
+            Task<string> stderr = process.StandardError.ReadToEndAsync();
+            await process.WaitForExitAsync();
+            string selected = await stdout;
+            Assert.True(process.ExitCode == 0 && selected.Contains("SHA256:", StringComparison.OrdinalIgnoreCase),
+                $"CLI did not select an installer for {id} {version}: {selected} {await stderr}");
+
+            var result = await adapter.InvokeAsync(new PackageApiRequest(
+                PackageOperation.Show, PackageId: id, Source: "winget", Version: version, Action: "installer"),
+                null, CancellationToken.None);
+            Assert.True(result.Category == PackageResultCategory.Success && result.Data is not null,
+                $"COM did not select an installer for {id} {version}: {result.Category} ({result.ExtendedErrorCode:X8})");
+        }
+    }
 }
 
 public sealed class ComInProcessFactAttribute : FactAttribute

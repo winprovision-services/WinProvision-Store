@@ -1,0 +1,2 @@
+VideoLAN.VLC	3.0.23
+BurntSushi.ripgrep.MSVC	15.1.0
