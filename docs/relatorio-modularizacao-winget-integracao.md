@@ -1,0 +1,106 @@
+# Relatório de fechamento WinGet e COM
+
+Worktree `C:\Projetos\WinProvision-WinGet-Modular`, branch `icones-padronizacao-wip-modular-clean`. Revisão de produção validada `a9963d2b68fb76f78ae23994279399d4827343c2`.
+
+## Contagens medidas
+
+| Critério | CLI | COM |
+|---|---:|---:|
+| N1(a) Funções representadas ou com exclusão oficial | 53/53 | 80/80 métodos dos IDLs com vínculo explicitamente conferido |
+| N1(b) Opções ou propriedades presentes no descritor | 948/948 | 74/74 propriedades de classes de entrada; 101/101 valores de opção/filtro |
+| N1(c) Opções com versão de introdução | 180/924 | 74/74 propriedades com revisão de contrato gravada |
+| N1(d) Códigos oficiais com categoria específica | 199/202; 6/202 com estágio; 2/202 com função e estágio | HRESULTs sem inventário completo |
+| N1(e) Status com categoria tabelada | — | 77/77 |
+| N2 Fluxos definidos cobertos por teoria | 16/16 | Núcleo compartilhado |
+
+O [script de medição](../src/WinProvision.WinGet.Modular/scripts/Measure-ModularCoverage.ps1) cruza os descritores Release com a revisão D1. Funções COM usam nomes distintos por tipo no IDL. Sobrecargas do mesmo nome compartilham uma entrada. Os numeradores de funções e propriedades COM contam os vínculos explicitamente conferidos no script. Não medem paridade de eventos, de propriedades de saída nem de todas as variantes. InstallOptions tem 18/18 propriedades e 18/18 revisões registradas.
+
+Os 263 valores dos dois IDLs incluem 77 status, 101 valores de entrada e 85 auxiliares. A classificação de categoria dos status não prova estágio por função. Para o HRESULT de privilégio 0x8A150019, 3/3 pontos de preflight de catálogo conferidos estão mapeados e testados. Outros HRESULTs e estados por função seguem sem contagem completa. [Implementação oficial de Add, Remove e Edit](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/Microsoft.Management.Deployment/PackageManager.cpp#L1353-L1472)
+
+
+D1 fixa a versão **1.29.380**, tag `v1.29.380`, commit `000f6b55151cb0f1afd2933bb54c62a4724b9ca8`, publicada em 21/09/2026 às 18:45:34 UTC como release estável. A página Latest e a CLI local concordaram. A API de configuração entra pelo IDL público e pelo uso do processador em `configure`. `dscv3` também fornece recursos nativos próprios. [Release](https://github.com/microsoft/winget-cli/releases/tag/v1.29.380) · [RootCommand](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Commands/RootCommand.cpp) · [Deployment IDL](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/Microsoft.Management.Deployment/PackageManager.idl) · [Configuration IDL](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/Microsoft.Management.Configuration/Microsoft.Management.Configuration.idl) · [ConfigureCommand](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Commands/ConfigureCommand.cpp) · [DscCommand](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Commands/DscCommand.cpp)
+
+## Matriz função × motor
+
+| Função | winget.exe | COM |
+|---|---|---|
+| Versão e canal | PENDENTE — versão estruturada verificada, datas de opções globais incompletas | PENDENTE — `PackageManager.Version` ligado, sem verificação real da função |
+| Info, Help, Error, Complete | PENDENTE — comandos presentes, opções históricas incompletas | NÃO SUPORTADO — superfícies da CLI, ausentes nos dois IDLs |
+| Search, Show, List | PENDENTE — consulta CLI verificada, opções e estágios ainda sob revisão | PENDENTE — consulta real in-process verificada, propriedades de entrada e revisões medidas |
+| Informações do instalador e status instalado | PENDENTE — Show informa instalador, sem equivalente próprio a `CheckInstalledStatusAsync` | PENDENTE — ações de Show e filtros ligados, execução real de todas as variantes não verificada |
+| Catálogos: list, add, remove, edit, update | PENDENTE — ações e privilégios representados, datas incompletas | PENDENTE — ações ligadas, edit in-process, ativação out-of-process do edit ausente no manifesto local |
+| Catálogos: reset, export | PENDENTE — respectivas ações e opções, datas incompletas | PENDENTE — remoção preservando dados cobre reset de uma fonte, sem equivalência comprovada para reset global ou exportação |
+| Hash, Validate, Features, Experimental, Font | PENDENTE — comandos presentes, datas e códigos por função incompletos | NÃO SUPORTADO — sem equivalentes de Deployment nos IDLs; validação de configuração é independente |
+| Settings | PENDENTE — set/reset posicionais, administração e export presentes | PENDENTE — `PackageManagerSettings` in-process, datas e condições de inicialização sob revisão |
+| Export e Import de pacotes | PENDENTE — arquivo estruturado para Export e entrada obrigatória para Import | NÃO SUPORTADO — sem importação/exportação de pacotes no Deployment IDL |
+| Pin list/add/remove/reset | PENDENTE — ações e efeitos presentes, datas e códigos incompletos | NÃO SUPORTADO — nenhum método público de pin no Deployment IDL |
+| Install, Upgrade, Uninstall, Repair, Download | PENDENTE — descritores e porta falsa, datas e estágios incompletos | PENDENTE — chamadas, progresso e opções ligados, HRESULTs incompletos |
+| Progresso de instalação, desinstalação, download | NÃO SUPORTADO — comandos CLI não expõem consulta independente de operação existente | PENDENTE — três observadores ligados, sem validação de contrato por versão |
+| Resume e MCP | PENDENTE — descritores, opções e datas sob revisão | NÃO SUPORTADO — ausentes nos IDLs |
+| Configure: abrir, histórico, detalhes, conflitos, descoberta, teste, validação, aplicar, unidades, configurações | PENDENTE — subcomandos e aplicação raiz presentes, opções e metadados incompletos | PENDENTE — ações ligadas e testadas com porta falsa, execução real de todas as variantes não verificada |
+| DSC v3: package, source, user-settings-file, admin-settings; get/set/test/export/schema/manifest | PENDENTE — entrada e saída JSON ligadas, sem execução real | NÃO SUPORTADO — recursos nativos registrados em DscCommand, sem API correspondente no Deployment IDL |
+| Debug, Test, DscTestFileResource e DscTestJsonResource | NÃO SUPORTADO quando compilado com `AICLI_DISABLE_TEST_HOOKS` — guardas nos comandos oficiais | NÃO SUPORTADO — superfícies internas de teste, ausentes nos IDLs públicos |
+
+## Gate C1/C2
+
+Clean Debug e Release e restore concluídos com código 0. Builds Debug e Release emitiram `0 Aviso(s)` e `0 Erro(s)`. Cada configuração aprovou 471 testes (arquitetura 7, contratos 3, núcleo 36, CLI 254 e COM 171), sem falhas ou ignorados. O gate excluiu as categorias dependentes do ambiente. As provas e integrações de C6 abaixo são históricos da rodada anterior.
+
+## Gate final C6
+
+Clean em Debug e Release e restore retornaram código 0. Os dois builds registraram `0 Aviso(s)` e `0 Erro(s)`. Cada configuração aprovou 573 testes (arquitetura 7, contratos 3, núcleo 44, CLI 269 e COM 250), sem falhas. As categorias dependentes do ambiente ficaram fora do gate. As provas e integrações abaixo são da rodada anterior.
+
+## Provas e integração anteriores
+
+| Verificação | Saída observada |
+|---|---|
+| Clean Debug e Release, restore | `cleanDebug exit=0`, `cleanRelease exit=0`, `restore exit=0` |
+| Build Debug e Release | `buildDebug exit=0`, `buildRelease exit=0`, ambos `0 Aviso(s)` e `0 Erro(s)` |
+| Testes Debug e Release | `testDebug exit=0`, `testRelease exit=0`. 395 aprovados por configuração. Contratos 3, arquitetura 7, núcleo 36, CLI 254, COM 95. |
+| Prova 1 — retirar entrada CLI e status COM | `cliTotality exit=1`, `Actual:   RawResultCode { Domain = ProcessExitCode, Value = -1978335212, Symbol =  }`. `comTotality exit=1`, `Missing classification for FindPackagesResult.AccessDenied`. |
+| Prova 2 — literal não documentado | `literal exit=1`, `error WPL001: Text literal must be moved to a type marked with DocumentedTable and an official source` |
+| Prova 3 — categoria sem decisão | `decision exit=1`, `error WPL004: Decision table does not cover enum member 'DecisionAuditProbe'` |
+| CLI leitura | `CLI version: v1.29.380` · `CLI category=PackageNotFound raw=-1978335212 symbol=APPINSTALLER_CLI_ERROR_NO_APPLICATIONS_FOUND` · `cli exit=0` |
+| COM in-process win-x64 | `INPROC status=Ok value=0x00000000 category=Success data=[]` · `com exit=0` |
+
+As alterações temporárias das provas foram restauradas byte a byte. Nenhuma operação real de mutação, Sandbox ou DSC foi executada.
+
+## Lacunas e fontes
+
+| Unidade | Evidência faltante |
+|---|---|
+| C1 | Nenhum item faltante nas quatro contagens. O recorte mede métodos por nome em cada tipo, propriedades de entrada, valores de entrada e revisões. Eventos, propriedades de saída e variantes de sobrecarga ficam fora dessas quatro métricas. |
+| C2 | HIPÓTESE para versão de introdução COM. O IDL declara revisões por contrato. ApiInformation.IsApiContractPresent confirma metadados disponíveis ao processo, sem garantia documentada de que sejam os da instância ativada. PackageManager.Version só devolve GetClientVersion. Falta uma fonte que comprove a revisão efetivamente suportada pelo servidor, então o núcleo não pressupõe uma revisão. [ApiInformation](https://learn.microsoft.com/en-us/uwp/api/windows.foundation.metadata.apiinformation?view=winrt-28000) · [PackageManager::Version](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/Microsoft.Management.Deployment/PackageManager.cpp) |
+| C3 | HIPÓTESE para estágio e infraestrutura dos resultados restantes. Categoria ou AccessDenied por si só não comprova em que estágio ocorreu. |
+| C4 | COMMAND_REQUIRES_ADMIN indica operação não iniciada apenas em install e upgrade com alvo único. A verificação precede a instalação de dependências e a execução do instalador, inclusive a remoção da versão anterior. O núcleo admite um novo pedido elevado se o contexto de privilégio era indeterminado. Desinstalação, operações de fonte e lotes mantêm início desconhecido. A contagem de estágio global continua com a classificação genérica desconhecida para esse símbolo. [DependenciesFlow.cpp:138](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/DependenciesFlow.cpp#L138) · [InstallFlow.cpp:620–651](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/InstallFlow.cpp#L620-L651) · [FontFlow.cpp:321](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/FontFlow.cpp#L321) |
+| C5 | 744/924 versões CLI congeladas como HIPÓTESE. As 180 preenchidas usam notas de release ou ocorrência histórica confirmada no comando ou nos argumentos comuns. O levantamento central percorreu 143 tags e reconheceu duas formas sintáticas. Faltam evidências de primeira inclusão por comando para as restantes. Os testes confirmam envio da opção sem data e preservação do código bruto ao classificar a rejeição de argumentos como opção não suportada. |
+| COM elevado | Não aplicável por design: COM não ativa em token elevado (0x80040154); operações elevadas usam a CLI (D4). Fonte: medição do proprietário com App Installer 1.29.380 na mesma conta. |
+
+A [fila](progresso-modularizacao.md) registra as unidades e os limites de evidência.
+
+### C4 · Demais códigos da CLI usados em decisões
+
+| Código | Estágio do pedido e evidência |
+|---|---|
+| MSSTORE_BLOCKED_BY_POLICY e MSSTORE_APP_BLOCKED_BY_POLICY | Desconhecido. A checagem precede a chamada Store do pacote atual. A instalação comum pode instalar dependências antes de entrar nessa checagem. [MSStoreInstallerHandler.cpp:47–53](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/MSStoreInstallerHandler.cpp#L47-L53) · [MSStoreInstallerHandler.cpp:423](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/MSStoreInstallerHandler.cpp#L423) · [InstallFlow.cpp:449–450](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/InstallFlow.cpp#L449-L450) · [InstallFlow.cpp:641–651](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/InstallFlow.cpp#L641-L651) |
+| BLOCKED_BY_POLICY | Desconhecido. A CLI retorna o código na validação inicial e também o propaga no tratamento de exceções do fluxo. [Core.cpp:197](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Core.cpp#L197) · [WorkflowBase.cpp:626](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/WorkflowBase.cpp#L626) · [DscAdminSettingsResource.cpp:193](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Commands/DscAdminSettingsResource.cpp#L193) |
+| ADMIN_CONTEXT_ACTION_PROHIBITED | Desconhecido. Bloqueia a desinstalação ou o reparo do pacote atual. Na atualização, GetUninstallInfo também roda na execução do instalador, após o fluxo de dependências. [UninstallFlow.cpp:242](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/UninstallFlow.cpp#L242) · [ShellExecuteInstallerHandler.cpp:389](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/ShellExecuteInstallerHandler.cpp#L389) · [InstallFlow.cpp:431](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/InstallFlow.cpp#L431) · [InstallFlow.cpp:641–651](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/InstallFlow.cpp#L641-L651) |
+| INSTALLER_PROHIBITS_ELEVATION | Não iniciada. EnsureApplicableInstaller chama a validação de suporte que emite o código, antes de invocar o instalador. [InstallFlow.cpp:323–325](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/InstallFlow.cpp#L323-L325) · [InstallFlow.cpp:685](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/InstallFlow.cpp#L685) |
+| INSTALL_BLOCKED_BY_POLICY | Iniciada. ReportInstallerResult classifica o retorno de um instalador já executado. [InstallFlow.cpp:140](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/InstallFlow.cpp#L140) · [InstallFlow.cpp:493–569](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/InstallFlow.cpp#L493-L569) |
+
+Política bloqueada e contexto proibido encerram o pedido, sem fallback ou novo pedido elevado.
+
+O novo pedido elevado repete o subcomando original. O carregamento de checkpoint exige o subcomando resume e um identificador. O fluxo normal cria um novo identificador caso precise de checkpoint. COMMAND_REQUIRES_ADMIN segue o caminho padrão de limpeza no destrutor do contexto. Essa verificação foi feita no código da tag. [ResumeCommand.cpp:80–87](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Commands/ResumeCommand.cpp#L80-L87) · [CheckpointManager.cpp:41–55](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/CheckpointManager.cpp#L41-L55) · [ExecutionContext.cpp:23–44](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/ExecutionContext.cpp#L23-L44)
+
+## Inventário complementar da superfície COM
+
+Medição sem filtro com os dois IDLs da tag v1.29.380, fixados por hash. Os numeradores exigem vínculo explícito, tipo e enum compatíveis com o IDL.
+
+| Vínculos | Antes | Depois |
+|---|---:|---:|
+| Eventos | 0/4 | 4/4 |
+| Propriedades de saída | 0/246 | 246/246 |
+| Assinaturas de sobrecarga | 0/6 | 6/6 |
+
+As três listas de faltantes estão vazias. Os incrementos por classe constam na fila. Os testes verificaram inscrição e cancelamento com fontes falsas, metadados gerados e rotas de sobrecarga. A hipótese C2 e os oito casos de independência do núcleo foram preservados.
+
+Clean e restore concluídos. Builds Debug e Release com zero avisos e zero erros. Em Debug, a checagem de identidade sinalizou Windows.Foundation.DateTime como identificador de app. O teste de arquitetura passou após reconhecer seis tipos WinRT exatos nos descritores gerados. Os demais projetos Debug e a suíte Release passaram, totalizando 556 testes aprovados por configuração. As categorias dependentes do ambiente ficaram fora do gate.

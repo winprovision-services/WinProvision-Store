@@ -1,0 +1,5 @@
+Log C:\Projetos\WinProvision-Store-WinGet-Integracao\docs\installer-probe-ripgrep\none-14.1.1-com.log
+Ação=installer pacote=BurntSushi.ripgrep.MSVC rota=com fonte=winget
+Executando rota=com
+rota=com categoria=NoApplicableInstaller iniciada=No bruto=WinGetComStatus:0x00000000 hresult=n/d instalador=n/d reinício=n/d
+NoApplicableInstaller

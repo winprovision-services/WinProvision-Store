@@ -1,0 +1,42 @@
+Encontrado 7-Zip [7zip.7zip]
+Versão: 25.01
+Fornecedor: Igor Pavlov
+URL do Fornecedor: https://7-zip.org/
+URL de Suporte do Fornecedor: https://7-zip.org/support.html
+Autor: Igor Pavlov
+Moniker: 7zip
+Descrição: A file archiver with a high compression ratio.
+Página inicial: https://7-zip.org/download.html
+Licença: LGPL-2.1
+URL da licença: https://7-zip.org/license.txt
+Copyright: Copyright © 1999-2026 Igor Pavlov.
+Notas de Versão
+  - CVE-2025-55188 : The code for handling symbolic links has been changed
+    to provide greater security when extracting files from archives.
+    Command line switch -snld20 can be used to bypass default security
+    checks when creating symbolic links.
+URL de Notas de Versão: https://github.com/ip7z/7zip/releases/tag/25.01
+Documentação:
+  FAQ: https://7-zip.org/faq.html
+Marcas:
+  7zfiles
+  archive
+  archiver
+  compress
+  compression
+  decompress
+  decompression
+  extract
+  extractor
+  rarfiles
+  targzfiles
+  unarchive
+  unarchiver
+  unzip
+  zip
+Instaladora:
+  Tipo de instalador: wix
+  URL do instalador: https://7-zip.org/a/7z2501-x64.msi
+  Instalador SHA256: e7eb0b7ed5efa4e087b7b17f191797f7af5b7f442d1290c66f3a21777005ef57
+  Data do Lançamento: 2025-08-03
+  Distribuição Offline Com Suporte: true

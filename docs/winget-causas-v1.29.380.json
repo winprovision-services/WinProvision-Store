@@ -1,0 +1,558 @@
+{
+  "revision": "000f6b55151cb0f1afd2933bb54c62a4724b9ca8",
+  "complete": false,
+  "entries": [
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_INSTALL_UPGRADE_NOT_SUPPORTED",
+      "hresult": "0x8A150114",
+      "operations": [
+        "upgrade"
+      ],
+      "stage": "Validação do instalador de atualização",
+      "comPreflight": "Sem campo público de UpgradeBehavior no PackageInstallerInfo",
+      "cliOption": "nenhuma",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/InstallFlow.cpp",
+        "line": 696
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 187
+      },
+      "verifiedTreatment": {
+        "com": "NoApplicableUpgrade; preserva CatalogError e HRESULT como dados brutos",
+        "cli": "NoApplicableUpgrade; preserva o código de processo e o símbolo"
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_PACKAGE_IS_PINNED",
+      "hresult": "0x8A150068",
+      "operations": [
+        "upgrade"
+      ],
+      "stage": "Seleção de versão sujeita ao pin",
+      "comPreflight": "Sem metadado público de pin",
+      "cliOption": "--include-pinned para pin simples; --force conforme o tipo",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/UpdateFlow.cpp",
+        "line": 167
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 127
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_UPDATE_NOT_APPLICABLE",
+      "hresult": "0x8A15002B",
+      "operations": [
+        "upgrade"
+      ],
+      "stage": "Seleção de versão aplicável",
+      "comPreflight": "CatalogPackage.IsUpdateAvailable e PackageVersionInfo.GetApplicableInstaller cobrem apenas parte da seleção",
+      "cliOption": "--version, --include-unknown, --scope, --architecture, --installer-type",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/UpdateFlow.cpp",
+        "line": 194
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 66
+      },
+      "verifiedTreatment": {
+        "cli": "NoApplicableUpgrade",
+        "com": "NoApplicableUpgrade"
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_PACKAGE_ALREADY_INSTALLED",
+      "hresult": "0x8A150061",
+      "operations": [
+        "install"
+      ],
+      "stage": "Detecção de instalação existente",
+      "comPreflight": "CatalogPackage.InstalledVersion",
+      "cliOption": "--force ou --no-upgrade conforme intenção",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/UpdateFlow.cpp",
+        "line": 336
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 120
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_NO_APPLICABLE_INSTALLER",
+      "hresult": "0x8A150010",
+      "operations": [
+        "install",
+        "upgrade"
+      ],
+      "stage": "Seleção por arquitetura, escopo e tipo",
+      "comPreflight": "PackageVersionInfo.GetApplicableInstaller; PackageInstallerInfo.Scope, Architecture e InstallerType",
+      "cliOption": "--scope, --architecture, --installer-type",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/InstallFlow.cpp",
+        "line": 320
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 39
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_INSTALLER_PROHIBITS_ELEVATION",
+      "hresult": "0x8A150056",
+      "operations": [
+        "install",
+        "upgrade"
+      ],
+      "stage": "Validação do token antes do instalador",
+      "comPreflight": "PackageInstallerInfo.ElevationRequirement",
+      "cliOption": "executar sem elevação",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/InstallFlow.cpp",
+        "line": 685
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 109
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_COMMAND_REQUIRES_ADMIN",
+      "hresult": "0x8A150019",
+      "operations": [
+        "install",
+        "upgrade"
+      ],
+      "stage": "Validação do token para escopo de máquina",
+      "comPreflight": "PackageInstallerInfo.Scope e ElevationRequirement",
+      "cliOption": "--scope combinado com o token adequado",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/WorkflowBase.cpp",
+        "line": 1712
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 48
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_MULTIPLE_APPLICATIONS_FOUND",
+      "hresult": "0x8A150016",
+      "operations": [
+        "uninstall"
+      ],
+      "stage": "Seleção do registro instalado",
+      "comPreflight": "Resultados de FindPackages e metadados do instalado",
+      "cliOption": "--version, --scope, --all-versions, --product-code",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/UninstallFlow.cpp",
+        "line": 150
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 45
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_PACKAGE_AGREEMENTS_NOT_ACCEPTED",
+      "hresult": "0x8A150041",
+      "operations": [
+        "install",
+        "upgrade"
+      ],
+      "stage": "Contratos do pacote",
+      "comPreflight": "GetCatalogPackageMetadata e InstallOptions.AcceptPackageAgreements",
+      "cliOption": "--accept-package-agreements",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/PromptFlow.cpp",
+        "line": 219
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 88
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_SOURCE_AGREEMENTS_NOT_ACCEPTED",
+      "hresult": "0x8A150046",
+      "operations": [
+        "install",
+        "upgrade",
+        "uninstall"
+      ],
+      "stage": "Contratos ao conectar fonte",
+      "comPreflight": "PackageCatalogReference.SourceAgreements e AcceptSourceAgreements",
+      "cliOption": "--accept-source-agreements",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/PromptFlow.cpp",
+        "line": 420
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 93
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_INSTALLER_HASH_MISMATCH",
+      "hresult": "0x8A150011",
+      "operations": [
+        "install",
+        "upgrade"
+      ],
+      "stage": "Verificação do download",
+      "comPreflight": "Resultado; InstallOptions.AllowHashMismatch altera a política",
+      "cliOption": "--ignore-security-hash",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/DownloadFlow.cpp",
+        "line": 580
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 40
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_INSTALL_DEPENDENCIES",
+      "hresult": "0x8A150110",
+      "operations": [
+        "install",
+        "upgrade"
+      ],
+      "stage": "Execução de dependências",
+      "comPreflight": "Resultado da operação",
+      "cliOption": "--skip-dependencies",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/DependenciesFlow.cpp",
+        "line": 218
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 183
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_INSTALL_MISSING_DEPENDENCY",
+      "hresult": "0x8A150104",
+      "operations": [
+        "install",
+        "upgrade"
+      ],
+      "stage": "Resolução de dependência",
+      "comPreflight": "Resultado da operação",
+      "cliOption": "--skip-dependencies",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/DependenciesFlow.cpp",
+        "line": 303
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 171
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_INSTALL_PACKAGE_IN_USE",
+      "hresult": "0x8A150101",
+      "operations": [
+        "install",
+        "upgrade"
+      ],
+      "stage": "Código esperado devolvido pelo instalador",
+      "comPreflight": "Resultado da operação",
+      "cliOption": "nenhuma",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/InstallFlow.cpp",
+        "line": 108
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 168
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_INSTALL_PACKAGE_IN_USE_BY_APPLICATION",
+      "hresult": "0x8A150111",
+      "operations": [
+        "install",
+        "upgrade"
+      ],
+      "stage": "Código esperado devolvido pelo instalador",
+      "comPreflight": "Resultado da operação",
+      "cliOption": "nenhuma",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/InstallFlow.cpp",
+        "line": 110
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 184
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_INSTALL_REBOOT_REQUIRED_FOR_INSTALL",
+      "hresult": "0x8A15010A",
+      "operations": [
+        "install",
+        "upgrade"
+      ],
+      "stage": "Código esperado devolvido pelo instalador",
+      "comPreflight": "Resultado da operação",
+      "cliOption": "nenhuma",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/InstallFlow.cpp",
+        "line": 130
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 177
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_INSTALL_REBOOT_REQUIRED_TO_FINISH",
+      "hresult": "0x8A150109",
+      "operations": [
+        "install",
+        "upgrade"
+      ],
+      "stage": "Código esperado devolvido pelo instalador",
+      "comPreflight": "InstallResult.RebootRequired",
+      "cliOption": "--allow-reboot",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/InstallFlow.cpp",
+        "line": 128
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 176
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_MSSTORE_BLOCKED_BY_POLICY",
+      "hresult": "0x8A15001B",
+      "operations": [
+        "install",
+        "upgrade"
+      ],
+      "stage": "Política da Store",
+      "comPreflight": "Resultado da operação",
+      "cliOption": "nenhuma",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/MSStoreInstallerHandler.cpp",
+        "line": 47
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 50
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_PORTABLE_PACKAGE_ALREADY_EXISTS",
+      "hresult": "0x8A150054",
+      "operations": [
+        "install",
+        "upgrade"
+      ],
+      "stage": "Validação do destino portátil",
+      "comPreflight": "Resultado da operação",
+      "cliOption": "--force",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/PortableFlow.cpp",
+        "line": 107
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 107
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_PORTABLE_UNINSTALL_FAILED",
+      "hresult": "0x8A150057",
+      "operations": [
+        "uninstall"
+      ],
+      "stage": "Remoção de arquivo portátil",
+      "comPreflight": "Resultado da operação",
+      "cliOption": "--purge, --preserve, --force conforme o caso",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/PortableFlow.cpp",
+        "line": 293
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 110
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_FAILED_TO_OPEN_ALL_SOURCES",
+      "hresult": "0x8A15004B",
+      "operations": [
+        "install",
+        "upgrade",
+        "uninstall"
+      ],
+      "stage": "Abertura das fontes",
+      "comPreflight": "PackageCatalogReference.ConnectAsync",
+      "cliOption": "--source para escolher uma fonte disponível",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/WorkflowBase.cpp",
+        "line": 263
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 98
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_NO_UNINSTALL_INFO_FOUND",
+      "hresult": "0x8A15002F",
+      "operations": [
+        "uninstall"
+      ],
+      "stage": "Busca de informações do desinstalador",
+      "comPreflight": "PackageVersionInfo.GetMetadata para parte dos tipos",
+      "cliOption": "nenhuma",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/UninstallFlow.cpp",
+        "line": 267
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 70
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_EXEC_UNINSTALL_COMMAND_FAILED",
+      "hresult": "0x8A150030",
+      "operations": [
+        "upgrade",
+        "uninstall"
+      ],
+      "stage": "Execução do desinstalador",
+      "comPreflight": "Resultado da operação",
+      "cliOption": "nenhuma",
+      "emission": {
+        "file": "src/AppInstallerCLICore/Workflows/UninstallFlow.cpp",
+        "line": 364
+      },
+      "definition": {
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
+        "line": 71
+      }
+    },
+    {
+      "symbol": "PINNED_BY_MANIFEST",
+      "hresult": null,
+      "operations": [
+        "upgrade"
+      ],
+      "stage": "Listagem de atualizações e filtragem do lote",
+      "comPreflight": "PinnedState não consta de PackageVersionMetadataField",
+      "cliOption": "Alvo explícito via --id; sem --all",
+      "emission": {
+        "line": 1254,
+        "file": "src/AppInstallerCLICore/Workflows/WorkflowBase.cpp"
+      },
+      "recordedAt": {
+        "line": 275,
+        "file": "src/AppInstallerRepositoryCore/PackageTrackingCatalog.cpp"
+      }
+    },
+    {
+      "symbol": "MSIX_DEPLOYMENT_ERROR",
+      "hresult": null,
+      "operations": [
+        "install",
+        "upgrade"
+      ],
+      "stage": "Implantação MSIX; HRESULT vem da API de implantação",
+      "comPreflight": "PackageInstallerInfo.InstallerType indica MSIX; sem verificação geral de implantação",
+      "cliOption": "--scope e --installer-type selecionam a variante",
+      "emission": {
+        "line": 231,
+        "file": "src/AppInstallerCLICore/Workflows/InstallFlow.cpp"
+      }
+    },
+    {
+      "symbol": "MSSTORE_INSTALL_ERROR",
+      "hresult": null,
+      "operations": [
+        "install",
+        "upgrade"
+      ],
+      "stage": "Instalação pela Microsoft Store; HRESULT devolvido pelo handler",
+      "comPreflight": "Sem API pública de pré-verificação geral de licença para instalar",
+      "cliOption": "nenhuma opção de instalação que ignore licença",
+      "emission": {
+        "line": 175,
+        "file": "src/AppInstallerCLICore/Workflows/MSStoreInstallerHandler.cpp"
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_NO_MANIFEST_FOUND",
+      "hresult": "0x8A150017",
+      "operations": [
+        "show",
+        "install",
+        "upgrade"
+      ],
+      "stage": "Resolução do manifesto para uma versão exata",
+      "comPreflight": "PackageVersionInfo e CatalogPackage.AvailableVersions",
+      "cliOption": "--version com chave exata de catálogo",
+      "emission": {
+        "line": 1511,
+        "file": "src/AppInstallerCLICore/Workflows/WorkflowBase.cpp"
+      },
+      "definition": {
+        "line": 46,
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h"
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_UPGRADE_VERSION_UNKNOWN",
+      "hresult": "0x8A150050",
+      "operations": [
+        "upgrade"
+      ],
+      "stage": "Validação de versão e canal na montagem da operação COM",
+      "comPreflight": "PackageVersionInfo.Version e Channel; InstallOptions.AllowUpgradeToUnknownVersion",
+      "cliOption": "A CLI trata versão instalada desconhecida via --include-unknown, condição distinta",
+      "emission": {
+        "line": 882,
+        "file": "src/Microsoft.Management.Deployment/PackageManager.cpp"
+      },
+      "definition": {
+        "line": 103,
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h"
+      },
+      "verifiedTreatment": {
+        "cli": "NoApplicableUpgrade",
+        "com": "NoApplicableUpgrade"
+      }
+    },
+    {
+      "symbol": "APPINSTALLER_CLI_ERROR_UPGRADE_VERSION_NOT_NEWER",
+      "hresult": "0x8A15004F",
+      "operations": [
+        "upgrade"
+      ],
+      "stage": "Comparação da versão instalada com a oferta COM",
+      "comPreflight": "PackageVersionInfo.CompareToVersion",
+      "cliOption": "--version para selecionar versão mais nova",
+      "emission": {
+        "line": 887,
+        "file": "src/Microsoft.Management.Deployment/PackageManager.cpp"
+      },
+      "definition": {
+        "line": 102,
+        "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h"
+      },
+      "verifiedTreatment": {
+        "cli": "NoApplicableUpgrade",
+        "com": "NoApplicableUpgrade"
+      }
+    }
+  ]
+}

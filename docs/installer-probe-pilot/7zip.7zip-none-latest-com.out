@@ -1,0 +1,5 @@
+Log C:\Projetos\WinProvision-Store-WinGet-Integracao\docs\installer-probe-pilot\7zip.7zip-none-latest-com.log
+Ação=installer pacote=7zip.7zip rota=com fonte=winget
+Executando rota=com
+rota=com categoria=Success iniciada=Yes bruto=WinGetComStatus:0x00000000 hresult=n/d instalador=n/d reinício=n/d
+{"Type":"Wix","NestedType":"Unknown","Architecture":"X64","Scope":"System","Locale":"","ElevationRequirement":"ElevatesSelf"}

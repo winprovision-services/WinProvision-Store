@@ -1,0 +1,123 @@
+Verificação iniciada em 2026-11-22 20:05:12
+Branch integracao-store-winget
+HEAD 407e131bd3482075216ae2402f6e89e462dfaed6
+  Determinando os projetos a serem restaurados...
+  C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Modules\WinGet.Com\WinProvision.Modules.WinGet.Com.csproj restaurado (em 1,1 seg).
+  C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Kernel\WinProvision.Kernel.csproj restaurado (em 1 seg).
+  C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Analyzers\WinProvision.LiteralPolicy.Analyzers\WinProvision.LiteralPolicy.Analyzers.csproj restaurado (em 998 ms).
+  C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Modules\WinGet.Cli\WinProvision.Modules.WinGet.Cli.csproj restaurado (em 1,01 seg).
+  C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Adapters\WinGet.Cli.Process\WinProvision.Adapters.WinGet.Cli.Process.csproj restaurado (em 10 ms).
+  C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Packages.Contracts\WinProvision.Packages.Contracts.csproj restaurado (em 8 ms).
+  C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Orchestration.Packages\WinProvision.Orchestration.Packages.csproj restaurado (em 12 ms).
+  C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Adapters\WinGet.Com\WinProvision.Adapters.WinGet.Com.csproj restaurado (em 91 ms).
+  5 de 13 projetos estão atualizados para restauração.
+  WinProvision.LiteralPolicy.Analyzers -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Analyzers\WinProvision.LiteralPolicy.Analyzers\bin\Debug\net10.0\WinProvision.LiteralPolicy.Analyzers.dll
+  WinProvision.Architecture.Tests -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Architecture.Tests\bin\Debug\net10.0-windows10.0.26100.0\WinProvision.Architecture.Tests.dll
+  WinProvision.Packages.Contracts -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Packages.Contracts\bin\Debug\net10.0\WinProvision.Packages.Contracts.dll
+  WinProvision.Kernel -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Kernel\bin\Debug\net10.0\WinProvision.Kernel.dll
+  WinProvision.Adapters.WinGet.Com -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Adapters\WinGet.Com\bin\Debug\net10.0-windows10.0.26100.0\WinProvision.Adapters.WinGet.Com.dll
+  WinProvision.Packages.Contracts.Tests -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Packages.Contracts.Tests\bin\Debug\net10.0-windows10.0.26100.0\WinProvision.Packages.Contracts.Tests.dll
+  WinProvision.Adapters.WinGet.Cli.Process -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Adapters\WinGet.Cli.Process\bin\Debug\net10.0\WinProvision.Adapters.WinGet.Cli.Process.dll
+  WinProvision.Modules.WinGet.Cli -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Modules\WinGet.Cli\bin\Debug\net10.0\WinProvision.Modules.WinGet.Cli.dll
+  WinProvision.Modules.WinGet.Com -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Modules\WinGet.Com\bin\Debug\net10.0\WinProvision.Modules.WinGet.Com.dll
+  WinProvision.Orchestration.Packages -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Orchestration.Packages\bin\Debug\net10.0\WinProvision.Orchestration.Packages.dll
+  WinProvision.Modules.WinGet.Com.Tests -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Modules.WinGet.Com.Tests\bin\Debug\net10.0-windows10.0.26100.0\WinProvision.Modules.WinGet.Com.Tests.dll
+  WinProvision.Orchestration.Packages.Tests -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Orchestration.Packages.Tests\bin\Debug\net10.0\WinProvision.Orchestration.Packages.Tests.dll
+  WinProvision.Modules.WinGet.Cli.Tests -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Modules.WinGet.Cli.Tests\bin\Debug\net10.0-windows10.0.26100.0\WinProvision.Modules.WinGet.Cli.Tests.dll
+
+Compilação com êxito.
+    0 Aviso(s)
+    0 Erro(s)
+
+Tempo Decorrido 00:00:27.19
+Execução de teste para C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Architecture.Tests\bin\Debug\net10.0-windows10.0.26100.0\WinProvision.Architecture.Tests.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+Execução de teste para C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Modules.WinGet.Cli.Tests\bin\Debug\net10.0-windows10.0.26100.0\WinProvision.Modules.WinGet.Cli.Tests.dll (.NETCoreApp,Version=v10.0)
+Execução de teste para C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Modules.WinGet.Com.Tests\bin\Debug\net10.0-windows10.0.26100.0\WinProvision.Modules.WinGet.Com.Tests.dll (.NETCoreApp,Version=v10.0)
+Arquivo de resultados: C:\Users\GABRIEL\AppData\Local\Temp\winprovision-verificacao-8a3c93f8-1b50-4628-9a02-8ae120491264\Debug\GABRIEL_WINPROVISION_2026-11-22_20_05_59_net10.0.trx
+
+Aprovado!  – Com falha:     0, Aprovado:     7, Ignorado:     0, Total:     7, Duração: 335 ms - WinProvision.Architecture.Tests.dll (net10.0)
+Execução de teste para C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Orchestration.Packages.Tests\bin\Debug\net10.0\WinProvision.Orchestration.Packages.Tests.dll (.NETCoreApp,Version=v10.0)
+Execução de teste para C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Packages.Contracts.Tests\bin\Debug\net10.0-windows10.0.26100.0\WinProvision.Packages.Contracts.Tests.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+1 arquivos de teste no total corresponderam ao padrão especificado.
+1 arquivos de teste no total corresponderam ao padrão especificado.
+1 arquivos de teste no total corresponderam ao padrão especificado.
+Arquivo de resultados: C:\Users\GABRIEL\AppData\Local\Temp\winprovision-verificacao-8a3c93f8-1b50-4628-9a02-8ae120491264\Debug\GABRIEL_WINPROVISION_2026-11-22_20_06_08_net10.0.trx
+
+Aprovado!  – Com falha:     0, Aprovado:    50, Ignorado:     0, Total:    50, Duração: 1 s - WinProvision.Orchestration.Packages.Tests.dll (net10.0)
+Arquivo de resultados: C:\Users\GABRIEL\AppData\Local\Temp\winprovision-verificacao-8a3c93f8-1b50-4628-9a02-8ae120491264\Debug\GABRIEL_WINPROVISION_2026-11-22_20_06_09_net10.0.trx
+
+Aprovado!  – Com falha:     0, Aprovado:     3, Ignorado:     0, Total:     3, Duração: 1 s - WinProvision.Packages.Contracts.Tests.dll (net10.0)
+Arquivo de resultados: C:\Users\GABRIEL\AppData\Local\Temp\winprovision-verificacao-8a3c93f8-1b50-4628-9a02-8ae120491264\Debug\GABRIEL_WINPROVISION_2026-11-22_20_06_08_net10.0[1].trx
+
+Aprovado!  – Com falha:     0, Aprovado:   276, Ignorado:     0, Total:   276, Duração: 991 ms - WinProvision.Modules.WinGet.Cli.Tests.dll (net10.0)
+Arquivo de resultados: C:\Users\GABRIEL\AppData\Local\Temp\winprovision-verificacao-8a3c93f8-1b50-4628-9a02-8ae120491264\Debug\GABRIEL_WINPROVISION_2026-11-22_20_06_11_net10.0.trx
+
+Aprovado!  – Com falha:     0, Aprovado:   273, Ignorado:     0, Total:   273, Duração: 383 ms - WinProvision.Modules.WinGet.Com.Tests.dll (net10.0)
+  WinProvision.LiteralPolicy.Analyzers -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Analyzers\WinProvision.LiteralPolicy.Analyzers\bin\Release\net10.0\WinProvision.LiteralPolicy.Analyzers.dll
+  WinProvision.Architecture.Tests -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Architecture.Tests\bin\Release\net10.0-windows10.0.26100.0\WinProvision.Architecture.Tests.dll
+  WinProvision.Kernel -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Kernel\bin\Release\net10.0\WinProvision.Kernel.dll
+  WinProvision.Packages.Contracts -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Packages.Contracts\bin\Release\net10.0\WinProvision.Packages.Contracts.dll
+  WinProvision.Modules.WinGet.Cli -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Modules\WinGet.Cli\bin\Release\net10.0\WinProvision.Modules.WinGet.Cli.dll
+  WinProvision.Adapters.WinGet.Com -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Adapters\WinGet.Com\bin\Release\net10.0-windows10.0.26100.0\WinProvision.Adapters.WinGet.Com.dll
+  WinProvision.Adapters.WinGet.Cli.Process -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Adapters\WinGet.Cli.Process\bin\Release\net10.0\WinProvision.Adapters.WinGet.Cli.Process.dll
+  WinProvision.Packages.Contracts.Tests -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Packages.Contracts.Tests\bin\Release\net10.0-windows10.0.26100.0\WinProvision.Packages.Contracts.Tests.dll
+  WinProvision.Modules.WinGet.Com -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Modules\WinGet.Com\bin\Release\net10.0\WinProvision.Modules.WinGet.Com.dll
+  WinProvision.Orchestration.Packages -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\Orchestration.Packages\bin\Release\net10.0\WinProvision.Orchestration.Packages.dll
+  WinProvision.Modules.WinGet.Cli.Tests -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Modules.WinGet.Cli.Tests\bin\Release\net10.0-windows10.0.26100.0\WinProvision.Modules.WinGet.Cli.Tests.dll
+  WinProvision.Orchestration.Packages.Tests -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Orchestration.Packages.Tests\bin\Release\net10.0\WinProvision.Orchestration.Packages.Tests.dll
+  WinProvision.Modules.WinGet.Com.Tests -> C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Modules.WinGet.Com.Tests\bin\Release\net10.0-windows10.0.26100.0\WinProvision.Modules.WinGet.Com.Tests.dll
+
+Compilação com êxito.
+    0 Aviso(s)
+    0 Erro(s)
+
+Tempo Decorrido 00:00:16.82
+Execução de teste para C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Architecture.Tests\bin\Release\net10.0-windows10.0.26100.0\WinProvision.Architecture.Tests.dll (.NETCoreApp,Version=v10.0)
+Execução de teste para C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Modules.WinGet.Cli.Tests\bin\Release\net10.0-windows10.0.26100.0\WinProvision.Modules.WinGet.Cli.Tests.dll (.NETCoreApp,Version=v10.0)
+Execução de teste para C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Modules.WinGet.Com.Tests\bin\Release\net10.0-windows10.0.26100.0\WinProvision.Modules.WinGet.Com.Tests.dll (.NETCoreApp,Version=v10.0)
+Execução de teste para C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Orchestration.Packages.Tests\bin\Release\net10.0\WinProvision.Orchestration.Packages.Tests.dll (.NETCoreApp,Version=v10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+1 arquivos de teste no total corresponderam ao padrão especificado.
+1 arquivos de teste no total corresponderam ao padrão especificado.
+1 arquivos de teste no total corresponderam ao padrão especificado.
+Arquivo de resultados: C:\Users\GABRIEL\AppData\Local\Temp\winprovision-verificacao-8a3c93f8-1b50-4628-9a02-8ae120491264\Release\GABRIEL_WINPROVISION_2026-11-22_20_06_35_net10.0.trx
+
+Aprovado!  – Com falha:     0, Aprovado:     7, Ignorado:     0, Total:     7, Duração: 269 ms - WinProvision.Architecture.Tests.dll (net10.0)
+Execução de teste para C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Packages.Contracts.Tests\bin\Release\net10.0-windows10.0.26100.0\WinProvision.Packages.Contracts.Tests.dll (.NETCoreApp,Version=v10.0)
+Arquivo de resultados: C:\Users\GABRIEL\AppData\Local\Temp\winprovision-verificacao-8a3c93f8-1b50-4628-9a02-8ae120491264\Release\GABRIEL_WINPROVISION_2026-11-22_20_06_35_net10.0[1].trx
+
+Aprovado!  – Com falha:     0, Aprovado:    50, Ignorado:     0, Total:    50, Duração: 891 ms - WinProvision.Orchestration.Packages.Tests.dll (net10.0)
+1 arquivos de teste no total corresponderam ao padrão especificado.
+Arquivo de resultados: C:\Users\GABRIEL\AppData\Local\Temp\winprovision-verificacao-8a3c93f8-1b50-4628-9a02-8ae120491264\Release\GABRIEL_WINPROVISION_2026-11-22_20_06_37_net10.0.trx
+
+Aprovado!  – Com falha:     0, Aprovado:   277, Ignorado:     0, Total:   277, Duração: 1 s - WinProvision.Modules.WinGet.Cli.Tests.dll (net10.0)
+[xUnit.net 00:00:04.54]     WinProvision.Modules.WinGet.Com.Tests.WinGetComModuleTests.Upgrade_checks_elevation_for_removal_of_installed_machine_msi(operation: Install, installer: ElevatesSelf, removal: Unknown, expected: DoesNotRequireElevation) [FAIL]
+[xUnit.net 00:00:04.55]     WinProvision.Modules.WinGet.Com.Tests.WinGetComModuleTests.Upgrade_checks_elevation_for_removal_of_installed_machine_msi(operation: Upgrade, installer: ElevatesSelf, removal: RequiresElevation, expected: DoesNotRequireElevation) [FAIL]
+  Com falha WinProvision.Modules.WinGet.Com.Tests.WinGetComModuleTests.Upgrade_checks_elevation_for_removal_of_installed_machine_msi(operation: Install, installer: ElevatesSelf, removal: Unknown, expected: DoesNotRequireElevation) [8 ms]
+  Mensagem de erro:
+   Assert.Equal() Failure: Values differ
+Expected: DoesNotRequireElevation
+Actual:   ElevatesSelf
+  Rastreamento de pilha:
+     at WinProvision.Modules.WinGet.Com.Tests.WinGetComModuleTests.Upgrade_checks_elevation_for_removal_of_installed_machine_msi(PackageOperation operation, PackagePrivilegeRequirement installer, PackagePrivilegeRequirement removal, PackagePrivilegeRequirement expected) in C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Modules.WinGet.Com.Tests\WinGetComModuleTests.cs:line 108
+   at InvokeStub_WinGetComModuleTests.Upgrade_checks_elevation_for_removal_of_installed_machine_msi(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+  Com falha WinProvision.Modules.WinGet.Com.Tests.WinGetComModuleTests.Upgrade_checks_elevation_for_removal_of_installed_machine_msi(operation: Upgrade, installer: ElevatesSelf, removal: RequiresElevation, expected: DoesNotRequireElevation) [< 1 ms]
+  Mensagem de erro:
+   Assert.Equal() Failure: Values differ
+Expected: DoesNotRequireElevation
+Actual:   ElevatesSelf
+  Rastreamento de pilha:
+     at WinProvision.Modules.WinGet.Com.Tests.WinGetComModuleTests.Upgrade_checks_elevation_for_removal_of_installed_machine_msi(PackageOperation operation, PackagePrivilegeRequirement installer, PackagePrivilegeRequirement removal, PackagePrivilegeRequirement expected) in C:\Projetos\WinProvision-Store-WinGet-Integracao\src\WinProvision.WinGet.Modular\tests\WinProvision.Modules.WinGet.Com.Tests\WinGetComModuleTests.cs:line 108
+   at InvokeStub_WinGetComModuleTests.Upgrade_checks_elevation_for_removal_of_installed_machine_msi(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithFewArgs(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+Arquivo de resultados: C:\Users\GABRIEL\AppData\Local\Temp\winprovision-verificacao-8a3c93f8-1b50-4628-9a02-8ae120491264\Release\GABRIEL_WINPROVISION_2026-11-22_20_06_38_net10.0.trx
+
+Com falha! – Com falha:     2, Aprovado:   273, Ignorado:     0, Total:   275, Duração: 307 ms - WinProvision.Modules.WinGet.Com.Tests.dll (net10.0)
+Arquivo de resultados: C:\Users\GABRIEL\AppData\Local\Temp\winprovision-verificacao-8a3c93f8-1b50-4628-9a02-8ae120491264\Release\GABRIEL_WINPROVISION_2026-11-22_20_06_40_net10.0.trx
+
+Aprovado!  – Com falha:     0, Aprovado:     3, Ignorado:     0, Total:     3, Duração: 671 ms - WinProvision.Packages.Contracts.Tests.dll (net10.0)
+Falha: dotnet test C:\Projetos\WinProvision-Store-WinGet-Integracao\WinProvision.WinGet.Modular.slnf -c Release --no-build --nologo --filter Category!=WinGet-Environment&Category!=COM-Environment --results-directory C:\Users\GABRIEL\AppData\Local\Temp\winprovision-verificacao-8a3c93f8-1b50-4628-9a02-8ae120491264\Release --logger trx retornou 1.
+C:\Projetos\WinProvision-Store-WinGet-Integracao\verificacao-2026-11-22-2005.txt

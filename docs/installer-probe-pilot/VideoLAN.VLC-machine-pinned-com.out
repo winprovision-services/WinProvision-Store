@@ -1,0 +1,5 @@
+Log C:\Projetos\WinProvision-Store-WinGet-Integracao\docs\installer-probe-pilot\VideoLAN.VLC-machine-pinned-com.log
+Ação=installer pacote=VideoLAN.VLC rota=com fonte=winget
+Executando rota=com
+rota=com categoria=NoApplicableInstaller iniciada=No bruto=WinGetComStatus:0x00000000 hresult=n/d instalador=n/d reinício=n/d
+NoApplicableInstaller

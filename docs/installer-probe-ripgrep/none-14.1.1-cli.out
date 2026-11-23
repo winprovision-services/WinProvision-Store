@@ -1,0 +1,23 @@
+Encontrado RipGrep MSVC [BurntSushi.ripgrep.MSVC]
+Versão: 14.1.1
+Fornecedor: BurntSushi
+URL do Fornecedor: https://github.com/BurntSushi
+URL de Suporte do Fornecedor: https://github.com/BurntSushi/ripgrep/issues
+Autor: Andrew Gallant
+Descrição:
+  ripgrep is a line-oriented search tool that recursively searches the current directory for a regex pattern.
+  By default, ripgrep will respect gitignore rules and automatically skip hidden files/directories and binary files.
+Página inicial: https://github.com/BurntSushi/ripgrep
+Licença: MIT and Unlicense
+URL da licença: https://github.com/BurntSushi/ripgrep/blob/master/UNLICENSE
+URL de Notas de Versão: https://github.com/BurntSushi/ripgrep/releases/tag/14.1.1
+Documentação:
+  FAQ: https://github.com/BurntSushi/ripgrep/blob/master/FAQ.md
+  User Guide: https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md
+Marcas: regex
+Instaladora:
+  Tipo de instalador: portable (zip)
+  URL do instalador: https://github.com/BurntSushi/ripgrep/releases/download/14.1.1/ripgrep-14.1.1-x86_64-pc-windows-msvc.zip
+  Instalador SHA256: d0f534024c42afd6cb4d38907c25cd2b249b79bbe6cc1dbee8e3e37c2b6e25a1
+  Data do Lançamento: 2024-09-09
+  Distribuição Offline Com Suporte: true
