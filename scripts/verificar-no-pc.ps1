@@ -88,7 +88,8 @@ try {
 
     $revision = '000f6b55151cb0f1afd2933bb54c62a4724b9ca8'
     $archive = Join-Path $scratch 'winget-cli.zip'
-    Invoke-WebRequest -Uri "https://codeload.github.com/microsoft/winget-cli/zip/$revision" -OutFile $archive
+    & curl.exe --fail --location --silent --show-error --max-time 45 --output $archive "https://codeload.github.com/microsoft/winget-cli/zip/$revision"
+    if ($LASTEXITCODE -ne 0) { throw "Download do código-fonte WinGet retornou $LASTEXITCODE." }
     Expand-Archive -LiteralPath $archive -DestinationPath $scratch
     $upstream = Join-Path $scratch "winget-cli-$revision"
     $measurement = & (Join-Path $modular 'scripts/Measure-ModularCoverage.ps1') -UpstreamRoot $upstream -Configuration Release |
