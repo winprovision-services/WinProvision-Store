@@ -244,8 +244,15 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
             }
 
             bool installed = UsesInstalledCatalog(request.Operation);
+            bool localProductLookup = request is
+            {
+                Operation: PackageOperation.List, Source: null, PackageId: null, Query: null,
+                Selectors: null, Filters: [{ Field: PackageSearchField.ProductCode, Match: PackageMatchMode.Exact }]
+            };
             PackageCatalogReference? reference = request.Action == "composite" && request.Operation == PackageOperation.Search
                 ? CreateCompositeCatalog(manager, request)
+                : localProductLookup
+                ? manager.GetLocalPackageCatalog(LocalPackageCatalog.InstalledPackages)
                 : installed
                 ? CreateInstalledCatalog(manager, request.Source)
                 : string.IsNullOrWhiteSpace(request.Source)

@@ -23,7 +23,8 @@ public enum OperationState
     NotApplicable,
     Divergent,
     IncompatibleScope,
-    UninstallTargetMismatch
+    UninstallTargetMismatch,
+    UninstallTargetAmbiguous
 }
 
 public enum OperationVerificationStatus
@@ -225,7 +226,7 @@ public partial class OperationItem : INotifyPropertyChanged, IDisposable
         }
     }
 
-    public bool IsFinished => State is OperationState.Completed or OperationState.Failed or OperationState.Canceled or OperationState.Unconfirmed or OperationState.NotApplicable or OperationState.Divergent or OperationState.IncompatibleScope or OperationState.UninstallTargetMismatch;
+    public bool IsFinished => State is OperationState.Completed or OperationState.Failed or OperationState.Canceled or OperationState.Unconfirmed or OperationState.NotApplicable or OperationState.Divergent or OperationState.IncompatibleScope or OperationState.UninstallTargetMismatch or OperationState.UninstallTargetAmbiguous;
 
 
     public bool CanCancel

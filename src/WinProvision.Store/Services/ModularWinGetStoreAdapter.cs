@@ -81,6 +81,15 @@ public sealed class ModularWinGetStoreAdapter
         {
             bool targeted = operation == PackageOperation.Uninstall
                 && (options.Version is not null || options.UninstallProductCode is not null);
+            if (operation == PackageOperation.Uninstall && !targeted && !options.AllVersions)
+            {
+                WingetExecutionResult? blocked = await VerifySingleUninstallTargetAsync(id, source, token).ConfigureAwait(false);
+                if (blocked is not null)
+                {
+                    log?.Invoke(blocked.Output);
+                    return blocked;
+                }
+            }
             PackageMatchCriterion[]? filters = options.UninstallProductCode is { } productCode && targeted
                 ? [new(PackageSearchField.ProductCode, PackageMatchMode.Exact, productCode)] : null;
             var session = new Session(_com, _cli, options, log, progress, comOnly: targeted);
@@ -100,7 +109,9 @@ public sealed class ModularWinGetStoreAdapter
                 $"instalador={Code(result?.InstallerRawCode)} reinício={result?.RebootRequired} causa={cause}";
             bool engineSucceeded = result?.Category is PackageResultCategory.Success or PackageResultCategory.RebootRequired;
             using var observationTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            string? after = await ObserveInstalledAsync(id, source, observationTimeout.Token, filters).ConfigureAwait(false);
+            string? after = targeted
+                ? await ObserveTargetProductCodeAsync(options.UninstallProductCode, observationTimeout.Token).ConfigureAwait(false)
+                : await ObserveInstalledAsync(id, source, observationTimeout.Token).ConfigureAwait(false);
             OperationVerificationStatus verification = WingetCatalogVerification.Evaluate(
                 operation == PackageOperation.Uninstall, operation == PackageOperation.Upgrade,
                 engineSucceeded, options.Version, before, after);
@@ -133,6 +144,58 @@ public sealed class ModularWinGetStoreAdapter
             };
         }
         finally { _mutations.Release(); }
+    }
+
+    private async Task<WingetExecutionResult?> VerifySingleUninstallTargetAsync(string id, string? source, CancellationToken token)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        int code;
+        try
+        {
+            // CatalogPackage.InstalledVersion projects one entry even when WinGet's
+            // installed inventory contains several. List is a read-only cardinality check.
+            var inventory = await _cli.ExecuteAsync(new(PackageOperation.List, PackageId: id, Source: source,
+                Options: new PackageOption[] { new("exact", "true"), new("disable-interactivity", "true") }), null, timeout.Token).ConfigureAwait(false);
+            code = UninstallInventoryGuard.Check(id, inventory.Category == PackageResultCategory.Success,
+                inventory.StandardOutput ?? "");
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested) { code = UninstallInventoryGuard.UnconfirmedCode; }
+        if (code == 0) return null;
+
+        WingetFailureReason reason = code == UninstallInventoryGuard.AmbiguousCode
+            ? WingetFailureReason.UninstallTargetAmbiguous : WingetFailureReason.UninstallTargetMismatch;
+        return new()
+        {
+            ExitCode = code,
+            FailureReason = reason,
+            Output = WingetErrorTranslator.ToMessage(reason, "desinstalar", id)
+                + $" Fase=pré-verificação do inventário, iniciada=No, bruto=0x{unchecked((uint)code):X8}."
+        };
+    }
+
+    private async Task<string?> ObserveTargetProductCodeAsync(string? productCode, CancellationToken token)
+    {
+        if (!Guid.TryParse(productCode, out Guid product)) return null;
+        try
+        {
+            // A correlated entry can point at a surviving sibling. A source-less
+            // lookup by exact product identity reads the local catalog directly.
+            var result = await _com.ExecuteAsync(new(PackageOperation.List, Filters:
+                new PackageMatchCriterion[] { new(PackageSearchField.ProductCode, PackageMatchMode.Exact, product.ToString("B")) }), null, token).ConfigureAwait(false);
+            if (result.Category != PackageResultCategory.Success || result.StructuredData is not { ValueKind: JsonValueKind.Array } data)
+                return null;
+            var rows = UpdateInventory.Parse(data).Select(row => row.Package).Take(2).ToArray();
+            return rows switch
+            {
+                [] when data.GetArrayLength() == 0 => "",
+                [var row] when row.Id.Split('\\') is ["ARP", "Machine" or "User", _, var key]
+                    && Guid.TryParse(key, out Guid observed) && observed == product
+                    && !string.IsNullOrWhiteSpace(row.CurrentVersion) => row.CurrentVersion,
+                _ => null
+            };
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { return null; }
     }
 
     private async Task<string?> ObserveInstalledAsync(string id, string? source, CancellationToken token,

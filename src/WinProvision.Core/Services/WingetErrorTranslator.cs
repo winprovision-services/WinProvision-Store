@@ -59,6 +59,7 @@ public enum WingetFailureReason
     PackageNotInCatalog,
     IncompatibleScope,
     UninstallTargetMismatch,
+    UninstallTargetAmbiguous,
 }
 
 /// <summary>
@@ -187,6 +188,9 @@ public static class WingetErrorTranslator
 
         WingetFailureReason.UninstallTargetMismatch =>
             "Alvo de remoção divergente. Confira o ID, a versão instalada e o ProductCode.",
+
+        WingetFailureReason.UninstallTargetAmbiguous =>
+            "Alvo de remoção ambíguo. Informe a versão instalada e o ProductCode.",
 
         WingetFailureReason.NoApplicableUpgrade =>
             $"A atualização disponível de \"{appName}\" não se aplica à instalação atual.",

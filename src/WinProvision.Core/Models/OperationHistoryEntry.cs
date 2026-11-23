@@ -32,6 +32,7 @@ public sealed partial record OperationHistoryEntry(
         OperationState.NotApplicable => "Não aplicável",
         OperationState.IncompatibleScope => "Escopo incompatível",
         OperationState.UninstallTargetMismatch => "Alvo de remoção divergente",
+        OperationState.UninstallTargetAmbiguous => "Alvo de remoção ambíguo",
         OperationState.Divergent => "Estado divergente",
         _ => "Finalizada"
     };

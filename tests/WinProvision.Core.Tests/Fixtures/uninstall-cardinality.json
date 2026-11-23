@@ -1,0 +1,7 @@
+[
+  {"id":"fixture.tool","listed":true,"output":"Name          Id              Version\n--------------------------------------\nFixture A     fixture.tool    1.0\nFixture B     fixture.tool    2.0\n","code":"A0040002"},
+  {"id":"fixture.tool","listed":true,"output":"Name          Id              Version\n--------------------------------------\nFixture A     fixture.tool    1.0\nFixture B     fixture.tool    1.0\n","code":"A0040002"},
+  {"id":"fixture.tool","listed":true,"output":"Name          Id              Version\n--------------------------------------\nFixture A     fixture.tool    1.0\n","code":"00000000"},
+  {"id":"fixture.tool","listed":false,"output":"","code":"A0040003"},
+  {"id":"fixture.tool","listed":true,"output":"unrecognized output","code":"A0040003"}
+]

@@ -146,7 +146,7 @@ public sealed partial class OperationViewModel : ObservableObject, IDisposable
         OperationState.Running => !string.IsNullOrWhiteSpace(LiveLine) ? LiveLine
             : Operation.StatusMessageKey is { Length: > 0 } statusKey ? _texts.Format(statusKey, StatusArguments)
             : string.IsNullOrWhiteSpace(StatusText) ? DisplayTitle : StatusText,
-        OperationState.Failed or OperationState.Completed or OperationState.Canceled or OperationState.Unconfirmed or OperationState.NotApplicable or OperationState.Divergent or OperationState.IncompatibleScope or OperationState.UninstallTargetMismatch =>
+        OperationState.Failed or OperationState.Completed or OperationState.Canceled or OperationState.Unconfirmed or OperationState.NotApplicable or OperationState.Divergent or OperationState.IncompatibleScope or OperationState.UninstallTargetMismatch or OperationState.UninstallTargetAmbiguous =>
             FailureTextKey is { } failureKey ? Text(failureKey, ("packageName", DisplayPackageName))
                 : !string.IsNullOrWhiteSpace(StatusText) ? StatusText
                 : Operation.StatusMessageKey is { Length: > 0 } statusKey ? _texts.Format(statusKey, StatusArguments)
@@ -228,6 +228,7 @@ public sealed partial class OperationViewModel : ObservableObject, IDisposable
         OperationState.Divergent => "Estado divergente",
         OperationState.IncompatibleScope => "Escopo incompatível",
         OperationState.UninstallTargetMismatch => "Alvo de remoção divergente",
+        OperationState.UninstallTargetAmbiguous => "Alvo de remoção ambíguo",
         OperationState.Unconfirmed => Text("operations.title.unconfirmed", ("packageName", DisplayPackageName)),
         OperationState.Failed => Text($"operations.title.failed.{KindTextKey}", ("packageName", DisplayPackageName)),
         OperationState.Canceled => Text($"operations.title.canceled.{KindTextKey}", ("packageName", DisplayPackageName)),
@@ -249,7 +250,7 @@ public sealed partial class OperationViewModel : ObservableObject, IDisposable
         OperationState.Completed => _texts.GetText($"operations.message.completed.{KindTextKey}"),
         OperationState.Failed => _texts.GetText("operations.message.failed"),
         OperationState.Canceled => _texts.GetText("operations.message.canceled"),
-        OperationState.NotApplicable or OperationState.Divergent or OperationState.IncompatibleScope or OperationState.UninstallTargetMismatch => Operation.StatusText,
+        OperationState.NotApplicable or OperationState.Divergent or OperationState.IncompatibleScope or OperationState.UninstallTargetMismatch or OperationState.UninstallTargetAmbiguous => Operation.StatusText,
         OperationState.Unconfirmed => _texts.GetText("operations.message.unconfirmed"),
         _ => string.Empty
     };
@@ -259,7 +260,7 @@ public sealed partial class OperationViewModel : ObservableObject, IDisposable
         OperationState.Completed => _texts.GetText($"operations.message.completed.{KindTextKey}"),
         OperationState.Failed => _texts.GetText("operations.message.failed"),
         OperationState.Canceled => _texts.GetText("operations.message.canceled"),
-        OperationState.NotApplicable or OperationState.Divergent or OperationState.IncompatibleScope or OperationState.UninstallTargetMismatch => Operation.StatusText,
+        OperationState.NotApplicable or OperationState.Divergent or OperationState.IncompatibleScope or OperationState.UninstallTargetMismatch or OperationState.UninstallTargetAmbiguous => Operation.StatusText,
         OperationState.Unconfirmed => _texts.GetText("operations.message.unconfirmed"),
         _ => QueueStatusText
     };
@@ -488,7 +489,7 @@ public sealed partial class OperationsViewModel : ObservableObject, IDisposable
         static bool InstallPath(OperationActionContext context) => context.HasInstallLocation;
         static bool Replay(OperationActionContext context) => context.CanReplay;
         static bool Cancel(OperationActionContext context) => context.CanCancel;
-        static bool Finished(OperationActionContext context) => context.State is OperationState.Completed or OperationState.Failed or OperationState.Canceled or OperationState.Unconfirmed or OperationState.NotApplicable or OperationState.Divergent or OperationState.IncompatibleScope or OperationState.UninstallTargetMismatch;
+        static bool Finished(OperationActionContext context) => context.State is OperationState.Completed or OperationState.Failed or OperationState.Canceled or OperationState.Unconfirmed or OperationState.NotApplicable or OperationState.Divergent or OperationState.IncompatibleScope or OperationState.UninstallTargetMismatch or OperationState.UninstallTargetAmbiguous;
         _commands.Register("showOperationOutput", context => context.Scope == OperationActionScope.Item, target =>
             target is ValueTuple<OperationViewModel, Func<OperationViewModel, Task>> pair ? pair.Item2(pair.Item1) : Task.CompletedTask);
         _commands.Register("showPackageDetails", Package, target => target is ValueTuple<OperationViewModel, Func<OperationViewModel, Task>> pair ? ShowPackageDetailsAsync(pair.Item1.Operation) : Task.CompletedTask);
