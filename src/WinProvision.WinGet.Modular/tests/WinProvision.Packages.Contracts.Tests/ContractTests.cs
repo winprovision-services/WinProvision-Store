@@ -42,7 +42,7 @@ public sealed class ContractTests
         Guid id = Guid.Parse("00000000-0000-0000-0000-000000000001");
         var requestEnvelope = new PackageExecutionRequest(id, "packages.synthetic.module", operation);
         var progressEnvelope = new PackageExecutionProgress(id, progress);
-        var responseEnvelope = new PackageExecutionResponse(id, result);
+        var responseEnvelope = new PackageExecutionResponse(id, result, 123, true);
         var cancellation = new PackageExecutionCancellation(id);
 
         Assert.Equal(requestEnvelope, RoundTrip(requestEnvelope, PackageJsonContext.Default.PackageExecutionRequest));

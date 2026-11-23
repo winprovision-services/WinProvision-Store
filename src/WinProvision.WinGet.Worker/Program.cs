@@ -10,7 +10,8 @@ internal static class Program
     private static async Task<int> Main(string[] args)
     {
         using var identity = WindowsIdentity.GetCurrent();
-        if (!new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)) return 5;
+        bool elevated = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+        if (!elevated) return 5;
 
         bool probe = args is ["--probe"];
         PackageExecutionRequest? request;
@@ -26,7 +27,8 @@ internal static class Program
             return 2;
         var module = new WinGetComModule(new Adapter());
         PackageOperationResult result = await module.ExecuteAsync(request.Operation, new WorkerProgress(request.CorrelationId), CancellationToken.None);
-        Console.WriteLine("WINPROVISION_RESULT " + JsonSerializer.Serialize(new PackageExecutionResponse(request.CorrelationId, result),
+        Console.WriteLine("WINPROVISION_RESULT " + JsonSerializer.Serialize(new PackageExecutionResponse(request.CorrelationId, result,
+            Environment.ProcessId, elevated),
             PackageJsonContext.Default.PackageExecutionResponse));
         return probe && (result.Category != PackageResultCategory.Success
             || result.StructuredData is not { ValueKind: JsonValueKind.Array } matches || matches.GetArrayLength() == 0) ? 3 : 0;

@@ -243,7 +243,7 @@ public sealed record PackageOperationRequirements(PackageOperationEffect Effect,
     string? PrivilegeCause = null,
     PackagePrivilegeSource PrivilegeSource = PackagePrivilegeSource.None);
 
-public enum PackagePrivilegeSource { None, InstallerElevationRequirement, InstallerScope, InstalledMachineMsi }
+public enum PackagePrivilegeSource { None, InstallerElevationRequirement, InstallerScope, InstalledMachineMsi, InstalledPackageScope }
 
 public enum PackageScopeKind { Unknown, Any, User, Machine }
 
@@ -255,7 +255,8 @@ public sealed record PackageInstallerDescriptor(
 public sealed record PackageExecutionRequest(Guid CorrelationId, string RegistrationKey,
     PackageOperationRequest Operation);
 public sealed record PackageExecutionProgress(Guid CorrelationId, PackageProgress Progress);
-public sealed record PackageExecutionResponse(Guid CorrelationId, PackageOperationResult Result);
+public sealed record PackageExecutionResponse(Guid CorrelationId, PackageOperationResult Result,
+    int? WorkerProcessId = null, bool? WorkerTokenElevated = null);
 public sealed record PackageExecutionCancellation(Guid CorrelationId);
 
 public interface ICommandProcessPort
