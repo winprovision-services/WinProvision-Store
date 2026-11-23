@@ -278,10 +278,10 @@ public sealed class ToastMessageService : INotificationSink
 
     private static string SeverityIconKey(NotificationSeverity severity) => severity switch
     {
-        NotificationSeverity.Error => WinProvision.Store.Icons.IconKeys.StatusError,
-        NotificationSeverity.Warning => WinProvision.Store.Icons.IconKeys.StatusWarning,
-        NotificationSeverity.Success => WinProvision.Store.Icons.IconKeys.StatusSuccess,
-        _ => WinProvision.Store.Icons.IconKeys.ActionInfo,
+        NotificationSeverity.Error => "status.error",
+        NotificationSeverity.Warning => "status.warning",
+        NotificationSeverity.Success => "status.success",
+        _ => "action.info",
     };
 
     private static Color SeverityColor(NotificationSeverity severity) => severity switch
