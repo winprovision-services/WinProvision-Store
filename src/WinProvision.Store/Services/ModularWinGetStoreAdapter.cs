@@ -164,23 +164,11 @@ public sealed class ModularWinGetStoreAdapter
     private static string Code(RawResultCode? code) => code is null
         ? "não informado" : $"{code.Domain}:0x{unchecked((uint)code.Value):X8}/{code.Symbol}";
 
-    private static long _temporaryFallbackCount;
-
-    // Temporary until the COM and CLI comparators select the same installers.
-    private static bool IsTemporaryComInstallerFallback(PackageOperationResult result) =>
-        result.Category == PackageResultCategory.NoApplicableInstaller
-        && result.OperationStarted == PackageOperationStarted.No
-        && result.RawCode?.Domain == RawResultDomain.WinGetComStatus
-        && result.ExtendedRawCode is { Domain: RawResultDomain.HResult } code
-        && unchecked((uint)code.Value) == 0x8A150010u;
-
     private sealed class Session(WinGetComModule com, WinGetCliModule cli, PackageInstallOptions? options,
         Action<string>? log, Action<InstallProgressUpdate>? ui, bool comOnly)
         : IPackageDescriptorReader, IPackageModuleInvoker, IPackageScopePolicy, IPackageExecutionPort, IPackageEngineInformationReader
     {
         private bool _comInfrastructureFailure;
-        private bool _comInstallerSelectionEmpty;
-        private long? _temporaryFallbackNumber;
         private bool _cliAttempted;
         private PackageOperationResult? _lastCliResult;
         public string? LastPhase { get; private set; }
@@ -209,8 +197,7 @@ public sealed class ModularWinGetStoreAdapter
             };
 
         public string FallbackReason(PackageOperationResult? result) =>
-            _temporaryFallbackNumber is long number ? $"COM sem instalador aplicável (temporário, ocorrência {number})"
-                : FallbackAttempted ? "infraestrutura-com-indisponível-antes-do-início"
+            FallbackAttempted ? "infraestrutura-com-indisponível-antes-do-início"
                 : WasElevated ? "rota-privilegiada"
                 : result?.OperationStarted is PackageOperationStarted.Yes or PackageOperationStarted.Unknown
                     ? "operação-iniciada-ou-início-indeterminado"
@@ -222,7 +209,7 @@ public sealed class ModularWinGetStoreAdapter
             try
             {
                 return await new PackageCoordinator(this, this, this, this,
-                    new PackageFallbackPolicy(request.Operation is PackageOperation.Install or PackageOperation.Upgrade ? IsTemporaryComInstallerFallback : null),
+                    new PackageFallbackPolicy(),
                     new[] { "com", "cli" }, engineInformation: this)
                     .ExecuteAsync(request, null, token).ConfigureAwait(false);
             }
@@ -300,10 +287,8 @@ public sealed class ModularWinGetStoreAdapter
             bool isCom = key == "com";
             if (!isCom && _cliAttempted && !elevated && _lastCliResult is { } previous)
                 return previous;
-            bool fallback = !isCom && (_comInfrastructureFailure || _comInstallerSelectionEmpty);
+            bool fallback = !isCom && _comInfrastructureFailure;
             FallbackAttempted |= fallback;
-            if (fallback && _comInstallerSelectionEmpty)
-                _temporaryFallbackNumber = Interlocked.Increment(ref _temporaryFallbackCount);
             Route = key;
             LastPhase = "preparação";
             ComInvoked |= isCom;
@@ -329,7 +314,6 @@ public sealed class ModularWinGetStoreAdapter
             {
                 _comInfrastructureFailure = result.Category == PackageResultCategory.EngineFailure
                     && result.OperationStarted == PackageOperationStarted.No;
-                _comInstallerSelectionEmpty = IsTemporaryComInstallerFallback(result);
             }
             else
                 _lastCliResult = result;

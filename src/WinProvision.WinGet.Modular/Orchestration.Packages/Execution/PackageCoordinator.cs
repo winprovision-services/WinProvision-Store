@@ -94,7 +94,6 @@ public sealed class PackageCoordinator(
                     : await invoker.ExecuteAsync(registration.Key, request, progress, cancellationToken).ConfigureAwait(false);
 
                 if (unknown && !elevated && result.Category == PackageResultCategory.PrivilegeInsufficient
-                    && (last.Result is not { } prior || !fallback.IsTemporaryFallback(prior))
                     && result.OperationStarted == PackageOperationStarted.No)
                 {
                     elevated = true;

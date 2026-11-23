@@ -11,16 +11,16 @@ namespace WinProvision.Orchestration.Packages.Tests;
 public sealed class PackageCoordinatorTests
 {
     [Theory]
-    [InlineData(true, PackageOperationStarted.No, RawResultDomain.WinGetComStatus, 0x8A150010u, true)]
-    [InlineData(false, PackageOperationStarted.No, RawResultDomain.WinGetComStatus, 0x8A150010u, false)]
-    [InlineData(true, PackageOperationStarted.Unknown, RawResultDomain.WinGetComStatus, 0x8A150010u, false)]
-    [InlineData(true, PackageOperationStarted.Yes, RawResultDomain.WinGetComStatus, 0x8A150010u, false)]
-    [InlineData(true, PackageOperationStarted.No, RawResultDomain.ProcessExitCode, 0x8A150010u, false)]
-    [InlineData(true, PackageOperationStarted.No, RawResultDomain.WinGetComStatus, 0x8A150114u, false)]
-    public async Task Temporary_com_selection_fallback_uses_same_source_and_runs_cli_once(
-        bool enabled, PackageOperationStarted started, RawResultDomain domain, uint code, bool expected)
+    [InlineData(true, PackageOperationStarted.No, RawResultDomain.WinGetComStatus, 0x8A150010u)]
+    [InlineData(false, PackageOperationStarted.No, RawResultDomain.WinGetComStatus, 0x8A150010u)]
+    [InlineData(true, PackageOperationStarted.Unknown, RawResultDomain.WinGetComStatus, 0x8A150010u)]
+    [InlineData(true, PackageOperationStarted.Yes, RawResultDomain.WinGetComStatus, 0x8A150010u)]
+    [InlineData(true, PackageOperationStarted.No, RawResultDomain.ProcessExitCode, 0x8A150010u)]
+    [InlineData(true, PackageOperationStarted.No, RawResultDomain.WinGetComStatus, 0x8A150114u)]
+    public async Task Installer_selection_refusal_is_final(
+        bool enabled, PackageOperationStarted started, RawResultDomain domain, uint code)
     {
-        var com = new PackageModuleRegistration("com", Descriptor(effect: PackageOperationEffect.ChangesState), true);
+        var com = new PackageModuleRegistration("com", Descriptor(effect: PackageOperationEffect.ChangesState), enabled);
         var cli = new PackageModuleRegistration("cli", Descriptor(effect: PackageOperationEffect.ChangesState));
         var refusal = new PackageOperationResult(PackageResultCategory.NoApplicableInstaller,
             new RawResultCode(domain, 8), ExtendedRawCode: new RawResultCode(RawResultDomain.HResult, code),
@@ -30,15 +30,12 @@ public sealed class PackageCoordinatorTests
         var invoker = new Invoker(new ModuleStub(com, refusal), new ModuleStub(cli, privilegeFailure));
         var execution = new ExecutionPort();
         var coordinator = new PackageCoordinator(new Reader(com, cli), invoker, new Policy(false), execution,
-            new PackageFallbackPolicy(enabled ? result =>
-                result.OperationStarted == PackageOperationStarted.No
-                && result.RawCode?.Domain == RawResultDomain.WinGetComStatus
-                && result.ExtendedRawCode?.Value == 0x8A150010u : null), ["com", "cli"]);
+            new PackageFallbackPolicy(), ["com", "cli"]);
 
         await coordinator.ExecuteAsync(new(PackageOperation.Install, Source: "source.synthetic"),
             null, CancellationToken.None);
 
-        Assert.Equal(expected ? new[] { "com", "cli" } : new[] { "com" }, invoker.Executions);
+        Assert.Equal(new[] { "com" }, invoker.Executions);
         Assert.All(invoker.ExecutionSources, source => Assert.Equal("source.synthetic", source));
         Assert.Equal(0, execution.Requests);
     }
