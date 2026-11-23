@@ -161,4 +161,27 @@
       </ResolvedFileToPublish>
     </ItemGroup>
   </Target>
+
+  <Target Name="BuildModularWinGetWorker" BeforeTargets="CopyFilesToOutputDirectory"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_WinGetWorkerOutput>$(MSBuildProjectDirectory)/../WinProvision.WinGet.Worker/bin/$(Configuration)/net10.0-windows10.0.26100.0/$(RuntimeIdentifier)</_WinGetWorkerOutput>
+    </PropertyGroup>
+    <Exec Command="dotnet build &quot;$(MSBuildProjectDirectory)/../WinProvision.WinGet.Worker/WinProvision.WinGet.Worker.csproj&quot; -c $(Configuration) -r $(RuntimeIdentifier) -warnaserror" />
+    <ItemGroup>
+      <_WinGetWorkerFile Include="$(_WinGetWorkerOutput)/**/*" />
+    </ItemGroup>
+    <Error Condition="!Exists('$(_WinGetWorkerOutput)/WinProvision.WinGet.Worker.exe')" Text="Host modular WinGet ausente." />
+    <Copy SourceFiles="@(_WinGetWorkerFile)" DestinationFiles="@(_WinGetWorkerFile->'$(TargetDir)winget-worker/%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="IncludeModularWinGetWorkerInPublish" AfterTargets="ComputeFilesToPublish" DependsOnTargets="BuildModularWinGetWorker">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="@(_WinGetWorkerFile)">
+        <RelativePath>winget-worker/%(_WinGetWorkerFile.RecursiveDir)%(_WinGetWorkerFile.Filename)%(_WinGetWorkerFile.Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+
 </Project>

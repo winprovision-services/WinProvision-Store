@@ -68,6 +68,8 @@ public sealed class PackageCoordinatorTests
         Assert.Single(invoker.Executions);
         Assert.Equal(shouldFallback ? 1 : 0, execution.Requests);
         Assert.Equal(shouldFallback ? 2 : 1, invoker.Order.Count(step => step == "evaluate"));
+        if (shouldFallback && effect == PackageOperationEffect.ChangesState)
+            await AssertElevatedFallbackPreservesPrivilegeAsync();
     }
 
     [Theory]
@@ -365,6 +367,26 @@ public sealed class PackageCoordinatorTests
         Assert.Equal(registration, result.RegistrationKey);
         Assert.Equal(started == PackageOperationStarted.No ? PackageResultCategory.Success : category, result.Result?.Category);
         Assert.Equal(elevations, execution.Requests);
+    }
+
+    private static async Task AssertElevatedFallbackPreservesPrivilegeAsync()
+    {
+        var descriptor = Descriptor(effect: PackageOperationEffect.ChangesState, privilege: PackagePrivilegeRequirement.Unknown);
+        var first = new PackageModuleRegistration("opaque-a", descriptor, AllowInfrastructureFallback: true);
+        var second = new PackageModuleRegistration("opaque-b", descriptor);
+        var invoker = new Invoker(
+            new ModuleStub(first, new(PackageResultCategory.Success), DynamicRequirement: PackagePrivilegeRequirement.RequiresElevation),
+            new ModuleStub(second, new(PackageResultCategory.Success)));
+        var execution = new ExecutionPort(invoker.Order,
+            new(PackageResultCategory.EngineFailure, OperationStarted: PackageOperationStarted.No));
+        var coordinator = new PackageCoordinator(new Reader(first, second), invoker, new Policy(false),
+            execution, new PackageFallbackPolicy(), ["opaque-a", "opaque-b"]);
+
+        PackageCoordinatorResult result = await coordinator.ExecuteAsync(new(PackageOperation.Install), null, CancellationToken.None);
+
+        Assert.Equal("opaque-b", result.RegistrationKey);
+        Assert.Empty(invoker.Executions);
+        Assert.Equal(2, execution.Requests);
     }
 
     private static PackageModuleDescriptor Descriptor(IReadOnlyList<OperationOptionDescriptor>? options = null,

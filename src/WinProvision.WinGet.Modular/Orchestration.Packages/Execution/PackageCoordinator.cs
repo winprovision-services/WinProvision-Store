@@ -46,6 +46,7 @@ public sealed class PackageCoordinator(
         CancellationToken cancellationToken)
     {
         PackageCoordinatorResult last = PackageCoordinatorResult.NotSupported;
+        bool previousAttemptElevated = false;
         foreach (PackageModuleRegistration registration in ordered)
         {
             PackageOperationDescriptor operation = PackageModuleSelection.Describe(registration.Descriptor, request);
@@ -86,7 +87,8 @@ public sealed class PackageCoordinator(
                 bool policyRequiresElevation = await scopePolicy.RequiresElevationAsync(
                     request, requirements.Installer, cancellationToken).ConfigureAwait(false);
                 conflict |= policyRequiresElevation && privilege == PackageExecutionPrivilege.Normal;
-                bool elevated = privilege == PackageExecutionPrivilege.Required || (unknown && policyRequiresElevation);
+                bool elevated = privilege == PackageExecutionPrivilege.Required
+                    || (unknown && (policyRequiresElevation || previousAttemptElevated));
                 result = elevated
                     ? await ExecutePrivilegedAsync(registration.Key, request, progress, cancellationToken).ConfigureAwait(false)
                     : await invoker.ExecuteAsync(registration.Key, request, progress, cancellationToken).ConfigureAwait(false);
@@ -94,7 +96,11 @@ public sealed class PackageCoordinator(
                 if (unknown && !elevated && result.Category == PackageResultCategory.PrivilegeInsufficient
                     && (last.Result is not { } prior || !fallback.IsTemporaryFallback(prior))
                     && result.OperationStarted == PackageOperationStarted.No)
+                {
+                    elevated = true;
                     result = await ExecutePrivilegedAsync(registration.Key, request, progress, cancellationToken).ConfigureAwait(false);
+                }
+                previousAttemptElevated = elevated;
 
                 if (conflict)
                     result = result with { DiagnosticKey = PackageMessageKey.PrivilegeRequirementConflict };

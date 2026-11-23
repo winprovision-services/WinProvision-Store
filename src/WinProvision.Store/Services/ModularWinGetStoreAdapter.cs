@@ -269,8 +269,9 @@ public sealed class ModularWinGetStoreAdapter
             IProgress<PackageExecutionProgress>? progress, CancellationToken token)
         {
             WasElevated = true;
-            // The privileged execution port only starts the CLI through the existing Elevator runtime.
-            PackageOperationResult result = await InvokeAsync("cli", new WinGetCliModule(new ElevatorProcess()),
+            bool useCom = request.RegistrationKey == "com";
+            IPackageModule module = useCom ? new ElevatedComModule(request) : new WinGetCliModule(new ElevatorProcess());
+            PackageOperationResult result = await InvokeAsync(request.RegistrationKey, module,
                 request.Operation, token, elevated: true).ConfigureAwait(false);
             return new(request.CorrelationId, result);
         }
@@ -365,6 +366,62 @@ public sealed class ModularWinGetStoreAdapter
     private sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
     {
         public void Report(T value) => report(value);
+    }
+
+
+    private sealed class ElevatedComModule(PackageExecutionRequest envelope) : IPackageModule
+    {
+        public PackageModuleDescriptor Descriptor => throw new NotSupportedException();
+
+        public async ValueTask<PackageOperationResult> ExecuteAsync(PackageOperationRequest request,
+            IProgress<PackageProgress>? progress, CancellationToken token)
+        {
+            string path = Path.Combine(AppContext.BaseDirectory, "winget-worker", "WinProvision.WinGet.Worker.exe");
+            if (!File.Exists(path))
+                return new(PackageResultCategory.EngineFailure,
+                    new(RawResultDomain.HResult, 0x80070002), OperationStarted: PackageOperationStarted.No);
+
+            string payload = Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(
+                envelope with { Operation = request }, PackageJsonContext.Default.PackageExecutionRequest));
+            var command = new ElevatedCommand(path, new[] { payload }, ElevationCategory.WinGet);
+            const string progressPrefix = "WINPROVISION_PROGRESS ";
+            const string resultPrefix = "WINPROVISION_RESULT ";
+            ElevationResult execution = await ElevationRuntime.Current.RunAsync(command,
+                new InlineProgress<string>(line =>
+                {
+                    if (line.StartsWith(progressPrefix, StringComparison.Ordinal))
+                    {
+                        var update = DeserializeFrame(line[progressPrefix.Length..],
+                            PackageJsonContext.Default.PackageExecutionProgress);
+                        if (update?.CorrelationId == envelope.CorrelationId)
+                            progress?.Report(update.Progress);
+                    }
+                }), token).ConfigureAwait(false);
+
+            if (execution.Status is ElevationStatus.UacCancelled or ElevationStatus.Cancelled)
+                throw new OperationCanceledException(execution.Error, token);
+
+            foreach (string line in execution.StandardOutput.Split('\n', StringSplitOptions.TrimEntries))
+            {
+                if (!line.StartsWith(resultPrefix, StringComparison.Ordinal)) continue;
+                var response = DeserializeFrame(line[resultPrefix.Length..],
+                    PackageJsonContext.Default.PackageExecutionResponse);
+                if (execution.ExitCode == 0 && response?.CorrelationId == envelope.CorrelationId)
+                    return response.Result;
+            }
+
+            return new(PackageResultCategory.InternalFailure,
+                execution.ExitCode is { } exit ? new(RawResultDomain.ProcessExitCode, exit) : null,
+                StandardError: execution.Error ?? execution.StandardError,
+                OperationStarted: PackageOperationStarted.Unknown);
+        }
+
+        private static T? DeserializeFrame<T>(string json, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type)
+            where T : class
+        {
+            try { return JsonSerializer.Deserialize(json, type); }
+            catch (JsonException) { return null; }
+        }
     }
 
     private sealed class ElevatorProcess : ICommandProcessPort
