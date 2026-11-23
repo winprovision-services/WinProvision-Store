@@ -762,7 +762,7 @@
       "Decimal": -1978335128,
       "Symbol": "APPINSTALLER_CLI_ERROR_PACKAGE_IS_PINNED",
       "Description": "The package has a pin that prevents upgrade.",
-      "Category": "InternalFailure"
+      "Category": "PolicyBlocked"
     },
     {
       "Hex": "0x8a150069",

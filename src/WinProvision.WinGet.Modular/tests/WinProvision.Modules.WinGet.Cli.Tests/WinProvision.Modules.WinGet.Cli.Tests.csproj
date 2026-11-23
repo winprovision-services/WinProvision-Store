@@ -2,6 +2,7 @@
   <PropertyGroup><TargetFramework>net10.0-windows10.0.26100.0</TargetFramework><IsPackable>false</IsPackable><IsTestProject>true</IsTestProject><AssemblyName>WinProvision.Modules.WinGet.Cli.Tests</AssemblyName></PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="OfficialReturnCodes.tsv" />
+    <None Include="../../../../docs/winget-causas-v1.29.380.json" Link="winget-causas-v1.29.380.json" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio"><PrivateAssets>all</PrivateAssets></PackageReference>

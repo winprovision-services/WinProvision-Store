@@ -13,6 +13,37 @@ namespace WinProvision.Modules.WinGet.Cli.Tests;
 public sealed class WinGetCliModuleTests
 {
     [Fact]
+    public async Task Catalog_cause_requires_an_explicit_engine_treatment()
+    {
+        using var catalog = JsonDocument.Parse(File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "winget-causas-v1.29.380.json")));
+        foreach (JsonElement entry in catalog.RootElement.GetProperty("entries").EnumerateArray())
+        {
+            Assert.False(string.IsNullOrWhiteSpace(entry.GetProperty("emission").GetProperty("file").GetString()));
+            Assert.True(entry.GetProperty("emission").GetProperty("line").GetInt32() > 0);
+            if (entry.GetProperty("hresult").ValueKind == JsonValueKind.Null)
+            {
+                Assert.False(string.IsNullOrWhiteSpace(entry.GetProperty("observabilityLimit").GetString()));
+                continue;
+            }
+
+            uint code = Convert.ToUInt32(entry.GetProperty("hresult").GetString(), 16);
+            var expected = Enum.Parse<PackageResultCategory>(entry.GetProperty("expectedCategory").GetProperty("cli").GetString()!);
+            Assert.NotEqual(PackageResultCategory.Unknown, expected);
+            var module = new WinGetCliModule(new FakeProcess { ExitCode = unchecked((int)code) });
+            foreach (var value in entry.GetProperty("operations").EnumerateArray())
+            {
+                var operation = Enum.Parse<PackageOperation>(value.GetString()!, ignoreCase: true);
+                var result = await module.ExecuteAsync(new(operation, PackageId: "package.synthetic"),
+                    null, CancellationToken.None);
+                Assert.Equal(expected, result.Category);
+                Assert.Equal(unchecked((int)code), result.RawCode?.Value);
+            }
+        }
+    }
+
+
+    [Fact]
     public void Module_declares_documented_operations_and_does_not_default_unknown_operations()
     {
         var process = new FakeProcess();

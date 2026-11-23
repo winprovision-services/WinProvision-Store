@@ -112,9 +112,8 @@ public sealed class WinGetComModule(IPackageApiPort api) : IPackageModule
 
         bool catalogPrivilegeRejected = WinGetComResultStage.IsCatalogAdminPreflight(result);
         PackageResultCategory category = catalogPrivilegeRejected ? PackageResultCategory.PrivilegeInsufficient
-            : request.Operation == PackageOperation.Upgrade && unchecked((uint)result.ExtendedErrorCode) == 0x8A150114u
-                ? PackageResultCategory.NoApplicableUpgrade
-                : result.Category ?? MapStatus(result.StatusDomain, result.StatusName);
+            : WinGetComCatalogFailures.Classify(request.Operation, result.ExtendedErrorCode)
+            ?? result.Category ?? MapStatus(result.StatusDomain, result.StatusName);
         return new(category,
             new RawResultCode(RawResultDomain.WinGetComStatus, result.StatusValue, result.StatusName),
             StructuredData: string.IsNullOrWhiteSpace(result.Data) ? null

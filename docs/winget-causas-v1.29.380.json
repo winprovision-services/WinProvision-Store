@@ -22,6 +22,10 @@
       "verifiedTreatment": {
         "com": "NoApplicableUpgrade; preserva CatalogError e HRESULT como dados brutos",
         "cli": "NoApplicableUpgrade; preserva o código de processo e o símbolo"
+      },
+      "expectedCategory": {
+        "cli": "NoApplicableUpgrade",
+        "com": "NoApplicableUpgrade"
       }
     },
     {
@@ -40,6 +44,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 127
+      },
+      "expectedCategory": {
+        "cli": "PolicyBlocked",
+        "com": "PolicyBlocked"
       }
     },
     {
@@ -62,6 +70,10 @@
       "verifiedTreatment": {
         "cli": "NoApplicableUpgrade",
         "com": "NoApplicableUpgrade"
+      },
+      "expectedCategory": {
+        "cli": "NoApplicableUpgrade",
+        "com": "NoApplicableUpgrade"
       }
     },
     {
@@ -80,6 +92,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 120
+      },
+      "expectedCategory": {
+        "cli": "AlreadyInstalled",
+        "com": "AlreadyInstalled"
       }
     },
     {
@@ -99,6 +115,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 39
+      },
+      "expectedCategory": {
+        "cli": "NoApplicableInstaller",
+        "com": "NoApplicableInstaller"
       }
     },
     {
@@ -118,6 +138,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 109
+      },
+      "expectedCategory": {
+        "cli": "PrivilegeContextProhibited",
+        "com": "PrivilegeContextProhibited"
       }
     },
     {
@@ -137,6 +161,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 48
+      },
+      "expectedCategory": {
+        "cli": "PrivilegeInsufficient",
+        "com": "PrivilegeInsufficient"
       }
     },
     {
@@ -155,6 +183,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 45
+      },
+      "expectedCategory": {
+        "cli": "AmbiguousMatch",
+        "com": "AmbiguousMatch"
       }
     },
     {
@@ -174,6 +206,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 88
+      },
+      "expectedCategory": {
+        "cli": "AgreementRequired",
+        "com": "AgreementRequired"
       }
     },
     {
@@ -194,6 +230,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 93
+      },
+      "expectedCategory": {
+        "cli": "AgreementRequired",
+        "com": "AgreementRequired"
       }
     },
     {
@@ -213,6 +253,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 40
+      },
+      "expectedCategory": {
+        "cli": "IntegrityFailure",
+        "com": "IntegrityFailure"
       }
     },
     {
@@ -232,6 +276,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 183
+      },
+      "expectedCategory": {
+        "cli": "InstallerFailure",
+        "com": "InstallerFailure"
       }
     },
     {
@@ -251,6 +299,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 171
+      },
+      "expectedCategory": {
+        "cli": "InstallerFailure",
+        "com": "InstallerFailure"
       }
     },
     {
@@ -270,6 +322,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 168
+      },
+      "expectedCategory": {
+        "cli": "InstallerFailure",
+        "com": "InstallerFailure"
       }
     },
     {
@@ -289,6 +345,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 184
+      },
+      "expectedCategory": {
+        "cli": "InstallerFailure",
+        "com": "InstallerFailure"
       }
     },
     {
@@ -308,6 +368,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 177
+      },
+      "expectedCategory": {
+        "cli": "RebootRequired",
+        "com": "RebootRequired"
       }
     },
     {
@@ -327,6 +391,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 176
+      },
+      "expectedCategory": {
+        "cli": "RebootRequired",
+        "com": "RebootRequired"
       }
     },
     {
@@ -346,6 +414,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 50
+      },
+      "expectedCategory": {
+        "cli": "PolicyBlocked",
+        "com": "PolicyBlocked"
       }
     },
     {
@@ -365,6 +437,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 107
+      },
+      "expectedCategory": {
+        "cli": "AlreadyInstalled",
+        "com": "AlreadyInstalled"
       }
     },
     {
@@ -383,6 +459,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 110
+      },
+      "expectedCategory": {
+        "cli": "InstallerFailure",
+        "com": "InstallerFailure"
       }
     },
     {
@@ -403,6 +483,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 98
+      },
+      "expectedCategory": {
+        "cli": "CatalogOrSourceFailure",
+        "com": "CatalogOrSourceFailure"
       }
     },
     {
@@ -421,6 +505,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 70
+      },
+      "expectedCategory": {
+        "cli": "InstallerFailure",
+        "com": "InstallerFailure"
       }
     },
     {
@@ -440,6 +528,10 @@
       "definition": {
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h",
         "line": 71
+      },
+      "expectedCategory": {
+        "cli": "InstallerFailure",
+        "com": "InstallerFailure"
       }
     },
     {
@@ -458,7 +550,8 @@
       "recordedAt": {
         "line": 275,
         "file": "src/AppInstallerRepositoryCore/PackageTrackingCatalog.cpp"
-      }
+      },
+      "observabilityLimit": "O alvo é filtrado na enumeração de ofertas; não há HRESULT próprio na operação."
     },
     {
       "symbol": "MSIX_DEPLOYMENT_ERROR",
@@ -473,7 +566,8 @@
       "emission": {
         "line": 231,
         "file": "src/AppInstallerCLICore/Workflows/InstallFlow.cpp"
-      }
+      },
+      "observabilityLimit": "O HRESULT vem do provedor e varia com a causa nativa; o resultado público não identifica esta origem de forma inequívoca."
     },
     {
       "symbol": "MSSTORE_INSTALL_ERROR",
@@ -488,7 +582,8 @@
       "emission": {
         "line": 175,
         "file": "src/AppInstallerCLICore/Workflows/MSStoreInstallerHandler.cpp"
-      }
+      },
+      "observabilityLimit": "O HRESULT vem do provedor e varia com a causa nativa; o resultado público não identifica esta origem de forma inequívoca."
     },
     {
       "symbol": "APPINSTALLER_CLI_ERROR_NO_MANIFEST_FOUND",
@@ -508,6 +603,10 @@
       "definition": {
         "line": 46,
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h"
+      },
+      "expectedCategory": {
+        "cli": "PackageNotFound",
+        "com": "PackageNotFound"
       }
     },
     {
@@ -530,6 +629,10 @@
       "verifiedTreatment": {
         "cli": "NoApplicableUpgrade",
         "com": "NoApplicableUpgrade"
+      },
+      "expectedCategory": {
+        "cli": "NoApplicableUpgrade",
+        "com": "NoApplicableUpgrade"
       }
     },
     {
@@ -550,6 +653,10 @@
         "file": "src/AppInstallerSharedLib/Public/AppInstallerErrors.h"
       },
       "verifiedTreatment": {
+        "cli": "NoApplicableUpgrade",
+        "com": "NoApplicableUpgrade"
+      },
+      "expectedCategory": {
         "cli": "NoApplicableUpgrade",
         "com": "NoApplicableUpgrade"
       }
