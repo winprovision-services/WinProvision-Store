@@ -67,11 +67,18 @@ public sealed partial class WinGetInProcessComActivator : IWinGetComActivator
         string enginePath = Path.Combine(root, "WindowsPackageManager.dll");
         string shimPath = Path.Combine(root, "Microsoft.Management.Deployment.InProc.dll");
         uint flags = LoadLibrarySearchDllLoadDir | LoadLibrarySearchDefaultDirs;
-        nint engine = LoadLibraryEx(enginePath, 0, flags);
-        if (engine == 0) Marshal.ThrowExceptionForHR(Marshal.GetHRForLastWin32Error());
-        nint shim = LoadLibraryEx(shimPath, 0, flags);
-        if (shim == 0) Marshal.ThrowExceptionForHR(Marshal.GetHRForLastWin32Error());
-        return (engine, shim);
+        return (LoadModule(enginePath, flags), LoadModule(shimPath, flags));
+    }
+
+    private static nint LoadModule(string path, uint flags)
+    {
+        nint module = LoadLibraryEx(path, 0, flags);
+        if (module == 0)
+        {
+            int hresult = Marshal.GetHRForLastWin32Error();
+            throw new COMException($"WinGet COM initialization failed while loading {Path.GetFileName(path)}.", hresult);
+        }
+        return module;
     }
 
     [LibraryImport("kernel32.dll", EntryPoint = "LoadLibraryExW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]

@@ -660,6 +660,32 @@
         "cli": "NoApplicableUpgrade",
         "com": "NoApplicableUpgrade"
       }
+    },
+    {
+      "symbol": "HOST_WITHOUT_SUPPORTED_OS",
+      "hresult": null,
+      "operations": [
+        "show",
+        "install",
+        "upgrade",
+        "uninstall"
+      ],
+      "stage": "Autoteste do host antes da ativação COM e filtros nativos de versão mínima/portable",
+      "comPreflight": "VerifyVersionInfoW(10.0.18362) no processo do worker antes da ativação",
+      "cliOption": "Nenhuma. A compatibilidade é declarada pelo executável host.",
+      "emission": {
+        "file": "src/AppInstallerSharedLib/Runtime.cpp",
+        "line": 194
+      },
+      "filter": {
+        "file": "src/AppInstallerCommonCore/Manifest/ManifestComparator.cpp",
+        "line": 36
+      },
+      "observabilityLimit": "Sem HRESULT próprio de seleção no WinGet. O autoteste do Worker gera 0x8007047E quando o Win32 retorna ERROR_OLD_WIN_VERSION. Na CLI Microsoft observada, supportedOS já consta do manifesto.",
+      "verifiedTreatment": {
+        "com": "EngineFailure com início No, PID, TokenElevation e erro Win32. A entrada supportedOS previne o falso negativo.",
+        "cli": "Fora do gate de classificação da CLI. Prevenção verificada no manifesto da distribuição."
+      }
     }
   ]
 }

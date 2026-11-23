@@ -1,0 +1,10 @@
+store
+worker
+elevator-child
+legacy-cli
+installation-harness
+test-host
+sample
+app-installer-server
+installation-validation
+dotnet-host
