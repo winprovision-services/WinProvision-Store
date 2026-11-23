@@ -36,8 +36,8 @@ Branch `icones-padronizacao-wip-modular-clean`. Cada concluída exige critério 
 | U6 | Totalidade dos códigos oficiais CLI | concluída | este commit | 202 entradas comparadas com snapshot independente e 240 testes locais aprovados |
 | U6 | Classificação de estágio e associação por função CLI | em revisão | este commit | cinco códigos com início negativo e fonte; revisar os demais antes de atribuir estágio |
 | U7 | Três provas F7 | concluída | este commit | falhas CLI/COM, WPL001 e WPL004 reproduzidas; arquivos restaurados |
-| U8 | Integrações de leitura CLI e COM in-process | concluída | este commit | CLI v1.29.380 e consulta sintética; COM win-x64 retorna Ok |
-| U8 | COM elevado e estado Containers-DisposableClientVM | não aplicável | este commit | App Installer 1.29.380 retornou 0x80040154 em token elevado na medição do proprietário. Elevação usa CLI (D4). |
+| U8 | COM elevado | Busca de leitura validada | v1.29.380 | Worker console com ativação manual e fallback CLI condicionado pelo D6. |
+| U8 | COM elevado | Busca de leitura validada | v1.29.380 | Worker console com ativação manual e fallback CLI condicionado pelo D6. |
 | U9 | Relatório único | concluída | este commit | matriz, saídas literais e pendências registradas |
 | U9 | Remover relatórios parciais | concluída | este commit | git rm em commit próprio |
 

@@ -1,6 +1,6 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param()
+param([switch] $ElevatedCom)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
@@ -36,6 +36,23 @@ function Get-TestCount([string] $Directory) {
         $passed += [int] $counts.passed
     }
     [pscustomobject]@{ Passed = $passed; Total = $total }
+}
+
+
+function Invoke-LoggedElevatedComProbe([string] $Helper, [string] $Worker) {
+    $probeOutput = Join-Path $scratch 'worker.stdout'
+    $probeError = Join-Path $scratch 'worker.stderr'
+    $command = '--direct --loglevel Error "' + $Worker + '" "--probe"'
+    $process = Start-Process -FilePath $Helper -ArgumentList $command -PassThru -WindowStyle Hidden `
+        -RedirectStandardOutput $probeOutput -RedirectStandardError $probeError
+    if (!$process.WaitForExit(120000)) { throw "Sonda COM elevada sem resposta (PID do Elevator $($process.Id))." }
+    $lines = @(Get-Content -LiteralPath $probeOutput)
+    $lines | ForEach-Object { Write-VerificationLine $_ }
+    Get-Content -LiteralPath $probeError | ForEach-Object { Write-VerificationLine $_ }
+    if ($process.ExitCode -ne 0 -or !($lines -match '^WINPROVISION_RESULT ')) {
+        throw "Sonda COM elevada retornou $($process.ExitCode)."
+    }
+    Write-VerificationLine "COM elevada, busca de leitura 1/1 (Elevator PID $($process.Id))"
 }
 
 Set-Content -LiteralPath $report -Value ('Verificação iniciada em {0:yyyy-MM-dd HH:mm:ss}' -f (Get-Date))
@@ -97,6 +114,17 @@ try {
     }
     if ($retryError) { throw $retryError }
     if (!$retry -or $retry.Passed -ne 2 -or $retry.Total -ne 2) { throw 'D4 deve passar exatamente dois casos.' }
+
+
+    if ($ElevatedCom) {
+        $runtime = 'win-' + [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()
+        $workerOutput = Join-Path $scratch 'worker'
+        Invoke-LoggedDotnet @('publish', 'src/WinProvision.WinGet.Worker', '-c', 'Release', '-r', $runtime,
+            '--self-contained', 'true', '-o', $workerOutput, '-warnaserror')
+        $helper = Join-Path $root "Tool/gsudo/win-x64/WinProvision Elevator.exe"
+        $worker = Join-Path $workerOutput 'WinProvision.WinGet.Worker.exe'
+        Invoke-LoggedElevatedComProbe $helper $worker
+    }
 
 } catch {
     $exitCode = 1

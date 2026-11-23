@@ -73,7 +73,7 @@ As alterações temporárias das provas foram restauradas byte a byte. Nenhuma o
 | C3 | HIPÓTESE para estágio e infraestrutura dos resultados restantes. Categoria ou AccessDenied por si só não comprova em que estágio ocorreu. |
 | C4 | COMMAND_REQUIRES_ADMIN indica operação não iniciada apenas em install e upgrade com alvo único. A verificação precede a instalação de dependências e a execução do instalador, inclusive a remoção da versão anterior. O núcleo admite um novo pedido elevado se o contexto de privilégio era indeterminado. Desinstalação, operações de fonte e lotes mantêm início desconhecido. A contagem de estágio global continua com a classificação genérica desconhecida para esse símbolo. [DependenciesFlow.cpp:138](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/DependenciesFlow.cpp#L138) · [InstallFlow.cpp:620–651](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/InstallFlow.cpp#L620-L651) · [FontFlow.cpp:321](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/FontFlow.cpp#L321) |
 | C5 | 744/924 versões CLI congeladas como HIPÓTESE. As 180 preenchidas usam notas de release ou ocorrência histórica confirmada no comando ou nos argumentos comuns. O levantamento central percorreu 143 tags e reconheceu duas formas sintáticas. Faltam evidências de primeira inclusão por comando para as restantes. Os testes confirmam envio da opção sem data e preservação do código bruto ao classificar a rejeição de argumentos como opção não suportada. |
-| COM elevado | Não aplicável por design: COM não ativa em token elevado (0x80040154); operações elevadas usam a CLI (D4). Fonte: medição do proprietário com App Installer 1.29.380 na mesma conta. |
+| COM elevado | Ativação manual no worker console validada por busca de leitura. A CLI permanece como fallback de infraestrutura (D4). |
 
 A [fila](progresso-modularizacao.md) registra as unidades e os limites de evidência.
 
@@ -104,3 +104,16 @@ Medição sem filtro com os dois IDLs da tag v1.29.380, fixados por hash. Os num
 As três listas de faltantes estão vazias. Os incrementos por classe constam na fila. Os testes verificaram inscrição e cancelamento com fontes falsas, metadados gerados e rotas de sobrecarga. A hipótese C2 e os oito casos de independência do núcleo foram preservados.
 
 Clean e restore concluídos. Builds Debug e Release com zero avisos e zero erros. Em Debug, a checagem de identidade sinalizou Windows.Foundation.DateTime como identificador de app. O teste de arquitetura passou após reconhecer seis tipos WinRT exatos nos descritores gerados. Os demais projetos Debug e a suíte Release passaram, totalizando 556 testes aprovados por configuração. As categorias dependentes do ambiente ficaram fora do gate.
+
+### Prova da ativação elevada em App Installer 1.29.380
+
+| Ativação de leitura | HRESULT de CreatePackageManager | Connect / busca | Saída | Travou |
+| --- | --- | --- | --- | --- |
+| Padrão, token normal | `0x00000000` | `Ok / Ok, matches=1` | `0` | Não |
+| `CLSCTX_ALL`, elevado | `0x80040154` | Classe não registrada em CreatePackageManager | `1` | Não |
+| `LOCAL_SERVER \| ALLOW_LOWER_TRUST_REGISTRATION`, elevado | `0x00000000` | `Ok / Ok, matches=1` | `0` | Não |
+| Ativação manual `winrtact`, elevado | `0x00000000` | `Ok / Ok, matches=1` | `0` | Não |
+
+A Store inicia o worker console autocontido via Elevator quando o coordenador autoriza a elevação. O worker injeta a ativação manual no adaptador COM. O executável da Store mantém sua ativação in-process. Uma falha de infraestrutura com início comprovadamente negativo permite fallback registrado para CLI. A CLI reavalia sua política de privilégio e herda a decisão elevada quando seu requisito é desconhecido. Se o worker encerrar sem resposta, o início fica indeterminado e a mutação não é reenviada.
+
+`ALLOW_LOWER_TRUST_REGISTRATION` permite que um processo privilegiado aceite registros COM de um nível de confiança inferior. O flag só foi usado na sonda isolada. A ativação manual upstream procura a família do App Installer e resolve seu caminho de pacote ao iniciar o servidor. A aplicação não consegue atestar de forma independente a família ou o caminho do processo que respondeu pela interface COM. [ComUtils.cs:48](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/Microsoft.Management.Deployment.Projection/Utils/ComUtils.cs#L48) · [WinGetServerManualActivation_Client.cpp:61](https://github.com/microsoft/winget-cli/blob/v1.29.380/src/WinGetServer/WinGetServerManualActivation_Client.cpp#L61)
