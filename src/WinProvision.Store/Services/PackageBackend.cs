@@ -235,8 +235,8 @@ public sealed partial class PackageBackend : IPackageBackend, IAsyncDisposable
         : TrackAsync(InstalledPackagesService.IsOffice(app.Id, app.Name) ? "office:removeall" : $"{app.Source}:{app.Id}", async token =>
     {
         token.ThrowIfCancellationRequested();
-        options ??= _packageOptions.Get(app.Id, app.Source);
-        options ??= new PackageInstallOptions();
+        // A saved installation version is not an explicit target for removal.
+        options ??= (_packageOptions.Get(app.Id, app.Source) ?? new()) with { Version = null, UninstallProductCode = null };
         interactive |= options.Interactive;
         requiresElevation |= options.RequiresElevation;
         if (InstalledPackagesService.IsOffice(app.Id, app.Name))

@@ -524,9 +524,11 @@ public static partial class OperationRunner
             else
             {
                 bool incompatibleScope = result.FailureReason == WingetFailureReason.IncompatibleScope;
-                if (incompatibleScope || result.IsDivergent || result.IsUnconfirmed)
+                bool targetMismatch = result.FailureReason == WingetFailureReason.UninstallTargetMismatch;
+                if (targetMismatch || incompatibleScope || result.IsDivergent || result.IsUnconfirmed)
                     item.StatusText = result.Output;
-                item.State = incompatibleScope ? OperationState.IncompatibleScope
+                item.State = targetMismatch ? OperationState.UninstallTargetMismatch
+                    : incompatibleScope ? OperationState.IncompatibleScope
                     : result.IsDivergent ? OperationState.Divergent
                     : result.IsUnconfirmed ? OperationState.Unconfirmed
                     : item.CancellationTokenSource.IsCancellationRequested ? OperationState.Canceled : OperationState.Failed;

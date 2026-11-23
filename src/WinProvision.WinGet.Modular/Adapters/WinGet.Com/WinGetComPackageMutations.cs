@@ -5,6 +5,44 @@ namespace WinProvision.Adapters.WinGet.Com;
 
 public abstract partial class WinGetComApiAdapterBase
 {
+    internal const long UninstallTargetMismatchCode = 0xA0040001;
+
+    private static bool IsTargetedUninstall(PackageApiRequest request) =>
+        request.Operation == PackageOperation.Uninstall &&
+        (HasVersionSelector(request) || request.Filters?.Any(filter => filter.Field == PackageSearchField.ProductCode) == true);
+
+    private static string? UninstallProductCode(PackageApiRequest request)
+    {
+        PackageMatchCriterion[] codes = request.Filters?.Where(filter => filter.Field == PackageSearchField.ProductCode).ToArray() ?? [];
+        return codes is [{ Match: PackageMatchMode.Exact or PackageMatchMode.ExactIgnoreCase, Value: var code }]
+            && Guid.TryParse(code, out Guid product) ? product.ToString("B") : null;
+    }
+
+    private static bool IsRequestedUninstallTarget(PackageApiRequest request, CatalogPackage package, PackageVersionInfo? installed)
+    {
+        string? version = request.Version ?? ReadOption(request, "version");
+        return installed is not null && version is not null
+            && ReadOption(request, "version-channel") is null && ReadOption(request, "version-catalog-id") is null
+            && IsRequestedUninstallTarget(request.PackageId, package.Id,
+                installed.CompareToVersion(version) == CompareResult.Equal, UninstallProductCode(request), installed.Id);
+    }
+
+    internal static bool IsRequestedUninstallTarget(string? expectedId, string resolvedId, bool sameVersion,
+        string? productCode, string installedIdentity) =>
+        expectedId is not null && string.Equals(expectedId, resolvedId, StringComparison.OrdinalIgnoreCase)
+        && sameVersion && Guid.TryParse(productCode, out Guid expectedProduct)
+        && installedIdentity.Split('\\') is ["ARP", "Machine" or "User", _, var key]
+        && Guid.TryParse(key, out Guid resolvedProduct) && expectedProduct == resolvedProduct;
+
+    private static PackageApiResult UninstallTargetMismatch() =>
+        new(unchecked((int)UninstallTargetMismatchCode), "UninstallTargetMismatch", 0,
+            Category: PackageResultCategory.InvalidRequest, OperationStarted: PackageOperationStarted.No,
+            RawDomain: RawResultDomain.Synthetic);
+
+    private static PackageOperationRequirements UninstallTargetMismatchRequirement() =>
+        new(PackageOperationEffect.ChangesState, PackagePrivilegeRequirement.Unknown,
+            PackageResultCategory.InvalidRequest, new(RawResultDomain.Synthetic, UninstallTargetMismatchCode, "UninstallTargetMismatch"));
+
     // Upstream activation IDs are defined in the InProc DLL manifest and ManagementDeploymentFactory.cs.
     private static readonly WinGetComClass UninstallOptionsClass = new(
         new("E1D9A11E-9F85-4D87-9C17-2B93143ADB8D"), new("3EBC67F0-8339-594B-8A42-F90B69D02BBE"),
@@ -27,15 +65,6 @@ public abstract partial class WinGetComApiAdapterBase
             case PackageOperation.Uninstall:
             {
                 UninstallOptions uninstall = _activator.Activate<UninstallOptions>(UninstallOptionsClass);
-                if (HasVersionSelector(request))
-                {
-                    PackageVersionId? version = SelectPackageVersion(package, request);
-                    if (version is null)
-                        return new((int)UninstallResultStatus.InvalidOptions, nameof(UninstallResultStatus.InvalidOptions),
-                            0, StatusDomain: PackageApiStatusDomain.UninstallResult, OperationStarted: PackageOperationStarted.No);
-                    // The engine receives the version ID; the IDL defines uninstall against InstalledVersion.
-                    uninstall.PackageVersionId = version;
-                }
                 foreach ((string name, string value) in options)
                 {
                     switch (name.ToLowerInvariant())

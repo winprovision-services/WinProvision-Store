@@ -79,11 +79,15 @@ public sealed class ModularWinGetStoreAdapter
         await _mutations.WaitAsync(token).ConfigureAwait(false);
         try
         {
-            var session = new Session(_com, _cli, options, log, progress, comOnly: false);
-            var request = new PackageOperationRequest(operation, PackageId: id, Source: source, Version: options.Version);
+            bool targeted = operation == PackageOperation.Uninstall
+                && (options.Version is not null || options.UninstallProductCode is not null);
+            PackageMatchCriterion[]? filters = options.UninstallProductCode is { } productCode && targeted
+                ? [new(PackageSearchField.ProductCode, PackageMatchMode.Exact, productCode)] : null;
+            var session = new Session(_com, _cli, options, log, progress, comOnly: targeted);
+            var request = new PackageOperationRequest(operation, PackageId: id, Source: source, Version: options.Version, Filters: filters);
             using var beforeTimeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             beforeTimeout.CancelAfter(TimeSpan.FromSeconds(15));
-            string? before = await ObserveInstalledAsync(id, source, beforeTimeout.Token).ConfigureAwait(false);
+            string? before = await ObserveInstalledAsync(id, source, beforeTimeout.Token, filters).ConfigureAwait(false);
             PackageCoordinatorResult outcome = await session.RunAsync(request, token).ConfigureAwait(false);
             PackageOperationResult? result = outcome.Result;
             int raw = unchecked((int)(result?.ExtendedRawCode?.Value ?? result?.RawCode?.Value ?? 1));
@@ -96,7 +100,7 @@ public sealed class ModularWinGetStoreAdapter
                 $"instalador={Code(result?.InstallerRawCode)} reinício={result?.RebootRequired} causa={cause}";
             bool engineSucceeded = result?.Category is PackageResultCategory.Success or PackageResultCategory.RebootRequired;
             using var observationTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            string? after = await ObserveInstalledAsync(id, source, observationTimeout.Token).ConfigureAwait(false);
+            string? after = await ObserveInstalledAsync(id, source, observationTimeout.Token, filters).ConfigureAwait(false);
             OperationVerificationStatus verification = WingetCatalogVerification.Evaluate(
                 operation == PackageOperation.Uninstall, operation == PackageOperation.Upgrade,
                 engineSucceeded, options.Version, before, after);
@@ -104,10 +108,12 @@ public sealed class ModularWinGetStoreAdapter
                 PackageResultCategory.NoApplicableUpgrade or PackageResultCategory.NothingApplicable or PackageResultCategory.NoApplicableInstaller;
             bool elevationRefused = result?.RawCode?.Symbol == "ElevationRefused";
             bool incompatibleScope = InstallerExitCodes.Classify(raw) == WingetFailureReason.IncompatibleScope;
-            if (notApplicable || elevationRefused || incompatibleScope)
+            bool uninstallTargetMismatch = result?.RawCode?.Symbol == "UninstallTargetMismatch";
+            if (notApplicable || elevationRefused || incompatibleScope || uninstallTargetMismatch)
                 verification = OperationVerificationStatus.NotChecked;
             string comparison = $"Motor: 0x{unchecked((uint)raw):X8} ({result?.Category}). Catálogo composto: antes={DescribeObservation(before)}, depois={DescribeObservation(after)}, alvo={options.Version ?? "não informado"}.";
-            string outcomeText = incompatibleScope ? "Escopo incompatível. O WinGet recusou operar sobre a instalação de usuário em contexto administrativo." : elevationRefused ? "Elevação recusada." : notApplicable
+            string outcomeText = uninstallTargetMismatch ? "Alvo de remoção divergente. Confira o ID, a versão instalada e o ProductCode."
+                : incompatibleScope ? "Escopo incompatível. O WinGet recusou operar sobre a instalação de usuário em contexto administrativo." : elevationRefused ? "Elevação recusada." : notApplicable
                 ? "Não aplicável. O WinGet recusou a atualização. Use o método do fornecedor ou ignore esta versão."
                 : verification == OperationVerificationStatus.Divergent ? "Estado divergente."
                 : verification == OperationVerificationStatus.Unconfirmed ? "Estado não confirmado."
@@ -117,7 +123,7 @@ public sealed class ModularWinGetStoreAdapter
             {
                 Success = engineSucceeded && verification == OperationVerificationStatus.Confirmed,
                 VerificationStatus = verification,
-                ExitCode = raw, FailureReason = elevationRefused ? WingetFailureReason.ElevationCanceled : notApplicable ? WingetFailureReason.NoApplicableUpgrade : ModularWinGetInstallerFailure.Classify(operation, result?.Category, raw,
+                ExitCode = raw, FailureReason = uninstallTargetMismatch ? WingetFailureReason.UninstallTargetMismatch : elevationRefused ? WingetFailureReason.ElevationCanceled : notApplicable ? WingetFailureReason.NoApplicableUpgrade : ModularWinGetInstallerFailure.Classify(operation, result?.Category, raw,
                     result?.InstallerRawCode is { } installer ? unchecked((int)installer.Value) : null),
                 Output = string.Join(Environment.NewLine, outcomeText, comparison, summary, result?.StandardOutput, result?.StandardError),
                 StandardOutput = result?.StandardOutput ?? "", StandardError = result?.StandardError ?? "",
@@ -129,21 +135,23 @@ public sealed class ModularWinGetStoreAdapter
         finally { _mutations.Release(); }
     }
 
-    private async Task<string?> ObserveInstalledAsync(string id, string? source, CancellationToken token)
+    private async Task<string?> ObserveInstalledAsync(string id, string? source, CancellationToken token,
+        IReadOnlyList<PackageMatchCriterion>? filters = null)
     {
         try
         {
             PackageOperationResult result = await _com.ExecuteAsync(
-                new(PackageOperation.List, PackageId: id, Source: source), null, token).ConfigureAwait(false);
+                new(PackageOperation.List, PackageId: filters is null ? id : null, Source: source, Filters: filters), null, token).ConfigureAwait(false);
             if (result.Category != PackageResultCategory.Success || result.StructuredData is not { ValueKind: JsonValueKind.Array } data)
                 return null;
             var matches = UpdateInventory.Parse(data).Select(row => row.Package)
-                .Where(package => string.Equals(package.Id, id, StringComparison.OrdinalIgnoreCase))
+                .Where(package => filters is not null || string.Equals(package.Id, id, StringComparison.OrdinalIgnoreCase))
                 .Take(2).ToArray();
             return matches.Length switch
             {
                 0 => "",
-                1 => string.IsNullOrWhiteSpace(matches[0].CurrentVersion) ? null : matches[0].CurrentVersion,
+                1 when string.Equals(matches[0].Id, id, StringComparison.OrdinalIgnoreCase) =>
+                    string.IsNullOrWhiteSpace(matches[0].CurrentVersion) ? null : matches[0].CurrentVersion,
                 _ => null
             };
         }
@@ -177,6 +185,9 @@ public sealed class ModularWinGetStoreAdapter
         public bool ComEvaluated { get; private set; }
         public bool WasElevated { get; private set; }
         public string? PrivilegeDiagnostic { get; private set; }
+        private bool _useElevationDefault;
+        private bool _pinnedPortable;
+        private PackageOperationRequirements? _knownUserRemoval;
         public int? WorkerProcessId { get; private set; }
         public bool? WorkerTokenElevated { get; private set; }
         public bool? WorkerWindowsCompatible { get; private set; }
@@ -242,19 +253,31 @@ public sealed class ModularWinGetStoreAdapter
             ComEvaluated |= key == "com";
             LastPhase = "pré-verificação";
             PackageOperationRequirements requirements = await Module(key).EvaluateRequirementsAsync(Build(request, key), token).ConfigureAwait(false);
+            if (request.Operation == PackageOperation.Uninstall)
+            {
+                if (key == "com" && requirements.PrivilegeSource == PackagePrivilegeSource.InstalledPackageScope
+                    && requirements.PrivilegeRequirement == PackagePrivilegeRequirement.DoesNotRequireElevation)
+                    _knownUserRemoval = requirements;
+                else if (key == "cli" && requirements is { FailureCategory: null, PrivilegeRequirement: PackagePrivilegeRequirement.Unknown }
+                    && _knownUserRemoval is { } known)
+                    requirements = known;
+            }
             if (key == "com" && requirements.FailureCategory == PackageResultCategory.EngineFailure)
                 _comInfrastructureFailure = true;
             if (requirements.FailureCategory is not null)
                 Route = key;
             PrivilegeDiagnostic = $"{requirements.PrivilegeRequirement} causa={requirements.PrivilegeCause ?? "sem prova positiva"} fonte={requirements.PrivilegeSource}";
+            _useElevationDefault = requirements.PrivilegeRequirement == PackagePrivilegeRequirement.Unknown;
+            _pinnedPortable |= key == "com" && requirements.PrivilegeCause == "portable-pinned-to-user";
             log?.Invoke($"privilégio rota={key} decisão={PrivilegeDiagnostic}");
-            if (options?.RequiresElevation == true && requirements.PrivilegeRequirement == PackagePrivilegeRequirement.Unknown)
+            if (!_pinnedPortable && options?.RequiresElevation == true && requirements.PrivilegeRequirement == PackagePrivilegeRequirement.Unknown)
                 return requirements with { PrivilegeRequirement = PackagePrivilegeRequirement.RequiresElevation };
             return requirements;
         }
 
         public ValueTask<bool> RequiresElevationAsync(PackageOperationRequest request, PackageInstallerDescriptor? installer,
-            CancellationToken token) => ValueTask.FromResult(request.Operation is PackageOperation.Install or PackageOperation.Upgrade or PackageOperation.Uninstall);
+            CancellationToken token) => ValueTask.FromResult(_useElevationDefault && !_pinnedPortable
+                && request.Operation is PackageOperation.Install or PackageOperation.Upgrade or PackageOperation.Uninstall);
 
         public ValueTask<PackageOperationResult> ExecuteAsync(string key, PackageOperationRequest request,
             IProgress<PackageProgress>? progress, CancellationToken token) =>
@@ -339,13 +362,13 @@ public sealed class ModularWinGetStoreAdapter
             if (isCom)
             {
                 Set(uninstall ? "uninstall-mode" : "install-mode", options.Interactive ? "Interactive" : "Silent");
-                Set("scope", options.Scope?.Equals("machine", StringComparison.OrdinalIgnoreCase) == true ? "System" : options.Scope);
+                Set("scope", _pinnedPortable ? "User" : options.Scope?.Equals("machine", StringComparison.OrdinalIgnoreCase) == true ? "System" : options.Scope);
             }
             else
             {
                 Set("exact", "true");
                 Set(options.Interactive ? "interactive" : "silent", "true");
-                Set("scope", options.Scope);
+                Set("scope", _pinnedPortable ? "user" : options.Scope);
             }
             if (!isCom && uninstall)
             {

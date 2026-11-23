@@ -20,6 +20,8 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
     {
         if (request.Operation is not (PackageOperation.Install or PackageOperation.Upgrade or PackageOperation.Uninstall))
             return new(PackageOperationEffect.ChangesState, PackagePrivilegeRequirement.Unknown);
+        if (IsTargetedUninstall(request) && UninstallProductCode(request) is null)
+            return UninstallTargetMismatchRequirement();
 
         bool activated = false;
         try
@@ -43,10 +45,12 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
             FindPackagesResult matches = await connection.PackageCatalog.FindPackagesAsync(find)
                 .AsTask(cancellationToken).ConfigureAwait(false);
             if (matches.Status != FindPackagesResultStatus.Ok || matches.Matches.Count != 1)
-                return UnknownInstallRequirement();
+                return IsTargetedUninstall(request) ? UninstallTargetMismatchRequirement() : UnknownInstallRequirement();
 
             CatalogPackage selected = matches.Matches[0].CatalogPackage;
             PackageVersionInfo? installedVersion = request.Operation == PackageOperation.Install ? null : selected.InstalledVersion;
+            if (IsTargetedUninstall(request) && !IsRequestedUninstallTarget(request, selected, installedVersion))
+                return UninstallTargetMismatchRequirement();
             string? installedScope = installedVersion?.GetMetadata(PackageVersionMetadataField.InstalledScope);
             string? installedTechnology = installedVersion?.GetMetadata(PackageVersionMetadataField.InstallerType);
             if (request.Operation == PackageOperation.Uninstall)
@@ -68,7 +72,8 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
             PackageVersionInfo? packageVersion = options.PackageVersionId is { } chosen
                 ? selected.GetPackageVersionInfo(chosen) : selected.DefaultInstallVersion;
             if (packageVersion is null) return UnknownInstallRequirement();
-            PackageInstallerInfo? installer = packageVersion.GetApplicableInstaller(options);
+            bool unspecifiedScope = options.PackageInstallScope == PackageInstallScope.Any;
+            PackageInstallerInfo? installer = SelectInstallApplicability(packageVersion, options, request.Operation);
             if (installer is null) return UnknownInstallRequirement();
             PackagePrivilegeRequirement requirement = installer.ElevationRequirement switch
             {
@@ -85,12 +90,14 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
                 Microsoft.Management.Deployment.PackageInstallerScope.System => PackageScopeKind.Machine,
                 _ => PackageScopeKind.Unknown
             };
+            bool pinnedPortable = unspecifiedScope && options.PackageInstallScope == PackageInstallScope.User;
+            if (pinnedPortable) scope = PackageScopeKind.User;
             bool machineMsi = requirement == PackagePrivilegeRequirement.Unknown && decision == PackagePrivilegeRequirement.RequiresElevation;
             bool userScope = decision == PackagePrivilegeRequirement.Unknown && scope == PackageScopeKind.User;
             decision = ResolveDeclaredScope(decision, scope);
             return new(PackageOperationEffect.ChangesState, decision,
                 Installer: new PackageInstallerDescriptor(packageVersion.Version, scope, requirement),
-                PrivilegeCause: machineMsi ? "registered-machine-msi" : userScope ? "user-scope" : requirement.ToString(),
+                PrivilegeCause: pinnedPortable ? "portable-pinned-to-user" : machineMsi ? "registered-machine-msi" : userScope ? "user-scope" : requirement.ToString(),
                 PrivilegeSource: machineMsi ? PackagePrivilegeSource.InstalledMachineMsi
                     : userScope ? PackagePrivilegeSource.InstallerScope
                     : requirement == PackagePrivilegeRequirement.Unknown ? PackagePrivilegeSource.None
@@ -183,6 +190,8 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
     public async ValueTask<PackageApiResult> InvokeAsync(PackageApiRequest request,
         IProgress<PackageProgress>? progress, CancellationToken cancellationToken)
     {
+        if (IsTargetedUninstall(request) && UninstallProductCode(request) is null)
+            return UninstallTargetMismatch();
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
         bool mutation = request.Operation is PackageOperation.Install or PackageOperation.Upgrade or PackageOperation.Download
@@ -314,6 +323,8 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
                         OperationStarted: PackageOperationStarted.Yes);
             }
 
+            if (IsTargetedUninstall(request) && matches.Matches.Count != 1)
+                return UninstallTargetMismatch();
             if (matches.Matches.Count == 0)
                 return new((int)matches.Status, matches.Status.ToString(), 0,
                     Category: PackageResultCategory.PackageNotFound, OperationStarted: PackageOperationStarted.No);
@@ -322,6 +333,8 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
                     Category: PackageResultCategory.AmbiguousMatch, OperationStarted: PackageOperationStarted.No);
 
             CatalogPackage selected = matches.Matches[0].CatalogPackage;
+            if (IsTargetedUninstall(request) && !IsRequestedUninstallTarget(request, selected, selected.InstalledVersion))
+                return UninstallTargetMismatch();
             if (request.Operation is PackageOperation.Uninstall or PackageOperation.Repair or PackageOperation.Download)
             {
                 return await RunAdditionalMutationAsync(manager, selected, request, progress,
@@ -336,6 +349,13 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
                     return new((int)InstallResultStatus.InvalidOptions, nameof(InstallResultStatus.InvalidOptions), 0,
                         Category: PackageResultCategory.NoApplicableInstaller, OperationStarted: PackageOperationStarted.No);
                 options.PackageVersionId = version;
+            }
+
+            if (request.Operation == PackageOperation.Install)
+            {
+                PackageVersionInfo? version = options.PackageVersionId is { } chosen
+                    ? selected.GetPackageVersionInfo(chosen) : selected.DefaultInstallVersion;
+                if (version is not null) SelectInstallApplicability(version, options, request.Operation);
             }
 
             operationSubmitted = true;
@@ -409,6 +429,12 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
 
     private void AddCriteria(FindPackagesOptions find, PackageApiRequest request)
     {
+        if (IsTargetedUninstall(request))
+        {
+            if (UninstallProductCode(request) is { } code)
+                find.Filters.Add(CreateFilter(new(PackageSearchField.ProductCode, PackageMatchMode.Exact, code)));
+            return;
+        }
         request = WithInstalledIdFilter(request);
         IReadOnlyList<PackageMatchCriterion> selectors = request.Selectors ?? Array.Empty<PackageMatchCriterion>();
         if (selectors.Count == 0)

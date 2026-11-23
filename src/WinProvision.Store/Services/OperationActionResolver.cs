@@ -379,7 +379,7 @@ public sealed class OperationActionConditionEvaluator
         "isQueued" => context.State == OperationState.Queued,
         "isRunning" => context.State == OperationState.Running,
         "isFinished" => context.State is OperationState.Completed or OperationState.Failed or OperationState.Canceled or OperationState.Unconfirmed
-            or OperationState.NotApplicable or OperationState.Divergent or OperationState.IncompatibleScope,
+            or OperationState.NotApplicable or OperationState.Divergent or OperationState.IncompatibleScope or OperationState.UninstallTargetMismatch,
         "isSucceeded" => context.State == OperationState.Completed,
         "isFailed" => context.State == OperationState.Failed,
         "isCanceled" => context.State == OperationState.Canceled,

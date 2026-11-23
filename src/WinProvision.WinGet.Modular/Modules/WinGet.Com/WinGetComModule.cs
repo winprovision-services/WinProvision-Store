@@ -115,7 +115,7 @@ public sealed class WinGetComModule(IPackageApiPort api) : IPackageModule
             : WinGetComCatalogFailures.Classify(request.Operation, result.ExtendedErrorCode)
             ?? result.Category ?? MapStatus(result.StatusDomain, result.StatusName);
         return new(category,
-            new RawResultCode(RawResultDomain.WinGetComStatus, result.StatusValue, result.StatusName),
+            new RawResultCode(result.RawDomain, result.StatusValue, result.StatusName),
             StructuredData: string.IsNullOrWhiteSpace(result.Data) ? null
                 : JsonSerializer.Deserialize(result.Data, PackageJsonContext.Default.JsonElement),
             RebootRequired: result.RebootRequired,

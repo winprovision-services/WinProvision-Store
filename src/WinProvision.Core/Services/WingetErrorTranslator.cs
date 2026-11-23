@@ -58,6 +58,7 @@ public enum WingetFailureReason
     /// </summary>
     PackageNotInCatalog,
     IncompatibleScope,
+    UninstallTargetMismatch,
 }
 
 /// <summary>
@@ -183,6 +184,9 @@ public static class WingetErrorTranslator
 
         WingetFailureReason.IncompatibleScope =>
             "Escopo incompatível. O WinGet recusou operar sobre a instalação de usuário em contexto administrativo.",
+
+        WingetFailureReason.UninstallTargetMismatch =>
+            "Alvo de remoção divergente. Confira o ID, a versão instalada e o ProductCode.",
 
         WingetFailureReason.NoApplicableUpgrade =>
             $"A atualização disponível de \"{appName}\" não se aplica à instalação atual.",

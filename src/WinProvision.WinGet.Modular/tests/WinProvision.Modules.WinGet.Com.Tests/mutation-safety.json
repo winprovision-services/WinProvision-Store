@@ -1,0 +1,29 @@
+{
+  "targets": [
+    ["fixture.package","fixture.package",true,"{00000000-0000-0000-0000-000000000001}","ARP\\Machine\\X64\\{00000000-0000-0000-0000-000000000001}",true],
+    ["fixture.package","fixture.package",false,"{00000000-0000-0000-0000-000000000001}","ARP\\Machine\\X64\\{00000000-0000-0000-0000-000000000002}",false],
+    ["fixture.package","fixture.other",true,"{00000000-0000-0000-0000-000000000001}","ARP\\Machine\\X64\\{00000000-0000-0000-0000-000000000001}",false],
+    ["fixture.package","fixture.package",false,"{00000000-0000-0000-0000-000000000001}","ARP\\Machine\\X64\\{00000000-0000-0000-0000-000000000001}",false],
+    ["fixture.package","fixture.package",true,"{00000000-0000-0000-0000-000000000001}","ARP\\Machine\\X64\\{00000000-0000-0000-0000-000000000002}",false]
+  ],
+  "portable": [
+    ["Portable","Unknown","Unknown","Unknown",true],
+    ["Portable","Unknown","System","Unknown",false],
+    ["Zip","Portable","Unknown","Unknown",true],
+    ["Exe","Unknown","Unknown","Unknown",false],
+    ["Msi","Unknown","Unknown","Unknown",false],
+    ["Portable","Unknown","Unknown","ElevationRequired",false],
+    ["Portable","Unknown","Unknown","ElevationProhibited",false]
+  ],
+  "portableReselection": [[true,"User"],[false,"Any"]],
+  "uninstallRouting": [
+    ["User",true,false],
+    ["",true,true],
+    ["System",true,true]
+  ],
+  "retry": [
+    ["No",2],
+    ["Yes",1],
+    ["Unknown",1]
+  ]
+}

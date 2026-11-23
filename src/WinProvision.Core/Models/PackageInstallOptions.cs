@@ -35,7 +35,8 @@ public sealed record PackageInstallOptions(
     string? InstallerType = null,
     string? Locale = null,
     bool Purge = false,
-    bool AllVersions = false)
+    bool AllVersions = false,
+    string? UninstallProductCode = null)
 {
     public bool RequiresWingetCli => Interactive
         || RequiresElevation

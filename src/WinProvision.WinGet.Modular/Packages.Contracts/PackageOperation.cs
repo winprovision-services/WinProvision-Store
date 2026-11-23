@@ -300,7 +300,8 @@ public sealed record PackageApiResult(
     PackageResultCategory? Category = null,
     PackageApiStatusDomain StatusDomain = PackageApiStatusDomain.FindPackagesResult,
     PackageOperationStarted OperationStarted = PackageOperationStarted.Unknown,
-    PackageEngineInformation? EngineInformation = null);
+    PackageEngineInformation? EngineInformation = null,
+    RawResultDomain RawDomain = RawResultDomain.WinGetComStatus);
 
 public enum PackageApiStatusDomain
 {

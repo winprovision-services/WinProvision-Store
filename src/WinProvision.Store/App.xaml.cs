@@ -216,7 +216,7 @@ public partial class App : Application
         int canceled = items.Count(item => item.State == WinProvision.Core.Models.OperationState.Canceled);
         var neutral = items.Where(item => item.State is WinProvision.Core.Models.OperationState.NotApplicable
             or WinProvision.Core.Models.OperationState.Divergent or WinProvision.Core.Models.OperationState.Unconfirmed
-            or WinProvision.Core.Models.OperationState.IncompatibleScope).ToArray();
+            or WinProvision.Core.Models.OperationState.IncompatibleScope or WinProvision.Core.Models.OperationState.UninstallTargetMismatch).ToArray();
         if (failed == 0 && completed == 0 && neutral.Length == 0)
             return;
 
