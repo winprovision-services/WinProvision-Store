@@ -8,6 +8,31 @@ namespace WinProvision.Modules.WinGet.Com.Tests;
 
 public sealed class WinGetComModuleTests
 {
+    [Theory]
+    [InlineData("1,2,3", "1", 0)]
+    [InlineData("1,2,3", "3", 2)]
+    [InlineData("", "3", -1)]
+    [InlineData("1,2,1", "1", 0)]
+    public void Explicit_version_is_selected_without_querying_the_iterable_interface(
+        string versions, string requested, int expectedIndex)
+    {
+        var vector = new IndexOnlyVersions(versions.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select((version, index) => new SyntheticVersion(version, index)).ToArray());
+        var result = WinGetComApiAdapterBase.FindVersionByIndex(vector, version => version.Version == requested);
+        Assert.Equal(expectedIndex, result?.Index ?? -1);
+    }
+
+    private sealed record SyntheticVersion(string Version, int Index);
+
+    private sealed class IndexOnlyVersions(SyntheticVersion[] versions) : IReadOnlyList<SyntheticVersion>
+    {
+        public int Count => versions.Length;
+        public SyntheticVersion this[int index] => versions[index];
+        public IEnumerator<SyntheticVersion> GetEnumerator() =>
+            throw new InvalidCastException("E_NOINTERFACE");
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
     public static IEnumerable<object[]> ManifestDenialCodes()
     {
         using var catalog = JsonDocument.Parse(File.ReadAllText(

@@ -35,13 +35,18 @@ public abstract partial class WinGetComApiAdapterBase
         string? catalogId = ReadOption(request, "version-catalog-id");
         string? channel = ReadOption(request, "version-channel");
 
-        // The out-of-process vector supports index reads even when its iterable interface is unavailable.
-        IReadOnlyList<PackageVersionId> versions = package.AvailableVersions;
+        return FindVersionByIndex(package.AvailableVersions, candidate =>
+            Matches(version, candidate.Version) && Matches(catalogId, candidate.PackageCatalogId)
+                && Matches(channel, candidate.Channel));
+    }
+
+    // The out-of-process vector can be indexed even if its iterable interface is unavailable.
+    internal static T? FindVersionByIndex<T>(IReadOnlyList<T> versions, Predicate<T> matches) where T : class
+    {
         for (int index = 0; index < versions.Count; index++)
         {
-            PackageVersionId candidate = versions[index];
-            if (Matches(version, candidate.Version) && Matches(catalogId, candidate.PackageCatalogId)
-                && Matches(channel, candidate.Channel))
+            T candidate = versions[index];
+            if (matches(candidate))
                 return candidate;
         }
 
