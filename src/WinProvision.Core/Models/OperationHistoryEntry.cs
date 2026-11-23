@@ -30,6 +30,7 @@ public sealed partial record OperationHistoryEntry(
         OperationState.Canceled => "Cancelada",
         OperationState.Unconfirmed => "Não confirmado",
         OperationState.NotApplicable => "Não aplicável",
+        OperationState.IncompatibleScope => "Escopo incompatível",
         OperationState.Divergent => "Estado divergente",
         _ => "Finalizada"
     };

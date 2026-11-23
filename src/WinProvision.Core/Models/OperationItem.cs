@@ -21,7 +21,8 @@ public enum OperationState
     Canceled,
     Unconfirmed,
     NotApplicable,
-    Divergent
+    Divergent,
+    IncompatibleScope
 }
 
 public enum OperationVerificationStatus
@@ -223,7 +224,7 @@ public partial class OperationItem : INotifyPropertyChanged, IDisposable
         }
     }
 
-    public bool IsFinished => State is OperationState.Completed or OperationState.Failed or OperationState.Canceled or OperationState.Unconfirmed or OperationState.NotApplicable or OperationState.Divergent;
+    public bool IsFinished => State is OperationState.Completed or OperationState.Failed or OperationState.Canceled or OperationState.Unconfirmed or OperationState.NotApplicable or OperationState.Divergent or OperationState.IncompatibleScope;
 
 
     public bool CanCancel

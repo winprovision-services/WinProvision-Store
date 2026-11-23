@@ -57,6 +57,7 @@ public enum WingetFailureReason
     /// Exit code do gerenciador de pacotes: 0x8A150014 (APPINSTALLER_CLI_ERROR_NO_APPLICATIONS_FOUND).
     /// </summary>
     PackageNotInCatalog,
+    IncompatibleScope,
 }
 
 /// <summary>
@@ -179,6 +180,9 @@ public static class WingetErrorTranslator
 
         WingetFailureReason.NoApplicableInstallers =>
             $"Não há instalador compatível com este computador para \"{appName}\".",
+
+        WingetFailureReason.IncompatibleScope =>
+            "Escopo incompatível. O WinGet recusou operar sobre a instalação de usuário em contexto administrativo.",
 
         WingetFailureReason.NoApplicableUpgrade =>
             $"A atualização disponível de \"{appName}\" não se aplica à instalação atual.",

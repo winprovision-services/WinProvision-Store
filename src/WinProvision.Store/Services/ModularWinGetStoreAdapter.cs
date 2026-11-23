@@ -103,10 +103,11 @@ public sealed class ModularWinGetStoreAdapter
             bool notApplicable = operation == PackageOperation.Upgrade && result?.Category is
                 PackageResultCategory.NoApplicableUpgrade or PackageResultCategory.NothingApplicable or PackageResultCategory.NoApplicableInstaller;
             bool elevationRefused = result?.RawCode?.Symbol == "ElevationRefused";
-            if (notApplicable || elevationRefused)
+            bool incompatibleScope = InstallerExitCodes.Classify(raw) == WingetFailureReason.IncompatibleScope;
+            if (notApplicable || elevationRefused || incompatibleScope)
                 verification = OperationVerificationStatus.NotChecked;
             string comparison = $"Motor: 0x{unchecked((uint)raw):X8} ({result?.Category}). Catálogo composto: antes={DescribeObservation(before)}, depois={DescribeObservation(after)}, alvo={options.Version ?? "não informado"}.";
-            string outcomeText = elevationRefused ? "Elevação recusada." : notApplicable
+            string outcomeText = incompatibleScope ? "Escopo incompatível. O WinGet recusou operar sobre a instalação de usuário em contexto administrativo." : elevationRefused ? "Elevação recusada." : notApplicable
                 ? "Não aplicável. O WinGet recusou a atualização. Use o método do fornecedor ou ignore esta versão."
                 : verification == OperationVerificationStatus.Divergent ? "Estado divergente."
                 : verification == OperationVerificationStatus.Unconfirmed ? "Estado não confirmado."

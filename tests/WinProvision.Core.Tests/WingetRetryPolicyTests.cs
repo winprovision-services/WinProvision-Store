@@ -20,6 +20,7 @@ public sealed class WingetRetryPolicyTests
     [InlineData(unchecked((int)0x8A150011), WingetFailureReason.InstallerHashMismatch)]
     [InlineData(unchecked((int)0x8A150010), WingetFailureReason.NoApplicableInstallers)]
     [InlineData(unchecked((int)0x8A150019), WingetFailureReason.ElevationRequired)]
+    [InlineData(unchecked((int)0x8A15007D), WingetFailureReason.IncompatibleScope)]
     [InlineData(unchecked((int)0x80073D28), WingetFailureReason.ElevationRequired)]
     [InlineData(unchecked((int)0x8A150005), WingetFailureReason.OperationCanceled)]
     [InlineData(unchecked((int)0x8A15010C), WingetFailureReason.OperationCanceled)]

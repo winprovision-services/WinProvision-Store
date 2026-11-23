@@ -314,6 +314,7 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
         using var operationBatch = _backend.BeginBatch();
         int removed = 0;
         var failures = new List<string>();
+        var incompatibleScopes = new List<string>();
         try
         {
             var office = selected.Where(package => package.IsOffice).ToArray();
@@ -335,18 +336,25 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
                     cancellationToken.ThrowIfCancellationRequested();
                     Status = $"Desinstalando {index + 1} de {selected.Length}: {package.Name}…";
                     var result = await _backend.UninstallAsync(package.ToAppEntry(), interactive, requiresElevation);
-                    if (result.Success)
-                        removed++;
-                    else
-                        failures.Add(package.Name);
+                    lock (failures)
+                    {
+                        if (result.Success)
+                            removed++;
+                        else if (result.FailureReason == WingetFailureReason.IncompatibleScope)
+                            incompatibleScopes.Add(package.Name);
+                        else
+                            failures.Add(package.Name);
+                    }
                 }
                 finally { batchGate.Release(); }
             }));
 
             await LoadAsync(cancellationToken);
-            Status = failures.Count == 0
+            Status = failures.Count == 0 && incompatibleScopes.Count == 0
                 ? $"Desinstalação concluída. Aplicativos removidos: {removed}."
-                : $"Removidos: {removed}. Falha ao remover: {string.Join(", ", failures)}.";
+                : $"Removidos: {removed}."
+                    + (failures.Count == 0 ? "" : $" Falha ao remover: {string.Join(", ", failures)}.")
+                    + (incompatibleScopes.Count == 0 ? "" : $" Escopo incompatível: {string.Join(", ", incompatibleScopes)}.");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

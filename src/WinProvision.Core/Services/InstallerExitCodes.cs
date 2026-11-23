@@ -60,6 +60,7 @@ public static class InstallerExitCodes
             [0x8A150019] = WingetFailureReason.ElevationRequired,
             [0x8A15001B] = WingetFailureReason.BlockedByPolicy,
             [0x8A15001C] = WingetFailureReason.BlockedByPolicy,
+            [0x8A15007D] = WingetFailureReason.IncompatibleScope,
             [0x8A15002B] = WingetFailureReason.NoApplicableUpgrade,
             [0x8A150030] = WingetFailureReason.UninstallCommandFailed,
             [0x8A15003A] = WingetFailureReason.BlockedByPolicy,

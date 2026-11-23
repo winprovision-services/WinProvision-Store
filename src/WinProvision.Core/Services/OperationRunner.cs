@@ -523,9 +523,11 @@ public static partial class OperationRunner
             }
             else
             {
-                if (result.IsDivergent || result.IsUnconfirmed)
+                bool incompatibleScope = result.FailureReason == WingetFailureReason.IncompatibleScope;
+                if (incompatibleScope || result.IsDivergent || result.IsUnconfirmed)
                     item.StatusText = result.Output;
-                item.State = result.IsDivergent ? OperationState.Divergent
+                item.State = incompatibleScope ? OperationState.IncompatibleScope
+                    : result.IsDivergent ? OperationState.Divergent
                     : result.IsUnconfirmed ? OperationState.Unconfirmed
                     : item.CancellationTokenSource.IsCancellationRequested ? OperationState.Canceled : OperationState.Failed;
                 if (result.InstallHookFailed) item.StatusText = result.Output;
@@ -874,7 +876,7 @@ public static partial class OperationRunner
         string exitText = result.ExitCode < 0
             ? $"{result.ExitCode} (0x{exitCode:X8})"
             : result.ExitCode.ToString();
-        item.AppendLog($"Resultado final: {(result.FailureReason == WingetFailureReason.ElevationCanceled ? "elevação recusada" : result.IsNotApplicable ? "não aplicável" : result.IsDivergent ? "estado divergente" : result.IsUnconfirmed ? "não confirmado" : result.Success ? "sucesso" : "falha")}; fonte={source}; método={item.Method}; código={exitText}; motivo={result.FailureReason}.");
+        item.AppendLog($"Resultado final: {(result.FailureReason == WingetFailureReason.ElevationCanceled ? "elevação recusada" : result.FailureReason == WingetFailureReason.IncompatibleScope ? "escopo incompatível" : result.IsNotApplicable ? "não aplicável" : result.IsDivergent ? "estado divergente" : result.IsUnconfirmed ? "não confirmado" : result.Success ? "sucesso" : "falha")}; fonte={source}; método={item.Method}; código={exitText}; motivo={result.FailureReason}.");
 
         if (result.RebootRequired)
             item.AppendLog(InstallerExitCodes.Describe(result.ExitCode));
