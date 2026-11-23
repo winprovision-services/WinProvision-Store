@@ -91,7 +91,7 @@ public sealed class ModularWinGetStoreAdapter
             string summary = $"categoria={result?.Category.ToString() ?? outcome.Kind.ToString()} rota={session.Route ?? outcome.RegistrationKey ?? "nenhuma"} " +
                 $"fonte={session.Source ?? "não informada"} escopo={options.Scope ?? "não solicitado"} " +
                 $"iniciada={result?.OperationStarted} fase={session.LastPhase ?? "não informada"} com-execução={session.ComInvoked} pré-verificação-com={session.ComEvaluated} fallback={session.FallbackAttempted} motivo-fallback={session.FallbackReason(result)} elevação={session.WasElevated} " +
-                $"token-winget={(session.Route == "cli" && !session.WasElevated ? "padrão herdado" : "não observado")} autoelevação-instalador=não observada " +
+                $"decisão-elevação={session.PrivilegeDiagnostic} worker-pid={session.WorkerProcessId} worker-token-elevado={session.WorkerTokenElevated} token-winget={(session.Route == "cli" && !session.WasElevated ? "padrão herdado" : "não observado")} autoelevação-instalador=não observada " +
                 $"bruto=0x{unchecked((uint)raw):X8} status={Code(result?.RawCode)} hresult={Code(result?.ExtendedRawCode)} " +
                 $"instalador={Code(result?.InstallerRawCode)} reinício={result?.RebootRequired} causa={cause}";
             bool engineSucceeded = result?.Category is PackageResultCategory.Success or PackageResultCategory.RebootRequired;
@@ -102,10 +102,11 @@ public sealed class ModularWinGetStoreAdapter
                 engineSucceeded, options.Version, before, after);
             bool notApplicable = operation == PackageOperation.Upgrade && result?.Category is
                 PackageResultCategory.NoApplicableUpgrade or PackageResultCategory.NothingApplicable or PackageResultCategory.NoApplicableInstaller;
-            if (notApplicable)
+            bool elevationRefused = result?.RawCode?.Symbol == "ElevationRefused";
+            if (notApplicable || elevationRefused)
                 verification = OperationVerificationStatus.NotChecked;
             string comparison = $"Motor: 0x{unchecked((uint)raw):X8} ({result?.Category}). Catálogo composto: antes={DescribeObservation(before)}, depois={DescribeObservation(after)}, alvo={options.Version ?? "não informado"}.";
-            string outcomeText = notApplicable
+            string outcomeText = elevationRefused ? "Elevação recusada." : notApplicable
                 ? "Não aplicável. O WinGet recusou a atualização. Use o método do fornecedor ou ignore esta versão."
                 : verification == OperationVerificationStatus.Divergent ? "Estado divergente."
                 : verification == OperationVerificationStatus.Unconfirmed ? "Estado não confirmado."
@@ -115,7 +116,7 @@ public sealed class ModularWinGetStoreAdapter
             {
                 Success = engineSucceeded && verification == OperationVerificationStatus.Confirmed,
                 VerificationStatus = verification,
-                ExitCode = raw, FailureReason = notApplicable ? WingetFailureReason.NoApplicableUpgrade : ModularWinGetInstallerFailure.Classify(operation, result?.Category, raw,
+                ExitCode = raw, FailureReason = elevationRefused ? WingetFailureReason.ElevationCanceled : notApplicable ? WingetFailureReason.NoApplicableUpgrade : ModularWinGetInstallerFailure.Classify(operation, result?.Category, raw,
                     result?.InstallerRawCode is { } installer ? unchecked((int)installer.Value) : null),
                 Output = string.Join(Environment.NewLine, outcomeText, comparison, summary, result?.StandardOutput, result?.StandardError),
                 StandardOutput = result?.StandardOutput ?? "", StandardError = result?.StandardError ?? "",
@@ -186,6 +187,9 @@ public sealed class ModularWinGetStoreAdapter
         public bool ComInvoked { get; private set; }
         public bool ComEvaluated { get; private set; }
         public bool WasElevated { get; private set; }
+        public string? PrivilegeDiagnostic { get; private set; }
+        public int? WorkerProcessId { get; private set; }
+        public bool? WorkerTokenElevated { get; private set; }
         public bool FallbackAttempted { get; private set; }
         public string? Route { get; private set; }
 
@@ -252,14 +256,15 @@ public sealed class ModularWinGetStoreAdapter
                 _comInfrastructureFailure = true;
             if (requirements.FailureCategory is not null)
                 Route = key;
-            log?.Invoke($"privilégio rota={key} decisão={requirements.PrivilegeRequirement} causa={requirements.PrivilegeCause ?? "indeterminada"} fonte={requirements.PrivilegeSource}");
+            PrivilegeDiagnostic = $"{requirements.PrivilegeRequirement} causa={requirements.PrivilegeCause ?? "sem prova positiva"} fonte={requirements.PrivilegeSource}";
+            log?.Invoke($"privilégio rota={key} decisão={PrivilegeDiagnostic}");
             if (options?.RequiresElevation == true && requirements.PrivilegeRequirement == PackagePrivilegeRequirement.Unknown)
                 return requirements with { PrivilegeRequirement = PackagePrivilegeRequirement.RequiresElevation };
             return requirements;
         }
 
         public ValueTask<bool> RequiresElevationAsync(PackageOperationRequest request, PackageInstallerDescriptor? installer,
-            CancellationToken token) => ValueTask.FromResult(false);
+            CancellationToken token) => ValueTask.FromResult(request.Operation is PackageOperation.Install or PackageOperation.Upgrade or PackageOperation.Uninstall);
 
         public ValueTask<PackageOperationResult> ExecuteAsync(string key, PackageOperationRequest request,
             IProgress<PackageProgress>? progress, CancellationToken token) =>
@@ -270,10 +275,21 @@ public sealed class ModularWinGetStoreAdapter
         {
             WasElevated = true;
             bool useCom = request.RegistrationKey == "com";
-            IPackageModule module = useCom ? new ElevatedComModule(request) : new WinGetCliModule(new ElevatorProcess());
-            PackageOperationResult result = await InvokeAsync(request.RegistrationKey, module,
-                request.Operation, token, elevated: true).ConfigureAwait(false);
-            return new(request.CorrelationId, result);
+            IPackageModule module = useCom ? new ElevatedComModule(request, response =>
+            {
+                WorkerProcessId = response.WorkerProcessId;
+                WorkerTokenElevated = response.WorkerTokenElevated;
+            }) : new WinGetCliModule(new ElevatorProcess());
+            try
+            {
+                PackageOperationResult result = await InvokeAsync(request.RegistrationKey, module,
+                    request.Operation, token, elevated: true).ConfigureAwait(false);
+                return new(request.CorrelationId, result);
+            }
+            catch (ElevationRefusedException exception)
+            {
+                return new(request.CorrelationId, Refused(exception.Result));
+            }
         }
 
         private IPackageModule Module(string key) => key == "com" ? com : cli;
@@ -369,7 +385,7 @@ public sealed class ModularWinGetStoreAdapter
     }
 
 
-    private sealed class ElevatedComModule(PackageExecutionRequest envelope) : IPackageModule
+    private sealed class ElevatedComModule(PackageExecutionRequest envelope, Action<PackageExecutionResponse> observeWorker) : IPackageModule
     {
         public PackageModuleDescriptor Descriptor => throw new NotSupportedException();
 
@@ -398,7 +414,8 @@ public sealed class ModularWinGetStoreAdapter
                     }
                 }), token).ConfigureAwait(false);
 
-            if (execution.Status is ElevationStatus.UacCancelled or ElevationStatus.Cancelled)
+            if (execution.Status == ElevationStatus.UacCancelled) return Refused(execution);
+            if (execution.Status == ElevationStatus.Cancelled)
                 throw new OperationCanceledException(execution.Error, token);
 
             foreach (string line in execution.StandardOutput.Split('\n', StringSplitOptions.TrimEntries))
@@ -407,7 +424,10 @@ public sealed class ModularWinGetStoreAdapter
                 var response = DeserializeFrame(line[resultPrefix.Length..],
                     PackageJsonContext.Default.PackageExecutionResponse);
                 if (execution.ExitCode == 0 && response?.CorrelationId == envelope.CorrelationId)
+                {
+                    observeWorker(response);
                     return response.Result;
+                }
             }
 
             return new(PackageResultCategory.InternalFailure,
@@ -424,6 +444,17 @@ public sealed class ModularWinGetStoreAdapter
         }
     }
 
+    private static PackageOperationResult Refused(ElevationResult result) =>
+        new(PackageResultCategory.Cancelled,
+            result.ExitCode is { } code ? new(RawResultDomain.ProcessExitCode, code, "ElevationRefused")
+                : new(RawResultDomain.HResult, 0x800704C7, "ElevationRefused"),
+            StandardError: result.Error, OperationStarted: PackageOperationStarted.No);
+
+    private sealed class ElevationRefusedException(ElevationResult result) : OperationCanceledException
+    {
+        public ElevationResult Result { get; } = result;
+    }
+
     private sealed class ElevatorProcess : ICommandProcessPort
     {
         public async ValueTask<ProcessCommandResult> RunAsync(IReadOnlyList<string> arguments, string? structuredOutputPath,
@@ -434,7 +465,8 @@ public sealed class ModularWinGetStoreAdapter
             var command = new ElevatedCommand(path, arguments, ElevationCategory.WinGet);
             ElevationResult result = await ElevationRuntime.Current.RunAsync(command,
                 new InlineProgress<string>(line => progress?.Report(new ProcessCommandProgress(line, null))), token).ConfigureAwait(false);
-            if (result.Status is ElevationStatus.UacCancelled or ElevationStatus.Cancelled)
+            if (result.Status == ElevationStatus.UacCancelled) throw new ElevationRefusedException(result);
+            if (result.Status == ElevationStatus.Cancelled)
                 throw new OperationCanceledException(result.Error, token);
             return new(result.ExitCode ?? throw new InvalidOperationException(result.Error ?? result.Status.ToString()),
                 result.StandardOutput, result.StandardError);

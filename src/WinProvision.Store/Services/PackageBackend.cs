@@ -295,8 +295,9 @@ public sealed partial class PackageBackend : IPackageBackend, IAsyncDisposable
             if (category is not null)
             {
                 string output = string.IsNullOrWhiteSpace(result.Output) ? string.Empty : Environment.NewLine + result.Output;
-                bool neutral = result.IsNotApplicable || result.IsDivergent || result.IsUnconfirmed;
-                string outcome = result.IsNotApplicable ? "não aplicável"
+                bool elevationRefused = result.FailureReason == WingetFailureReason.ElevationCanceled;
+                bool neutral = elevationRefused || result.IsNotApplicable || result.IsDivergent || result.IsUnconfirmed;
+                string outcome = elevationRefused ? "elevação recusada" : result.IsNotApplicable ? "não aplicável"
                     : result.IsDivergent ? "estado divergente"
                     : result.IsUnconfirmed ? "não confirmada"
                     : result.Success ? "concluída" : "falhou";

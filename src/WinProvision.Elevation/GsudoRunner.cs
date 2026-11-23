@@ -56,7 +56,7 @@ public sealed class GsudoRunner : IElevatedRunner, IElevationCacheManager
                 if (cacheResult.Status == ElevationStatus.Cancelled)
                     return cacheResult;
                 ElevationStatus cacheStatus = ClassifyHelperFailure(cacheResult.StandardOutput + Environment.NewLine + cacheResult.StandardError);
-                return new(cacheStatus, null, string.Empty, string.Empty, cacheResult.Error);
+                return new(cacheStatus, cacheResult.ExitCode, string.Empty, string.Empty, cacheResult.Error);
             }
 
             cancellationToken.ThrowIfCancellationRequested();

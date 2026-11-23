@@ -874,7 +874,7 @@ public static partial class OperationRunner
         string exitText = result.ExitCode < 0
             ? $"{result.ExitCode} (0x{exitCode:X8})"
             : result.ExitCode.ToString();
-        item.AppendLog($"Resultado final: {(result.IsNotApplicable ? "não aplicável" : result.IsDivergent ? "estado divergente" : result.IsUnconfirmed ? "não confirmado" : result.Success ? "sucesso" : "falha")}; fonte={source}; método={item.Method}; código={exitText}; motivo={result.FailureReason}.");
+        item.AppendLog($"Resultado final: {(result.FailureReason == WingetFailureReason.ElevationCanceled ? "elevação recusada" : result.IsNotApplicable ? "não aplicável" : result.IsDivergent ? "estado divergente" : result.IsUnconfirmed ? "não confirmado" : result.Success ? "sucesso" : "falha")}; fonte={source}; método={item.Method}; código={exitText}; motivo={result.FailureReason}.");
 
         if (result.RebootRequired)
             item.AppendLog(InstallerExitCodes.Describe(result.ExitCode));

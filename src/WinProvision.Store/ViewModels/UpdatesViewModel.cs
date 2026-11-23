@@ -604,7 +604,7 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
         IsBusy = true; CanUpdate = false; CanSelect = false; CanReload = false;
         StatusText = $"Iniciando atualização de {selected.Count} aplicativo(s)...";
         using var operationBatch = _backend.BeginBatch();
-        int succeeded = 0, failed = 0, notApplicable = 0, divergent = 0;
+        int succeeded = 0, failed = 0, notApplicable = 0, divergent = 0, elevationRefused = 0;
         var manualUpdates = new List<string>();
         try
         {
@@ -624,7 +624,8 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
                         if (result.Success) { succeeded++; _rawPackages.Remove(package); _filteredPackages.Remove(package); }
                         else
                         {
-                            if (result.IsNotApplicable) notApplicable++;
+                            if (result.FailureReason == WingetFailureReason.ElevationCanceled) elevationRefused++;
+                            else if (result.IsNotApplicable) notApplicable++;
                             else if (result.IsDivergent || result.IsUnconfirmed) divergent++;
                             else failed++;
                             package.IsSelectedForUpdate = false;
@@ -649,6 +650,7 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
                 : $"Atualização concluída: {succeeded} sucesso(s), {failed} falha(s). Verifique a fila.";
             if (notApplicable > 0 || divergent > 0)
                 StatusText += $" {notApplicable} não aplicável(is), {divergent} com estado divergente ou não confirmado.";
+            if (elevationRefused > 0) StatusText += $" {elevationRefused} com elevação recusada.";
             if (manualUpdates.Count > 0)
                 StatusText += " Requer atualização manual — " + string.Join(" | ", manualUpdates);
         }
