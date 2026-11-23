@@ -1,11 +1,16 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <WinGetComInteropVersion>1.29.380</WinGetComInteropVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
-    <PackageVersion Include="Microsoft.WindowsPackageManager.ComInterop" Version="1.29.380" />
+    <PackageVersion Include="Microsoft.WindowsPackageManager.ComInterop" Version="$(WinGetComInteropVersion)" />
+    <PackageVersion Include="Microsoft.WindowsPackageManager.Configuration.OutOfProc" Version="$(WinGetComInteropVersion)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageDownload Include="Microsoft.WindowsPackageManager.InProcCom" Version="[$(WinGetComInteropVersion)]" />
   </ItemGroup>
 </Project>

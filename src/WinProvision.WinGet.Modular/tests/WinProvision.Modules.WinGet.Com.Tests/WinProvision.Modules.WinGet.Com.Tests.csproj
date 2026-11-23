@@ -5,5 +5,17 @@
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio"><PrivateAssets>all</PrivateAssets></PackageReference>
     <ProjectReference Include="../../Modules/WinGet.Com/WinProvision.Modules.WinGet.Com.csproj" />
+    <ProjectReference Include="../../Adapters/WinGet.Com/WinProvision.Adapters.WinGet.Com.csproj" />
+    <ProjectReference Include="../../Orchestration.Packages/WinProvision.Orchestration.Packages.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="WinGetComNativeSurface.v1.29.380.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="installed-removal-privilege.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../docs/winget-causas-v1.29.380.json" Link="winget-causas-v1.29.380.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <Content Include="$(NuGetPackageRoot)microsoft.windowspackagemanager.inproccom/$(WinGetComInteropVersion)/runtimes/$(RuntimeIdentifier)/native/*"
+             Link="Tool/winget-com/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

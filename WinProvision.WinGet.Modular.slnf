@@ -1,0 +1,20 @@
+{
+  "solution": {
+    "path": "WinProvision.Store.slnx",
+    "projects": [
+      "src/WinProvision.WinGet.Modular/Kernel/WinProvision.Kernel.csproj",
+      "src/WinProvision.WinGet.Modular/Analyzers/WinProvision.LiteralPolicy.Analyzers/WinProvision.LiteralPolicy.Analyzers.csproj",
+      "src/WinProvision.WinGet.Modular/Packages.Contracts/WinProvision.Packages.Contracts.csproj",
+      "src/WinProvision.WinGet.Modular/Orchestration.Packages/WinProvision.Orchestration.Packages.csproj",
+      "src/WinProvision.WinGet.Modular/Modules/WinGet.Cli/WinProvision.Modules.WinGet.Cli.csproj",
+      "src/WinProvision.WinGet.Modular/Modules/WinGet.Com/WinProvision.Modules.WinGet.Com.csproj",
+      "src/WinProvision.WinGet.Modular/Adapters/WinGet.Cli.Process/WinProvision.Adapters.WinGet.Cli.Process.csproj",
+      "src/WinProvision.WinGet.Modular/Adapters/WinGet.Com/WinProvision.Adapters.WinGet.Com.csproj",
+      "src/WinProvision.WinGet.Modular/tests/WinProvision.Packages.Contracts.Tests/WinProvision.Packages.Contracts.Tests.csproj",
+      "src/WinProvision.WinGet.Modular/tests/WinProvision.Modules.WinGet.Cli.Tests/WinProvision.Modules.WinGet.Cli.Tests.csproj",
+      "src/WinProvision.WinGet.Modular/tests/WinProvision.Modules.WinGet.Com.Tests/WinProvision.Modules.WinGet.Com.Tests.csproj",
+      "src/WinProvision.WinGet.Modular/tests/WinProvision.Architecture.Tests/WinProvision.Architecture.Tests.csproj",
+      "src/WinProvision.WinGet.Modular/tests/WinProvision.Orchestration.Packages.Tests/WinProvision.Orchestration.Packages.Tests.csproj"
+    ]
+  }
+}

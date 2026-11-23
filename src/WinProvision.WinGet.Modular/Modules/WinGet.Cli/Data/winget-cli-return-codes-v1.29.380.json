@@ -140,7 +140,10 @@
       "Decimal": -1978335212,
       "Symbol": "APPINSTALLER_CLI_ERROR_NO_APPLICATIONS_FOUND",
       "Description": "No packages found",
-      "Category": "PackageNotFound"
+      "Category": "PackageNotFound",
+      "OperationStarted": 1,
+      "StageSource": "https://github.com/microsoft/winget-cli/blob/000f6b55151cb0f1afd2933bb54c62a4724b9ca8/src/AppInstallerCLICore/Workflows/WorkflowBase.cpp",
+      "StageSymbol": "EnsureMatchesFromSearchResult::operator()"
     },
     {
       "Hex": "0x8a150015",
@@ -154,7 +157,10 @@
       "Decimal": -1978335210,
       "Symbol": "APPINSTALLER_CLI_ERROR_MULTIPLE_APPLICATIONS_FOUND",
       "Description": "Multiple packages found matching the criteria",
-      "Category": "AmbiguousMatch"
+      "Category": "AmbiguousMatch",
+      "OperationStarted": 1,
+      "StageSource": "https://github.com/microsoft/winget-cli/blob/000f6b55151cb0f1afd2933bb54c62a4724b9ca8/src/AppInstallerCLICore/Workflows/WorkflowBase.cpp",
+      "StageSymbol": "EnsureOneMatchFromSearchResult::operator()"
     },
     {
       "Hex": "0x8a150017",
@@ -175,7 +181,15 @@
       "Decimal": -1978335207,
       "Symbol": "APPINSTALLER_CLI_ERROR_COMMAND_REQUIRES_ADMIN",
       "Description": "Command requires administrator privileges to run",
-      "Category": "PrivilegeInsufficient"
+      "Category": "PrivilegeInsufficient",
+      "OperationStarted": 2,
+      "BeforeStartForSinglePackageInstallOrUpgrade": true,
+      "SinglePackageStageSource": "https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/DependenciesFlow.cpp#L138",
+      "SinglePackageStageOrder": "https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/InstallFlow.cpp#L620-L651",
+      "StageSource": "https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/WorkflowBase.cpp#L1712",
+      "StageSymbol": "EnsureRunningAsAdmin",
+      "OtherStageSource": "https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/FontFlow.cpp#L321",
+      "OtherStageSymbol": "FontUninstallImpl"
     },
     {
       "Hex": "0x8a15001a",
@@ -189,14 +203,20 @@
       "Decimal": -1978335205,
       "Symbol": "APPINSTALLER_CLI_ERROR_MSSTORE_BLOCKED_BY_POLICY",
       "Description": "The Microsoft Store client is blocked by policy",
-      "Category": "PolicyBlocked"
+      "Category": "PolicyBlocked",
+      "OperationStarted": 2,
+      "StageSource": "https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/MSStoreInstallerHandler.cpp#L47",
+      "StageSymbol": "EnsureStorePolicySatisfiedImpl"
     },
     {
       "Hex": "0x8a15001c",
       "Decimal": -1978335204,
       "Symbol": "APPINSTALLER_CLI_ERROR_MSSTORE_APP_BLOCKED_BY_POLICY",
       "Description": "The Microsoft Store app is blocked by policy",
-      "Category": "PolicyBlocked"
+      "Category": "PolicyBlocked",
+      "OperationStarted": 2,
+      "StageSource": "https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/MSStoreInstallerHandler.cpp#L53",
+      "StageSymbol": "EnsureStorePolicySatisfiedImpl"
     },
     {
       "Hex": "0x8a15001d",
@@ -280,14 +300,22 @@
       "Decimal": -1978335192,
       "Symbol": "APPINSTALLER_CLI_ERROR_MANIFEST_VALIDATION_WARNING",
       "Description": "Manifest validation succeeded with warning",
-      "Category": "ManifestFailure"
+      "Category": "ManifestFailure",
+      "OperationStarted": 1,
+      "StageSource": "https://github.com/microsoft/winget-cli/blob/000f6b55151cb0f1afd2933bb54c62a4724b9ca8/src/AppInstallerCLICore/Commands/ValidateCommand.cpp",
+      "StageSymbol": "ValidateCommand::ExecuteInternal",
+      "Operations": ["Validate"]
     },
     {
       "Hex": "0x8a150029",
       "Decimal": -1978335191,
       "Symbol": "APPINSTALLER_CLI_ERROR_MANIFEST_VALIDATION_FAILURE",
       "Description": "Manifest validation failed",
-      "Category": "ManifestFailure"
+      "Category": "ManifestFailure",
+      "OperationStarted": 1,
+      "StageSource": "https://github.com/microsoft/winget-cli/blob/000f6b55151cb0f1afd2933bb54c62a4724b9ca8/src/AppInstallerCLICore/Commands/ValidateCommand.cpp",
+      "StageSymbol": "ValidateCommand::ExecuteInternal",
+      "Operations": ["Validate"]
     },
     {
       "Hex": "0x8a15002a",
@@ -301,7 +329,7 @@
       "Decimal": -1978335189,
       "Symbol": "APPINSTALLER_CLI_ERROR_UPDATE_NOT_APPLICABLE",
       "Description": "No applicable update found",
-      "Category": "InternalFailure"
+      "Category": "NoApplicableUpgrade"
     },
     {
       "Hex": "0x8a15002c",
@@ -406,7 +434,10 @@
       "Decimal": -1978335174,
       "Symbol": "APPINSTALLER_CLI_ERROR_BLOCKED_BY_POLICY",
       "Description": "Operation is blocked by Group Policy",
-      "Category": "PolicyBlocked"
+      "Category": "PolicyBlocked",
+      "OperationStarted": 2,
+      "StageSource": "https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Core.cpp#L197",
+      "StageSymbol": "CoreMain"
     },
     {
       "Hex": "0x8a15003b",
@@ -553,14 +584,14 @@
       "Decimal": -1978335153,
       "Symbol": "APPINSTALLER_CLI_ERROR_UPGRADE_VERSION_NOT_NEWER",
       "Description": "The upgrade version is not newer than the installed version",
-      "Category": "InternalFailure"
+      "Category": "NoApplicableUpgrade"
     },
     {
       "Hex": "0x8a150050",
       "Decimal": -1978335152,
       "Symbol": "APPINSTALLER_CLI_ERROR_UPGRADE_VERSION_UNKNOWN",
       "Description": "Upgrade version is unknown and override is not specified",
-      "Category": "InternalFailure"
+      "Category": "NoApplicableUpgrade"
     },
     {
       "Hex": "0x8a150051",
@@ -602,7 +633,10 @@
       "Decimal": -1978335146,
       "Symbol": "APPINSTALLER_CLI_ERROR_INSTALLER_PROHIBITS_ELEVATION",
       "Description": "The installer cannot be run from an administrator context.",
-      "Category": "InternalFailure"
+      "Category": "PrivilegeContextProhibited",
+      "OperationStarted": 1,
+      "StageSource": "https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/InstallFlow.cpp#L685",
+      "StageSymbol": "EnsureSupportForInstall"
     },
     {
       "Hex": "0x8a150057",
@@ -875,7 +909,10 @@
       "Decimal": -1978335107,
       "Symbol": "APPINSTALLER_CLI_ERROR_ADMIN_CONTEXT_ACTION_PROHIBITED",
       "Description": "The requested operation is not permitted from an administrator context on packages installed within the user scope.",
-      "Category": "InternalFailure"
+      "Category": "PrivilegeContextProhibited",
+      "OperationStarted": 2,
+      "StageSource": "https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/UninstallFlow.cpp#L242",
+      "StageSymbol": "GetUninstallInfo"
     },
     {
       "Hex": "0x8a15007e",
@@ -994,7 +1031,7 @@
       "Decimal": -1978335090,
       "Symbol": "APPINSTALLER_CLI_ERROR_UPDATE_INSTALL_TECHNOLOGY_MISMATCH",
       "Description": "An upgrade is available but uses a different install technology than the current installation",
-      "Category": "InstallerFailure"
+      "Category": "NoApplicableUpgrade"
     },
     {
       "Hex": "0x8a150101",
@@ -1099,7 +1136,10 @@
       "Decimal": -1978334961,
       "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_BLOCKED_BY_POLICY",
       "Description": "Organization policies are preventing installation. Contact your admin.",
-      "Category": "PolicyBlocked"
+      "Category": "PolicyBlocked",
+      "OperationStarted": 0,
+      "StageSource": "https://github.com/microsoft/winget-cli/blob/v1.29.380/src/AppInstallerCLICore/Workflows/InstallFlow.cpp#L493-L569",
+      "StageSymbol": "ReportInstallerResult::operator()"
     },
     {
       "Hex": "0x8a150110",
@@ -1134,7 +1174,7 @@
       "Decimal": -1978334956,
       "Symbol": "APPINSTALLER_CLI_ERROR_INSTALL_UPGRADE_NOT_SUPPORTED",
       "Description": "The installer does not support upgrading an existing package.",
-      "Category": "InstallerFailure"
+      "Category": "NoApplicableUpgrade"
     },
     {
       "Hex": "0x8a150115",

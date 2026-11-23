@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Modules/WinGet.Com/WinProvision.Modules.WinGet.Com.csproj" />
+    <ProjectReference Include="../../Adapters/WinGet.Com/WinProvision.Adapters.WinGet.Com.csproj" />
+    <ProjectReference Include="../../Modules/WinGet.Cli/WinProvision.Modules.WinGet.Cli.csproj" />
+    <ProjectReference Include="../../Adapters/WinGet.Cli.Process/WinProvision.Adapters.WinGet.Cli.Process.csproj" />
+    <ProjectReference Include="../../Orchestration.Packages/WinProvision.Orchestration.Packages.csproj" />
+    <Content Include="$(NuGetPackageRoot)microsoft.windowspackagemanager.inproccom/$(WinGetComInteropVersion)/runtimes/$(RuntimeIdentifier)/native/*"
+             Link="Tool/winget-com/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

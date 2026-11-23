@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><AssemblyName>WinProvision.Adapters.WinGet.Cli.Process</AssemblyName><RootNamespace>WinProvision.Adapters.WinGet.Cli.Process</RootNamespace></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../../Packages.Contracts/WinProvision.Packages.Contracts.csproj" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Packages.Contracts/WinProvision.Packages.Contracts.csproj" />
+    <InternalsVisibleTo Include="WinProvision.Modules.WinGet.Cli.Tests" />
+  </ItemGroup>
 </Project>

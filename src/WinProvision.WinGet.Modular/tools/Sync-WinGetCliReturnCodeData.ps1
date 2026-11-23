@@ -17,6 +17,7 @@ foreach ($line in Get-Content -LiteralPath $SourceMarkdown) {
         elseif ($symbol -match 'REBOOT_REQUIRED|REBOOT_INITIATED') { 'RebootRequired' }
         elseif ($symbol -match 'CANCEL|CTRL_SIGNAL') { 'Cancelled' }
         elseif ($symbol -match 'REQUIRES_ADMIN|ACCESS_DENIED') { 'PrivilegeInsufficient' }
+        elseif ($symbol -match '_(INSTALL_UPGRADE_NOT_SUPPORTED|UPDATE_NOT_APPLICABLE|UPDATE_INSTALL_TECHNOLOGY_MISMATCH|UPGRADE_VERSION_UNKNOWN|UPGRADE_VERSION_NOT_NEWER)$') { 'NoApplicableUpgrade' }
         elseif ($symbol -match 'NO_APPLICABLE_INSTALLER|NO_APPLICABLE_UPGRADE') { 'NoApplicableInstaller' }
         elseif ($symbol -match 'NO_APPLICATIONS_FOUND|NO_MANIFEST_FOUND') { 'PackageNotFound' }
         elseif ($symbol -match 'MULTIPLE_APPLICATIONS_FOUND') { 'AmbiguousMatch' }

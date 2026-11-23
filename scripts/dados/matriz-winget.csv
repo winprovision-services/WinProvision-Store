@@ -1,0 +1,9 @@
+Class,Id,Source,Scope,BaseVersion
+MSI,7zip.7zip,winget,machine,25.01
+EXE,Git.Git,winget,,2.49.0
+MSIX,Microsoft.WindowsTerminal,winget,user,1.22.10352.0
+User,LocalSend.LocalSend,winget,user,1.17.0
+Machine,VideoLAN.VLC,winget,machine,3.0.20
+Elevation,Chocolatey.Chocolatey,winget,machine,2.4.1
+Portable,BurntSushi.ripgrep.MSVC,winget,,14.1.1
+StoreId,9N0DX20HK701,msstore,,

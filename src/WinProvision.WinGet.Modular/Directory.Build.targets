@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <UseLiteralPolicyAnalyzer Condition="'$(MSBuildProjectName)' == 'WinProvision.Packages.Contracts'
+      Or '$(MSBuildProjectName)' == 'WinProvision.Modules.WinGet.Cli'
+      Or '$(MSBuildProjectName)' == 'WinProvision.Modules.WinGet.Com'
+      Or '$(MSBuildProjectName)' == 'WinProvision.Orchestration.Packages'
+      Or '$(MSBuildProjectName)' == 'WinProvision.Kernel'">true</UseLiteralPolicyAnalyzer>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseLiteralPolicyAnalyzer)' == 'true'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Analyzers/WinProvision.LiteralPolicy.Analyzers/WinProvision.LiteralPolicy.Analyzers.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

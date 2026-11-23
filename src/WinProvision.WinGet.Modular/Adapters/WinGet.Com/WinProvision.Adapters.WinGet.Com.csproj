@@ -6,9 +6,17 @@
     <AssemblyName>WinProvision.Adapters.WinGet.Com</AssemblyName>
     <RootNamespace>WinProvision.Adapters.WinGet.Com</RootNamespace>
     <CsWinRTAotOptimizerEnabled>true</CsWinRTAotOptimizerEnabled>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../Packages.Contracts/WinProvision.Packages.Contracts.csproj" />
+    <InternalsVisibleTo Include="WinProvision.Modules.WinGet.Com.Tests" />
     <PackageReference Include="Microsoft.WindowsPackageManager.ComInterop" />
+    <PackageReference Include="Microsoft.WindowsPackageManager.Configuration.OutOfProc" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <Content Include="$(NuGetPackageRoot)microsoft.windowspackagemanager.inproccom/$(WinGetComInteropVersion)/runtimes/$(RuntimeIdentifier)/native/*"
+          Link="Tool/winget-com/%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

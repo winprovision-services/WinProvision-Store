@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>WinProvision.Orchestration.Packages</AssemblyName>
+    <RootNamespace>WinProvision.Orchestration.Packages</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Packages.Contracts\WinProvision.Packages.Contracts.csproj" />
+    <ProjectReference Include="..\Kernel\WinProvision.Kernel.csproj" />
+  </ItemGroup>
+</Project>

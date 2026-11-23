@@ -1,9 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net10.0-windows10.0.26100.0</TargetFramework><IsPackable>false</IsPackable><IsTestProject>true</IsTestProject><AssemblyName>WinProvision.Modules.WinGet.Cli.Tests</AssemblyName></PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="OfficialReturnCodes.tsv" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio"><PrivateAssets>all</PrivateAssets></PackageReference>
     <ProjectReference Include="../../Modules/WinGet.Cli/WinProvision.Modules.WinGet.Cli.csproj" />
+    <ProjectReference Include="../../Adapters/WinGet.Cli.Process/WinProvision.Adapters.WinGet.Cli.Process.csproj" />
+    <ProjectReference Include="../../Orchestration.Packages/WinProvision.Orchestration.Packages.csproj" />
   </ItemGroup>
 </Project>
