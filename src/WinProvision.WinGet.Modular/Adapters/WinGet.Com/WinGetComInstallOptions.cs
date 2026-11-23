@@ -35,9 +35,17 @@ public abstract partial class WinGetComApiAdapterBase
         string? catalogId = ReadOption(request, "version-catalog-id");
         string? channel = ReadOption(request, "version-channel");
 
-        return package.AvailableVersions.FirstOrDefault(candidate =>
-            Matches(version, candidate.Version) && Matches(catalogId, candidate.PackageCatalogId)
-            && Matches(channel, candidate.Channel));
+        // The out-of-process vector supports index reads even when its iterable interface is unavailable.
+        IReadOnlyList<PackageVersionId> versions = package.AvailableVersions;
+        for (int index = 0; index < versions.Count; index++)
+        {
+            PackageVersionId candidate = versions[index];
+            if (Matches(version, candidate.Version) && Matches(catalogId, candidate.PackageCatalogId)
+                && Matches(channel, candidate.Channel))
+                return candidate;
+        }
+
+        return null;
     }
 
     private static string? ReadOption(PackageApiRequest request, string name) =>

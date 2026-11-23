@@ -1,6 +1,6 @@
 machine	msi	RequiresElevation
 System	Wix	RequiresElevation
-user	msi	Unknown
+user	msi	DoesNotRequireElevation
 machine	exe	Unknown
 machine	msix	Unknown
 machine	portable	Unknown

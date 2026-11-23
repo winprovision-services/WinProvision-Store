@@ -53,9 +53,18 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
                 : PackagePrivilegeRequirement.Unknown;
             if (request.Operation == PackageOperation.Uninstall)
                 return new(PackageOperationEffect.ChangesState, removalPrivilege,
-                    PrivilegeCause: removalPrivilege == PackagePrivilegeRequirement.RequiresElevation ? "registered-machine-msi" : null,
-                    PrivilegeSource: removalPrivilege == PackagePrivilegeRequirement.RequiresElevation
-                        ? PackagePrivilegeSource.InstalledMachineMsi : PackagePrivilegeSource.None);
+                    PrivilegeCause: removalPrivilege switch
+                    {
+                        PackagePrivilegeRequirement.RequiresElevation => "registered-machine-msi",
+                        PackagePrivilegeRequirement.DoesNotRequireElevation => "installed-user-scope",
+                        _ => "no-positive-evidence"
+                    },
+                    PrivilegeSource: removalPrivilege switch
+                    {
+                        PackagePrivilegeRequirement.RequiresElevation => PackagePrivilegeSource.InstalledMachineMsi,
+                        PackagePrivilegeRequirement.DoesNotRequireElevation => PackagePrivilegeSource.InstalledPackageScope,
+                        _ => PackagePrivilegeSource.None
+                    });
 
             InstallOptions options = _activator.Activate<InstallOptions>(InstallOptionsClass);
             ApplyInstallOptions(options, request);
@@ -88,8 +97,7 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
             };
             bool machineMsi = requirement == PackagePrivilegeRequirement.Unknown && decision == PackagePrivilegeRequirement.RequiresElevation;
             bool userScope = decision == PackagePrivilegeRequirement.Unknown && scope == PackageScopeKind.User;
-            if (userScope)
-                decision = PackagePrivilegeRequirement.DoesNotRequireElevation;
+            decision = ResolveDeclaredScope(decision, scope);
             return new(PackageOperationEffect.ChangesState, decision,
                 Installer: new PackageInstallerDescriptor(packageVersion.Version, scope, requirement),
                 PrivilegeCause: machineMsi ? "registered-machine-msi" : userScope ? "user-scope" : requirement.ToString(),
@@ -122,6 +130,7 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
         (scope?.ToLowerInvariant(), technology?.ToLowerInvariant()) switch
         {
             ("machine" or "system", "msi" or "wix") => PackagePrivilegeRequirement.RequiresElevation,
+            ("user", _) => PackagePrivilegeRequirement.DoesNotRequireElevation,
             _ => PackagePrivilegeRequirement.Unknown
         };
 
@@ -129,11 +138,15 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
         PackagePrivilegeRequirement installerPrivilege, PackagePrivilegeRequirement removalPrivilege) =>
         installerPrivilege switch
         {
-            PackagePrivilegeRequirement.ElevatesSelf => PackagePrivilegeRequirement.DoesNotRequireElevation,
+            PackagePrivilegeRequirement.ElevatesSelf => PackagePrivilegeRequirement.RequiresElevation,
             PackagePrivilegeRequirement.Unknown when operation == PackageOperation.Upgrade
                 && removalPrivilege == PackagePrivilegeRequirement.RequiresElevation => PackagePrivilegeRequirement.RequiresElevation,
             _ => installerPrivilege
         };
+
+    internal static PackagePrivilegeRequirement ResolveDeclaredScope(PackagePrivilegeRequirement decision, PackageScopeKind scope) =>
+        decision == PackagePrivilegeRequirement.Unknown && scope == PackageScopeKind.User
+            ? PackagePrivilegeRequirement.DoesNotRequireElevation : decision;
 
     internal static bool UsesInstalledCatalog(PackageOperation operation) =>
         operation is PackageOperation.List or PackageOperation.Upgrade or PackageOperation.Uninstall or PackageOperation.Repair;
@@ -256,9 +269,8 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
                     CatalogPackage package = match.CatalogPackage;
                     PackageVersionInfo? version = request.Operation switch
                     {
-                        PackageOperation.Show when request.Version is not null => package.AvailableVersions
-                            .Where(candidate => string.Equals(candidate.Version, request.Version, StringComparison.OrdinalIgnoreCase))
-                            .Select(package.GetPackageVersionInfo).FirstOrDefault(),
+                        PackageOperation.Show when request.Version is not null => SelectPackageVersion(package, request) is { } selectedVersion
+                            ? package.GetPackageVersionInfo(selectedVersion) : null,
                         _ => package.DefaultInstallVersion
                     };
                     return new PackageResultData(package.Id, package.Name, version?.Version, version?.Publisher, version?.Channel);

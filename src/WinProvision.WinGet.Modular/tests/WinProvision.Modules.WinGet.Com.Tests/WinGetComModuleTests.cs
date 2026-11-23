@@ -92,15 +92,30 @@ public sealed class WinGetComModuleTests
         string? scope, string? technology, PackagePrivilegeRequirement expected)
     {
         Assert.Equal(expected, WinGetComApiAdapterBase.InstalledRemovalPrivilege(scope, technology));
+        foreach (PackageOperation operation in new[] { PackageOperation.Install, PackageOperation.Upgrade, PackageOperation.Uninstall })
+        {
+            foreach (PackageScopeKind declaredScope in new[] { PackageScopeKind.User, PackageScopeKind.Machine, PackageScopeKind.Unknown })
+            {
+                var actual = operation == PackageOperation.Uninstall
+                    ? WinGetComApiAdapterBase.InstalledRemovalPrivilege(declaredScope == PackageScopeKind.Unknown ? null : declaredScope.ToString(), technology)
+                    : WinGetComApiAdapterBase.ResolveDeclaredScope(
+                        WinGetComApiAdapterBase.ResolveInstallPrivilege(operation, PackagePrivilegeRequirement.Unknown, PackagePrivilegeRequirement.Unknown), declaredScope);
+                var expectedScope = declaredScope == PackageScopeKind.User
+                    ? PackagePrivilegeRequirement.DoesNotRequireElevation
+                    : operation == PackageOperation.Uninstall && declaredScope == PackageScopeKind.Machine && (string.Equals(technology, "msi", StringComparison.OrdinalIgnoreCase) || string.Equals(technology, "wix", StringComparison.OrdinalIgnoreCase))
+                        ? PackagePrivilegeRequirement.RequiresElevation : PackagePrivilegeRequirement.Unknown;
+                Assert.Equal(expectedScope, actual);
+            }
+        }
     }
 
     [Theory]
     [InlineData(PackageOperation.Upgrade, PackagePrivilegeRequirement.Unknown, PackagePrivilegeRequirement.RequiresElevation, PackagePrivilegeRequirement.RequiresElevation)]
-    [InlineData(PackageOperation.Upgrade, PackagePrivilegeRequirement.ElevatesSelf, PackagePrivilegeRequirement.RequiresElevation, PackagePrivilegeRequirement.DoesNotRequireElevation)]
+    [InlineData(PackageOperation.Upgrade, PackagePrivilegeRequirement.ElevatesSelf, PackagePrivilegeRequirement.RequiresElevation, PackagePrivilegeRequirement.RequiresElevation)]
     [InlineData(PackageOperation.Upgrade, PackagePrivilegeRequirement.MustNotBeElevated, PackagePrivilegeRequirement.RequiresElevation, PackagePrivilegeRequirement.MustNotBeElevated)]
     [InlineData(PackageOperation.Upgrade, PackagePrivilegeRequirement.Unknown, PackagePrivilegeRequirement.Unknown, PackagePrivilegeRequirement.Unknown)]
     [InlineData(PackageOperation.Install, PackagePrivilegeRequirement.Unknown, PackagePrivilegeRequirement.RequiresElevation, PackagePrivilegeRequirement.Unknown)]
-    [InlineData(PackageOperation.Install, PackagePrivilegeRequirement.ElevatesSelf, PackagePrivilegeRequirement.Unknown, PackagePrivilegeRequirement.DoesNotRequireElevation)]
+    [InlineData(PackageOperation.Install, PackagePrivilegeRequirement.ElevatesSelf, PackagePrivilegeRequirement.Unknown, PackagePrivilegeRequirement.RequiresElevation)]
     [InlineData(PackageOperation.Install, PackagePrivilegeRequirement.RequiresElevation, PackagePrivilegeRequirement.Unknown, PackagePrivilegeRequirement.RequiresElevation)]
     public void Upgrade_checks_elevation_for_removal_of_installed_machine_msi(PackageOperation operation,
         PackagePrivilegeRequirement installer, PackagePrivilegeRequirement removal, PackagePrivilegeRequirement expected)
