@@ -91,7 +91,7 @@ public sealed class ModularWinGetStoreAdapter
             string summary = $"categoria={result?.Category.ToString() ?? outcome.Kind.ToString()} rota={session.Route ?? outcome.RegistrationKey ?? "nenhuma"} " +
                 $"fonte={session.Source ?? "não informada"} escopo={options.Scope ?? "não solicitado"} " +
                 $"iniciada={result?.OperationStarted} fase={session.LastPhase ?? "não informada"} com-execução={session.ComInvoked} pré-verificação-com={session.ComEvaluated} fallback={session.FallbackAttempted} motivo-fallback={session.FallbackReason(result)} elevação={session.WasElevated} " +
-                $"decisão-elevação={session.PrivilegeDiagnostic} worker-pid={session.WorkerProcessId} worker-token-elevado={session.WorkerTokenElevated} token-winget={(session.Route == "cli" && !session.WasElevated ? "padrão herdado" : "não observado")} autoelevação-instalador=não observada " +
+                $"decisão-elevação={session.PrivilegeDiagnostic} worker-pid={session.WorkerProcessId} worker-token-elevado={session.WorkerTokenElevated} worker-windows-compatível={session.WorkerWindowsCompatible} worker-windows-win32={session.WorkerWindowsCompatibilityError} token-winget={(session.Route == "cli" && !session.WasElevated ? "padrão herdado" : "não observado")} autoelevação-instalador=não observada " +
                 $"bruto=0x{unchecked((uint)raw):X8} status={Code(result?.RawCode)} hresult={Code(result?.ExtendedRawCode)} " +
                 $"instalador={Code(result?.InstallerRawCode)} reinício={result?.RebootRequired} causa={cause}";
             bool engineSucceeded = result?.Category is PackageResultCategory.Success or PackageResultCategory.RebootRequired;
@@ -178,6 +178,8 @@ public sealed class ModularWinGetStoreAdapter
         public string? PrivilegeDiagnostic { get; private set; }
         public int? WorkerProcessId { get; private set; }
         public bool? WorkerTokenElevated { get; private set; }
+        public bool? WorkerWindowsCompatible { get; private set; }
+        public int? WorkerWindowsCompatibilityError { get; private set; }
         public bool FallbackAttempted { get; private set; }
         public string? Route { get; private set; }
 
@@ -266,6 +268,8 @@ public sealed class ModularWinGetStoreAdapter
             {
                 WorkerProcessId = response.WorkerProcessId;
                 WorkerTokenElevated = response.WorkerTokenElevated;
+                WorkerWindowsCompatible = response.WorkerWindowsCompatible;
+                WorkerWindowsCompatibilityError = response.WorkerWindowsCompatibilityError;
             }) : new WinGetCliModule(new ElevatorProcess());
             try
             {

@@ -79,6 +79,15 @@ public partial class App : Application
     }
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        bool windowsCompatible = WinProvision.WinGet.Host.WindowsCompatibility.Verify(out int windowsCompatibilityError);
+        WinProvisionLog.Write($"WINGET HOST pid={Environment.ProcessId} verifyVersionInfo={windowsCompatible} win32={windowsCompatibilityError}");
+#if DEBUG
+        if (Environment.GetCommandLineArgs() is [_, "--winget-probe-installers", var inspectionInput, var inspectionOutput])
+        {
+            _ = InspectWinGetInstallersAsync(inspectionInput, inspectionOutput);
+            return;
+        }
+#endif
         _memoryMilestoneLog = MemoryMilestoneLog.TryCreate();
         MemoryLog = _memoryMilestoneLog;
         _memoryMilestoneLog?.RecordOnce("onlaunched_start");

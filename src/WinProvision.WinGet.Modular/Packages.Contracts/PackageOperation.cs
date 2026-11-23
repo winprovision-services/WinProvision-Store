@@ -256,7 +256,8 @@ public sealed record PackageExecutionRequest(Guid CorrelationId, string Registra
     PackageOperationRequest Operation);
 public sealed record PackageExecutionProgress(Guid CorrelationId, PackageProgress Progress);
 public sealed record PackageExecutionResponse(Guid CorrelationId, PackageOperationResult Result,
-    int? WorkerProcessId = null, bool? WorkerTokenElevated = null);
+    int? WorkerProcessId = null, bool? WorkerTokenElevated = null,
+    bool? WorkerWindowsCompatible = null, int? WorkerWindowsCompatibilityError = null);
 public sealed record PackageExecutionCancellation(Guid CorrelationId);
 
 public interface ICommandProcessPort

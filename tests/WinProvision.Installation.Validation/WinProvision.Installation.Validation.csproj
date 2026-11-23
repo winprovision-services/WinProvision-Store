@@ -8,6 +8,8 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <None Update="installation-case.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/WinProvision.Cli/WinProvision.Cli.csproj" />
   </ItemGroup>
+  <Import Project="../../src/WinProvision.WinGet.Host/Host.targets" />
 </Project>

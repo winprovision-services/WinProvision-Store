@@ -8,6 +8,13 @@ using WinProvision.Orchestration.Packages.Fallback;
 using WinProvision.Orchestration.Packages.Selection;
 using WinProvision.Packages.Contracts;
 
+if (args is ["--host-diagnostics"])
+{
+    bool compatible = WinProvision.WinGet.Host.WindowsCompatibility.Verify(out int error);
+    Console.WriteLine($"WINPROVISION_HOST pid={Environment.ProcessId} verifyVersionInfo={compatible} win32={error}");
+    return compatible ? 0 : 6;
+}
+
 using WindowsIdentity identity = WindowsIdentity.GetCurrent();
 if (new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
 {

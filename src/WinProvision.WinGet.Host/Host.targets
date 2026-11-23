@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <ApplicationManifest Condition="'$(OutputType)' == 'Exe' and '$(ApplicationManifest)' == ''">$(MSBuildThisFileDirectory)compatibility.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)WindowsCompatibility.cs" Link="WindowsCompatibility.cs" />
+  </ItemGroup>
+</Project>

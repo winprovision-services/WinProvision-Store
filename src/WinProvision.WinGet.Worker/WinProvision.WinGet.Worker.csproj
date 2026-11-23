@@ -21,4 +21,5 @@
     <Content Include="../../Tool/winget-manual/LICENSE;../../Tool/winget-manual/NOTICE.txt"
              Link="licenses/winget-manual/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <Import Project="../WinProvision.WinGet.Host/Host.targets" />
 </Project>

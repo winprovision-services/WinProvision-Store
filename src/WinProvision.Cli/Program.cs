@@ -9,6 +9,12 @@ internal static partial class Program
     [MTAThread]
     private static int Main(string[] args)
     {
+        if (args is ["--host-diagnostics"])
+        {
+            bool compatible = WinProvision.WinGet.Host.WindowsCompatibility.Verify(out int error);
+            Console.WriteLine($"WINPROVISION_HOST pid={Environment.ProcessId} verifyVersionInfo={compatible} win32={error}");
+            return compatible ? 0 : 6;
+        }
         if (args is ["--background-update"] or ["--background-update-now"] or ["--deferred-update-worker", ..]) FreeConsole();
         else Console.OutputEncoding = Encoding.UTF8;
         using var cancellation = new CancellationTokenSource();

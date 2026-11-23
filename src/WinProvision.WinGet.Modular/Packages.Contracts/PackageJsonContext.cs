@@ -14,6 +14,7 @@ namespace WinProvision.Packages.Contracts;
 [JsonSerializable(typeof(StructuredJsonFile))]
 [JsonSerializable(typeof(PackageInstallerDescriptor))]
 [JsonSerializable(typeof(PackageExecutionRequest))]
+[JsonSerializable(typeof(PackageExecutionRequest[]))]
 [JsonSerializable(typeof(PackageExecutionProgress))]
 [JsonSerializable(typeof(PackageExecutionResponse))]
 [JsonSerializable(typeof(PackageExecutionCancellation))]

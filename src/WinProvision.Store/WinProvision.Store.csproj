@@ -184,4 +184,5 @@
     </ItemGroup>
   </Target>
 
+  <Import Project="../WinProvision.WinGet.Host/Host.targets" />
 </Project>

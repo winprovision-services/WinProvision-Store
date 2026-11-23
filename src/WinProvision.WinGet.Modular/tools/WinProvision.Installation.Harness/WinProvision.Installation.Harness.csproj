@@ -13,4 +13,5 @@
     <Content Include="$(NuGetPackageRoot)microsoft.windowspackagemanager.inproccom/$(WinGetComInteropVersion)/runtimes/$(RuntimeIdentifier)/native/*"
              Link="Tool/winget-com/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <Import Project="../../../WinProvision.WinGet.Host/Host.targets" />
 </Project>
