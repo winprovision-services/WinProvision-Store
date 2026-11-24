@@ -22,7 +22,7 @@ public static partial class CopyRules
     [GeneratedRegex(@"\{\w+\}|[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*", RegexOptions.CultureInvariant)]
     private static partial Regex Words();
 
-    [GeneratedRegex(@"\b(?:WinGet CLI|WinGet COM|Elevator|CLI|COM|hash|ACL|PID|STDERR|fallback|HRESULT|SHA-256|Force Uninstall)\b",
+    [GeneratedRegex(@"\b(?:WinGet CLI|WinGet COM|Elevator|CLI|(?-i:COM)|hash|ACL|PID|STDERR|fallback|HRESULT|SHA-256|Force Uninstall)\b",
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex RestrictedTerms();
 }
