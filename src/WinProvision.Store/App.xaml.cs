@@ -1,3 +1,4 @@
+using WinProvision.Copy;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -212,27 +213,19 @@ public partial class App : Application
     private void OnOperationBatchCompleted(IReadOnlyList<WinProvision.Core.Models.OperationItem> items)
     {
         int failed = items.Count(item => item.State == WinProvision.Core.Models.OperationState.Failed);
-        int completed = items.Count(item => item.State == WinProvision.Core.Models.OperationState.Completed);
-        int canceled = items.Count(item => item.State == WinProvision.Core.Models.OperationState.Canceled);
         var neutral = items.Where(item => item.State is WinProvision.Core.Models.OperationState.NotApplicable
             or WinProvision.Core.Models.OperationState.Divergent or WinProvision.Core.Models.OperationState.Unconfirmed
             or WinProvision.Core.Models.OperationState.IncompatibleScope or WinProvision.Core.Models.OperationState.UninstallTargetMismatch or WinProvision.Core.Models.OperationState.UninstallTargetAmbiguous).ToArray();
-        if (failed == 0 && completed == 0 && neutral.Length == 0)
+        if (items.Count == 0)
             return;
 
-        IOperationTextProvider texts = _services?.GetRequiredService<IOperationTextProvider>()
-            ?? throw new InvalidOperationException("O provedor de textos ainda não foi inicializado.");
-        string message = string.Join("; ",
-            texts.FormatPlural("operations.batch.completed", completed),
-            texts.FormatPlural("operations.batch.failed", failed),
-            texts.FormatPlural("operations.batch.canceled", canceled)) + ".";
-        if (neutral.Length > 0)
-            message += " " + string.Join(" | ", neutral.Select(item => string.Join(" ", item.StatusText.Split('\n').Take(2))));
+        ICopyProvider texts = Services.GetRequiredService<ICopyProvider>();
+        string message = OperationCopy.Batch(texts, items);
         var notification = new Notification(
             Id: Guid.NewGuid().ToString("N"),
             Category: failed > 0 ? NotificationCategories.BlockingError : NotificationCategories.OperationResult,
             Severity: failed > 0 ? NotificationSeverity.Error : neutral.Length > 0 ? NotificationSeverity.Information : NotificationSeverity.Success,
-            Title: texts.GetText("operations.batch.title"),
+            Title: texts.Get(new("notification.batch.title")),
             Message: message,
             DeduplicationKey: $"operation-batch:{items.FirstOrDefault()?.Id:N}",
             Origin: nameof(OperationsQueueService));

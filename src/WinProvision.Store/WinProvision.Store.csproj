@@ -100,6 +100,7 @@
     <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.3.1" />
     <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="2.88.9" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12" />
+    <ProjectReference Include="../WinProvision.Copy/WinProvision.Copy.csproj" />
     <ProjectReference Include="../WinProvision.Core/WinProvision.Core.csproj" SetTargetFramework="TargetFramework=net10.0-windows" SkipGetTargetFrameworkProperties="true" />
     <ProjectReference Include="../WinProvision.PackageManagement/WinProvision.PackageManagement.csproj" />
     <ProjectReference Include="../WinProvision.Providers.WinGet.Com/WinProvision.Providers.WinGet.Com.csproj" />

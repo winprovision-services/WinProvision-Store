@@ -10,11 +10,11 @@
      <Border Grid.Column="0" Background="{Binding AccentBrush}"/>
      <icons:AppIconElement Grid.Column="1" Margin="12,12,6,0" VerticalAlignment="Top" Key="{Binding IconKey}" />
      <StackPanel Grid.Column="2" Spacing="2" Margin="4,10,4,10" VerticalAlignment="Center">
-      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-      <TextBlock Text="{Binding Message}" FontSize="12" Opacity="0.88" TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis"/>
+      <TextBlock Text="{x:Bind Title, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+      <TextBlock Text="{x:Bind Message, Mode=OneWay}" FontSize="12" Opacity="0.88" TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis"/>
       <TextBlock Text="{Binding PendingSummary}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
      </StackPanel>
-     <Button Grid.Column="3" Tag="{Binding}" Click="ToastDismiss_Click" AutomationProperties.Name="Fechar notificação" VerticalAlignment="Top" Margin="2,4,4,0" Padding="6" Background="Transparent" BorderThickness="0" CornerRadius="4">
+     <Button Grid.Column="3" Tag="{Binding}" Click="ToastDismiss_Click" AutomationProperties.Name="{x:Bind CloseLabel}" VerticalAlignment="Top" Margin="2,4,4,0" Padding="6" Background="Transparent" BorderThickness="0" CornerRadius="4">
       <icons:AppIconElement Key="{icons:IconKey Key=ActionDismiss}" />
      </Button>
     </Grid>

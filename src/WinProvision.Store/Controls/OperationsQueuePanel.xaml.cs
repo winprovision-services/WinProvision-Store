@@ -16,6 +16,16 @@ public sealed partial class OperationsQueuePanel : UserControl
     private sealed record OperationIconRequest(Guid OperationId, FrameworkElement Root, FrameworkElement Fallback, bool IsManagerIcon);
 
     private OperationsViewModel? ViewModel => DataContext as OperationsViewModel;
+    public string CopyLanguageLabel => ViewModel?.LanguageLabel ?? string.Empty;
+    private void CopyLanguage_SelectionChanged(object sender, SelectionChangedEventArgs args)
+    {
+        if (sender is ComboBox { SelectedItem: ComboBoxItem { Tag: string language } })
+        {
+            ViewModel?.SetLanguage(language);
+            Bindings.Update();
+        }
+    }
+
     internal ItemsControl ItemsControl => OperationsList;
     private IOperationsPanelCatalog? _catalog;
     public OperationsQueuePanel()
@@ -57,6 +67,7 @@ public sealed partial class OperationsQueuePanel : UserControl
         _catalog = ViewModel?.PanelCatalog;
         if (_catalog is not null) _catalog.Changed += Catalog_Changed;
         RefreshVisualResources();
+        Bindings.Update();
     }
     private void Catalog_Changed(object? sender, EventArgs e) => DispatcherQueue.TryEnqueue(RefreshVisualResources);
     private static IEnumerable<FrameworkElement> FindRows(DependencyObject root)
@@ -102,7 +113,7 @@ public sealed partial class OperationsQueuePanel : UserControl
             HasSucceeded: vm.HasSuccessfulOperations, HasFinished: vm.HasFinishedOperations, HasCancelable: vm.HasPending);
         foreach (ResolvedAction action in vm.ResolveActions(OperationActionScope.Header, context))
         {
-            if (!action.Visible) continue;
+            if (!action.Visible || !action.IsSeparator && !action.Enabled) continue;
             if (action.IsSeparator) { menu.Items.Add(new MenuFlyoutSeparator { Tag = action.Id }); continue; }
             AddResolved(menu, vm, action, null);
         }
@@ -121,7 +132,7 @@ public sealed partial class OperationsQueuePanel : UserControl
     {
         var menu = new MenuFlyout();
         foreach (ResolvedAction action in vm.ResolveActions(OperationActionScope.Item, item.ActionContext)
-                     .Where(action => action.Placement == OperationActionPlacement.Menu && action.Visible))
+                     .Where(action => action.Placement == OperationActionPlacement.Menu && action.Visible && action.Enabled))
             AddResolved(menu, vm, action, item);
         Track(menu);
         return menu;
@@ -134,7 +145,7 @@ public sealed partial class OperationsQueuePanel : UserControl
     {
         if (ViewModel is not { } vm) return;
         vm.SelectOutput(item); vm.SetAutoDismissPopupOpen(true);
-        try { await OperationOutputDialog.ShowAsync(XamlRoot, vm.OutputTitle, vm.OutputText, vm.GetText); }
+        try { await OperationOutputDialog.ShowAsync(XamlRoot, vm.OutputTitle, vm.OutputText, vm.GetText, redactCopy: true); }
         finally { vm.SetAutoDismissPopupOpen(false); }
     }
     private void LoadVisibleIcons()
@@ -264,8 +275,6 @@ public sealed partial class OperationsQueuePanel : UserControl
             IsEnabled = action.Enabled,
             Tag = action.Id
         };
-        if (!action.Enabled && OperationActionRegistry.GetUnavailableTooltipKey(action.Id) is { } tooltipKey)
-            ToolTipService.SetToolTip(item, vm.GetText(tooltipKey));
         item.Click += async (_, _) => await ExecuteMenuActionAsync(menu, vm, action, operation);
         AutomationProperties.SetName(item, item.Text);
         menu.Items.Add(item);

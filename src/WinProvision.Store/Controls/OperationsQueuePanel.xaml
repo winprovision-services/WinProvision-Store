@@ -13,7 +13,7 @@
     <Border x:Name="QueueSurface" Background="Transparent"
             BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
         <Grid RowDefinitions="Auto,*">
-            <Grid Grid.Row="0" Height="28" Margin="4,2,4,2" ColumnDefinitions="Auto,*,Auto">
+            <Grid Grid.Row="0" MinHeight="36" Margin="4,2,4,2" ColumnDefinitions="Auto,*,Auto,Auto">
                 <Button Grid.Column="0" Width="28" Height="24" Padding="4" Background="Transparent" BorderThickness="0"
                         Command="{Binding ToggleQueueCommand}" AutomationProperties.Name="{Binding CollapseAutomationText}"
                         ToolTipService.ToolTip="{Binding CollapseAutomationText}">
@@ -23,10 +23,15 @@
                     </Grid>
                 </Button>
                 <TextBlock Grid.Column="1" Text="{Binding HeaderText}" FontSize="12" Opacity="0.6" VerticalAlignment="Center" Margin="4,0,0,0"/>
-                <Button x:Name="BulkMenuButton" Grid.Column="2" Width="28" Height="24" Padding="0" Margin="0,0,4,0"
+                <ComboBox Grid.Column="2" MinWidth="105" SelectedIndex="0" SelectionChanged="CopyLanguage_SelectionChanged"
+                          AutomationProperties.Name="{x:Bind CopyLanguageLabel, Mode=OneWay}">
+                    <ComboBoxItem Content="Português" Tag="pt-BR"/>
+                    <ComboBoxItem Content="English" Tag="en-US"/>
+                </ComboBox>
+                <Button x:Name="BulkMenuButton" Grid.Column="3" Width="28" Height="24" Padding="0" Margin="0,0,4,0"
                         Background="Transparent" BorderThickness="0" AutomationProperties.Name="{Binding HeaderAutomationText}"
                         ToolTipService.ToolTip="{Binding HeaderAutomationText}" Click="BulkMenuButton_Click">
-                    <TextBlock Text="⋯" FontSize="13"/>
+                    <icons:AppIconElement Key="{icons:IconKey Key=ActionMore}" />
                 </Button>
             </Grid>
             <ScrollViewer Grid.Row="1" Visibility="{Binding IsQueueExpanded, Converter={StaticResource BoolToVisibilityConverter}}"
@@ -58,10 +63,10 @@
                                      <Border x:Name="DescriptionSurface" CornerRadius="{Binding DescriptionCornerRadius}" Background="{Binding DescriptionBackgroundBrush}"/>
                                      <Button x:Name="LiveLineButton" Background="Transparent" BorderThickness="0" Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Click="LiveLineButton_Click" Tag="{Binding}"
                                              AutomationProperties.Name="{Binding DisplayTitle}" AutomationProperties.HelpText="{Binding QueueStatusText}"
-                                             ToolTipService.ToolTip="{Binding DescriptionToolTip}" Foreground="{Binding TitleBrush}">
+                                             ToolTipService.ToolTip="{x:Bind TitleToolTip, Mode=OneWay}" Foreground="{Binding TitleBrush}">
                                       <Grid x:Name="DescriptionContent" RowDefinitions="*,Auto" ColumnDefinitions="*" HorizontalAlignment="Stretch" Background="Transparent" IsHitTestVisible="False">
                                       <Border Grid.Row="0" Grid.RowSpan="2" Height="{Binding DescriptionProgressTrackHeight}" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" CornerRadius="{Binding ProgressCornerRadius}" Background="Transparent"/>
-                                      <TextBlock Grid.Row="0" Grid.Column="0" Margin="{Binding DescriptionTextMargin}" Text="{Binding QueueStatusText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center" HorizontalAlignment="Stretch" TextAlignment="Left" FontSize="{Binding DescriptionFontSize}" svc:OperationMessageTypography.FontToken="{Binding DescriptionFontToken}" svc:OperationMessageTypography.FontWeightToken="{Binding DescriptionFontWeightToken}" Foreground="{Binding TitleBrush}"/>
+                                      <TextBlock Grid.Row="0" Grid.Column="0" Margin="{Binding DescriptionTextMargin}" Text="{x:Bind PackageAndStatus, Mode=OneWay}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center" HorizontalAlignment="Stretch" TextAlignment="Left" FontSize="{Binding DescriptionFontSize}" svc:OperationMessageTypography.FontToken="{Binding DescriptionFontToken}" svc:OperationMessageTypography.FontWeightToken="{Binding DescriptionFontWeightToken}" Foreground="{Binding TitleBrush}"/>
                                       <ProgressBar x:Name="OperationProgress" Grid.Row="1" Grid.Column="0" Style="{StaticResource QueueProgressBarStyle}" IsIndeterminate="{Binding PresentationIsIndeterminate}" Value="{Binding Progress}" Minimum="0" Maximum="100"
                                                    Height="{Binding ProgressHeight}" CornerRadius="{Binding ProgressCornerRadius}" Margin="0" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Foreground="{Binding ProgressBrush}" Background="{Binding ProgressTrackBrush}" Visibility="{Binding ProgressVisibility}" BorderThickness="0"/>
                                       </Grid>
@@ -69,7 +74,7 @@
                                     </Grid>
                                 </Grid>
                                 <Button Grid.Column="3" Width="{Binding ActionButtonWidth}" Margin="6,0,1,0" Height="{Binding ActionButtonHeight}" HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                                        Command="{Binding ActionCommand}" Content="{Binding ButtonText}" AutomationProperties.Name="{Binding ButtonText}"
+                                        Visibility="{x:Bind PrimaryActionVisibility, Mode=OneWay}" Command="{Binding ActionCommand}" Content="{Binding ButtonText}" AutomationProperties.Name="{Binding ButtonText}"
                                         BorderThickness="0" CornerRadius="{Binding RowCornerRadius}" FontSize="{Binding ActionFontSize}"/>
                                 <Button x:Name="MoreOptionsButton" Grid.Column="4" Width="{Binding MoreButtonWidth}" Height="{Binding ActionButtonHeight}" Padding="0" VerticalAlignment="Center" BorderThickness="0"
                                         CornerRadius="{Binding RowCornerRadius}" AutomationProperties.Name="{Binding MoreOptionsAutomationText}"

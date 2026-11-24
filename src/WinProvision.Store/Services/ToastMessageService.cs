@@ -1,3 +1,4 @@
+using WinProvision.Copy;
 using System.Collections.ObjectModel;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Media;
@@ -16,6 +17,7 @@ public sealed class ToastMessageService : INotificationSink
     private readonly WindowsAppNotificationService? _windowsChannel;
     private readonly OperationPreferencesService _operationPreferences;
     private readonly NotificationHistoryStore _historyStore;
+    private readonly ICopyProvider _copy;
     private readonly Func<bool> _isAppFocused;
     private readonly Func<bool> _isSystemQuietMode;
     private DispatcherQueueTimer? _activeTimer;
@@ -28,9 +30,11 @@ public sealed class ToastMessageService : INotificationSink
         OperationPreferencesService? operationPreferences = null,
         NotificationHistoryStore? historyStore = null,
         Func<bool>? isAppFocused = null,
-        Func<bool>? isSystemQuietMode = null)
+        Func<bool>? isSystemQuietMode = null,
+        ICopyProvider? copy = null)
     {
         _dispatcherQueue = dispatcherQueue;
+        _copy = copy ?? new CopyProvider();
         _catalog = catalog ?? LoadCatalog();
         _windowsChannel = windowsChannel;
         _operationPreferences = operationPreferences ?? new OperationPreferencesService();
@@ -179,7 +183,7 @@ public sealed class ToastMessageService : INotificationSink
     private ToastMessageItem CreateItem(Notification notification, string key, int count, int pendingCount) =>
         new(notification.Id, key, notification.Title, notification.Message,
             SeverityIconKey(notification.Severity),
-            new SolidColorBrush(SeverityColor(notification.Severity)))
+            new SolidColorBrush(SeverityColor(notification.Severity)), _copy)
         { Count = count, PendingCount = pendingCount };
 
     public void Dismiss(ToastMessageItem item)

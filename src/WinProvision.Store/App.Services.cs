@@ -1,3 +1,4 @@
+using WinProvision.Copy;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Dispatching;
 using WinProvision.Core.Models;
@@ -62,7 +63,8 @@ public partial class App
             windowsChannel: p.GetRequiredService<WindowsAppNotificationService>(),
             operationPreferences: p.GetRequiredService<OperationPreferencesService>(),
             historyStore: p.GetRequiredService<NotificationHistoryStore>(),
-            isAppFocused: () => _window?.IsFocused == true));
+            isAppFocused: () => _window?.IsFocused == true,
+            copy: p.GetRequiredService<ICopyProvider>()));
         services.AddSingleton<INotificationSink>(p => p.GetRequiredService<ToastMessageService>());
         services.AddSingleton<HttpClient>(_ => NetworkClientFactory.Create(TimeSpan.FromSeconds(30)));
         services.AddSingleton<StoreService>(provider => new StoreService(
@@ -119,6 +121,7 @@ public partial class App
         services.AddSingleton<HistoryStore>(provider => provider.GetRequiredService<OperationHistoryService>());
         services.AddSingleton<OperationsPanelCatalog>();
         services.AddSingleton<IOperationsPanelCatalog>(provider => provider.GetRequiredService<OperationsPanelCatalog>());
+        services.AddSingleton<ICopyProvider, CopyProvider>();
         services.AddSingleton<OperationTextProvider>();
         services.AddSingleton<IOperationTextProvider>(provider => provider.GetRequiredService<OperationTextProvider>());
         services.AddTransient<IOperationCommandRegistry, OperationCommandRegistry>();

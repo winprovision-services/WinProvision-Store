@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+using WinProvision.Core.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -8,7 +10,7 @@ namespace WinProvision.Store.Controls;
 /// <summary>Visualizador único da saída de uma operação, compartilhado pela fila e pelo histórico.</summary>
 internal static class OperationOutputDialog
 {
-    public static async Task ShowAsync(XamlRoot? xamlRoot, string title, string? output, Func<string, string>? getText = null)
+    public static async Task ShowAsync(XamlRoot? xamlRoot, string title, string? output, Func<string, string>? getText = null, bool redactCopy = false)
     {
         getText ??= static key => key switch
         {
@@ -52,8 +54,14 @@ internal static class OperationOutputDialog
         if (await ContentDialogCoordinator.ShowAsync(dialog) == ContentDialogResult.Primary)
         {
             var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
-            package.SetText(output ?? string.Empty);
+            package.SetText(redactCopy ? RedactForClipboard(output ?? string.Empty) : output ?? string.Empty);
             Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
         }
+    }
+
+    private static string RedactForClipboard(string output)
+    {
+        string safe = SensitiveDataRedactor.Redact(output);
+        return Regex.Replace(safe, @"(?i)([\\/]Users[\\/])[^\\/\r\n\x22]+", "$1[redacted]");
     }
 }

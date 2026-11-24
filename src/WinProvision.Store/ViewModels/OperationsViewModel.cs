@@ -1,3 +1,4 @@
+using WinProvision.Copy;
 using System.ComponentModel;
 using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -13,7 +14,7 @@ public sealed partial class OperationViewModel : ObservableObject, IDisposable
 {
     private readonly IUiDispatcher _dispatcher;
     private readonly IOperationsPanelCatalog _catalog;
-    private readonly IOperationTextProvider _texts;
+    private readonly ICopyProvider _texts;
     private readonly IOperationCommandRegistry _commands;
     private bool _disposed;
     public OperationItem Operation { get; }
@@ -68,7 +69,7 @@ public sealed partial class OperationViewModel : ObservableObject, IDisposable
     public double TitleFontSize => Theme.TitleFontSize;
     public double ActionFontSize => Theme.ActionFontSize;
     public double RowIconHeight => Layout.RowIconHeight;
-    public string AccessibleDescription => $"{DisplayTitle}. {QueueStatusText}";
+    public string AccessibleDescription => $"{DisplayTitle} · {PackageAndStatus}";
     public OperationActionContext ActionContext
     {
         get
@@ -88,7 +89,7 @@ public sealed partial class OperationViewModel : ObservableObject, IDisposable
         && string.IsNullOrWhiteSpace(snapshot.InstallLocation);
 
     public OperationViewModel(OperationItem operation, IUiDispatcher dispatcher, IOperationsPanelCatalog catalog,
-        IOperationTextProvider texts, IOperationCommandRegistry commands)
+        ICopyProvider texts, IOperationCommandRegistry commands)
     {
         Operation = operation;
         _dispatcher = dispatcher;
@@ -104,9 +105,7 @@ public sealed partial class OperationViewModel : ObservableObject, IDisposable
 
     private async Task ExecutePrimaryActionAsync()
     {
-        ResolvedAction action = OperationActionResolver.Resolve(OperationActionScope.Item, ActionContext,
-                new OperationActionCatalog(_catalog.Current.Actions ?? OperationActionCatalog.BuiltIn.Actions))
-            .Single(resolved => resolved.Placement == OperationActionPlacement.Primary && resolved.Visible);
+        if (PrimaryAction is not { } action) return;
         OperationActionContext context = action.CommandId == "cancelOperation" ? ActionContext with { CanCancel = true } : ActionContext;
         await _commands.ExecuteAsync(action.CommandId, context,
             (this, (Func<OperationViewModel, Task>)(_ => Task.CompletedTask)));
@@ -117,154 +116,74 @@ public sealed partial class OperationViewModel : ObservableObject, IDisposable
     public bool HasPackageIcon => !string.IsNullOrWhiteSpace(IconUrl);
     public string? ManagerIconUrl => OperationActionIconRegistry.GetManagerIconUrl(
         OperationStatePresentationCatalog.GetManagerIconId(Operation.Manager, _catalog.Current.ManagerIcons));
-    private string AppName => Operation.AppName;
     private OperationKind Kind => Operation.Kind;
-    private string StatusText => Operation.StatusText;
-    private string KindTextKey => Kind switch
-    {
-        OperationKind.Install => "install",
-        OperationKind.Update => "update",
-        OperationKind.Uninstall => "uninstall",
-        _ => "download"
-    };
-
-    private string OriginalPackageName => Operation.Snapshot is { PackageName.Length: > 0 } snapshot
-        && !string.Equals(snapshot.PackageName, Operation.AppName, StringComparison.Ordinal)
-            ? snapshot.PackageName
-            : Operation.AppName;
-
-    private string DisplayPackageName => Operation.Snapshot is { PackageName.Length: > 0 } snapshot
-        && !string.Equals(snapshot.PackageName, Operation.AppName, StringComparison.Ordinal)
-            ? snapshot.PackageName
-            : PackageNameNormalizer.ToDisplayName(Operation.AppName, Operation.VersionFrom ?? Operation.VersionTo);
+    public string PackageName => Operation.Snapshot is { PackageName.Length: > 0 } snapshot
+        ? snapshot.PackageName
+        : PackageNameNormalizer.ToDisplayName(Operation.AppName, Operation.VersionFrom ?? Operation.VersionTo);
 
     private int _queuePosition;
     public string RowTitle => DisplayTitle;
-    private string BaseQueueStatusText => State switch
+    public string DisplayTitle => _texts.Get(Operation.HasFailureReason && IsFinished
+        && State is not OperationState.Completed and not OperationState.Canceled
+        ? OperationCopy.Failure(Operation.FailureReason)
+        : OperationCopy.State(State, Kind, Operation.RebootRequired));
+
+    public string QueueStatusText
     {
-        OperationState.Queued => Text("operations.message.queuedPosition", ("position", Math.Max(1, _queuePosition).ToString(System.Globalization.CultureInfo.InvariantCulture))),
-        OperationState.Running => !string.IsNullOrWhiteSpace(LiveLine) ? LiveLine
-            : Operation.StatusMessageKey is { Length: > 0 } statusKey ? _texts.Format(statusKey, StatusArguments)
-            : string.IsNullOrWhiteSpace(StatusText) ? DisplayTitle : StatusText,
-        OperationState.Failed or OperationState.Completed or OperationState.Canceled or OperationState.Unconfirmed or OperationState.NotApplicable or OperationState.Divergent or OperationState.IncompatibleScope or OperationState.UninstallTargetMismatch or OperationState.UninstallTargetAmbiguous =>
-            FailureTextKey is { } failureKey ? Text(failureKey, ("packageName", DisplayPackageName))
-                : !string.IsNullOrWhiteSpace(StatusText) ? StatusText
-                : Operation.StatusMessageKey is { Length: > 0 } statusKey ? _texts.Format(statusKey, StatusArguments)
-                : UserFacingStatusText,
-        _ => UserFacingStatusText
-    };
-    private string RouteLabel => !Operation.Manager.Equals("winget", StringComparison.OrdinalIgnoreCase)
-        ? string.Empty
-        : Operation.Method switch
+        get
         {
-            WingetMethod.ComApi => Text("operations.route.com"),
-            WingetMethod.WingetExe when Operation.IsFallback => Text("operations.route.cliFallback"),
-            WingetMethod.WingetExe => Text("operations.route.cli"),
-            _ => string.Empty
-        };
-    public string QueueStatusText => string.IsNullOrWhiteSpace(RouteLabel)
-        ? BaseQueueStatusText : $"{RouteLabel} · {BaseQueueStatusText}";
-    public string DescriptionToolTip => IsFinished ? UserFacingStatusText : FullStatusToolTip;
-    public string TitleToolTip => string.IsNullOrWhiteSpace(Operation.VersionFrom ?? Operation.VersionTo)
-        ? OriginalPackageName
-        : Text("operations.tooltip.title.version", ("packageName", OriginalPackageName), ("version", Operation.VersionFrom ?? Operation.VersionTo));
-    public string CollapseAutomationText => _texts.GetText("operations.automation.collapse");
-    public string HeaderMenuAutomationText => _texts.GetText("operations.automation.headerMenu");
-    public string MoreOptionsAutomationText => _texts.GetText("operations.automation.moreOptions");
-    private string? FailureTextKey => !Operation.HasFailureReason ? null : Operation.FailureReason switch
-    {
-        WingetFailureReason.InstallationInProgress => "operations.failure.installationInProgress",
-        WingetFailureReason.FilesInUse => "operations.failure.filesInUse",
-        WingetFailureReason.DiskFull => "operations.failure.diskFull",
-        WingetFailureReason.RebootRequiredBeforeInstall => "operations.failure.rebootRequiredBeforeInstall",
-        WingetFailureReason.UserScopeElevationConflict => $"operations.failure.userScopeElevationConflict.{KindTextKey}",
-        WingetFailureReason.NoPackageFound => "operations.failure.noPackageFound",
-        WingetFailureReason.PackageNotInCatalog => "operations.failure.packageNotInCatalog",
-        WingetFailureReason.ElevationRequired => "operations.failure.elevationRequired",
-        WingetFailureReason.ElevationCanceled => $"operations.failure.elevationCanceled.{KindTextKey}",
-        WingetFailureReason.OperationCanceled => $"operations.failure.operationCanceled.{KindTextKey}",
-        WingetFailureReason.BlockedByPolicy => "operations.failure.blockedByPolicy",
-        WingetFailureReason.NoApplicableInstallers => "operations.failure.noApplicableInstallers",
-        WingetFailureReason.NoApplicableUpgrade => "operations.failure.noApplicableUpgrade",
-        WingetFailureReason.PackageAgreementsNotAccepted => "operations.failure.packageAgreementsNotAccepted",
-        WingetFailureReason.DownloadError => "operations.failure.downloadError",
-        WingetFailureReason.InstallerHashMismatch => "operations.failure.installerHashMismatch",
-        WingetFailureReason.InstallError => "operations.failure.installError",
-        WingetFailureReason.CatalogError => "operations.failure.catalogError",
-        WingetFailureReason.InternalError => $"operations.failure.internalError.{KindTextKey}",
-        _ => $"operations.failure.fallback.{KindTextKey}"
-    };
+            if (State == OperationState.Queued) return _texts.Get(new("operation.queued"));
+            if (State == OperationState.Running)
+            {
+                if (Operation.CancellationTokenSource.IsCancellationRequested)
+                    return _texts.Get(new("operation.canceling"));
+                return !IsIndeterminate && Progress is > 0 and <= 100
+                    ? _texts.Get(new("operation.percent"), CopyArgument.Number("percent", (decimal)Progress))
+                    : string.Empty;
+            }
+
+            if (Operation.HasFailureReason && Operation.FailureReason == WingetFailureReason.ElevationCanceled)
+                return _texts.Get(new("operation.permissionDenied"));
+            if (Operation.HasFailureReason && Operation.FailureReason == WingetFailureReason.InstallerHashMismatch)
+                return _texts.Get(new("operation.installerNotRun"));
+            return string.Empty;
+        }
+    }
+
+    public string PackageAndStatus => string.IsNullOrEmpty(QueueStatusText) ? PackageName : $"{PackageName} · {QueueStatusText}";
+    public string DescriptionToolTip => _texts.Get(new("operations.menu.item.output"));
+    public string TitleToolTip => (Operation.VersionFrom ?? Operation.VersionTo) is { Length: > 0 } version
+        ? _texts.Get(new("operation.version"), CopyArgument.Text("package", PackageName), CopyArgument.Text("version", version))
+        : PackageName;
+    public string CollapseAutomationText => _texts.Get(new("operations.automation.collapse"));
+    public string HeaderMenuAutomationText => _texts.Get(new("operations.automation.headerMenu"));
+    public string MoreOptionsAutomationText => _texts.Get(new("operations.automation.moreOptions"));
+    public string FullStatusToolTip => DescriptionToolTip;
+    public string UserFacingStatusText => QueueStatusText;
+    public string TerminalDescription => QueueStatusText;
+
     public void RefreshStateBrushes()
     {
         OnPropertyChanged(nameof(StateBrush));
         OnPropertyChanged(nameof(ProgressBrush));
         OnPropertyChanged(nameof(DescriptionBackgroundBrush));
     }
-    public string FullStatusToolTip => string.IsNullOrWhiteSpace(Operation.GetFullLog())
-        ? _texts.GetText("operations.message.noLogsAvailable") : Operation.GetFullLog();
-    private IReadOnlyDictionary<string, string?> StatusArguments => new Dictionary<string, string?>
-    {
-        ["packageName"] = DisplayPackageName,
-        ["version"] = Operation.VersionFrom ?? Operation.VersionTo,
-        ["position"] = Math.Max(1, _queuePosition).ToString(System.Globalization.CultureInfo.InvariantCulture),
-        ["value"] = Operation.StatusMessageValue
-    };
+
     public void SetQueuePosition(int position)
     {
         if (_queuePosition == position) return;
         _queuePosition = position;
-        OnPropertyChanged(nameof(QueueStatusText));
-        OnPropertyChanged(nameof(DescriptionToolTip));
+        OnPropertyChanged(nameof(QueueStatusText)); OnPropertyChanged(nameof(PackageAndStatus));
     }
 
-    /// <summary>Título da operação (ex.: 'Atualizando Boto3...').</summary>
-    public string DisplayTitle => State switch
-    {
-        OperationState.Running => Text($"operations.title.running.{KindTextKey}", ("packageName", DisplayPackageName)),
-        OperationState.Queued => Text($"operations.title.queued.{KindTextKey}", ("packageName", DisplayPackageName)),
-        OperationState.Completed when Operation.RebootRequired => Text("operations.title.completed.reboot", ("packageName", DisplayPackageName)),
-        OperationState.Completed => Text($"operations.title.completed.{KindTextKey}", ("packageName", DisplayPackageName)),
-        OperationState.NotApplicable => "Não aplicável",
-        OperationState.Divergent => "Estado divergente",
-        OperationState.IncompatibleScope => "Escopo incompatível",
-        OperationState.UninstallTargetMismatch => "Alvo de remoção divergente",
-        OperationState.UninstallTargetAmbiguous => "Alvo de remoção ambíguo",
-        OperationState.Unconfirmed => Text("operations.title.unconfirmed", ("packageName", DisplayPackageName)),
-        OperationState.Failed => Text($"operations.title.failed.{KindTextKey}", ("packageName", DisplayPackageName)),
-        OperationState.Canceled => Text($"operations.title.canceled.{KindTextKey}", ("packageName", DisplayPackageName)),
-        _ => Text("operations.title.fallback", ("packageName", DisplayPackageName))
-    };
+    private ResolvedAction? PrimaryAction => OperationActionResolver.Resolve(OperationActionScope.Item, ActionContext,
+        new OperationActionCatalog(_catalog.Current.Actions ?? OperationActionCatalog.BuiltIn.Actions))
+        .FirstOrDefault(action => action.Placement == OperationActionPlacement.Primary && action.Visible && action.Enabled
+            && (action.CommandId != "cancelOperation" || Operation.CanCancel));
 
-    public string ButtonText => OperationActionResolver.Resolve(OperationActionScope.Item,
-            new OperationActionContext(OperationActionScope.Item, State, Kind, CanCancel: Operation.CanCancel),
-            new OperationActionCatalog(_catalog.Current.Actions ?? OperationActionCatalog.BuiltIn.Actions))
-        .First(action => action.Placement == OperationActionPlacement.Primary && action.Visible) is { } action
-            ? _texts.GetText(action.TextKey) : string.Empty;
-
-    /// <summary>Resumo curto para a interface; logs detalhados permanecem em DetailText.</summary>
-    public string UserFacingStatusText => State switch
-    {
-        OperationState.Queued => _texts.GetText("operations.message.queued"),
-        OperationState.Running => string.IsNullOrWhiteSpace(StatusText) ? _texts.GetText($"operations.message.running.{KindTextKey}") : StatusText,
-        OperationState.Completed when Operation.RebootRequired => _texts.GetText("operations.message.completed.reboot"),
-        OperationState.Completed => _texts.GetText($"operations.message.completed.{KindTextKey}"),
-        OperationState.Failed => _texts.GetText("operations.message.failed"),
-        OperationState.Canceled => _texts.GetText("operations.message.canceled"),
-        OperationState.NotApplicable or OperationState.Divergent or OperationState.IncompatibleScope or OperationState.UninstallTargetMismatch or OperationState.UninstallTargetAmbiguous => Operation.StatusText,
-        OperationState.Unconfirmed => _texts.GetText("operations.message.unconfirmed"),
-        _ => string.Empty
-    };
-    public string TerminalDescription => State switch
-    {
-        OperationState.Completed when Operation.RebootRequired => _texts.GetText("operations.message.completed.reboot"),
-        OperationState.Completed => _texts.GetText($"operations.message.completed.{KindTextKey}"),
-        OperationState.Failed => _texts.GetText("operations.message.failed"),
-        OperationState.Canceled => _texts.GetText("operations.message.canceled"),
-        OperationState.NotApplicable or OperationState.Divergent or OperationState.IncompatibleScope or OperationState.UninstallTargetMismatch or OperationState.UninstallTargetAmbiguous => Operation.StatusText,
-        OperationState.Unconfirmed => _texts.GetText("operations.message.unconfirmed"),
-        _ => QueueStatusText
-    };
-
+    public string ButtonText => PrimaryAction is { } action ? _texts.Get(new(action.TextKey)) : string.Empty;
+    public Microsoft.UI.Xaml.Visibility PrimaryActionVisibility => PrimaryAction is null
+        ? Microsoft.UI.Xaml.Visibility.Collapsed : Microsoft.UI.Xaml.Visibility.Visible;
 
     public string LiveLine => Operation.LiveLine;
     public double Progress => Operation.Progress;
@@ -289,13 +208,9 @@ public sealed partial class OperationViewModel : ObservableObject, IDisposable
                 or nameof(OperationItem.StatusMessageKey) or nameof(OperationItem.StatusMessageValue)
                 or nameof(OperationItem.FailureReason) or nameof(OperationItem.HasFailureReason))
             {
-                OnPropertyChanged(nameof(QueueStatusText));
+                OnPropertyChanged(nameof(QueueStatusText)); OnPropertyChanged(nameof(PackageAndStatus));
                 OnPropertyChanged(nameof(AccessibleDescription));
-            }
-            if (args.PropertyName is nameof(OperationItem.Method) or nameof(OperationItem.IsFallback))
-            {
-                OnPropertyChanged(nameof(QueueStatusText));
-                OnPropertyChanged(nameof(AccessibleDescription));
+                OnPropertyChanged(nameof(DisplayTitle));
             }
             if (args.PropertyName is nameof(OperationItem.State))
             {
@@ -312,8 +227,9 @@ public sealed partial class OperationViewModel : ObservableObject, IDisposable
             {
                 OnPropertyChanged(nameof(DisplayTitle));
                 OnPropertyChanged(nameof(UserFacingStatusText));
-                OnPropertyChanged(nameof(QueueStatusText));
+                OnPropertyChanged(nameof(QueueStatusText)); OnPropertyChanged(nameof(PackageAndStatus));
                 OnPropertyChanged(nameof(ButtonText));
+                OnPropertyChanged(nameof(PrimaryActionVisibility));
             }
             CancelCommand.NotifyCanExecuteChanged();
         });
@@ -335,8 +251,6 @@ public sealed partial class OperationViewModel : ObservableObject, IDisposable
         });
     }
 
-    private string Text(string key, params (string Name, string? Value)[] values) =>
-        _texts.Format(key, values.ToDictionary(item => item.Name, item => item.Value, StringComparer.Ordinal));
 
     private void Catalog_Changed(object? sender, EventArgs e)
     {
@@ -364,9 +278,9 @@ public sealed partial class OperationViewModel : ObservableObject, IDisposable
 
     private static readonly string[] TextProperties =
     [
-        nameof(RowTitle), nameof(QueueStatusText), nameof(DescriptionToolTip), nameof(TitleToolTip),
+        nameof(RowTitle), nameof(PackageName), nameof(PackageAndStatus), nameof(QueueStatusText), nameof(DescriptionToolTip), nameof(TitleToolTip),
         nameof(CollapseAutomationText), nameof(HeaderMenuAutomationText), nameof(MoreOptionsAutomationText),
-        nameof(DisplayTitle), nameof(ButtonText), nameof(UserFacingStatusText), nameof(TerminalDescription),
+        nameof(DisplayTitle), nameof(ButtonText), nameof(PrimaryActionVisibility), nameof(UserFacingStatusText), nameof(TerminalDescription),
         nameof(AccessibleDescription), nameof(FullStatusToolTip)
     ];
 }
@@ -381,7 +295,7 @@ public sealed partial class OperationsViewModel : ObservableObject, IDisposable
     public IOperationsPanelCatalog PanelCatalog => _catalog;
     private readonly OperationsQueueService _queue;
     private readonly IOperationsPanelCatalog _catalog;
-    private readonly IOperationTextProvider _texts;
+    private readonly ICopyProvider _texts;
     private readonly IPackageBackend _backend;
     private readonly IOperationCommandRegistry _commands;
     private readonly IOperationConditionEvaluator _conditions;
@@ -409,18 +323,12 @@ public sealed partial class OperationsViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial string OutputText { get; set; } = "";
     public bool ShowFailureBadge => HasFailedOperations && !IsQueueExpanded;
     public string HeaderText => _headerBatch.Count == 0
-        ? _texts.GetText("operations.header.title")
-        : _headerBatch.Any(item => item.State == OperationState.Failed)
-            ? _texts.FormatPlural("operations.header.completed.failed", _headerBatch.Count(item => item.State == OperationState.Completed), new Dictionary<string, string?>
-            {
-                ["total"] = _headerBatch.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                ["failed"] = _headerBatch.Count(item => item.State == OperationState.Failed)
-                    .ToString(System.Globalization.CultureInfo.InvariantCulture)
-            })
-            : _texts.FormatPlural("operations.header.completed", _headerBatch.Count(item => item.State is OperationState.Completed or OperationState.Canceled),
-                new Dictionary<string, string?> { ["total"] = _headerBatch.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) });
-    public string HeaderAutomationText => _texts.GetText("operations.automation.headerMenu");
-    public string GetText(string key) => _texts.GetText(key);
+        ? _texts.Get(new("operations.header.title"))
+        : OperationCopy.Batch(_texts, _headerBatch);
+    public string HeaderAutomationText => _texts.Get(new("operations.automation.headerMenu"));
+    public string LanguageLabel => _texts.Get(new("operation.language"));
+    public void SetLanguage(string language) => _texts.SetLanguage(language);
+    public string GetText(string key) => _texts.Get(new(key));
     public IReadOnlyList<ResolvedAction> ResolveActions(OperationActionScope scope, OperationActionContext context) =>
         OperationActionResolver.Resolve(scope, context,
             new OperationActionCatalog(_catalog.Current.Actions ?? OperationActionCatalog.BuiltIn.Actions), _conditions);
@@ -441,7 +349,7 @@ public sealed partial class OperationsViewModel : ObservableObject, IDisposable
     public IRelayCommand<OperationViewModel> RemoveCommand { get; }
     public OperationsViewModel(OperationsQueueService queue, IUiDispatcher dispatcher, IPackageBackend backend,
         IPresentationService presentation, IInstalledPackagesService installedPackages, HistoryStore history,
-        IOperationsPanelCatalog catalog, IOperationTextProvider texts, IOperationCommandRegistry commands,
+        IOperationsPanelCatalog catalog, ICopyProvider texts, IOperationCommandRegistry commands,
         IOperationConditionEvaluator conditions)
     {
         _queue = queue; _dispatcher = dispatcher; _backend = backend; _presentation = presentation;
@@ -514,9 +422,9 @@ public sealed partial class OperationsViewModel : ObservableObject, IDisposable
     private void RefreshOutputText()
     {
         if (_selectedOutput is not { } operation) return;
-        OutputTitle = _texts.Format("operations.output.title", new Dictionary<string, string?> { ["packageName"] = operation.AppName });
+        OutputTitle = _texts.Get(new("operation.details"));
         string log = operation.GetFullLog();
-        OutputText = string.IsNullOrWhiteSpace(log) ? _texts.GetText("operations.message.noLogsAvailable") : log;
+        OutputText = log ?? string.Empty;
     }
     private async Task RetryFailedAsync()
     {
@@ -663,6 +571,7 @@ public sealed partial class OperationsViewModel : ObservableObject, IDisposable
             if (_disposed) return;
             OnPropertyChanged(nameof(HeaderText));
             OnPropertyChanged(nameof(HeaderAutomationText));
+            OnPropertyChanged(nameof(LanguageLabel));
             RefreshOutputText();
         });
     }
