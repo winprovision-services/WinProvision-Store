@@ -10,15 +10,8 @@ namespace WinProvision.Store.Controls;
 /// <summary>Visualizador único da saída de uma operação, compartilhado pela fila e pelo histórico.</summary>
 internal static class OperationOutputDialog
 {
-    public static async Task ShowAsync(XamlRoot? xamlRoot, string title, string? output, Func<string, string>? getText = null, bool redactCopy = false)
+    public static async Task ShowAsync(XamlRoot? xamlRoot, string title, string? output, Func<string, string> getText, bool redactCopy = false)
     {
-        getText ??= static key => key switch
-        {
-            "operations.output.empty" => "Nenhum registro ainda",
-            "operations.output.copy" => "Copiar",
-            "operations.output.close" => "Fechar",
-            _ => key
-        };
         string textContent = string.IsNullOrWhiteSpace(output)
             ? getText("operations.output.empty")
             : output.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Replace("\n", "\r\n", StringComparison.Ordinal);

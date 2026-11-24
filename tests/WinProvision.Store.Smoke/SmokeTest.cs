@@ -1677,15 +1677,15 @@ internal static partial class SmokeTest
 
         try
         {
-            await WaitForUiAsync(() => ContainsText(panel, "Atualizando") && ContainsText(panel, "42,5%"));
+            await WaitForCopyUiAsync(() => ContainsText(panel, "Atualizando") && ContainsText(panel, "42,5%"));
             selector.SelectedIndex = 1;
-            await WaitForUiAsync(() => ContainsText(panel, "Updating") && ContainsText(panel, "42.5%"));
+            await WaitForCopyUiAsync(() => ContainsText(panel, "Updating") && ContainsText(panel, "42.5%"));
             if (ContainsText(panel, "WinGet CLI")) throw new InvalidOperationException("Raw route was rendered");
             item.State = OperationState.Completed;
-            await WaitForUiAsync(() => ContainsText(panel, "Update complete") && model.HeaderText == "1 completed");
+            await WaitForCopyUiAsync(() => ContainsText(panel, "Update complete") && model.HeaderText == "1 completed");
             var copy = services.GetRequiredService<WinProvision.Copy.ICopyProvider>();
             copy.SetLanguage("fr-FR");
-            await WaitForUiAsync(() => ContainsText(panel, "Atualização concluída") && model.HeaderText == "1 concluída");
+            await WaitForCopyUiAsync(() => ContainsText(panel, "Atualização concluída") && model.HeaderText == "1 concluída");
             WriteResult(true);
         }
         finally
@@ -1693,6 +1693,15 @@ internal static partial class SmokeTest
             selector.SelectedIndex = 0;
             if (!item.IsFinished) item.State = OperationState.Canceled;
             queue.Remove(item);
+        }
+        static async Task WaitForCopyUiAsync(Func<bool> condition)
+        {
+            DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+            while (!condition())
+            {
+                if (DateTime.UtcNow >= deadline) throw new TimeoutException("Copy presentation did not update");
+                await Task.Delay(30);
+            }
         }
     }
 
