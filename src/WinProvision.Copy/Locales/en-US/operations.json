@@ -69,6 +69,11 @@
     "text": "Restart required",
     "draft": true
   },
+  "operation.reboot.subtitle": {
+    "role": "Subtitle",
+    "text": "Restart to finish",
+    "draft": true
+  },
   "operation.version": {
     "role": "Hint",
     "text": "{package} · {version}",

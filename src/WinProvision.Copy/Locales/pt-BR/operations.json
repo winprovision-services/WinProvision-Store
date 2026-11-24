@@ -55,6 +55,10 @@
     "role": "Title",
     "text": "Reinício necessário"
   },
+  "operation.reboot.subtitle": {
+    "role": "Subtitle",
+    "text": "Reinicie para concluir"
+  },
   "operation.version": {
     "role": "Hint",
     "text": "{package} · {version}"

@@ -132,6 +132,8 @@ public sealed partial class OperationViewModel : ObservableObject, IDisposable
     {
         get
         {
+            if (State == OperationState.Completed && Operation.RebootRequired)
+                return _texts.Get(new("operation.reboot.subtitle"));
             if (State == OperationState.Queued) return _texts.Get(new("operation.queued"));
             if (State == OperationState.Running)
             {
