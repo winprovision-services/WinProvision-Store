@@ -1,0 +1,67 @@
+{
+  "error.busy": {
+    "role": "Title",
+    "text": "Another installation is active",
+    "draft": true
+  },
+  "error.files": {
+    "role": "Title",
+    "text": "Files in use",
+    "draft": true
+  },
+  "error.disk": {
+    "role": "Title",
+    "text": "Not enough space",
+    "draft": true
+  },
+  "error.restart": {
+    "role": "Title",
+    "text": "Restart required",
+    "draft": true
+  },
+  "error.normal": {
+    "role": "Title",
+    "text": "Open without admin rights",
+    "draft": true
+  },
+  "error.notFound": {
+    "role": "Title",
+    "text": "App not found",
+    "draft": true
+  },
+  "error.permission": {
+    "role": "Title",
+    "text": "Permission required",
+    "draft": true
+  },
+  "error.blocked": {
+    "role": "Title",
+    "text": "Blocked by Windows",
+    "draft": true
+  },
+  "error.incompatible": {
+    "role": "Title",
+    "text": "Installation incompatible",
+    "draft": true
+  },
+  "error.terms": {
+    "role": "Title",
+    "text": "Accept the terms",
+    "draft": true
+  },
+  "error.download": {
+    "role": "Title",
+    "text": "Download failed",
+    "draft": true
+  },
+  "error.integrity": {
+    "role": "Title",
+    "text": "Blocked for safety",
+    "draft": true
+  },
+  "error.catalog": {
+    "role": "Title",
+    "text": "Catalog unavailable",
+    "draft": true
+  }
+}

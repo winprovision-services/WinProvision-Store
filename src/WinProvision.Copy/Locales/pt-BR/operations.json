@@ -1,0 +1,186 @@
+{
+  "operation.install.running": {
+    "role": "Title",
+    "text": "Instalando"
+  },
+  "operation.install.completed": {
+    "role": "Title",
+    "text": "Instalação concluída"
+  },
+  "operation.update.running": {
+    "role": "Title",
+    "text": "Atualizando"
+  },
+  "operation.update.completed": {
+    "role": "Title",
+    "text": "Atualização concluída"
+  },
+  "operation.uninstall.running": {
+    "role": "Title",
+    "text": "Desinstalando"
+  },
+  "operation.uninstall.completed": {
+    "role": "Title",
+    "text": "Remoção concluída"
+  },
+  "operation.download.running": {
+    "role": "Title",
+    "text": "Baixando"
+  },
+  "operation.download.completed": {
+    "role": "Title",
+    "text": "Download concluído"
+  },
+  "operation.queued": {
+    "role": "Status",
+    "text": "Na fila"
+  },
+  "operation.canceling": {
+    "role": "Status",
+    "text": "Cancelando"
+  },
+  "operation.running": {
+    "role": "Status",
+    "text": "Em andamento"
+  },
+  "operation.percent": {
+    "role": "Status",
+    "text": "{percent}%"
+  },
+  "operation.canceled": {
+    "role": "Title",
+    "text": "Operação cancelada"
+  },
+  "operation.permissionDenied": {
+    "role": "Subtitle",
+    "text": "Permissão não concedida"
+  },
+  "operation.reboot": {
+    "role": "Title",
+    "text": "Reinício necessário"
+  },
+  "operation.version": {
+    "role": "Hint",
+    "text": "{package} · {version}"
+  },
+  "operation.language": {
+    "role": "Hint",
+    "text": "Idioma da fila"
+  },
+  "operation.failed": {
+    "role": "Title",
+    "text": "Operação não concluída"
+  },
+  "operation.unconfirmed": {
+    "role": "Title",
+    "text": "Resultado não confirmado"
+  },
+  "operation.notApplicable": {
+    "role": "Title",
+    "text": "Atualização indisponível"
+  },
+  "operation.installedElsewhere": {
+    "role": "Title",
+    "text": "Outra instalação encontrada"
+  },
+  "operation.targetUnknown": {
+    "role": "Title",
+    "text": "Aplicativo não identificado"
+  },
+  "operation.details": {
+    "role": "Title",
+    "text": "Detalhes técnicos"
+  },
+  "operation.installerNotRun": {
+    "role": "Subtitle",
+    "text": "Instalador não executado"
+  },
+  "operations.header.title": {
+    "role": "Title",
+    "text": "Operações"
+  },
+  "operations.automation.collapse": {
+    "role": "Hint",
+    "text": "Expandir ou recolher operações"
+  },
+  "operations.automation.headerMenu": {
+    "role": "Hint",
+    "text": "Ações da fila"
+  },
+  "operations.automation.moreOptions": {
+    "role": "Hint",
+    "text": "Mais opções"
+  },
+  "operations.button.cancel": {
+    "role": "Action",
+    "text": "Cancelar"
+  },
+  "operations.button.close": {
+    "role": "Action",
+    "text": "Fechar"
+  },
+  "operations.menu.header.retryFailed": {
+    "role": "MenuAction",
+    "text": "Repetir falhas"
+  },
+  "operations.menu.header.clearSuccessful": {
+    "role": "MenuAction",
+    "text": "Limpar sucessos"
+  },
+  "operations.menu.header.clearFinished": {
+    "role": "MenuAction",
+    "text": "Limpar concluídas"
+  },
+  "operations.menu.header.cancelAll": {
+    "role": "MenuAction",
+    "text": "Cancelar tudo"
+  },
+  "operations.menu.item.output": {
+    "role": "MenuAction",
+    "text": "Ver detalhes"
+  },
+  "operations.menu.item.packageDetails": {
+    "role": "MenuAction",
+    "text": "Ver aplicativo"
+  },
+  "operations.menu.item.installOptions": {
+    "role": "MenuAction",
+    "text": "Editar opções"
+  },
+  "operations.menu.item.installLocation": {
+    "role": "MenuAction",
+    "text": "Abrir pasta"
+  },
+  "operations.menu.item.retry": {
+    "role": "MenuAction",
+    "text": "Tentar novamente"
+  },
+  "operations.menu.item.replayElevated": {
+    "role": "MenuAction",
+    "text": "Tentar como administrador"
+  },
+  "operations.menu.item.replayInteractive": {
+    "role": "MenuAction",
+    "text": "Instalar com janela"
+  },
+  "operations.menu.item.cancel": {
+    "role": "MenuAction",
+    "text": "Cancelar operação"
+  },
+  "operations.menu.item.remove": {
+    "role": "MenuAction",
+    "text": "Remover item"
+  },
+  "operations.output.empty": {
+    "role": "Status",
+    "text": "Sem registros"
+  },
+  "operations.output.copy": {
+    "role": "Action",
+    "text": "Copiar"
+  },
+  "operations.output.close": {
+    "role": "Action",
+    "text": "Fechar"
+  }
+}

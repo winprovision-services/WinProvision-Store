@@ -1,0 +1,54 @@
+{
+  "error.busy": {
+    "role": "Title",
+    "text": "Outra instalação em andamento"
+  },
+  "error.files": {
+    "role": "Title",
+    "text": "Arquivos em uso"
+  },
+  "error.disk": {
+    "role": "Title",
+    "text": "Espaço insuficiente"
+  },
+  "error.restart": {
+    "role": "Title",
+    "text": "Reinício necessário"
+  },
+  "error.normal": {
+    "role": "Title",
+    "text": "Abrir sem permissão elevada"
+  },
+  "error.notFound": {
+    "role": "Title",
+    "text": "Aplicativo não encontrado"
+  },
+  "error.permission": {
+    "role": "Title",
+    "text": "Permissão necessária"
+  },
+  "error.blocked": {
+    "role": "Title",
+    "text": "Bloqueado pelo Windows"
+  },
+  "error.incompatible": {
+    "role": "Title",
+    "text": "Instalação incompatível"
+  },
+  "error.terms": {
+    "role": "Title",
+    "text": "Aceitar os termos"
+  },
+  "error.download": {
+    "role": "Title",
+    "text": "Falha ao baixar"
+  },
+  "error.integrity": {
+    "role": "Title",
+    "text": "Bloqueado por segurança"
+  },
+  "error.catalog": {
+    "role": "Title",
+    "text": "Catálogo indisponível"
+  }
+}

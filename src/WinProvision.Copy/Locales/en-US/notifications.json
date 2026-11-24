@@ -1,0 +1,42 @@
+{
+  "notification.batch.title": {
+    "role": "Title",
+    "text": "Operation summary",
+    "draft": true
+  },
+  "notification.batch.completed.one": {
+    "role": "Subtitle",
+    "text": "{count} completed",
+    "draft": true
+  },
+  "notification.batch.completed.other": {
+    "role": "Subtitle",
+    "text": "{count} completed",
+    "draft": true
+  },
+  "notification.batch.failures": {
+    "role": "Subtitle",
+    "text": "{completed} · Failed: {failures}",
+    "draft": true
+  },
+  "notification.pending.one": {
+    "role": "Status",
+    "text": "{count} new notification",
+    "draft": true
+  },
+  "notification.pending.other": {
+    "role": "Status",
+    "text": "{count} new notifications",
+    "draft": true
+  },
+  "notification.repeat": {
+    "role": "Subtitle",
+    "text": "{message} ({count})",
+    "draft": true
+  },
+  "notification.close": {
+    "role": "Action",
+    "text": "Close notification",
+    "draft": true
+  }
+}

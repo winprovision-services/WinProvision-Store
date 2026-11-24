@@ -1,0 +1,232 @@
+{
+  "operation.install.running": {
+    "role": "Title",
+    "text": "Installing",
+    "draft": true
+  },
+  "operation.install.completed": {
+    "role": "Title",
+    "text": "Installation complete",
+    "draft": true
+  },
+  "operation.update.running": {
+    "role": "Title",
+    "text": "Updating",
+    "draft": true
+  },
+  "operation.update.completed": {
+    "role": "Title",
+    "text": "Update complete",
+    "draft": true
+  },
+  "operation.uninstall.running": {
+    "role": "Title",
+    "text": "Uninstalling",
+    "draft": true
+  },
+  "operation.uninstall.completed": {
+    "role": "Title",
+    "text": "Uninstall complete",
+    "draft": true
+  },
+  "operation.download.running": {
+    "role": "Title",
+    "text": "Downloading",
+    "draft": true
+  },
+  "operation.download.completed": {
+    "role": "Title",
+    "text": "Download complete",
+    "draft": true
+  },
+  "operation.queued": {
+    "role": "Status",
+    "text": "Queued",
+    "draft": true
+  },
+  "operation.canceling": {
+    "role": "Status",
+    "text": "Canceling",
+    "draft": true
+  },
+  "operation.running": {
+    "role": "Status",
+    "text": "In progress",
+    "draft": true
+  },
+  "operation.percent": {
+    "role": "Status",
+    "text": "{percent}%",
+    "draft": true
+  },
+  "operation.canceled": {
+    "role": "Title",
+    "text": "Operation canceled",
+    "draft": true
+  },
+  "operation.permissionDenied": {
+    "role": "Subtitle",
+    "text": "Permission not granted",
+    "draft": true
+  },
+  "operation.reboot": {
+    "role": "Title",
+    "text": "Restart required",
+    "draft": true
+  },
+  "operation.version": {
+    "role": "Hint",
+    "text": "{package} · {version}",
+    "draft": true
+  },
+  "operation.language": {
+    "role": "Hint",
+    "text": "Queue language",
+    "draft": true
+  },
+  "operation.failed": {
+    "role": "Title",
+    "text": "Operation incomplete",
+    "draft": true
+  },
+  "operation.unconfirmed": {
+    "role": "Title",
+    "text": "Result unconfirmed",
+    "draft": true
+  },
+  "operation.notApplicable": {
+    "role": "Title",
+    "text": "Update unavailable",
+    "draft": true
+  },
+  "operation.installedElsewhere": {
+    "role": "Title",
+    "text": "Different installation found",
+    "draft": true
+  },
+  "operation.targetUnknown": {
+    "role": "Title",
+    "text": "App not identified",
+    "draft": true
+  },
+  "operation.details": {
+    "role": "Title",
+    "text": "Technical details",
+    "draft": true
+  },
+  "operation.installerNotRun": {
+    "role": "Subtitle",
+    "text": "Installer not run",
+    "draft": true
+  },
+  "operations.header.title": {
+    "role": "Title",
+    "text": "Operations",
+    "draft": true
+  },
+  "operations.automation.collapse": {
+    "role": "Hint",
+    "text": "Expand or collapse operations",
+    "draft": true
+  },
+  "operations.automation.headerMenu": {
+    "role": "Hint",
+    "text": "Queue actions",
+    "draft": true
+  },
+  "operations.automation.moreOptions": {
+    "role": "Hint",
+    "text": "More options",
+    "draft": true
+  },
+  "operations.button.cancel": {
+    "role": "Action",
+    "text": "Cancel",
+    "draft": true
+  },
+  "operations.button.close": {
+    "role": "Action",
+    "text": "Close",
+    "draft": true
+  },
+  "operations.menu.header.retryFailed": {
+    "role": "MenuAction",
+    "text": "Retry failed",
+    "draft": true
+  },
+  "operations.menu.header.clearSuccessful": {
+    "role": "MenuAction",
+    "text": "Clear successes",
+    "draft": true
+  },
+  "operations.menu.header.clearFinished": {
+    "role": "MenuAction",
+    "text": "Clear finished",
+    "draft": true
+  },
+  "operations.menu.header.cancelAll": {
+    "role": "MenuAction",
+    "text": "Cancel all",
+    "draft": true
+  },
+  "operations.menu.item.output": {
+    "role": "MenuAction",
+    "text": "View details",
+    "draft": true
+  },
+  "operations.menu.item.packageDetails": {
+    "role": "MenuAction",
+    "text": "View app",
+    "draft": true
+  },
+  "operations.menu.item.installOptions": {
+    "role": "MenuAction",
+    "text": "Edit options",
+    "draft": true
+  },
+  "operations.menu.item.installLocation": {
+    "role": "MenuAction",
+    "text": "Open folder",
+    "draft": true
+  },
+  "operations.menu.item.retry": {
+    "role": "MenuAction",
+    "text": "Try again",
+    "draft": true
+  },
+  "operations.menu.item.replayElevated": {
+    "role": "MenuAction",
+    "text": "Try as administrator",
+    "draft": true
+  },
+  "operations.menu.item.replayInteractive": {
+    "role": "MenuAction",
+    "text": "Install with window",
+    "draft": true
+  },
+  "operations.menu.item.cancel": {
+    "role": "MenuAction",
+    "text": "Cancel operation",
+    "draft": true
+  },
+  "operations.menu.item.remove": {
+    "role": "MenuAction",
+    "text": "Remove item",
+    "draft": true
+  },
+  "operations.output.empty": {
+    "role": "Status",
+    "text": "No records",
+    "draft": true
+  },
+  "operations.output.copy": {
+    "role": "Action",
+    "text": "Copy",
+    "draft": true
+  },
+  "operations.output.close": {
+    "role": "Action",
+    "text": "Close",
+    "draft": true
+  }
+}
