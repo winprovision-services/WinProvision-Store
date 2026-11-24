@@ -64,7 +64,7 @@ public sealed class PilotCopyTests
     public void CatalogsHaveIdenticalReferencedKeysAndFitTheirRoles()
     {
         string[] sources = [
-            "App.xaml.cs", "ViewModels/OperationsViewModel.cs", "Controls/OperationsQueuePanel.xaml.cs",
+            "App.xaml.cs", "App.Services.cs", "ViewModels/OperationsViewModel.cs", "Controls/OperationsQueuePanel.xaml.cs",
             "Controls/OperationOutputDialog.cs", "Services/OperationCopy.cs", "Services/ToastMessageItem.cs",
             "Assets/operations-panel.json"
         ];

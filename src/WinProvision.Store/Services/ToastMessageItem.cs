@@ -1,4 +1,3 @@
-using WinProvision.Copy;
 using System.ComponentModel;
 using Microsoft.UI.Xaml.Media;
 
@@ -11,16 +10,18 @@ public sealed partial class ToastMessageItem(
     string message,
     string iconKey,
     Brush accentBrush,
-    ICopyProvider copy) : INotifyPropertyChanged
+    Func<string, int, string>? formatRepeat,
+    Func<int, string>? formatPending,
+    Func<string>? closeLabel) : INotifyPropertyChanged
 {
     public string Id { get; } = id;
     public string DedupeKey { get; } = dedupeKey;
     public string Title { get; } = title;
     private readonly string _message = message;
     public string Message => Count > 1
-        ? copy.Get(new("notification.repeat"), CopyArgument.Text("message", _message), CopyArgument.Number("count", Count))
+        ? formatRepeat?.Invoke(_message, Count) ?? $"{_message} ({Count})"
         : _message;
-    public string CloseLabel => copy.Get(new("notification.close"));
+    public string CloseLabel => closeLabel?.Invoke() ?? string.Empty;
     public string IconKey { get; } = iconKey;
     public Brush AccentBrush { get; } = accentBrush;
     private int _count = 1;
@@ -50,7 +51,7 @@ public sealed partial class ToastMessageItem(
 
     public string PendingSummary => PendingCount switch
     {
-        > 0 => copy.Plural(new("notification.pending"), PendingCount),
+        > 0 => formatPending?.Invoke(PendingCount) ?? string.Empty,
         _ => string.Empty
     };
 

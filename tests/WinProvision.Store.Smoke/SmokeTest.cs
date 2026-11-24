@@ -1686,7 +1686,7 @@ internal static partial class SmokeTest
             var copy = services.GetRequiredService<WinProvision.Copy.ICopyProvider>();
             copy.SetLanguage("fr-FR");
             await WaitForUiAsync(() => ContainsText(panel, "Atualização concluída") && model.HeaderText == "1 concluída");
-            WriteResult(true, "Copy pilot switched locale and rendered plural on the existing row");
+            WriteResult(true);
         }
         finally
         {

@@ -64,7 +64,10 @@ public partial class App
             operationPreferences: p.GetRequiredService<OperationPreferencesService>(),
             historyStore: p.GetRequiredService<NotificationHistoryStore>(),
             isAppFocused: () => _window?.IsFocused == true,
-            copy: p.GetRequiredService<ICopyProvider>()));
+            formatRepeat: (message, count) => p.GetRequiredService<ICopyProvider>().Get(new("notification.repeat"),
+                CopyArgument.Text("message", message), CopyArgument.Number("count", count)),
+            formatPending: count => p.GetRequiredService<ICopyProvider>().Plural(new("notification.pending"), count),
+            closeLabel: () => p.GetRequiredService<ICopyProvider>().Get(new("notification.close"))));
         services.AddSingleton<INotificationSink>(p => p.GetRequiredService<ToastMessageService>());
         services.AddSingleton<HttpClient>(_ => NetworkClientFactory.Create(TimeSpan.FromSeconds(30)));
         services.AddSingleton<StoreService>(provider => new StoreService(
