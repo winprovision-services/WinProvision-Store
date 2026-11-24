@@ -39,10 +39,6 @@
     "role": "Status",
     "text": "Cancelando"
   },
-  "operation.running": {
-    "role": "Status",
-    "text": "Em andamento"
-  },
   "operation.percent": {
     "role": "Status",
     "text": "{percent}%"
@@ -182,5 +178,13 @@
   "operations.output.close": {
     "role": "Action",
     "text": "Fechar"
+  },
+  "operation.language.portuguese": {
+    "role": "Action",
+    "text": "Português"
+  },
+  "operation.language.english": {
+    "role": "Action",
+    "text": "English"
   }
 }

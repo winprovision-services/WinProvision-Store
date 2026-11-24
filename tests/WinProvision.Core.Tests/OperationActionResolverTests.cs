@@ -1,3 +1,4 @@
+using WinProvision.Copy;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
@@ -37,7 +38,7 @@ public sealed class OperationActionResolverTests
         List<GoldenCase> actual = [];
         bool[] flags = [false, true];
         string?[] managers = [null, "winget", "chocolatey", "other"];
-        foreach (OperationState state in Enum.GetValues<OperationState>())
+        foreach (OperationState state in new[] { OperationState.Queued, OperationState.Running, OperationState.Completed, OperationState.Failed, OperationState.Canceled, OperationState.Unconfirmed })
         foreach (OperationKind kind in Enum.GetValues<OperationKind>())
         foreach (string? manager in managers)
         foreach (bool hasInstallLocation in flags)
@@ -149,13 +150,12 @@ public sealed class OperationActionResolverTests
     public void CatalogHasRegisteredCommandsIconsTextKeysAndClosedConditions()
     {
         OperationActionCatalog catalog = DefaultCatalog();
-        Dictionary<string, string> text = JsonDocument.Parse(Resource("WinProvision.Store.Assets.Localization.operations.pt-BR.json"))
-            .RootElement.EnumerateObject().ToDictionary(property => property.Name, property => property.Value.GetString()!);
+        var copy = new CopyProvider();
         foreach (OperationActionDefinition action in catalog.Actions)
         {
             Assert.Contains(action.CommandId, OperationActionRegistry.RegisteredCommands);
             Assert.Contains(action.IconId, OperationActionRegistry.RegisteredIcons);
-            if (action.TextKey.Length > 0) Assert.Contains(action.TextKey, text.Keys);
+            if (action.TextKey.Length > 0) Assert.NotEmpty(copy.Get(new(action.TextKey)));
             foreach (string condition in action.VisibleWhen.Concat(action.EnabledWhen))
                 Assert.Contains(condition, OperationActionConditionEvaluator.RegisteredConditions);
         }

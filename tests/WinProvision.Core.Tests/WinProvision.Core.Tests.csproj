@@ -8,6 +8,10 @@
     <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/WinProvision.Copy/WinProvision.Copy.csproj" />
+    <Compile Include="../../src/WinProvision.Store/Services/OperationCopy.cs" Link="OperationCopy.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
@@ -53,7 +57,6 @@
     <EmbeddedResource Include="..\..\src\WinProvision.Store\Controls\OperationOutputDialog.cs" LogicalName="OperationTextTests.OperationOutputDialog.cs" />
     <EmbeddedResource Include="..\..\src\WinProvision.Store\Views\OperationHistoryPage.xaml.cs" LogicalName="OperationTextTests.OperationHistoryPage.xaml.cs" />
     <EmbeddedResource Include="..\..\src\WinProvision.Store\App.xaml.cs" LogicalName="OperationTextTests.App.xaml.cs" />
-    <EmbeddedResource Include="Fixtures\operations.pt-BR.golden.json" LogicalName="OperationTextTests.operations.pt-BR.golden.json" />
     <EmbeddedResource Include="Fixtures\operations-menu-golden.json" LogicalName="OperationMenuTests.operations-menu-golden.json" />
     <EmbeddedResource Include="Fixtures\worker-elevation-arguments.json" LogicalName="WinProvision.Core.Tests.WorkerElevationArguments.json" />
     <EmbeddedResource Include="Fixtures\protected-elevation-cases.json" LogicalName="WinProvision.Core.Tests.ProtectedElevationCases.json" />

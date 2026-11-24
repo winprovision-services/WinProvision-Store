@@ -24,9 +24,9 @@
                 </Button>
                 <TextBlock Grid.Column="1" Text="{Binding HeaderText}" FontSize="12" Opacity="0.6" VerticalAlignment="Center" Margin="4,0,0,0"/>
                 <ComboBox Grid.Column="2" MinWidth="105" SelectedIndex="0" SelectionChanged="CopyLanguage_SelectionChanged"
-                          AutomationProperties.Name="{x:Bind CopyLanguageLabel, Mode=OneWay}">
-                    <ComboBoxItem Content="Português" Tag="pt-BR"/>
-                    <ComboBoxItem Content="English" Tag="en-US"/>
+                          AutomationProperties.Name="{x:Bind CopyLanguageLabel, Mode=OneTime}">
+                    <ComboBoxItem Content="{x:Bind PortugueseLanguageLabel, Mode=OneTime}" Tag="pt-BR"/>
+                    <ComboBoxItem Content="{x:Bind EnglishLanguageLabel, Mode=OneTime}" Tag="en-US"/>
                 </ComboBox>
                 <Button x:Name="BulkMenuButton" Grid.Column="3" Width="28" Height="24" Padding="0" Margin="0,0,4,0"
                         Background="Transparent" BorderThickness="0" AutomationProperties.Name="{Binding HeaderAutomationText}"

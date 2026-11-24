@@ -1,0 +1,152 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using WinProvision.Copy;
+using WinProvision.Core.Models;
+using WinProvision.Core.Services;
+using WinProvision.Store.Services;
+using Xunit;
+
+namespace WinProvision.Core.Tests;
+
+public sealed class PilotCopyTests
+{
+    private static string Root
+    {
+        get
+        {
+            for (DirectoryInfo? directory = new(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+                if (File.Exists(Path.Combine(directory.FullName, "WinProvision.Store.slnx"))) return directory.FullName;
+
+            throw new DirectoryNotFoundException("WinProvision.Store.slnx");
+        }
+    }
+
+    [Theory]
+    [InlineData("pt-BR", 1, "1 concluída")]
+    [InlineData("pt-BR", 2, "2 concluídas")]
+    [InlineData("en-US", 0, "0 completed")]
+    [InlineData("en-US", 1, "1 completed")]
+    [InlineData("en-US", 2, "2 completed")]
+    public void PluralAndLocaleAreResolved(string language, int count, string expected)
+    {
+        var copy = new CopyProvider();
+        copy.SetLanguage(language);
+        Assert.Equal(expected, copy.Plural(new("notification.batch.completed"), count));
+        Assert.Equal(language == "pt-BR" ? "21,5%" : "21.5%",
+            copy.Get(new("operation.percent"), CopyArgument.Number("percent", 21.5m)));
+    }
+
+    [Fact]
+    public void LanguageChangeNotifiesAndUnsupportedLanguageFallsBack()
+    {
+        var copy = new CopyProvider();
+        var results = new List<string>();
+        copy.Changed += (_, _) => results.Add(copy.Get(new("operations.header.title")));
+        copy.SetLanguage("en-US");
+        copy.SetLanguage("fr-FR");
+        Assert.Equal(["Operations", "Operações"], results);
+        Assert.Equal(PluralForm.One, CopyProvider.GetPluralForm("pt-BR", 0));
+        Assert.Equal(PluralForm.Other, CopyProvider.GetPluralForm("en-US", 0));
+    }
+
+    [Theory]
+    [InlineData("pt-BR")]
+    [InlineData("en-US")]
+    public void EveryPresentationStateResolves(string language)
+    {
+        var copy = new CopyProvider();
+        copy.SetLanguage(language);
+        Assert.All(MappedKeys(), key => Assert.NotEmpty(copy.Get(key)));
+    }
+
+    [Fact]
+    public void CatalogsHaveIdenticalReferencedKeysAndFitTheirRoles()
+    {
+        string[] sources = [
+            "App.xaml.cs", "ViewModels/OperationsViewModel.cs", "Controls/OperationsQueuePanel.xaml.cs",
+            "Controls/OperationOutputDialog.cs", "Services/OperationCopy.cs", "Services/ToastMessageItem.cs",
+            "Assets/operations-panel.json"
+        ];
+        string source = string.Join("\n", sources.Select(FileFromStore).Select(File.ReadAllText));
+        HashSet<string> mapped = MappedKeys().Select(key => key.Value).ToHashSet(StringComparer.Ordinal);
+        var portuguese = ReadCatalog("pt-BR");
+        var english = ReadCatalog("en-US");
+        Assert.Equal(portuguese.Keys.Order(), english.Keys.Order());
+        foreach (var (key, value) in portuguese)
+        {
+            Assert.Equal(value.Role, english[key].Role);
+            Assert.Equal(Placeholders(value.Text), Placeholders(english[key].Text));
+        }
+
+        foreach (var catalog in new[] { portuguese, english })
+        foreach (var (key, entry) in catalog)
+        {
+            string stem = key.EndsWith(".one") || key.EndsWith(".other") ? key[..key.LastIndexOf('.')] : key;
+            Assert.True(mapped.Contains(key) || source.Contains($"\"{stem}\"", StringComparison.Ordinal), key);
+            Assert.True(CopyRules.Fits(entry.Role, entry.Text), key);
+            Assert.False(CopyRules.HasRestrictedTerm(entry.Role, entry.Text), key);
+        }
+
+        var copyKeysInUi = Regex.Matches(source, "\"((?:operation|operations|notification|error)\\.[a-zA-Z0-9.]+)\"")
+            .Select(match => match.Groups[1].Value)
+            .Where(key => !key.StartsWith("operations.output.history"))
+            .Distinct(StringComparer.Ordinal);
+        foreach (string key in copyKeysInUi)
+            Assert.True(portuguese.ContainsKey(key) || portuguese.ContainsKey(key + ".one"), key);
+    }
+
+    [Fact]
+    public void QueueDoesNotRenderLiteralOrProcessOutput()
+    {
+        var root = XDocument.Load(FileFromStore("Controls/OperationsQueuePanel.xaml"));
+        foreach (var element in root.Descendants())
+        {
+            if (element.Name.LocalName is "TextBlock" or "Button" or "ComboBoxItem")
+                Assert.DoesNotContain(element.Nodes().OfType<XText>(), node => !string.IsNullOrWhiteSpace(node.Value));
+            foreach (var attribute in element.Attributes())
+                if (attribute.Name.LocalName is "Text" or "Content" or "AutomationProperties.Name" or "ToolTipService.ToolTip")
+                    Assert.StartsWith("{", attribute.Value);
+        }
+
+        string viewModel = File.ReadAllText(FileFromStore("ViewModels/OperationsViewModel.cs"));
+        Assert.DoesNotContain("RouteLabel", viewModel, StringComparison.Ordinal);
+        Assert.DoesNotContain("!string.IsNullOrWhiteSpace(LiveLine)", viewModel, StringComparison.Ordinal);
+        Assert.DoesNotMatch("=>\\s*\"[^\"]*[À-ž][^\"]*\"", viewModel);
+    }
+
+    private static string FileFromStore(string path) => Path.Combine(Root, "src", "WinProvision.Store", path);
+
+    private static string[] Placeholders(string text) =>
+        Regex.Matches(text, @"\{([a-zA-Z][a-zA-Z0-9]*)\}").Select(match => match.Value).Order().ToArray();
+
+    private static Dictionary<string, (CopyRole Role, string Text)> ReadCatalog(string language)
+    {
+        var result = new Dictionary<string, (CopyRole, string)>();
+        foreach (string path in Directory.GetFiles(Path.Combine(Root, "src", "WinProvision.Copy", "Locales", language), "*.json"))
+        {
+            using var json = JsonDocument.Parse(File.ReadAllText(path));
+            foreach (JsonProperty entry in json.RootElement.EnumerateObject())
+            {
+                if (language == "en-US") Assert.True(entry.Value.GetProperty("draft").GetBoolean());
+                result.Add(entry.Name, (Enum.Parse<CopyRole>(entry.Value.GetProperty("role").GetString()!),
+                    entry.Value.GetProperty("text").GetString()!));
+            }
+        }
+        return result;
+    }
+
+    private static IEnumerable<CopyKey> MappedKeys()
+    {
+        foreach (OperationKind kind in Enum.GetValues<OperationKind>())
+        {
+            foreach (OperationState state in Enum.GetValues<OperationState>())
+                yield return OperationCopy.State(state, kind);
+            yield return OperationCopy.State(OperationState.Completed, kind, reboot: true);
+            foreach (OperationHistoryStatus status in Enum.GetValues<OperationHistoryStatus>())
+                yield return OperationCopy.History(status, kind);
+        }
+        foreach (WingetFailureReason reason in Enum.GetValues<WingetFailureReason>())
+            yield return OperationCopy.Failure(reason);
+    }
+}

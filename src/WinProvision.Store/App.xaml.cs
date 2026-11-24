@@ -219,7 +219,8 @@ public partial class App : Application
         if (items.Count == 0)
             return;
 
-        ICopyProvider texts = Services.GetRequiredService<ICopyProvider>();
+        if (_services is null) return;
+        ICopyProvider texts = _services.GetRequiredService<ICopyProvider>();
         string message = OperationCopy.Batch(texts, items);
         var notification = new Notification(
             Id: Guid.NewGuid().ToString("N"),

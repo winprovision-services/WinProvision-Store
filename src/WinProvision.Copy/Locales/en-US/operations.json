@@ -49,11 +49,6 @@
     "text": "Canceling",
     "draft": true
   },
-  "operation.running": {
-    "role": "Status",
-    "text": "In progress",
-    "draft": true
-  },
   "operation.percent": {
     "role": "Status",
     "text": "{percent}%",
@@ -227,6 +222,16 @@
   "operations.output.close": {
     "role": "Action",
     "text": "Close",
+    "draft": true
+  },
+  "operation.language.portuguese": {
+    "role": "Action",
+    "text": "Português",
+    "draft": true
+  },
+  "operation.language.english": {
+    "role": "Action",
+    "text": "English",
     "draft": true
   }
 }

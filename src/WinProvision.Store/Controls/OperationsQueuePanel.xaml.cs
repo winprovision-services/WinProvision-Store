@@ -16,6 +16,8 @@ public sealed partial class OperationsQueuePanel : UserControl
     private sealed record OperationIconRequest(Guid OperationId, FrameworkElement Root, FrameworkElement Fallback, bool IsManagerIcon);
 
     private OperationsViewModel? ViewModel => DataContext as OperationsViewModel;
+    public string PortugueseLanguageLabel => ViewModel?.GetText("operation.language.portuguese") ?? string.Empty;
+    public string EnglishLanguageLabel => ViewModel?.GetText("operation.language.english") ?? string.Empty;
     public string CopyLanguageLabel => ViewModel?.LanguageLabel ?? string.Empty;
     private void CopyLanguage_SelectionChanged(object sender, SelectionChangedEventArgs args)
     {
