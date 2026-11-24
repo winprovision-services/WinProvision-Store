@@ -241,7 +241,8 @@ public sealed record PackageOperationRequirements(PackageOperationEffect Effect,
     RawResultCode? RawCode = null,
     PackageInstallerDescriptor? Installer = null,
     string? PrivilegeCause = null,
-    PackagePrivilegeSource PrivilegeSource = PackagePrivilegeSource.None);
+    PackagePrivilegeSource PrivilegeSource = PackagePrivilegeSource.None,
+    bool InstallerElevationProhibited = false);
 
 public enum PackagePrivilegeSource { None, InstallerElevationRequirement, InstallerScope, InstalledMachineMsi, InstalledPackageScope }
 

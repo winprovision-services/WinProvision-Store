@@ -16,6 +16,8 @@ internal static class ModularWinGetInstallerFailure
                 ? WingetFailureReason.NoPackageFound : WingetFailureReason.PackageNotInCatalog;
 
         WingetFailureReason reason = InstallerExitCodes.Classify(exitCode);
+        if (category == PackageResultCategory.InstallerFailure && reason == WingetFailureReason.ElevationProhibited)
+            reason = WingetFailureReason.InstallError;
         if (category != PackageResultCategory.InstallerFailure
             || reason is not (WingetFailureReason.Unknown or WingetFailureReason.InstallError))
             return reason;

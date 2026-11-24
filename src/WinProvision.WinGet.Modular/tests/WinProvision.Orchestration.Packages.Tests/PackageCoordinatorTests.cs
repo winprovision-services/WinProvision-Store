@@ -291,16 +291,18 @@ public sealed class PackageCoordinatorTests
     {
         var registration = new PackageModuleRegistration("opaque-a",
             Descriptor(privilege: PackagePrivilegeRequirement.RequiresElevation));
-        var invoker = new Invoker(new ModuleStub(registration, new(PackageResultCategory.Success)));
+        bool prohibited = started == PackageOperationStarted.Yes;
+        var invoker = new Invoker(new ModuleStub(registration, new(PackageResultCategory.Success),
+            InstallerElevationProhibited: prohibited));
         var elevatedResult = new PackageOperationResult(PackageResultCategory.PrivilegeInsufficient,
-            OperationStarted: started);
+            new(RawResultDomain.HResult, 0x8A150056), OperationStarted: started);
         var execution = new ExecutionPort(responseResult: elevatedResult);
         var coordinator = new PackageCoordinator(new Reader(registration), invoker, new Policy(true),
             execution, new PackageFallbackPolicy(), ["opaque-a"]);
 
         PackageCoordinatorResult result = await coordinator.ExecuteAsync(new(PackageOperation.Install), null, CancellationToken.None);
 
-        Assert.Equal(elevatedResult, result.Result);
+        Assert.Equal(prohibited ? elevatedResult with { Category = PackageResultCategory.InstallerFailure } : elevatedResult, result.Result);
         Assert.Equal(1, execution.Requests);
         Assert.Empty(invoker.Executions);
     }
@@ -396,7 +398,7 @@ public sealed class PackageCoordinatorTests
 
     private sealed record ModuleStub(PackageModuleRegistration Registration, PackageOperationResult Result,
         IReadOnlyList<PackageOperationResult>? Responses = null,
-        PackagePrivilegeRequirement? DynamicRequirement = null);
+        PackagePrivilegeRequirement? DynamicRequirement = null, bool InstallerElevationProhibited = false);
 
     private sealed class Reader(params PackageModuleRegistration[] registrations) : IPackageDescriptorReader
     {
@@ -447,7 +449,8 @@ public sealed class PackageCoordinatorTests
             PackageOperationDescriptor descriptor = _modules[registrationKey].Registration.Descriptor.Operations
                 .First(item => item.Operation == request.Operation);
             return ValueTask.FromResult(new PackageOperationRequirements(descriptor.Effect,
-                _modules[registrationKey].DynamicRequirement ?? descriptor.PrivilegeRequirement));
+                _modules[registrationKey].DynamicRequirement ?? descriptor.PrivilegeRequirement,
+                InstallerElevationProhibited: _modules[registrationKey].InstallerElevationProhibited));
         }
         public ValueTask<PackageOperationResult> ExecuteAsync(string registrationKey, PackageOperationRequest request,
             IProgress<PackageProgress>? progress, CancellationToken cancellationToken)

@@ -285,6 +285,64 @@ public sealed class ElevationModuleTests
         => Assert.Equal(expected, GsudoRunner.ClassifyHelperFailure(output));
 
     [Fact]
+    public async Task ProcessResultReportsChildDiagnosticsOnSuccess()
+    {
+        var command = new ElevatedCommand(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+            (string[])["/d", "/c", "echo WINPROVISION_HOST pid=4321 tokenElevation=1 verifyVersionInfo=True win32=0"],
+            ElevationCategory.Network);
+        ElevationResult result = await new DirectRunner().RunAsync(command);
+        Assert.Equal(ElevationStatus.Success, result.Status);
+        Assert.Equal(4321, result.ChildProcessId);
+        Assert.True(result.ChildTokenElevation);
+    }
+
+    [Fact]
+    public async Task ProcessResultHasNoChildOnLaunchFailure()
+    {
+        var command = new ElevatedCommand(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".exe"), [],
+            ElevationCategory.Other);
+        ElevationResult result = await new DirectRunner().RunAsync(command);
+        Assert.Equal(ElevationStatus.HelperError, result.Status);
+        Assert.Null(result.ChildProcessId);
+        Assert.Null(result.ChildTokenElevation);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task HelperDoesNotDispatchAfterHashMismatchOrUacRefusal(bool invalidHash)
+    {
+        string path = Path.GetTempFileName();
+        try
+        {
+            byte[] contents = [1, 2, 3, 4];
+            await File.WriteAllBytesAsync(path, contents);
+            string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(contents));
+            var options = new GsudoRunnerOptions(path, hash);
+            int cacheCalls = 0;
+            var cache = new GsudoCacheController(options, (_, _) =>
+            {
+                cacheCalls++;
+                return Task.FromResult(new ElevationResult(ElevationStatus.HelperError, 1223,
+                    "The operation was canceled by the user.", string.Empty));
+            });
+            var runner = new GsudoRunner(options, cache, (_, _, _) => throw new InvalidOperationException());
+            var command = new ElevatedCommand(path, [], ElevationCategory.DownloadedInstaller,
+                expectedSha256: invalidHash ? new string('0', 64) : hash);
+
+            ElevationResult result = await runner.RunAsync(command);
+
+            Assert.Equal(invalidHash ? ElevationStatus.Rejected : ElevationStatus.UacCancelled, result.Status);
+            Assert.Equal(invalidHash ? 1625 : 1223, result.ExitCode);
+            Assert.Equal(invalidHash ? "sha256-mismatch" : null, result.Error);
+            Assert.Null(result.ChildProcessId);
+            Assert.Null(result.ChildTokenElevation);
+            Assert.Equal(invalidHash ? 0 : 1, cacheCalls);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
     public async Task RunnerSelectsDirectForAlreadyElevatedContext()
     {
         var direct = new RecordingRunner(ElevationStatus.Success);
@@ -483,9 +541,9 @@ public sealed class ElevationModuleTests
     private sealed class RecordingProgress(Action? onStarted = null) : IElevationDispatchProgress
     {
         public bool Started { get; private set; }
-        public List<string> Lines { get; } = [];
+        public System.Collections.Concurrent.ConcurrentQueue<string> Lines { get; } = new();
         public void OnStarted() { Started = true; onStarted?.Invoke(); }
-        public void Report(string value) => Lines.Add(value);
+        public void Report(string value) => Lines.Enqueue(value);
     }
 
     private sealed class TestPathResolver(IReadOnlyDictionary<string, string> paths) : IExecutablePathResolver

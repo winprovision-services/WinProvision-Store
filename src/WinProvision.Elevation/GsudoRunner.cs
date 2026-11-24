@@ -47,9 +47,14 @@ public sealed class GsudoRunner : IElevatedRunner, IElevationCacheManager
                     "Não há área de trabalho interativa para exibir o UAC.");
             if (_options.IsElevationAllowed?.Invoke() == false)
                 return new(ElevationStatus.Rejected, null, string.Empty, string.Empty,
-                    "A preferência do WinProvision Store bloqueia pedidos pelo WinProvision Elevator.");
+                    "A preferência de elevação bloqueia pedidos pelo WinProvision Elevator.");
 
             VerifyHelper(_options);
+            using FileStream? target = command.ExpectedSha256 is null ? null : TryOpenTarget(command.ExecutablePath);
+            if (command.ExpectedSha256 is not null && target is null)
+                return new(ElevationStatus.Rejected, 1625, string.Empty, string.Empty, "sha256-unreadable");
+            if (await CheckIntegrityAsync(command, cancellationToken).ConfigureAwait(false) is { } rejected)
+                return rejected;
             ElevationResult? cacheResult = await _cache.EnsureStartedAsync(cancellationToken).ConfigureAwait(false);
             if (cacheResult is not null)
             {
@@ -61,19 +66,8 @@ public sealed class GsudoRunner : IElevatedRunner, IElevationCacheManager
 
             cancellationToken.ThrowIfCancellationRequested();
             VerifyHelper(_options);
-            if (command.ExpectedSha256 is not null)
-            {
-                try
-                {
-                    if (!await ElevationIntegrityVerifier.VerifyAsync(command.ExecutablePath, command.ExpectedSha256, cancellationToken).ConfigureAwait(false))
-                        return new(ElevationStatus.Rejected, null, string.Empty, string.Empty,
-                            "O SHA-256 do arquivo não corresponde ao valor esperado.");
-                }
-                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-                {
-                    return new(ElevationStatus.Rejected, null, string.Empty, string.Empty, exception.Message);
-                }
-            }
+            if (await CheckIntegrityAsync(command, cancellationToken).ConfigureAwait(false) is { } changed)
+                return changed;
             if (_runCommandForTests is not null)
                 return await _runCommandForTests(command, progress, cancellationToken).ConfigureAwait(false);
             var startInfo = ProcessRunner.CreateStartInfo(_options.HelperPath,
@@ -93,6 +87,29 @@ public sealed class GsudoRunner : IElevatedRunner, IElevationCacheManager
         }
     }
 
+    private static FileStream? TryOpenTarget(string path)
+    {
+        try { return File.OpenRead(path); }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    private static async ValueTask<ElevationResult?> CheckIntegrityAsync(ElevatedCommand command,
+        CancellationToken cancellationToken)
+    {
+        if (command.ExpectedSha256 is null) return null;
+        try
+        {
+            if (await ElevationIntegrityVerifier.VerifyAsync(command.ExecutablePath, command.ExpectedSha256,
+                    cancellationToken).ConfigureAwait(false))
+                return null;
+            return new(ElevationStatus.Rejected, 1625, string.Empty, string.Empty, "sha256-mismatch");
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return new(ElevationStatus.Rejected, 1625, string.Empty, string.Empty, exception.Message);
+        }
+    }
+
     internal static void VerifyHelper(GsudoRunnerOptions options)
     {
         using var stream = File.OpenRead(options.HelperPath);
@@ -109,7 +126,7 @@ public sealed class GsudoRunner : IElevatedRunner, IElevationCacheManager
     {
         if (_options.IsElevationAllowed?.Invoke() == false)
             return new(ElevationStatus.Rejected, null, string.Empty, string.Empty,
-                "A preferência do WinProvision Store bloqueia pedidos pelo WinProvision Elevator.");
+                "A preferência de elevação bloqueia pedidos pelo WinProvision Elevator.");
         if (ElevationRunner.IsCurrentProcessElevated())
             return new(ElevationStatus.Success, 0, string.Empty, string.Empty);
 

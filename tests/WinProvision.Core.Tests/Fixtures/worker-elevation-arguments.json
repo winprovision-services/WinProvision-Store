@@ -1,0 +1,13 @@
+[
+  {"Arguments":["--probe"],"Reason":null},
+  {"Arguments":["--probe-installers","C:\\Dados\\casos.json"],"Reason":null},
+  {"Arguments":["--unknown"],"Reason":"worker-argument-unknown"},
+  {"Arguments":["--probe","extra"],"Reason":"worker-argument-count"},
+  {"Arguments":["--probe","--probe"],"Reason":"worker-argument-count"},
+  {"Arguments":[],"Operation":3,"Options":[{"Name":"install-mode","Value":"Silent"}],"Reason":null},
+  {"Arguments":[],"Operation":4,"Options":[{"Name":"install-mode","Value":"Silent"}],"Reason":null},
+  {"Arguments":[],"Operation":5,"Options":[{"Name":"scope","Value":"User"}],"Reason":null},
+  {"Arguments":[],"Operation":3,"Options":[{"Name":"unknown","Value":"value"}],"Reason":"worker-argument-unknown"},
+  {"Arguments":[],"Operation":5,"Options":[{"Name":"scope","Value":"User"},{"Name":"scope","Value":"System"}],"Reason":"worker-argument-duplicate"},
+  {"Arguments":[],"Operation":4,"Options":[{"Name":"additional-installer-arguments","Value":"safe & echo blocked"}],"Reason":"worker-argument-shell-character"}
+]

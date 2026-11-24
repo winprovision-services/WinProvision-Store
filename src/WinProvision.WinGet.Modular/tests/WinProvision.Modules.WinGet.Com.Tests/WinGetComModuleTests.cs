@@ -142,7 +142,9 @@ public sealed class WinGetComModuleTests
         using var document = System.Text.Json.JsonDocument.Parse(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "uninstall-scope.json")));
         foreach (var row in document.RootElement.EnumerateArray())
-            yield return [row.GetProperty("Scope").GetString(), row.GetProperty("Technology").GetString(),
+            yield return [row.TryGetProperty("Operation", out var operation)
+                    ? Enum.Parse<PackageOperation>(operation.GetString()!) : PackageOperation.Uninstall,
+                row.GetProperty("Scope").GetString(), row.GetProperty("Technology").GetString(),
                 row.GetProperty("Prohibited").GetBoolean(),
                 Enum.Parse<PackagePrivilegeRequirement>(row.GetProperty("Requirement").GetString()!),
                 Enum.Parse<PackagePrivilegeSource>(row.GetProperty("Source").GetString()!)];
@@ -150,12 +152,31 @@ public sealed class WinGetComModuleTests
 
     [Theory]
     [MemberData(nameof(UninstallScopeCases))]
-    public void Uninstall_routes_using_installed_scope_and_manifest_prohibition(string? scope, string? technology,
+    public void Mutations_route_using_effective_scope_and_report_manifest_prohibition(PackageOperation operation,
+        string? scope, string? technology,
         bool prohibited, PackagePrivilegeRequirement privilege, PackagePrivilegeSource source)
     {
+        if (operation != PackageOperation.Uninstall)
+        {
+            var installer = WinGetComApiAdapterBase.ReadInstallerElevation(prohibited
+                ? Microsoft.Management.Deployment.ElevationRequirement.ElevationProhibited : default);
+            Assert.Equal(prohibited, installer.Prohibited);
+            var decision = WinGetComApiAdapterBase.ResolveDeclaredScope(
+                WinGetComApiAdapterBase.ResolveInstallPrivilege(operation, installer.Requirement,
+                    WinGetComApiAdapterBase.InstalledRemovalPrivilege(scope, technology)),
+                PackageScopeKind.Unknown);
+            Assert.Equal(privilege, decision);
+            Assert.True(WinProvision.Orchestration.Packages.Privilege.PackageScopeRouting
+                .RequiresElevationForUnknownMutation(operation, decision == PackagePrivilegeRequirement.Unknown, pinnedPortable: false));
+            return;
+        }
         var requirements = WinGetComApiAdapterBase.ResolveUninstallPrivilege(scope, technology, prohibited);
         Assert.Equal(privilege, requirements.PrivilegeRequirement);
         Assert.Equal(source, requirements.PrivilegeSource);
+        Assert.Equal(prohibited, requirements.InstallerElevationProhibited);
+        Assert.Equal(requirements.PrivilegeRequirement == PackagePrivilegeRequirement.Unknown,
+            WinProvision.Orchestration.Packages.Privilege.PackageScopeRouting.RequiresElevationForUnknownMutation(
+                operation, requirements.PrivilegeRequirement == PackagePrivilegeRequirement.Unknown, pinnedPortable: false));
     }
 
     public static IEnumerable<object?[]> InstalledRemovalCases =>

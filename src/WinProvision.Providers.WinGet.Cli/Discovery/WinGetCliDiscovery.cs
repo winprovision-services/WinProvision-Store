@@ -14,16 +14,18 @@ public sealed class WinGetCliDiscovery
     {
         string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WindowsApps");
         if (!Directory.Exists(root)) return null;
-        string suffix = "_" + RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant() + PublisherSuffix;
-        try
-        {
-            return Directory.EnumerateDirectories(root, PackagePrefix + "*")
-                .Where(path => Path.GetFileName(path).EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending(path => ParseVersion(Path.GetFileName(path)))
-                .Select(path => Path.Combine(path, DefaultExecutableName))
-                .FirstOrDefault(File.Exists);
-        }
+        try { return FindPackaged(Directory.EnumerateDirectories(root, PackagePrefix + "*")); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    public string? FindPackaged(IEnumerable<string> packagePaths)
+    {
+        string suffix = "_" + RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant() + PublisherSuffix;
+        return packagePaths.Where(path => Path.GetFileName(path).StartsWith(PackagePrefix, StringComparison.OrdinalIgnoreCase)
+                && Path.GetFileName(path).EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(path => ParseVersion(Path.GetFileName(path)))
+            .Select(path => Path.Combine(path, DefaultExecutableName))
+            .FirstOrDefault(File.Exists);
     }
 
     public string? Resolve(string? preferredPath = null)

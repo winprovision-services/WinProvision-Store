@@ -1,0 +1,12 @@
+[
+  ["PackageManager", "App/winget-worker", true, "within-approved-root", true],
+  ["Chocolatey", "CommonApplicationData/chocolatey", true, "within-approved-root", true],
+  ["Office", "LocalApplicationData/WinProvision/OfficeDeploymentTool", true, "within-approved-root", false],
+  ["DownloadedInstaller", "LocalApplicationData/WinProvisionStore/ApiCache", true, "within-approved-root", false],
+  ["Uninstall", "LocalApplicationData/Programs", true, "within-approved-root", false],
+  ["Network", "System", true, "within-approved-root", true],
+  ["AppUpdate", "Temp/WinProvisionUpdate", true, "within-approved-root", false],
+  ["ComHost", "App/cli", true, "within-approved-root", true],
+  ["LanClient", "App/cli", true, "within-approved-root", true],
+  ["Other", "Temp", false, "outside-approved-roots", false]
+]

@@ -44,7 +44,7 @@ public partial class App
             DiagnosticLog = WinProvisionLog.Write,
             IsElevationAllowed = () => provider.GetRequiredService<ElevationPreferencesService>().AllowElevation
         });
-        services.AddSingleton<IElevationPolicy>(_ => new ElevationPathPolicy(WinProvisionLog.Write));
+        services.AddSingleton<IElevationPolicy>(_ => ApplicationElevationProfile.Create(WinProvisionLog.Write, ElevationPolicyMode.Enforce));
         services.AddSingleton<DirectRunner>();
         services.AddSingleton<GsudoCacheController>();
         services.AddSingleton<GsudoRunner>();
@@ -70,7 +70,7 @@ public partial class App
             provider.GetRequiredService<IconService>()));
         services.AddSingleton<IStoreCatalog>(provider => provider.GetRequiredService<StoreService>());
         services.AddSingleton<WingetBootstrapper>();
-        services.AddSingleton<IWinGetCliClient>(_ => new WinGetCliClient());
+        services.AddSingleton<IWinGetCliClient>(_ => new WinGetCliClient(resolveInstalled: WinProvision.PackageManagement.WinGetInstalledCli.ResolveForElevation));
         services.AddSingleton<ChocolateyService>(provider =>
         {
             var chocolatey = new ChocolateyService(provider.GetRequiredService<HttpClient>(),

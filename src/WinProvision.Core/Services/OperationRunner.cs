@@ -533,7 +533,7 @@ public static partial class OperationRunner
                     : incompatibleScope ? OperationState.IncompatibleScope
                     : result.IsDivergent ? OperationState.Divergent
                     : result.IsUnconfirmed ? OperationState.Unconfirmed
-                    : item.CancellationTokenSource.IsCancellationRequested ? OperationState.Canceled : OperationState.Failed;
+                    : IsCanceledResult(item, result) ? OperationState.Canceled : OperationState.Failed;
                 if (result.InstallHookFailed) item.StatusText = result.Output;
                 else if (item.State is OperationState.Failed or OperationState.Canceled)
                     SetTranslatedFailureStatus(item, result.FailureReason, "desinstalar", app.DisplayName);
@@ -880,7 +880,7 @@ public static partial class OperationRunner
         string exitText = result.ExitCode < 0
             ? $"{result.ExitCode} (0x{exitCode:X8})"
             : result.ExitCode.ToString();
-        item.AppendLog($"Resultado final: {(result.FailureReason == WingetFailureReason.ElevationCanceled ? "elevação recusada" : result.FailureReason == WingetFailureReason.IncompatibleScope ? "escopo incompatível" : result.IsNotApplicable ? "não aplicável" : result.IsDivergent ? "estado divergente" : result.IsUnconfirmed ? "não confirmado" : result.Success ? "sucesso" : "falha")}; fonte={source}; método={item.Method}; código={exitText}; motivo={result.FailureReason}.");
+        item.AppendLog($"Resultado final: {(result.FailureReason == WingetFailureReason.ElevationCanceled ? "elevação recusada" : result.FailureReason == WingetFailureReason.BlockedByPolicy && !result.InstallerStarted ? "bloqueada pela política" : result.FailureReason == WingetFailureReason.IncompatibleScope ? "escopo incompatível" : result.IsNotApplicable ? "não aplicável" : result.IsDivergent ? "estado divergente" : result.IsUnconfirmed ? "não confirmado" : result.Success ? "sucesso" : "falha")}; fonte={source}; método={item.Method}; código={exitText}; motivo={result.FailureReason}.");
 
         if (result.RebootRequired)
             item.AppendLog(InstallerExitCodes.Describe(result.ExitCode));
@@ -924,9 +924,10 @@ public static partial class OperationRunner
         return result;
     }
 
-    private static bool IsCanceledResult(OperationItem item, WingetExecutionResult result) =>
+    internal static bool IsCanceledResult(OperationItem item, WingetExecutionResult result) =>
         item.CancellationTokenSource.IsCancellationRequested
-        || result.FailureReason is WingetFailureReason.ElevationCanceled or WingetFailureReason.OperationCanceled;
+        || result.FailureReason is WingetFailureReason.ElevationCanceled or WingetFailureReason.OperationCanceled
+        || (result.FailureReason == WingetFailureReason.BlockedByPolicy && !result.InstallerStarted);
 
     private static void SetTranslatedFailureStatus(OperationItem item, WingetFailureReason reason, string verb, string appName)
     {

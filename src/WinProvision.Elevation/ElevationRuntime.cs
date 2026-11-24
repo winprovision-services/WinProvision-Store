@@ -16,13 +16,13 @@ public static class ElevationRuntime
         => Interlocked.Exchange(ref _configuredRunner, runner ?? throw new ArgumentNullException(nameof(runner)));
 
     public static IElevatedRunner CreateDefaultRunner(Action<string>? diagnosticLog = null,
-        Func<bool>? isElevationAllowed = null)
-        => CreateDefaultRunnerCore(diagnosticLog, isElevationAllowed);
+        Func<bool>? isElevationAllowed = null, IElevationPolicy? policy = null)
+        => CreateDefaultRunnerCore(diagnosticLog, isElevationAllowed, policy);
 
-    private static IElevatedRunner CreateDefaultRunnerCore() => CreateDefaultRunnerCore(null, null);
+    private static IElevatedRunner CreateDefaultRunnerCore() => CreateDefaultRunnerCore(null, null, null);
 
     private static IElevatedRunner CreateDefaultRunnerCore(Action<string>? diagnosticLog,
-        Func<bool>? isElevationAllowed)
+        Func<bool>? isElevationAllowed, IElevationPolicy? policy)
     {
         GsudoRunnerOptions options = GsudoRunnerOptions.BundledDefault() with
         {
@@ -31,11 +31,11 @@ public static class ElevationRuntime
         };
         var direct = new DirectRunner();
         var gsudo = new GsudoRunner(options);
-        var policy = new ElevationPathPolicy(message =>
+        policy ??= new ElevationPathPolicy(message =>
         {
             if (diagnosticLog is not null) diagnosticLog(message);
             else System.Diagnostics.Trace.TraceInformation(message);
-        });
+        }, ElevationPolicyMode.LogOnly, _ => null);
         return new ElevationRunner(policy, direct, gsudo);
     }
 }

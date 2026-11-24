@@ -1,0 +1,92 @@
+{
+  "Update": [
+    [
+      "valid",
+      "downloaded content",
+      "downloaded content",
+      null
+    ],
+    [
+      "tampered",
+      "downloaded content",
+      "altered before staging",
+      "diverge"
+    ],
+    [
+      "missing-digest",
+      "downloaded content",
+      "downloaded content",
+      "ausente"
+    ],
+    [
+      "redirected-source",
+      "downloaded content",
+      "downloaded content",
+      "pontos de reanálise"
+    ],
+    [
+      "redirected-stage-parent",
+      "downloaded content",
+      "downloaded content",
+      "pontos de reanálise"
+    ],
+    [
+      "downstream-error",
+      "downloaded content",
+      "downloaded content",
+      "Falha depois"
+    ]
+  ],
+  "Requests": [
+    [
+      [
+        "--stage-protected-update",
+        "update-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-00000000000000000000000000000000.exe",
+        "42"
+      ],
+      true
+    ],
+    [
+      [
+        "--stage-protected-update",
+        "update-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-00000000000000000000000000000000.exe",
+        "42",
+        "/LOADINF=untrusted.ini"
+      ],
+      false
+    ],
+    [
+      [
+        "--stage-protected-update",
+        "C:\\Temp\\update-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-00000000000000000000000000000000.exe",
+        "42"
+      ],
+      false
+    ],
+    [
+      [
+        "--stage-protected-update",
+        "update-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-00000000000000000000000000000000.exe",
+        "0"
+      ],
+      false
+    ]
+  ],
+  "WindowsApps": [
+    [
+      true,
+      "SY",
+      true
+    ],
+    [
+      false,
+      "SY",
+      true
+    ],
+    [
+      false,
+      "BU",
+      false
+    ]
+  ]
+}

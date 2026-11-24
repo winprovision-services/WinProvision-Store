@@ -5,7 +5,7 @@ using WinProvision.Elevation;
 
 namespace WinProvision.Core.Services;
 
-public static class DeferredAppUpdate
+public static partial class DeferredAppUpdate
 {
     private const string CoordinatorName = "winprovision.exe";
     private const string WorkerCommand = "--deferred-update-worker";
@@ -20,6 +20,13 @@ public static class DeferredAppUpdate
         string appPath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, applicationName);
         string appDirectory = Path.GetDirectoryName(Path.GetFullPath(appPath))!;
         bool machineInstall = IsMachineInstallDirectory(appDirectory);
+#if !DEBUG
+        if (machineInstall)
+        {
+            await PrepareMachineAsync(setupPath, appPath, token).ConfigureAwait(false);
+            return;
+        }
+#endif
         string sourceSetup = Path.GetFullPath(setupPath);
         string sha256 = await ComputeSha256Async(sourceSetup, token).ConfigureAwait(false);
         string root = Path.Combine(Path.GetTempPath(), "WinProvisionUpdate", Guid.NewGuid().ToString("N"));
@@ -100,6 +107,9 @@ public static class DeferredAppUpdate
         string applicationPath = Path.GetFullPath(args[6]);
         string sourceSetup = Path.GetFullPath(args[7]);
         bool machineInstall = args[8] == "1";
+#if !DEBUG
+        if (machineInstall) return 1625;
+#endif
         string root = Path.GetDirectoryName(ready)!;
         if (!IsDirectChild(setupPath, root) || !IsDirectChild(ready, root) || !IsDirectChild(abort, root)
             || !File.Exists(setupPath) || !File.Exists(applicationPath))
@@ -231,12 +241,13 @@ public static class DeferredAppUpdate
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { CoreLog.Warning(exception, "DeferredUpdate.Cleanup"); }
     }
 
-    private static void ScheduleCoordinatorCleanup(string root)
+    private static void ScheduleCoordinatorCleanup(string root, int delayMilliseconds = 500)
     {
         try
         {
             string script = "Wait-Process -Id " + Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                + "; Start-Sleep -Milliseconds 500; Remove-Item -LiteralPath '" + root.Replace("'", "''") + "' -Recurse -Force -ErrorAction SilentlyContinue";
+                + "; Start-Sleep -Milliseconds " + delayMilliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + "; Remove-Item -LiteralPath '" + root.Replace("'", "''") + "' -Recurse -Force -ErrorAction SilentlyContinue";
             string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
             string powershell = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe");
             var cleanup = new ProcessStartInfo(powershell) { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden };

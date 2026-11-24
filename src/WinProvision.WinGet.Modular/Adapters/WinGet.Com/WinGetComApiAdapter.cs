@@ -75,13 +75,8 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
             bool unspecifiedScope = options.PackageInstallScope == PackageInstallScope.Any;
             PackageInstallerInfo? installer = SelectInstallApplicability(packageVersion, options, request.Operation);
             if (installer is null) return UnknownInstallRequirement();
-            PackagePrivilegeRequirement requirement = installer.ElevationRequirement switch
-            {
-                Microsoft.Management.Deployment.ElevationRequirement.ElevationRequired => PackagePrivilegeRequirement.RequiresElevation,
-                Microsoft.Management.Deployment.ElevationRequirement.ElevationProhibited => PackagePrivilegeRequirement.MustNotBeElevated,
-                Microsoft.Management.Deployment.ElevationRequirement.ElevatesSelf => PackagePrivilegeRequirement.ElevatesSelf,
-                _ => PackagePrivilegeRequirement.Unknown
-            };
+            (PackagePrivilegeRequirement requirement, bool elevationProhibited) =
+                ReadInstallerElevation(installer.ElevationRequirement);
             PackagePrivilegeRequirement decision = ResolveInstallPrivilege(request.Operation, requirement, removalPrivilege);
             PackageScopeKind scope = installer.Scope switch
             {
@@ -101,7 +96,8 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
                 PrivilegeSource: machineMsi ? PackagePrivilegeSource.InstalledMachineMsi
                     : userScope ? PackagePrivilegeSource.InstallerScope
                     : requirement == PackagePrivilegeRequirement.Unknown ? PackagePrivilegeSource.None
-                    : PackagePrivilegeSource.InstallerElevationRequirement);
+                    : PackagePrivilegeSource.InstallerElevationRequirement,
+                InstallerElevationProhibited: elevationProhibited);
         }
         catch (OperationCanceledException) { throw; }
         catch (COMException exception)
@@ -145,19 +141,21 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
     }
 
     internal static PackageOperationRequirements ResolveUninstallPrivilege(string? scope, string? technology,
-        bool elevationProhibited) => (elevationProhibited, scope?.ToLowerInvariant(), technology?.ToLowerInvariant()) switch
+        bool elevationProhibited)
     {
-        (true, _, _) => new(PackageOperationEffect.ChangesState, PackagePrivilegeRequirement.MustNotBeElevated,
-            PrivilegeCause: "installed-installer-elevation-prohibited", PrivilegeSource: PackagePrivilegeSource.InstallerElevationRequirement),
-        (false, "user", _) => new(PackageOperationEffect.ChangesState, PackagePrivilegeRequirement.DoesNotRequireElevation,
+        PackageOperationRequirements requirements = (scope?.ToLowerInvariant(), technology?.ToLowerInvariant()) switch
+        {
+            ("user", _) => new(PackageOperationEffect.ChangesState, PackagePrivilegeRequirement.DoesNotRequireElevation,
             PrivilegeCause: "installed-user-scope", PrivilegeSource: PackagePrivilegeSource.InstalledPackageScope),
-        (false, "machine" or "system", "msi" or "wix") => new(PackageOperationEffect.ChangesState, PackagePrivilegeRequirement.RequiresElevation,
+            ("machine" or "system", "msi" or "wix") => new(PackageOperationEffect.ChangesState, PackagePrivilegeRequirement.RequiresElevation,
             PrivilegeCause: "registered-machine-msi", PrivilegeSource: PackagePrivilegeSource.InstalledMachineMsi),
-        (false, "machine" or "system", _) => new(PackageOperationEffect.ChangesState, PackagePrivilegeRequirement.RequiresElevation,
+            ("machine" or "system", _) => new(PackageOperationEffect.ChangesState, PackagePrivilegeRequirement.RequiresElevation,
             PrivilegeCause: "installed-machine-scope", PrivilegeSource: PackagePrivilegeSource.InstalledPackageScope),
-        _ => new(PackageOperationEffect.ChangesState, PackagePrivilegeRequirement.Unknown,
+            _ => new(PackageOperationEffect.ChangesState, PackagePrivilegeRequirement.Unknown,
             PrivilegeCause: "installed-scope-unavailable")
-    };
+        };
+        return requirements with { InstallerElevationProhibited = elevationProhibited };
+    }
 
     // Use actual installed metadata together with the installer technology, never the requested scope alone.
     // https://learn.microsoft.com/en-us/windows/win32/msi/installation-context
@@ -169,6 +167,15 @@ public abstract partial class WinGetComApiAdapterBase(IWinGetComActivator activa
             ("user", _) => PackagePrivilegeRequirement.DoesNotRequireElevation,
             _ => PackagePrivilegeRequirement.Unknown
         };
+
+    internal static (PackagePrivilegeRequirement Requirement, bool Prohibited) ReadInstallerElevation(
+        ElevationRequirement elevation) => elevation switch
+    {
+        ElevationRequirement.ElevationRequired => (PackagePrivilegeRequirement.RequiresElevation, false),
+        ElevationRequirement.ElevatesSelf => (PackagePrivilegeRequirement.ElevatesSelf, false),
+        ElevationRequirement.ElevationProhibited => (PackagePrivilegeRequirement.Unknown, true),
+        _ => (PackagePrivilegeRequirement.Unknown, false)
+    };
 
     internal static PackagePrivilegeRequirement ResolveInstallPrivilege(PackageOperation operation,
         PackagePrivilegeRequirement installerPrivilege, PackagePrivilegeRequirement removalPrivilege) =>

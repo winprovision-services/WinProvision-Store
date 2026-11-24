@@ -2,7 +2,7 @@ namespace WinProvision.Elevation;
 
 public enum ElevationCategory
 {
-    WinGet,
+    PackageManager,
     Chocolatey,
     Office,
     DownloadedInstaller,
@@ -53,7 +53,12 @@ public sealed record ElevatedCommand
     public string? WorkingDirectory { get; }
     public string? ExpectedSha256 { get; }
     public ElevationCategory Category { get; }
+
+    internal ElevatedCommand WithExecutablePath(string path) =>
+        new(path, Arguments, Category, WorkingDirectory, ExpectedSha256);
 }
+
+public sealed record ElevationPathRule(IReadOnlyList<string> Roots, bool AllowOnMatch, string MatchReason, string NoMatchReason);
 
 public sealed record ElevationResult(
     ElevationStatus Status,
@@ -63,6 +68,8 @@ public sealed record ElevationResult(
     string? Error = null)
 {
     public bool Success => Status == ElevationStatus.Success;
+    public int? ChildProcessId { get; init; }
+    public bool? ChildTokenElevation { get; init; }
 }
 
 public interface IElevatedRunner
@@ -90,6 +97,7 @@ public interface IElevationCacheManager
 
 public sealed record ElevationPolicyResult(bool Allowed, string Reason)
 {
+    internal string? CanonicalExecutable { get; init; }
     public static ElevationPolicyResult Permit { get; } = new(true, "permitido");
 }
 

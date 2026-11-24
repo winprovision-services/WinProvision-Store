@@ -72,6 +72,14 @@ internal static partial class TemporaryDirectoryTraversal
         throw new IOException("A pasta temporária deixou de ser um diretório.");
     }
 
+    internal static SafeFileHandle OpenPinnedFile(string path)
+    {
+        SafeFileHandle handle = OpenValidated(path, false, out FileInformation info);
+        if ((info.Attributes & FileAttributes.Directory) == 0) return handle;
+        handle.Dispose();
+        throw new IOException("O arquivo temporário passou a ser um diretório.");
+    }
+
     private static void Visit(string directory, string finalDirectory, DateTime cutoff, bool delete,
         CancellationToken token, Result result, int depth)
     {

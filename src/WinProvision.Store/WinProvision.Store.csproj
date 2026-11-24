@@ -175,6 +175,19 @@
     <Copy SourceFiles="@(_WinGetWorkerFile)" DestinationFiles="@(_WinGetWorkerFile->'$(TargetDir)winget-worker/%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
+  <Target Name="EmbedModularWinGetWorkerHash" BeforeTargets="AssignTargetPaths"
+          DependsOnTargets="BuildModularWinGetWorker" Condition="'$(DesignTimeBuild)' != 'true'">
+    <GetFileHash Files="$(_WinGetWorkerOutput)/WinProvision.WinGet.Worker.exe" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="_WinGetWorkerHash" />
+    </GetFileHash>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)worker-sha256.txt" Lines="$(_WinGetWorkerHash)"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)worker-sha256.txt"
+                        LogicalName="WinProvision.Store.WorkerSha256" WithCulture="false" />
+    </ItemGroup>
+  </Target>
   <Target Name="IncludeModularWinGetWorkerInPublish" AfterTargets="ComputeFilesToPublish" DependsOnTargets="BuildModularWinGetWorker">
     <ItemGroup>
       <ResolvedFileToPublish Include="@(_WinGetWorkerFile)">

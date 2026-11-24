@@ -74,6 +74,12 @@ public partial class App
     }
     partial void TryLaunchValidation(ref bool handled)
     {
+        if (Environment.GetCommandLineArgs() is [_, "--probe-elevation", var input, var output])
+        {
+            handled = true;
+            _backgroundUpdateTask = RunElevationProbeAsync(input, output);
+            return;
+        }
         if (Environment.GetCommandLineArgs().Contains("--probe-updates"))
         {
             _backgroundUpdateTask = RunUpdatesProbeAsync();
@@ -107,6 +113,31 @@ public partial class App
     partial void ConfigureValidationWindow()
     {
         if (IsSmokeTest) _window!.RootElement.Loaded += RunSmokeTest;
+    }
+
+    private async Task RunElevationProbeAsync(string input, string output)
+    {
+        var logGate = new object();
+        void Record(string message)
+        {
+            lock (logGate) File.AppendAllText(output, message + Environment.NewLine);
+        }
+        try
+        {
+            using var fixture = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(input));
+            var row = fixture.RootElement;
+            string Required(string name) => row.GetProperty(name).GetString() ?? throw new InvalidDataException(name);
+            await _services!.GetRequiredService<ModularWinGetStoreAdapter>().ProbeElevationAsync(
+                Required("Scenario"), Required("Id"), Required("Source"), Required("Version"), Required("Scope"),
+                row.TryGetProperty("InstalledVersion", out var installedVersion) ? installedVersion.GetString() : null, Record);
+        }
+        catch (Exception exception) { Record(exception.ToString()); }
+        finally
+        {
+            await WinProvision.Elevation.ElevationRuntime.CacheManager.StopAsync();
+            Record("done");
+            Exit();
+        }
     }
 
     private async Task RunHomeProbeAsync()

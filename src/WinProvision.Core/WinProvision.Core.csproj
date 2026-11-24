@@ -61,6 +61,10 @@
     <None Include="../../Tool/gsudo/win-x64/WinProvision Elevator.exe" Link="Tool/gsudo/WinProvision Elevator.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../Tool/gsudo/LICENSE.txt" Link="Tool/gsudo/LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../Tool/gsudo/manifest.json" Link="Tool/gsudo/manifest.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Services/elevation-path-policy.debug.v1.json"
+                      LogicalName="WinProvision.Core.ElevationPathPolicy.Debug.v1.json" Condition="'$(Configuration)' == 'Debug'" />
+    <EmbeddedResource Include="Services/protected-preparation.v1.json" LogicalName="WinProvision.Core.ProtectedPreparation.v1.json" />
+    <EmbeddedResource Include="Services/elevation-path-policy.v1.json" LogicalName="WinProvision.Core.ElevationPathPolicy.v1.json" />
     <EmbeddedResource Include="Services/Profile/OfflineInstall.ps1" LogicalName="WinProvision.Core.OfflineInstall.ps1" />
     <EmbeddedResource Include="Models/package-managers.json" LogicalName="WinProvision.Core.Models.package-managers.json" />
     <EmbeddedResource Include="Models/package-screen-catalog.json" LogicalName="WinProvision.Core.Models.package-screen-catalog.json" />

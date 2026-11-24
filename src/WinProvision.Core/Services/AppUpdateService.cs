@@ -439,7 +439,7 @@ public sealed class AppUpdateService : IDisposable
             || !update.Sha256.All(Uri.IsHexDigit))
             throw new InvalidOperationException("A atualização não possui SHA-256 válido; download bloqueado.");
         string tempName = Path.GetFileNameWithoutExtension(_installerAssetName);
-        string tempPath = Path.Combine(Path.GetTempPath(), $"{tempName}-{Guid.NewGuid():N}.exe");
+        string tempPath = Path.Combine(Path.GetTempPath(), $"{tempName}-{update.Sha256}-{Guid.NewGuid():N}.exe");
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(DownloadTimeout);

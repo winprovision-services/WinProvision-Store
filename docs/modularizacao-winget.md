@@ -262,3 +262,189 @@ Cada commit declara os consumidores ainda no legado, o conjunto de testes/builds
 - Nenhuma alteração de código, remoção, build ou validação de runtime foi executada como parte desta revisão documental.
 
 **Aguardar decisão do proprietário.** Até a aprovação, este plano não autoriza apagar fallback/retry, mover projetos, construir o núcleo ou remover a CLI própria.
+
+## Política local do Elevator
+
+A Store e a CLI usam o perfil versionado do Core. A política resolve o caminho do
+executável e as raízes, inclusive links. Para o Worker COM, o perfil limita a
+leitura a `--probe` e `--probe-installers <arquivo absoluto>` e valida os pedidos
+de instalação, atualização e remoção codificados em Base64. As listas de opções
+são específicas por operação. O log registra decisão, alvo e motivo e omite
+argumentos e conteúdo do pedido. Em Enforce, uma recusa retorna 1625 antes do
+despacho.
+
+O token efetivo precisa ter o mesmo SID do token primário do processo e o mesmo ID
+de sessão do processo. O executável do processo precisa resolver para dentro da raiz
+`App` do perfil. Essa regra verifica a consistência local da identidade e do caminho
+em instalações e builds de desenvolvimento sem Authenticode. Portanto, a
+proteção também depende das permissões do diretório de implantação.
+
+Em Debug e Release, a Store compila o Worker para o RID de destino, calcula o
+SHA-256 do executável que copia para o diretório `winget-worker` e incorpora o
+digest na própria Store. O valor vem do artefato do build, antes de qualquer
+tentativa de execução. Uma Store sem esse recurso fornece um digest vazio e a
+verificação de integridade do runner falha fechada, inclusive em LogOnly. Em
+Enforce, o caminho canônico aprovado é repassado aos runners e o executável fica
+aberto para leitura sem compartilhamento de escrita ou exclusão durante o
+despacho. O digest cobre o arquivo `.exe` alvo. O diretório distribuído contém
+também DLLs e arquivos de runtime, cuja integridade depende da implantação.
+
+A composição atual usa o helper GSudo distribuído. O digest do Worker e a
+verificação independente de integridade do helper têm escopos diferentes. Um
+helper externo só pode ser usado por uma composição que forneça explicitamente
+seu caminho e seu próprio digest confiável em `GsudoRunnerOptions`. Trocar o
+helper distribuído pelo binário do usuário sem atualizar essa composição provoca
+recusa antes do cache de elevação.
+
+### Recusa de UAC e diagnóstico do instalador
+
+O código Win32 1223 significa que o usuário cancelou o consentimento. O helper
+pode retornar 999, que também representa outros erros do helper. A categoria
+`UacCancelled` depende do diagnóstico de recusa, inclusive quando o código
+bruto é 999. Na rota de pacotes, `ElevationRefused` identifica a recusa no
+resultado bruto e usa o HRESULT 0x800704C7 quando o código está ausente.
+Na Store, a fila recebe `ElevationCanceled`. O pacote fica com operação não
+iniciada, sem nova tentativa automática. Um processo filho que termina com 999
+na rota direta conserva seu código de saída.
+
+O adaptador COM registra `elevationProhibited` no diagnóstico. Escopo e
+requisitos efetivos determinam a rota. Quando a execução elevada de um
+instalador marcado retorna erro nativo de contexto ou privilégio, o coordenador
+preserva o código bruto e o classifica como falha do instalador, sem reenvio.
+A recusa do UAC e a decisão da política do Elevator continuam resultados
+próprios.
+
+### Distribuição do Worker e concorrência do logger
+
+O Worker é autocontido e distribuído em vários arquivos. Publicá-lo em arquivo
+único exigiria trocar o build por publish por RID, testar carregamento e
+extração de DLLs nativas e validar a ativação COM e o caminho do shim nos dois
+RIDs. O executável e o custo de armazenamento ou extração na primeira execução
+também aumentariam. O hash atual cobre apenas o executável alvo. Proteção das
+DLLs depende do diretório de implantação. [Publicação em arquivo único no .NET](https://learn.microsoft.com/dotnet/core/deploying/single-file/overview)
+
+Cada processo da Store configura seu próprio sink no mesmo diretório e no
+mesmo arquivo JSONL diário por usuário, sujeito à rotação por tamanho. A fila
+serializa escritas dentro de cada processo. Entre processos, a abertura usa
+FileShare.Read, sem coordenação global de escrita. Duas instâncias podem
+disputar o arquivo e o sink contabiliza o evento descartado se a abertura
+falhar. CLI e Worker escrevem seus diagnósticos em outros canais.
+
+### Condição de implantação para o digest do Worker
+
+A implantação de produção informada usa Inno Setup em uma pasta do sistema
+gravável somente por administradores. A pasta do app e sua subpasta
+`winget-worker` precisam manter essa restrição, inclusive para substituição,
+remoção e redirecionamento dos arquivos. Essa condição protege as DLLs e os
+arquivos de runtime que o Worker carrega ao lado do executável. O SHA-256
+embutido cobre o executável; a integridade do restante da distribuição depende
+das permissões da instalação. O publish usado no smoke fica na área de trabalho
+do projeto e serve para validação funcional, sem representar as ACLs de produção.
+
+Release incorpora somente o perfil base. Debug incorpora também a extensão de
+raízes de desenvolvimento. Em Release, `App` continua partindo de
+`AppContext.BaseDirectory`, mas o chamador precisa estar sob Program Files
+(ou Program Files x86) e ter proprietário e ACL protegidos. O alvo e os
+diretórios do caminho também são verificados. Um proprietário ou uma permissão
+de escrita fora de Administradores, SYSTEM e TrustedInstaller, ou uma ACL
+indisponível, impede o despacho. A regra é conservadora e pode recusar
+diretórios de sistema que o usuário padrão não consegue inspecionar.
+
+| Raiz exclusiva de Debug | Uso anterior |
+| --- | --- |
+| `LocalApplicationData/Microsoft/WindowsApps` | Alias por usuário do App Installer, em WinGet e remoção. A rota elevada da Store já procura o executável físico instalado em WindowsApps. |
+| `LocalApplicationData/Programs/chocolatey` | Instalação por usuário do cliente Chocolatey. Em Release, o cliente elevado precisa estar em uma raiz protegida do perfil. |
+| `LocalApplicationData/WinProvision/OfficeDeploymentTool` | Cache por usuário do executável do Office Deployment Tool. |
+| `LocalApplicationData/WinProvision/Office` | Área local do módulo Office, historicamente aceita para ferramentas e artefatos do fluxo. |
+| `LocalApplicationData/WinProvision/InstallerCache` | Cache de instaladores verificados. O fluxo da API copia o instalador para uma área de trabalho antes de executá-lo. |
+| `LocalApplicationData/WinProvisionStore/ApiCache` | Cache da API e do catálogo. O perfil antigo também aceitava executáveis nesse diretório. |
+| `Temp/WinProvision` | Área de trabalho e extração dos instaladores baixados pela API. A rota elevada de Release exige preparação em pasta protegida. |
+| `LocalApplicationData/Programs` | Desinstaladores de programas instalados por usuário. A exclusão da raiz afeta o despacho elevado. |
+| `Temp/WinProvisionUpdate` | Área do observador de reinício em token padrão. Em Release, a instalação de máquina usa a preparação protegida descrita abaixo. |
+
+Para inspecionar a implantação real em PowerShell, substitua o caminho abaixo
+pelo diretório escolhido no Inno Setup. O comando lista as ACLs e não as altera.
+
+```powershell
+$pastaInstalada = "$env:ProgramFiles\WinProvision Store"
+icacls.exe $pastaInstalada /T /C
+```
+
+Confira a pasta, `winget-worker`, os executáveis e as DLLs. Identidades comuns
+como Usuários, Usuários Autenticados e Todos devem ter no máximo leitura e
+execução. Uma permissão efetiva de gravação, modificação, controle total,
+exclusão, alteração de ACL ou tomada de posse para essas identidades invalida
+a condição de implantação. Verifique também se a saída não tem acesso negado ou
+arquivos não processados. A fonte do instalador e as ACLs do exemplar instalado
+precisam ser verificadas na máquina de destino.
+
+### Rotas do Elevator em Release
+
+Em todas as rotas de despacho, o chamador precisa estar instalado sob Program
+Files ou Program Files (x86), no usuário e sessão esperados. A verificação
+normal exige alvo e diretórios com ACL legível, dono e direitos de escrita
+restritos a Administradores, SYSTEM ou TrustedInstaller.
+
+| Rota | Alvo e raiz | Resultado esperado |
+| --- | --- | --- |
+| Worker COM modular e sonda de leitura | `App/winget-worker/WinProvision.WinGet.Worker.exe`, raiz `App/winget-worker` | Permitido com ACL protegida, digest incorporado e argumentos válidos. |
+| WinGet CLI modular e cliente CLI elevado | `winget.exe` físico, raiz `ProgramFiles/WindowsApps` | Permitido com a regra abaixo. O alias em LocalApplicationData continua recusado. |
+| Fallback COM → CLI e reenvio D4 | Mesmo `winget.exe` físico e mesma raiz | Mesma decisão do CLI. Fallback de mutação só por infraestrutura antes de iniciar. D4 não inclui retomada ou checkpoint. |
+| Host COM legado | `App/cli/winprovision.exe` ou `App/winprovision.exe`, raízes `App/cli` e `App` | Permitido com ACL protegida e protocolo compatível. |
+| Chocolatey | `ProgramData/chocolatey/bin/choco.exe` ou cópia em `ProgramFiles/Chocolatey` | Permitido com ACL protegida. Cópia em LocalApplicationData continua recusada. |
+| Bootstrap do Chocolatey | `System/WindowsPowerShell/v1.0/powershell.exe` com script baixado em Temp | Recusado. O chamador usa a categoria Chocolatey, cujas raízes não cobrem PowerShell. |
+| ODT, download elevado e configuração | `setup.exe`, raízes `ProgramFiles` e `ProgramFilesX86` | Permitido se preparado em pasta protegida dessas raízes. O cache padrão por usuário continua recusado. |
+| Remoção do Office | Desinstalador registrado em raiz de remoção, ou `GetHelpCmd.exe` | O método registrado exige ACL protegida e assinatura Microsoft. GetHelpCmd no cache por usuário continua recusado. |
+| Remoção por comando registrado | Desinstalador ou `msiexec.exe`, raízes Program Files, Program Files x86, System, Chocolatey protegido ou WindowsApps | Permitido se a raiz e a ACL forem válidas. LocalApplicationData continua recusado. |
+| Instalador da API própria | Executável preparado em `Temp/WinProvision`; `DownloadedInstaller` tem raiz Release `CommonApplicationData/WinProvisionStore/lan-run` | O preparo padrão em Temp continua recusado, mesmo com hash válido. |
+| LAN, worker de lote | `App/cli/winprovision.exe`, raízes `App/cli` e `App` | Permitido com ACL protegida. O pedido LAN tem validações próprias. Os instaladores do lote seguem o fluxo do worker já elevado. |
+| LAN, despacho individual | Alvo do runner `LanClient`, raízes `App/cli` e `App` | Executável externo ou temporário fica fora dessas raízes. |
+| Firewall LAN | `System/netsh.exe`, raiz `System` | Permitido com ACL de sistema e consentimento. |
+| Limpeza da tarefa agendada legada | `System/schtasks.exe`, raiz `System` em `AppUpdate` | Permitido com ACL de sistema. Só recorre ao Elevator após falha da remoção local. |
+| Autoatualização de máquina | `App/cli/winprovision.exe` e depois `ProgramFiles/WinProvision Update-<uuid>/setup.exe` | Permitido após conferir o digest oficial e a cópia protegida. Execução em Temp continua recusada. |
+| Autorização manual | `App/Tool/gsudo/WinProvision Elevator.exe`, cache do helper | Sem alvo de pacote. Helper distribuído exige o SHA-256 fixo. |
+| Categoria Other | Sem raiz | Recusada. |
+
+O perfil identifica o executável físico do App Installer pelo nome e pelo
+formato da pasta diretamente abaixo de WindowsApps. Se a raiz for legível,
+sua ACL também é verificada. Se somente ela devolver acesso negado, o arquivo,
+a pasta do pacote e Program Files ainda precisam ter dono e ACL confiáveis.
+
+Na autoatualização, o download carrega o digest publicado no nome. O
+coordenador instalado consulta de novo a origem oficial. Ele cria pasta e
+arquivos com dono Administradores e escrita apenas para Administradores e
+SYSTEM. Confere a cópia protegida e o worker confere novamente antes de
+executar. O observador em Temp roda com token padrão e apenas reabre a Store
+após o sinal protegido. [Criação de arquivos com ACL no .NET](https://learn.microsoft.com/dotnet/api/system.io.filesystemaclextensions.create?view=net-10.0)
+
+### Prova de leitura na instalação Release
+
+Feche a Store e execute de um PowerShell com token padrão, ajustando o
+caminho para o destino real da instalação.
+
+```powershell
+$app = "$env:ProgramFiles\WinProvision Store\WinProvision.Store.exe"
+$relatorio = Join-Path $env:TEMP ("elevator-read-" + [guid]::NewGuid().ToString("N") + ".txt")
+Start-Process -FilePath $app -ArgumentList @('--probe-elevator-read', ('"' + $relatorio + '"')) -Wait
+Get-Content -LiteralPath $relatorio
+```
+
+Anote quantas janelas de UAC apareceram. Em sessão sem cache, espera-se uma.
+O relatório registra PID e estado do chamador, decisão Enforce, bruto, PID e
+TokenElevation do filho e presença de resultado de catálogo. A busca não
+altera o inventário. A contagem de janelas vem da observação.
+
+Em 24/11/2026, o operador executou a sonda da versão 1.0.15 instalada
+pelo Inno Setup em Program Files, a partir de um PowerShell sem elevação.
+
+| Evidência | Resultado observado |
+| --- | --- |
+| Chamador | `caller-pid=13420 caller-elevated=False` |
+| Política | `category=PackageManager decision=allowed mode=Enforce reason=within-approved-root integrity=sha256-provided` |
+| Alvo | `C:\Program Files\WinProvision Store\winget-worker\WinProvision.WinGet.Worker.exe` |
+| Resultado | `status=Success raw=0 child-pid=16892 token-elevation=True result-frame=True` |
+| Operação | `operation=search package-mutation=false` |
+| UAC | 1 janela, contada pelo operador |
+
+A prova cobre o despacho elevado do Worker e o retorno da busca de leitura
+na instalação Release.

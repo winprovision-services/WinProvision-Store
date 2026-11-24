@@ -1,0 +1,9 @@
+{
+  "AppUpdate": {
+    "target": "setup.exe",
+    "arguments": ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/ALLUSERS", "/DIR={InstallDirectory}"],
+    "hashSource": "OfficialRelease",
+    "publisher": "VerifiedReleaseDigest",
+    "maximumBytes": 536870912
+  }
+}

@@ -41,7 +41,14 @@ internal static class ProcessRunner
         catch { /* The dispatch observer cannot interrupt a process that has already started. */ }
 
         // This is the dispatch boundary: cancellation is no longer allowed to abandon a live child.
-        Task<string> stdout = DrainAsync(process.StandardOutput, progress, classifyKnownHelperLines: classifyHelperExitCode);
+        int? childProcessId = null;
+        bool? childTokenElevation = null;
+        Task<string> stdout = DrainAsync(process.StandardOutput, progress, classifyKnownHelperLines: classifyHelperExitCode,
+            observeLine: line =>
+            {
+                if (childProcessId is null && TryParseChildDiagnostic(line, out int pid, out bool? tokenElevation))
+                    (childProcessId, childTokenElevation) = (pid, tokenElevation);
+            });
         Task<string> stderr = DrainAsync(process.StandardError, progress, prefix: "[stderr] ",
             classifyKnownHelperLines: classifyHelperExitCode);
         if (waitAfterStart)
@@ -73,16 +80,43 @@ internal static class ProcessRunner
         }
 
         return new(exitCode == 0 ? ElevationStatus.Success : ElevationStatus.Failed,
-            exitCode, output, errorOutput);
+            exitCode, output, errorOutput)
+        {
+            ChildProcessId = childProcessId,
+            ChildTokenElevation = childTokenElevation
+        };
+    }
+
+    private static bool TryParseChildDiagnostic(string line, out int pid, out bool? tokenElevation)
+    {
+        const string prefix = "WINPROVISION_HOST pid=";
+        const string tokenField = " tokenElevation=";
+        pid = 0;
+        tokenElevation = null;
+        if (!line.StartsWith(prefix, StringComparison.Ordinal)) return false;
+        ReadOnlySpan<char> fields = line.AsSpan(prefix.Length);
+        int tokenIndex = fields.IndexOf(tokenField, StringComparison.Ordinal);
+        if (tokenIndex <= 0 || !int.TryParse(fields[..tokenIndex], out pid) || pid <= 0) return false;
+        ReadOnlySpan<char> token = fields[(tokenIndex + tokenField.Length)..];
+        int separator = token.IndexOf(' ');
+        if (separator >= 0) token = token[..separator];
+        tokenElevation = token switch
+        {
+            "1" => true,
+            "0" => false,
+            _ => null
+        };
+        return token is "0" or "1" or "unknown";
     }
 
     private static async Task<string> DrainAsync(StreamReader reader, IProgress<string>? progress, string prefix = "",
-        bool classifyKnownHelperLines = false)
+        bool classifyKnownHelperLines = false, Action<string>? observeLine = null)
     {
         var capture = new ElevationOutputCapture();
         while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
         {
             capture.Add(line);
+            observeLine?.Invoke(line);
             bool isHelperDiagnostic = classifyKnownHelperLines
                 && GsudoRunner.ClassifyHelperFailure(line) is ElevationStatus.UacCancelled or ElevationStatus.InvalidCredentials;
             try { if (!isHelperDiagnostic) progress?.Report(prefix + line); }

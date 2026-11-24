@@ -55,6 +55,9 @@
     <EmbeddedResource Include="..\..\src\WinProvision.Store\App.xaml.cs" LogicalName="OperationTextTests.App.xaml.cs" />
     <EmbeddedResource Include="Fixtures\operations.pt-BR.golden.json" LogicalName="OperationTextTests.operations.pt-BR.golden.json" />
     <EmbeddedResource Include="Fixtures\operations-menu-golden.json" LogicalName="OperationMenuTests.operations-menu-golden.json" />
+    <EmbeddedResource Include="Fixtures\worker-elevation-arguments.json" LogicalName="WinProvision.Core.Tests.WorkerElevationArguments.json" />
+    <EmbeddedResource Include="Fixtures\protected-elevation-cases.json" LogicalName="WinProvision.Core.Tests.ProtectedElevationCases.json" />
+    <EmbeddedResource Include="Fixtures\elevation-policy-cases.json" LogicalName="WinProvision.Core.Tests.ElevationPolicyCases.json" />
     <EmbeddedResource Include="Fixtures\elevation-vectors.json" LogicalName="WinProvision.Core.Tests.Fixtures.elevation-vectors.json" />
     <EmbeddedResource Include="Fixtures\operation-history-pre-refactor.jsonl" LogicalName="OperationContractTests.operation-history-pre-refactor.jsonl" />
     <EmbeddedResource Include="Fixtures\operation-preferences-pre-refactor.json" LogicalName="OperationContractTests.operation-preferences-pre-refactor.json" />

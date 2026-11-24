@@ -39,12 +39,13 @@ public sealed class ElevationRunner : IElevatedRunner, IElevationCacheManager
         { return new(ElevationStatus.Cancelled, null, string.Empty, string.Empty); }
 
         if (!decision.Allowed)
-            return new(ElevationStatus.Rejected, null, string.Empty, string.Empty, decision.Reason);
+            return new(ElevationStatus.Rejected, 1625, string.Empty, string.Empty, decision.Reason);
         if (cancellationToken.IsCancellationRequested)
             return new(ElevationStatus.Cancelled, null, string.Empty, string.Empty);
 
         return await (_isAlreadyElevated() ? _directRunner : _gsudoRunner)
-            .RunAsync(command, progress, cancellationToken).ConfigureAwait(false);
+            .RunAsync(decision.CanonicalExecutable is { } path ? command.WithExecutablePath(path) : command,
+                progress, cancellationToken).ConfigureAwait(false);
     }
 
     public static bool IsCurrentProcessElevated()

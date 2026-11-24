@@ -29,7 +29,9 @@ internal static partial class Program
             WinRT.ComWrappersSupport.InitializeComWrappers();
             WinProvision.Elevation.ElevationRuntime.Configure(WinProvision.Elevation.ElevationRuntime.CreateDefaultRunner(
                 CliDiagnostics.Write,
-                () => new WinProvision.Core.Services.ElevationPreferencesService().AllowElevation));
+                () => new WinProvision.Core.Services.ElevationPreferencesService().AllowElevation,
+                WinProvision.Core.Services.ApplicationElevationProfile.Create(
+                    CliDiagnostics.Write, WinProvision.Elevation.ElevationPolicyMode.Enforce)));
             return RunAsync(args, cancellation.Token).GetAwaiter().GetResult();
         }
         catch (OperationCanceledException) { CliConsole.Standard().Cancelled(); return 130; }
@@ -53,6 +55,8 @@ internal static partial class Program
 
     private static async Task<int> RunAsync(string[] args, CancellationToken token)
     {
+        if (args.Length > 0 && WinProvision.Core.Services.DeferredAppUpdate.IsProtectedUpdateCommand(args[0]))
+            return await WinProvision.Core.Services.DeferredAppUpdate.RunProtectedUpdateCommandAsync(args, token).ConfigureAwait(false);
         if (args.Length > 0 && args[0] == "--deferred-update-worker")
             return await WinProvision.Core.Services.DeferredAppUpdate.RunWorkerAsync(args, token).ConfigureAwait(false);
         if (args is ["--selftest"])

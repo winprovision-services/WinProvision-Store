@@ -2,115 +2,116 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace WinProvision.Elevation;
 
-/// <summary>Category-aware executable path policy. Phase 4 intentionally runs in log-only mode.</summary>
+/// <summary>Evaluates executable paths against the injected category profile.</summary>
 public sealed class ElevationPathPolicy : IElevationPolicy
 {
     private readonly Action<string> _log;
     private readonly ElevationPolicyMode _mode;
     private readonly IExecutablePathResolver _pathResolver;
-    private readonly Func<ElevationCategory, IEnumerable<string>> _approvedRoots;
+    private readonly Func<ElevationCategory, ElevationPathRule?> _rules;
+    private readonly Func<ElevatedCommand, string?>? _validate;
 
-    public ElevationPathPolicy(Action<string> log, ElevationPolicyMode mode = ElevationPolicyMode.LogOnly)
-        : this(log, mode, new ExecutablePathResolver(), GetApprovedRoots)
+    public ElevationPathPolicy(Action<string> log, ElevationPolicyMode mode,
+        Func<ElevationCategory, ElevationPathRule?> rules, Func<ElevatedCommand, string?>? validate = null)
+        : this(log, mode, new ExecutablePathResolver(), rules, validate)
     {
     }
 
     internal ElevationPathPolicy(Action<string> log, ElevationPolicyMode mode,
         IExecutablePathResolver pathResolver, Func<ElevationCategory, IEnumerable<string>> approvedRoots)
+        : this(log, mode, pathResolver, category => new ElevationPathRule(
+            approvedRoots(category).ToArray(), true, "within-approved-root", "outside-approved-roots"))
+    {
+    }
+
+    internal ElevationPathPolicy(Action<string> log, ElevationPolicyMode mode,
+        IExecutablePathResolver pathResolver, Func<ElevationCategory, ElevationPathRule?> rules,
+        Func<ElevatedCommand, string?>? validate = null)
     {
         _log = log ?? throw new ArgumentNullException(nameof(log));
         _mode = mode;
         _pathResolver = pathResolver;
-        _approvedRoots = approvedRoots;
+        _rules = rules ?? throw new ArgumentNullException(nameof(rules));
+        _validate = validate;
     }
 
-    public ValueTask<ElevationPolicyResult> EvaluateAsync(ElevatedCommand command, CancellationToken cancellationToken)
+    public async ValueTask<ElevationPolicyResult> EvaluateAsync(ElevatedCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         cancellationToken.ThrowIfCancellationRequested();
 
         bool resolved = _pathResolver.TryResolve(command.ExecutablePath, out string? executable, out string resolutionReason);
+        ElevationPathRule? rule = _rules(command.Category);
         bool approved = false;
-        string reason = resolved ? "outside-approved-roots" : resolutionReason;
-        if (resolved)
+        string reason = resolved ? rule?.NoMatchReason ?? "no-category-rule" : resolutionReason;
+        if (resolved && rule is not null)
         {
-            foreach (string root in _approvedRoots(command.Category))
+            foreach (string root in rule.Roots)
             {
                 if (!_pathResolver.TryResolveDirectory(root, out string? canonicalRoot)) continue;
                 if (!IsWithinDirectory(executable!, canonicalRoot!)) continue;
-                approved = true;
-                reason = "within-approved-root";
+                approved = rule.AllowOnMatch;
+                reason = rule.MatchReason;
                 break;
+            }
+        }
+
+        if (approved)
+        {
+            string? rejection = _validate?.Invoke(command.WithExecutablePath(executable!));
+            if (rejection is null && command.ExpectedSha256 is { } hash)
+            {
+                try
+                {
+                    if (!await ElevationIntegrityVerifier.VerifyAsync(executable!, hash, cancellationToken).ConfigureAwait(false))
+                        rejection = "sha256-mismatch";
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    rejection = "sha256-unreadable";
+                }
+            }
+
+            if (rejection is not null)
+            {
+                approved = false;
+                reason = rejection;
             }
         }
 
         // Do not include command arguments: they can contain credentials, paths or user data.
         string decision = approved ? "allowed" : _mode == ElevationPolicyMode.LogOnly ? "would-reject" : "rejected";
-        string integrity = command.Category == ElevationCategory.DownloadedInstaller
-            ? command.ExpectedSha256 is null ? "sha256-missing" : "sha256-provided"
-            : "sha256-not-required";
+        string integrity = command.ExpectedSha256 is null ? "sha256-not-provided" : "sha256-provided";
         try { _log($"ElevationPolicy category={command.Category} decision={decision} mode={_mode} reason={reason} integrity={integrity} executable=\"{executable ?? command.ExecutablePath}\""); }
         catch { /* Log-only evaluation must not prevent a command from being dispatched. */ }
 
         bool allowed = _mode == ElevationPolicyMode.LogOnly || approved;
-        return ValueTask.FromResult(new ElevationPolicyResult(allowed, reason));
+        return new ElevationPolicyResult(allowed, reason)
+        {
+            CanonicalExecutable = approved && _mode == ElevationPolicyMode.Enforce ? executable : null
+        };
     }
+
+    public static bool IsExecutableUnderRoots(string executablePath, IEnumerable<string> roots)
+    {
+        var resolver = new ExecutablePathResolver();
+        return resolver.TryResolve(executablePath, out string? executable, out _)
+            && roots.Any(root => resolver.TryResolveDirectory(root, out string? canonicalRoot)
+                && IsWithinDirectory(executable, canonicalRoot));
+    }
+
+    public static bool IsSameExecutable(string canonicalPath, string expectedPath) =>
+        new ExecutablePathResolver().TryResolve(expectedPath, out string? resolved, out _)
+            && string.Equals(canonicalPath, resolved, StringComparison.OrdinalIgnoreCase);
 
     internal static bool IsWithinDirectory(string path, string directory)
     {
         string canonicalPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
         string canonicalDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
         if (string.Equals(canonicalPath, canonicalDirectory, StringComparison.OrdinalIgnoreCase)) return true;
-        string prefix = canonicalDirectory + Path.DirectorySeparatorChar;
+        string prefix = Path.EndsInDirectorySeparator(canonicalDirectory)
+            ? canonicalDirectory : canonicalDirectory + Path.DirectorySeparatorChar;
         return canonicalPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static IEnumerable<string> GetApprovedRoots(ElevationCategory category)
-    {
-        string system = Environment.GetFolderPath(Environment.SpecialFolder.System);
-        string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-        string programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-        string common = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
-        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        string temp = Path.GetTempPath();
-        string app = AppContext.BaseDirectory;
-        string[] nonEmpty(params string[] values) => values.Where(value => !string.IsNullOrWhiteSpace(value)).ToArray();
-
-        return category switch
-        {
-            ElevationCategory.WinGet => nonEmpty(
-                Path.Combine(programFiles, "WindowsApps"),
-                Path.Combine(local, "Microsoft", "WindowsApps")),
-            ElevationCategory.Chocolatey => nonEmpty(
-                Path.Combine(common, "chocolatey"),
-                Path.Combine(programFiles, "Chocolatey"),
-                Path.Combine(local, "Programs", "chocolatey")),
-            ElevationCategory.Office => nonEmpty(
-                Path.Combine(local, "WinProvision", "OfficeDeploymentTool"),
-                Path.Combine(local, "WinProvision", "Office"),
-                Path.Combine(programFiles, "OfficeDeploymentTool"),
-                Path.Combine(programFilesX86, "OfficeDeploymentTool"),
-                programFiles, programFilesX86),
-            ElevationCategory.DownloadedInstaller => nonEmpty(
-                Path.Combine(local, "WinProvision", "InstallerCache"),
-                Path.Combine(local, "WinProvisionStore", "ApiCache"),
-                Path.Combine(common, "WinProvisionStore", "lan-run"),
-                Path.Combine(temp, "WinProvision")),
-            ElevationCategory.Uninstall => nonEmpty(
-                programFiles, programFilesX86,
-                Path.Combine(local, "Programs"),
-                Path.Combine(common, "chocolatey"),
-                Path.Combine(programFiles, "WindowsApps"),
-                Path.Combine(local, "Microsoft", "WindowsApps"), system),
-            ElevationCategory.Network => nonEmpty(system),
-            ElevationCategory.AppUpdate => nonEmpty(
-                Path.Combine(temp, "WinProvisionUpdate"),
-                programFiles, programFilesX86, system),
-            ElevationCategory.ComHost or ElevationCategory.LanClient => nonEmpty(
-                Path.Combine(app, "cli"), app),
-            ElevationCategory.Other => [],
-            _ => []
-        };
     }
 }
 

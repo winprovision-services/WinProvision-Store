@@ -100,8 +100,14 @@ public sealed class PackageCoordinator(
                     result = await ExecutePrivilegedAsync(registration.Key, request, progress, cancellationToken).ConfigureAwait(false);
                 }
                 previousAttemptElevated = elevated;
+                if (elevated && requirements.InstallerElevationProhibited
+                    && result.RawCode is not null
+                    && result.Category is PackageResultCategory.PrivilegeContextProhibited or PackageResultCategory.PrivilegeInsufficient)
+                {
+                    result = result with { Category = PackageResultCategory.InstallerFailure, DiagnosticKey = null };
+                }
 
-                if (conflict)
+                else if (conflict)
                     result = result with { DiagnosticKey = PackageMessageKey.PrivilegeRequirementConflict };
             }
 

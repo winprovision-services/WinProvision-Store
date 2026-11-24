@@ -13,7 +13,7 @@
     ["Exe","Unknown","Unknown","Unknown",false],
     ["Msi","Unknown","Unknown","Unknown",false],
     ["Portable","Unknown","Unknown","ElevationRequired",false],
-    ["Portable","Unknown","Unknown","ElevationProhibited",false]
+    ["Portable","Unknown","Unknown","ElevationProhibited",true]
   ],
   "portableReselection": [[true,"User"],[false,"Any"]],
   "uninstallRouting": [

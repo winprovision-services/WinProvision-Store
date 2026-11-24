@@ -1,0 +1,230 @@
+{
+  "Version": 1,
+  "Rules": [
+    {
+      "Category": "PackageManager",
+      "Condition": {
+        "Roots": [
+          "ProgramFiles/WindowsApps",
+          "App/winget-worker"
+        ]
+      },
+      "Decision": "Allow",
+      "Reason": "within-approved-root",
+      "NoMatchReason": "outside-approved-roots"
+    },
+    {
+      "Category": "Chocolatey",
+      "Condition": {
+        "Roots": [
+          "CommonApplicationData/chocolatey",
+          "ProgramFiles/Chocolatey"
+        ]
+      },
+      "Decision": "Allow",
+      "Reason": "within-approved-root",
+      "NoMatchReason": "outside-approved-roots"
+    },
+    {
+      "Category": "Office",
+      "Condition": {
+        "Roots": [
+          "ProgramFiles/OfficeDeploymentTool",
+          "ProgramFilesX86/OfficeDeploymentTool",
+          "ProgramFiles",
+          "ProgramFilesX86"
+        ]
+      },
+      "Decision": "Allow",
+      "Reason": "within-approved-root",
+      "NoMatchReason": "outside-approved-roots"
+    },
+    {
+      "Category": "DownloadedInstaller",
+      "Condition": {
+        "Roots": [
+          "CommonApplicationData/WinProvisionStore/lan-run"
+        ]
+      },
+      "Decision": "Allow",
+      "Reason": "within-approved-root",
+      "NoMatchReason": "outside-approved-roots"
+    },
+    {
+      "Category": "Uninstall",
+      "Condition": {
+        "Roots": [
+          "ProgramFiles",
+          "ProgramFilesX86",
+          "CommonApplicationData/chocolatey",
+          "ProgramFiles/WindowsApps",
+          "System"
+        ]
+      },
+      "Decision": "Allow",
+      "Reason": "within-approved-root",
+      "NoMatchReason": "outside-approved-roots"
+    },
+    {
+      "Category": "Network",
+      "Condition": {
+        "Roots": [
+          "System"
+        ]
+      },
+      "Decision": "Allow",
+      "Reason": "within-approved-root",
+      "NoMatchReason": "outside-approved-roots"
+    },
+    {
+      "Category": "AppUpdate",
+      "Condition": {
+        "Roots": [
+          "ProgramFiles",
+          "ProgramFilesX86",
+          "System"
+        ]
+      },
+      "Decision": "Allow",
+      "Reason": "within-approved-root",
+      "NoMatchReason": "outside-approved-roots"
+    },
+    {
+      "Category": "ComHost",
+      "Condition": {
+        "Roots": [
+          "App/cli",
+          "App"
+        ]
+      },
+      "Decision": "Allow",
+      "Reason": "within-approved-root",
+      "NoMatchReason": "outside-approved-roots"
+    },
+    {
+      "Category": "LanClient",
+      "Condition": {
+        "Roots": [
+          "App/cli",
+          "App"
+        ]
+      },
+      "Decision": "Allow",
+      "Reason": "within-approved-root",
+      "NoMatchReason": "outside-approved-roots"
+    },
+    {
+      "Category": "Other",
+      "Condition": {
+        "Roots": []
+      },
+      "Decision": "Allow",
+      "Reason": "within-approved-root",
+      "NoMatchReason": "outside-approved-roots"
+    }
+  ],
+  "CallerRoots": [
+    "App"
+  ],
+  "Worker": {
+    "Root": "App/winget-worker",
+    "Executable": "WinProvision.WinGet.Worker.exe",
+    "Registration": "com",
+    "ReadArguments": {
+      "--probe": 0,
+      "--probe-installers": 1
+    },
+    "MutationRoutes": [
+      {
+        "Operation": 3,
+        "Name": "install",
+        "Options": [
+          "install-mode",
+          "scope",
+          "architecture",
+          "location",
+          "installer-type",
+          "locale",
+          "additional-installer-arguments",
+          "replacement-installer-arguments",
+          "allow-hash-mismatch"
+        ],
+        "Fields": [
+          "Operation",
+          "PackageId",
+          "Source",
+          "Version",
+          "Options"
+        ]
+      },
+      {
+        "Operation": 4,
+        "Name": "update",
+        "Options": [
+          "install-mode",
+          "scope",
+          "architecture",
+          "location",
+          "installer-type",
+          "locale",
+          "additional-installer-arguments",
+          "replacement-installer-arguments",
+          "allow-hash-mismatch"
+        ],
+        "Fields": [
+          "Operation",
+          "PackageId",
+          "Source",
+          "Version",
+          "Options"
+        ]
+      },
+      {
+        "Operation": 5,
+        "Name": "uninstall",
+        "Options": [
+          "uninstall-mode",
+          "scope"
+        ],
+        "Fields": [
+          "Operation",
+          "PackageId",
+          "Source",
+          "Version",
+          "Options",
+          "Filters"
+        ]
+      }
+    ],
+    "EnvelopeFields": [
+      "CorrelationId",
+      "RegistrationKey",
+      "Operation"
+    ],
+    "OperationFields": [
+      "Operation",
+      "Query",
+      "PackageId",
+      "Source",
+      "Version",
+      "Options",
+      "Action",
+      "Arguments",
+      "Selectors",
+      "Filters",
+      "ResultLimit",
+      "EngineTarget",
+      "InputData"
+    ],
+    "OptionFields": [
+      "Name",
+      "Value"
+    ]
+  },
+  "SystemManagedExecutable": {
+    "Root": "ProgramFiles/WindowsApps",
+    "FileName": "winget.exe",
+    "PackagePrefix": "Microsoft.DesktopAppInstaller_",
+    "PublisherSuffix": "__8wekyb3d8bbwe"
+  }
+}

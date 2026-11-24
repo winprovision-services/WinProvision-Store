@@ -27,6 +27,8 @@ public class DeferredAppUpdateTests
         Assert.Contains("/ALLUSERS", arguments);
         Assert.Contains("/DIR=C:\\Program Files\\WinProvision", arguments);
         Assert.DoesNotContain("/CURRENTUSER", arguments);
+        Assert.Equal(arguments.ToArray(), ProtectedPreparation.ReadAppUpdate()
+            .BuildArguments(@"C:\Program Files\WinProvision").ToArray());
     }
 
     [Fact]

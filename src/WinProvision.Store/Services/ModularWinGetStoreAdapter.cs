@@ -8,21 +8,77 @@ using WinProvision.Elevation;
 using WinProvision.Modules.WinGet.Cli;
 using WinProvision.Modules.WinGet.Com;
 using WinProvision.Orchestration.Packages.Execution;
+using WinProvision.PackageManagement;
 using WinProvision.Orchestration.Packages.Fallback;
 using WinProvision.Orchestration.Packages.Privilege;
 using WinProvision.Orchestration.Packages.Selection;
 using WinProvision.Packages.Contracts;
-using WinProvision.Providers.WinGet.Cli.Discovery;
 using WinProvision.Providers.WinGet.Cli.Parsing;
 
 namespace WinProvision.Store.Services;
 
 public sealed class ModularWinGetStoreAdapter
 {
+    private static readonly Lazy<string> ExpectedWorkerHash = new(() =>
+    {
+        using Stream? resource = typeof(ModularWinGetStoreAdapter).Assembly
+            .GetManifestResourceStream("WinProvision.Store.WorkerSha256");
+        if (resource is null) return string.Empty;
+        using var reader = new StreamReader(resource);
+        return reader.ReadToEnd().Trim();
+    });
+
+    internal static string WorkerFingerprint => ExpectedWorkerHash.Value;
+
     private readonly WinGetComModule _com = new(new WinGetInProcessComApiAdapter());
     private readonly WinGetComModule _updateDiscovery = new(new WinGetInProcessComApiAdapter(selectUpgradeInstallers: true));
     private readonly WinGetCliModule _cli = new(new WinGetProcessAdapter());
     private readonly SemaphoreSlim _mutations = new(1, 1);
+
+#if VALIDATION_HARNESS
+    internal async Task ProbeElevationAsync(string scenario, string id, string source, string version, string scope,
+        string? installedVersion, Action<string> log)
+    {
+        EnsureStandardToken();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+        string? before = await ObserveInstalledAsync(id, source, timeout.Token);
+        log($"before={DescribeObservation(before)}");
+        if (scenario == "msi-upgrade")
+        {
+            if (installedVersion is null || before != installedVersion)
+                throw new InvalidOperationException("O inventário não confirmou a versão de origem do MSI.");
+            WingetExecutionResult outcome = await MutateAsync(PackageOperation.Upgrade, id, source,
+                new PackageInstallOptions(Scope: scope, RequiresElevation: true, Version: version,
+                    UninstallPrevious: true, InstallerType: "wix"), log, null, timeout.Token);
+            log($"success={outcome.Success} raw={outcome.ExitCode} reason={outcome.FailureReason} verification={outcome.VerificationStatus} elevated={outcome.WasElevated}");
+            return;
+        }
+        if (scenario == "user-uninstall")
+        {
+            if (before != version) throw new InvalidOperationException("O inventário não confirmou a versão a remover.");
+            WingetExecutionResult outcome = await MutateAsync(PackageOperation.Uninstall, id, source,
+                new PackageInstallOptions(Scope: scope), log, null, timeout.Token);
+            log($"success={outcome.Success} raw={outcome.ExitCode} reason={outcome.FailureReason} verification={outcome.VerificationStatus} elevated={outcome.WasElevated}");
+            return;
+        }
+
+        bool removal = scenario == "uninstall";
+        if (scenario is not ("install" or "uninstall") || (removal ? before != version : before != string.Empty))
+            throw new InvalidOperationException("O inventário não confirmou o estado inicial esperado.");
+        var request = new PackageOperationRequest(removal ? PackageOperation.Uninstall : PackageOperation.Install,
+            PackageId: id, Source: source, Version: removal ? null : version,
+            Options: new PackageOption[] { new(removal ? "uninstall-mode" : "install-mode", "Silent"), new("scope", scope) });
+        var envelope = new PackageExecutionRequest(Guid.NewGuid(), "com", request);
+        PackageExecutionResponse? observed = null;
+        var module = new ElevatedComModule(envelope, response => observed = response);
+        var result = await module.ExecuteAsync(request, null, timeout.Token);
+        log($"category={result.Category} raw={result.RawCode} extended={result.ExtendedRawCode} reason={result.StandardError} started={result.OperationStarted}");
+        log($"pid={observed?.WorkerProcessId} token={observed?.WorkerTokenElevated}");
+        string? after = await ObserveInstalledAsync(id, source, timeout.Token);
+        log($"after={DescribeObservation(after)} verification={WingetCatalogVerification.Evaluate(removal, false,
+            result.Category is PackageResultCategory.Success or PackageResultCategory.RebootRequired, version, before, after)}");
+    }
+#endif
 
     internal Task<WingetExecutionResult> InstallAsync(string id, Action<string>? log, CancellationToken token,
         PackageInstallOptions options, Action<InstallProgressUpdate>? progress, string source) =>
@@ -103,7 +159,7 @@ public sealed class ModularWinGetStoreAdapter
             string cause = outcome.MessageKey?.ToString() ?? outcome.Kind.ToString();
             string summary = $"categoria={result?.Category.ToString() ?? outcome.Kind.ToString()} rota={session.Route ?? outcome.RegistrationKey ?? "nenhuma"} " +
                 $"fonte={session.Source ?? "não informada"} escopo={options.Scope ?? "não solicitado"} " +
-                $"iniciada={result?.OperationStarted} fase={session.LastPhase ?? "não informada"} com-execução={session.ComInvoked} pré-verificação-com={session.ComEvaluated} fallback={session.FallbackAttempted} motivo-fallback={session.FallbackReason(result)} elevação={session.WasElevated} " +
+                $"iniciada={result?.OperationStarted} fase={session.LastPhase ?? "não informada"} com-execução={session.ComInvoked} pré-verificação-com={session.ComEvaluated} fallback={session.FallbackAttempted} motivo-fallback={session.FallbackReason(result)} rota-elevada={session.WasElevated} " +
                 $"decisão-elevação={session.PrivilegeDiagnostic} worker-pid={session.WorkerProcessId} worker-token-elevado={session.WorkerTokenElevated} worker-windows-compatível={session.WorkerWindowsCompatible} worker-windows-win32={session.WorkerWindowsCompatibilityError} token-winget={(session.Route == "cli" && !session.WasElevated ? "padrão herdado" : "não observado")} autoelevação-instalador=não observada " +
                 $"bruto=0x{unchecked((uint)raw):X8} status={Code(result?.RawCode)} hresult={Code(result?.ExtendedRawCode)} " +
                 $"instalador={Code(result?.InstallerRawCode)} reinício={result?.RebootRequired} causa={cause}";
@@ -118,12 +174,14 @@ public sealed class ModularWinGetStoreAdapter
             bool notApplicable = operation == PackageOperation.Upgrade && result?.Category is
                 PackageResultCategory.NoApplicableUpgrade or PackageResultCategory.NothingApplicable or PackageResultCategory.NoApplicableInstaller;
             bool elevationRefused = result?.RawCode?.Symbol == "ElevationRefused";
+            bool policyRejected = result?.RawCode?.Symbol == "ElevationPolicyRejected";
             bool incompatibleScope = InstallerExitCodes.Classify(raw) == WingetFailureReason.IncompatibleScope;
             bool uninstallTargetMismatch = result?.RawCode?.Symbol == "UninstallTargetMismatch";
-            if (notApplicable || elevationRefused || incompatibleScope || uninstallTargetMismatch)
+            if (notApplicable || elevationRefused || policyRejected || incompatibleScope || uninstallTargetMismatch)
                 verification = OperationVerificationStatus.NotChecked;
             string comparison = $"Motor: 0x{unchecked((uint)raw):X8} ({result?.Category}). Catálogo composto: antes={DescribeObservation(before)}, depois={DescribeObservation(after)}, alvo={options.Version ?? "não informado"}.";
             string outcomeText = uninstallTargetMismatch ? "Alvo de remoção divergente. Confira o ID, a versão instalada e o ProductCode."
+                : policyRejected ? "Elevação bloqueada pela política."
                 : incompatibleScope ? "Escopo incompatível. O WinGet recusou operar sobre a instalação de usuário em contexto administrativo." : elevationRefused ? "Elevação recusada." : notApplicable
                 ? "Não aplicável. O WinGet recusou a atualização. Use o método do fornecedor ou ignore esta versão."
                 : verification == OperationVerificationStatus.Divergent ? "Estado divergente."
@@ -139,7 +197,7 @@ public sealed class ModularWinGetStoreAdapter
                 Output = string.Join(Environment.NewLine, outcomeText, comparison, summary, result?.StandardOutput, result?.StandardError),
                 StandardOutput = result?.StandardOutput ?? "", StandardError = result?.StandardError ?? "",
                 InstallerStarted = result is { OperationStarted: not PackageOperationStarted.No },
-                RebootRequired = result?.RebootRequired == true, WasElevated = session.WasElevated,
+                RebootRequired = result?.RebootRequired == true, WasElevated = session.WasElevated && !policyRejected && !elevationRefused,
                 EffectiveSource = session.Source
             };
         }
@@ -329,7 +387,7 @@ public sealed class ModularWinGetStoreAdapter
                 _comInfrastructureFailure = true;
             if (requirements.FailureCategory is not null)
                 Route = key;
-            PrivilegeDiagnostic = $"{requirements.PrivilegeRequirement} causa={requirements.PrivilegeCause ?? "sem prova positiva"} fonte={requirements.PrivilegeSource}";
+            PrivilegeDiagnostic = $"{requirements.PrivilegeRequirement} causa={requirements.PrivilegeCause ?? "sem prova positiva"} fonte={requirements.PrivilegeSource} elevationProhibited={requirements.InstallerElevationProhibited}";
             _useElevationDefault = requirements.PrivilegeRequirement == PackagePrivilegeRequirement.Unknown;
             _pinnedPortable |= key == "com" && requirements.PrivilegeCause == "portable-pinned-to-user";
             log?.Invoke($"privilégio rota={key} decisão={PrivilegeDiagnostic}");
@@ -339,8 +397,8 @@ public sealed class ModularWinGetStoreAdapter
         }
 
         public ValueTask<bool> RequiresElevationAsync(PackageOperationRequest request, PackageInstallerDescriptor? installer,
-            CancellationToken token) => ValueTask.FromResult(_useElevationDefault && !_pinnedPortable
-                && request.Operation is PackageOperation.Install or PackageOperation.Upgrade or PackageOperation.Uninstall);
+            CancellationToken token) => ValueTask.FromResult(
+                PackageScopeRouting.RequiresElevationForUnknownMutation(request.Operation, _useElevationDefault, _pinnedPortable));
 
         public ValueTask<PackageOperationResult> ExecuteAsync(string key, PackageOperationRequest request,
             IProgress<PackageProgress>? progress, CancellationToken token) =>
@@ -362,11 +420,13 @@ public sealed class ModularWinGetStoreAdapter
             {
                 PackageOperationResult result = await InvokeAsync(request.RegistrationKey, module,
                     request.Operation, token, elevated: true).ConfigureAwait(false);
-                return new(request.CorrelationId, result);
+                return new(request.CorrelationId, result, WorkerProcessId, WorkerTokenElevated,
+                    WorkerWindowsCompatible, WorkerWindowsCompatibilityError);
             }
             catch (ElevationRefusedException exception)
             {
-                return new(request.CorrelationId, Refused(exception.Result));
+                return new(request.CorrelationId, exception.Result.Status == ElevationStatus.Rejected
+                    ? PolicyRejected(exception.Result) : Refused(exception.Result));
             }
         }
 
@@ -474,7 +534,8 @@ public sealed class ModularWinGetStoreAdapter
 
             string payload = Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(
                 envelope with { Operation = request }, PackageJsonContext.Default.PackageExecutionRequest));
-            var command = new ElevatedCommand(path, new[] { payload }, ElevationCategory.WinGet);
+            var command = new ElevatedCommand(path, new[] { payload }, ElevationCategory.PackageManager,
+                expectedSha256: ExpectedWorkerHash.Value);
             const string progressPrefix = "WINPROVISION_PROGRESS ";
             const string resultPrefix = "WINPROVISION_RESULT ";
             ElevationResult execution = await ElevationRuntime.Current.RunAsync(command,
@@ -489,6 +550,7 @@ public sealed class ModularWinGetStoreAdapter
                     }
                 }), token).ConfigureAwait(false);
 
+            if (execution.Status == ElevationStatus.Rejected) return PolicyRejected(execution);
             if (execution.Status == ElevationStatus.UacCancelled) return Refused(execution);
             if (execution.Status == ElevationStatus.Cancelled)
                 throw new OperationCanceledException(execution.Error, token);
@@ -505,10 +567,13 @@ public sealed class ModularWinGetStoreAdapter
                 }
             }
 
-            return new(PackageResultCategory.InternalFailure,
+            var failure = new PackageOperationResult(PackageResultCategory.InternalFailure,
                 execution.ExitCode is { } exit ? new(RawResultDomain.ProcessExitCode, exit) : null,
                 StandardError: execution.Error ?? execution.StandardError,
-                OperationStarted: PackageOperationStarted.Unknown);
+                OperationStarted: execution.Status == ElevationStatus.HelperError
+                    ? PackageOperationStarted.No : PackageOperationStarted.Unknown);
+            observeWorker(new(envelope.CorrelationId, failure, execution.ChildProcessId, execution.ChildTokenElevation));
+            return failure;
         }
 
         private static T? DeserializeFrame<T>(string json, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type)
@@ -525,6 +590,11 @@ public sealed class ModularWinGetStoreAdapter
                 : new(RawResultDomain.HResult, 0x800704C7, "ElevationRefused"),
             StandardError: result.Error, OperationStarted: PackageOperationStarted.No);
 
+    private static PackageOperationResult PolicyRejected(ElevationResult result) =>
+        new(PackageResultCategory.PolicyBlocked,
+            new(RawResultDomain.Synthetic, result.ExitCode ?? 1625, "ElevationPolicyRejected"),
+            StandardError: result.Error, OperationStarted: PackageOperationStarted.No);
+
     private sealed class ElevationRefusedException(ElevationResult result) : OperationCanceledException
     {
         public ElevationResult Result { get; } = result;
@@ -536,11 +606,11 @@ public sealed class ModularWinGetStoreAdapter
             StructuredOutputKind structuredOutputKind, IProgress<ProcessCommandProgress>? progress, CancellationToken token,
             JsonElement? inputData = null)
         {
-            string path = new WinGetCliDiscovery().Resolve() ?? throw new InvalidOperationException("winget.exe indisponível.");
-            var command = new ElevatedCommand(path, arguments, ElevationCategory.WinGet);
+            string path = WinGetInstalledCli.ResolveForElevation() ?? throw new InvalidOperationException("winget.exe indisponível.");
+            var command = new ElevatedCommand(path, arguments, ElevationCategory.PackageManager);
             ElevationResult result = await ElevationRuntime.Current.RunAsync(command,
                 new InlineProgress<string>(line => progress?.Report(new ProcessCommandProgress(line, null))), token).ConfigureAwait(false);
-            if (result.Status == ElevationStatus.UacCancelled) throw new ElevationRefusedException(result);
+            if (result.Status is ElevationStatus.UacCancelled or ElevationStatus.Rejected) throw new ElevationRefusedException(result);
             if (result.Status == ElevationStatus.Cancelled)
                 throw new OperationCanceledException(result.Error, token);
             return new(result.ExitCode ?? throw new InvalidOperationException(result.Error ?? result.Status.ToString()),

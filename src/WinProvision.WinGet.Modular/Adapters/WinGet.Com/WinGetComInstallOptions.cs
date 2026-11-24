@@ -32,7 +32,7 @@ public abstract partial class WinGetComApiAdapterBase
     internal static bool CanPinPortableToUser(PackageInstallerType type, PackageInstallerType nested,
         PackageInstallerScope scope, ElevationRequirement elevation) =>
         scope == PackageInstallerScope.Unknown
-        && elevation is not (ElevationRequirement.ElevationRequired or ElevationRequirement.ElevatesSelf or ElevationRequirement.ElevationProhibited)
+        && elevation is not (ElevationRequirement.ElevationRequired or ElevationRequirement.ElevatesSelf)
         && (type == PackageInstallerType.Portable || (type == PackageInstallerType.Zip && nested == PackageInstallerType.Portable));
 
     // Activation IDs from the pinned projection and App Installer manifests.

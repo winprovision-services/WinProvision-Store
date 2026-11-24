@@ -14,6 +14,11 @@ internal static partial class Program
 
             WinProvision.Core.Services.AotJson.Register(UiJsonContext.Default);
             var arguments = Environment.GetCommandLineArgs();
+            if (arguments is [_, "--probe-elevator-read", var reportPath])
+            {
+                ProbeElevatorReadAsync(reportPath).GetAwaiter().GetResult();
+                return;
+            }
 #if VALIDATION_HARNESS
             WinGetFactoryHelper.ConfigureMode(arguments.Contains("--probe-com")
                 ? arguments.Append("/winget-mode=com").ToArray() : arguments);

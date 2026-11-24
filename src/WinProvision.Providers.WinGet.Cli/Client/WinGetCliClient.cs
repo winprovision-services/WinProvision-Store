@@ -8,7 +8,7 @@ using WinProvision.Providers.WinGet.Cli.Parsing;
 
 namespace WinProvision.Providers.WinGet.Cli.Client;
 
-public sealed class WinGetCliClient(WinGetCliDiscovery? discovery = null) : IWinGetCliClient
+public sealed class WinGetCliClient(WinGetCliDiscovery? discovery = null, Func<string?>? resolveInstalled = null) : IWinGetCliClient
 {
     private readonly WinGetCliDiscovery _discovery = discovery ?? new();
     private readonly object _pathGate = new();
@@ -45,7 +45,9 @@ public sealed class WinGetCliClient(WinGetCliDiscovery? discovery = null) : IWin
     {
         string? path;
         lock (_pathGate) path = _preferredPath;
-        path = _discovery.Resolve(path);
+        path = invocation.ExecutionMode == WinGetCliExecutionMode.Elevated
+            ? resolveInstalled?.Invoke() ?? _discovery.Resolve(path)
+            : _discovery.Resolve(path);
         if (path is null) return Result(WinGetCliStatus.Unavailable, null, WinGetCliExitCodeOrigin.None, false, false, "winget.exe indisponível.");
         IReadOnlyList<string> args = WinGetCliCommandBuilder.Build(invocation.Operation, invocation.Arguments);
         return invocation.ExecutionMode == WinGetCliExecutionMode.Elevated
@@ -98,7 +100,7 @@ public sealed class WinGetCliClient(WinGetCliDiscovery? discovery = null) : IWin
         IProgress<WinGetCliEvent>? progress, CancellationToken token)
     {
         var dispatch = new DispatchProgress(progress);
-        var command = new ElevatedCommand(path, args, ElevationCategory.WinGet, invocation.WorkingDirectory);
+        var command = new ElevatedCommand(path, args, ElevationCategory.PackageManager, invocation.WorkingDirectory);
         ElevationResult result = await ElevationRuntime.Current.RunAsync(command, dispatch, token).ConfigureAwait(false);
         WinGetCliStatus status = result.Status switch
         {

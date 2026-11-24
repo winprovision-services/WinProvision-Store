@@ -1,0 +1,24 @@
+{
+  "PackageManager": [
+    "LocalApplicationData/Microsoft/WindowsApps"
+  ],
+  "Chocolatey": [
+    "LocalApplicationData/Programs/chocolatey"
+  ],
+  "Office": [
+    "LocalApplicationData/WinProvision/OfficeDeploymentTool",
+    "LocalApplicationData/WinProvision/Office"
+  ],
+  "DownloadedInstaller": [
+    "LocalApplicationData/WinProvision/InstallerCache",
+    "LocalApplicationData/WinProvisionStore/ApiCache",
+    "Temp/WinProvision"
+  ],
+  "Uninstall": [
+    "LocalApplicationData/Programs",
+    "LocalApplicationData/Microsoft/WindowsApps"
+  ],
+  "AppUpdate": [
+    "Temp/WinProvisionUpdate"
+  ]
+}
