@@ -278,7 +278,13 @@ public partial class App
     private async void RunSmokeTest(object sender, RoutedEventArgs args)
     {
         _window!.RootElement.Loaded -= RunSmokeTest;
-        try { await SmokeTest.RunAsync(_window, _services!); }
+        try
+        {
+            if (Environment.GetCommandLineArgs().Contains("--copy-smoke"))
+                await SmokeTest.RunCopyAsync(_window, _services!);
+            else
+                await SmokeTest.RunAsync(_window, _services!);
+        }
         catch (Exception exception) { WinProvisionLog.Error(exception, "SmokeTest"); SmokeTest.WriteFailure(exception); }
         finally
         {

@@ -23,7 +23,7 @@
                     </Grid>
                 </Button>
                 <TextBlock Grid.Column="1" Text="{Binding HeaderText}" FontSize="12" Opacity="0.6" VerticalAlignment="Center" Margin="4,0,0,0"/>
-                <ComboBox Grid.Column="2" MinWidth="105" SelectedIndex="0" SelectionChanged="CopyLanguage_SelectionChanged"
+                <ComboBox x:Name="CopyLanguageSelector" Grid.Column="2" MinWidth="105" SelectedIndex="0" SelectionChanged="CopyLanguage_SelectionChanged"
                           AutomationProperties.Name="{x:Bind CopyLanguageLabel, Mode=OneTime}">
                     <ComboBoxItem Content="{x:Bind PortugueseLanguageLabel, Mode=OneTime}" Tag="pt-BR"/>
                     <ComboBoxItem Content="{x:Bind EnglishLanguageLabel, Mode=OneTime}" Tag="en-US"/>

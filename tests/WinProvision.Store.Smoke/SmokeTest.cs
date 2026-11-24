@@ -1663,6 +1663,39 @@ internal static partial class SmokeTest
         finally { try { File.Delete(path); } catch (IOException) { } }
     }
 
+    internal static async Task RunCopyAsync(MainWindow window, IServiceProvider services)
+    {
+        var queue = services.GetRequiredService<OperationsQueueService>();
+        var model = services.GetRequiredService<OperationsViewModel>();
+        var panel = (OperationsQueuePanel)window.RootElement.FindName("QueuePanel");
+        var selector = (ComboBox)panel.FindName("CopyLanguageSelector");
+        OperationItem item = queue.Enqueue("Aplicativo de teste", OperationKind.Update);
+        item.State = OperationState.Running;
+        item.IsIndeterminate = false;
+        item.Progress = 42.5;
+        item.LiveLine = "WinGet CLI";
+
+        try
+        {
+            await WaitForUiAsync(() => ContainsText(panel, "Atualizando") && ContainsText(panel, "42,5%"));
+            selector.SelectedIndex = 1;
+            await WaitForUiAsync(() => ContainsText(panel, "Updating") && ContainsText(panel, "42.5%"));
+            if (ContainsText(panel, "WinGet CLI")) throw new InvalidOperationException("Raw route was rendered");
+            item.State = OperationState.Completed;
+            await WaitForUiAsync(() => ContainsText(panel, "Update complete") && model.HeaderText == "1 completed");
+            var copy = services.GetRequiredService<WinProvision.Copy.ICopyProvider>();
+            copy.SetLanguage("fr-FR");
+            await WaitForUiAsync(() => ContainsText(panel, "Atualização concluída") && model.HeaderText == "1 concluída");
+            WriteResult(true, "Copy pilot switched locale and rendered plural on the existing row");
+        }
+        finally
+        {
+            selector.SelectedIndex = 0;
+            if (!item.IsFinished) item.State = OperationState.Canceled;
+            queue.Remove(item);
+        }
+    }
+
     private static async Task VerifyOperationsPanelAsync(MainWindow window, IServiceProvider services)
     {
         var queue = services.GetRequiredService<OperationsQueueService>();
@@ -1679,10 +1712,10 @@ internal static partial class SmokeTest
         var queuePanel = (OperationsQueuePanel)window.RootElement.FindName("QueuePanel");
         await Task.Delay(150);
         Check(queueModel.Items.Count == 4
-            && queueModel.Items[1].QueueStatusText == "Operação na fila (posição 1)..."
-            && queueModel.Items[2].QueueStatusText == "Operação na fila (posição 2)..."
-            && queueModel.Items[3].QueueStatusText == "Operação na fila (posição 3)...",
-            "Operações: quatro atualizações exibem uma em execução e três posições de fila corretas");
+            && queueModel.Items[1].QueueStatusText == "Na fila"
+            && queueModel.Items[2].QueueStatusText == "Na fila"
+            && queueModel.Items[3].QueueStatusText == "Na fila",
+            "Operações: quatro atualizações exibem uma em execução e três operações na fila");
         await VerifyRenderedOperationMenuAsync(queuePanel, queueModel, operation,
             "item:Running:Update:manager=none:path=False:cancel=True:elevated=False:interactive=False");
         await VerifyRenderedHeaderMenuAsync(queuePanel, queueModel,
@@ -1837,7 +1870,7 @@ internal static partial class SmokeTest
             queue.Remove(queued);
         }
         Check(queueModel.HeaderText != queueModel.GetText("operations.header.title")
-            && queueModel.HeaderText.Contains(" de ", StringComparison.Ordinal),
+            && queueModel.HeaderText.Contains("concluída", StringComparison.Ordinal),
             "Operações: contador mantém os resultados do lote após as linhas saírem da fila");
 
         await VerifyOperationIconFallbackAsync(queuePanel, queueModel, queue);
@@ -1845,7 +1878,7 @@ internal static partial class SmokeTest
         OperationItem menuCloseCandidate = queue.Enqueue("Operação para fechamento do menu", OperationKind.Install);
         menuCloseCandidate.State = OperationState.Completed;
         await Task.Delay(100);
-        Check(queueModel.HeaderText.Contains("1 de 1", StringComparison.Ordinal),
+        Check(queueModel.HeaderText == "1 concluída",
             "Operações: lote novo substitui a contagem anterior quando inicia");
         MenuFlyout actionMenu = queuePanel.CreateHeaderMenu();
         var actionMenuClosed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -2098,7 +2131,8 @@ internal static partial class SmokeTest
         using JsonDocument golden = JsonDocument.Parse(stream);
         JsonElement record = golden.RootElement.EnumerateArray().Single(item => item.GetProperty("Context").GetString() == context);
         JsonElement expectedList = record.GetProperty("Menu");
-        var expected = expectedList.EnumerateArray().Where(item => item.GetProperty("Visible").GetBoolean()).ToArray();
+        var expected = expectedList.EnumerateArray().Where(item => item.GetProperty("Visible").GetBoolean()
+            && (item.GetProperty("Enabled").GetBoolean() || item.GetProperty("IsSeparator").GetBoolean())).ToArray();
         Check(menu.Items.Count == expected.Length, $"Operações: menu renderizado corresponde ao golden ({context})");
         for (int index = 0; index < Math.Min(menu.Items.Count, expected.Length); index++)
         {
@@ -2115,8 +2149,7 @@ internal static partial class SmokeTest
             string iconId = item.GetProperty("IconId").GetString()!;
             Check(Equals(rendered.Tag, id) && rendered.Text == text && rendered.IsEnabled == item.GetProperty("Enabled").GetBoolean()
                 && AutomationProperties.GetName(rendered) == text
-                && Equals(ToolTipService.GetToolTip(rendered), !item.GetProperty("Enabled").GetBoolean()
-                    && OperationActionRegistry.GetUnavailableTooltipKey(id) is { } tipKey ? model.GetText(tipKey) : null)
+                && ToolTipService.GetToolTip(rendered) is null
                 && rendered.Icon is WinProvision.Store.Icons.AppIconElement icon && icon.Key == OperationActionIconRegistry.GetIconKey(iconId),
                 $"Operações: texto, ícone e habilitação conferem com golden ({context}/{id})");
         }
@@ -3225,7 +3258,8 @@ internal static partial class SmokeTest
             texts.Changed += textChanged;
             await File.WriteAllTextAsync(textPath, "{\"operations.button.close\":\"Encerrar agora\"}");
             await WaitForUiAsync(() => texts.GetText("operations.button.close") == "Encerrar agora");
-            Check(textEvents > 0, "Operações: sobreposição de idioma publica Changed para linhas existentes");
+            Check(textEvents > 0 && viewModel.GetText("operations.button.close") != "Encerrar agora",
+                "Operações: a sobreposição antiga não altera os textos do piloto");
             File.Delete(textPath);
             await WaitForUiAsync(() => texts.GetText("operations.button.close") != "Encerrar agora");
             texts.Changed -= textChanged;
