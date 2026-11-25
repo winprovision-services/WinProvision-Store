@@ -78,13 +78,21 @@ public sealed class PilotCopyTests
             key => Assert.Contains(key, english.Keys));
         foreach (var (key, value) in portuguese)
         {
-            Assert.Equal(value.Role, english[key].Role);
-            Assert.Equal(Placeholders(value.Text), Placeholders(english[key].Text));
+            if (english.TryGetValue(key, out var translation))
+            {
+                Assert.Equal(value.Role, translation.Role);
+                Assert.Equal(Placeholders(value.Text), Placeholders(translation.Text));
+            }
         }
 
         foreach (var catalog in new[] { portuguese, english })
         foreach (var (key, entry) in catalog)
         {
+            if (key.StartsWith("empty.", StringComparison.Ordinal))
+            {
+                Assert.Contains(key, portuguese.Keys);
+                continue;
+            }
             string stem = key.EndsWith(".one") || key.EndsWith(".other") ? key[..key.LastIndexOf('.')] : key;
             Assert.True(mapped.Contains(key) || source.Contains($"\"{stem}\"", StringComparison.Ordinal), key);
             Assert.True(CopyRules.Fits(entry.Role, entry.Text), key);

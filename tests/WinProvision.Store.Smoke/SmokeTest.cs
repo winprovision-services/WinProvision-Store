@@ -1069,8 +1069,8 @@ internal static partial class SmokeTest
                 services.GetRequiredService<IPackageBackend>(), services.GetRequiredService<IPresentationService>(),
                 services.GetRequiredService<IDesktopIntegrationService>(), services.GetRequiredService<IClipboardService>(),
                 services.GetRequiredService<IAppLog>(), services.GetRequiredService<IUiDispatcher>(),
-            services.GetRequiredService<ApplicationPreferencesService>(), services.GetRequiredService<ManagerTaskLogStore>(),
-            services.GetRequiredService<WinProvision.Copy.ICopyProvider>(), services.GetRequiredService<WinProvision.Copy.Composition.Describe>());
+                services.GetRequiredService<ApplicationPreferencesService>(), services.GetRequiredService<ManagerTaskLogStore>(),
+                services.GetRequiredService<WinProvision.Copy.ICopyProvider>(), services.GetRequiredService<WinProvision.Copy.Composition.Describe>());
             await largeHistoryViewModel.LoadLogAsync();
             Check(largeHistoryViewModel.LogText.Length <= 2 * 1024 * 1024
                 && largeHistoryViewModel.LogText.Contains("Pacote de teste 299", StringComparison.Ordinal)
