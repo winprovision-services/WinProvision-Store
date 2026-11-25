@@ -1006,9 +1006,15 @@ internal static partial class SmokeTest
         if (window.CurrentPage is Views.OperationHistoryPage historyPage)
         {
             Check(window.TitleBarSearchIsVisibleForSmoke
-                && window.TitleBarSearchBoxForSmoke.PlaceholderText == "Pesquisar histórico de operações"
+                && window.TitleBarSearchBoxForSmoke.PlaceholderText == "Pesquisar operações"
                 && window.IsNavigationSelectionUnchangedForSmoke(null),
                 "Histórico: barra global ativa e nenhum item da lateral fica selecionado");
+            historyPage.ViewModel.CopyProvider.SetLanguage("en-US");
+            Check(historyPage.ViewModel.CopyProvider.Language == "en-US"
+                && historyPage.ViewModel.HistoryTabLabel == "Histórico"
+                && window.TitleBarSearchBoxForSmoke.PlaceholderText == "Pesquisar operações",
+                "Histórico: alternar para en-US sem reiniciar e aplicar fallback pt-BR");
+            historyPage.ViewModel.CopyProvider.SetLanguage("pt-BR");
             Check(historyPage.FindName("HistorySearchBox") is null,
                 "Histórico: a página não duplica a barra de pesquisa global");
             window.SetTitleBarSearchTextForSmoke("7-Zip");
@@ -1016,9 +1022,9 @@ internal static partial class SmokeTest
                 && historyPage.ViewModel.Rows.All(entry => entry.Record.PackageName?.Contains("7-Zip", StringComparison.OrdinalIgnoreCase) == true),
                 "Histórico: busca global filtra por aplicativo");
             OperationHistoryRowViewModel historyRow = historyPage.ViewModel.Rows[0];
-            Check(historyRow.Record.PackageId == "7zip.7zip" && historyRow.SourceLabel == "winget"
-                && historyRow.VersionLabel == "→ 24.09" && historyRow.PackageIdLabel == "7zip.7zip",
-                "Histórico: ID, versão e origem das novas operações são exibidos");
+            Check(historyRow.Record.PackageId == "7zip.7zip" && historyRow.PackageNameLabel == "7-Zip"
+                && historyRow.SourceLabel == "WinGet" && historyRow.VersionLabel == "→ 24.09",
+                "Histórico: aplicativo, versão e origem são exibidos sem ID técnico");
             window.SetTitleBarSearchTextForSmoke("Pacote localizado");
             Check(historyPage.ViewModel.Rows.Count > 0, "Histórico: busca global encontra texto da saída");
             window.SetTitleBarSearchTextForSmoke("sem-correspondencia-smoke");

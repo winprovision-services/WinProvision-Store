@@ -66,15 +66,16 @@ public sealed class PilotCopyTests
     {
         string[] sources = [
             "App.xaml.cs", "App.Services.cs", "ViewModels/OperationsViewModel.cs", "Controls/OperationsQueuePanel.xaml.cs",
-            "Controls/OperationOutputDialog.cs", "Services/OperationCopy.cs", "Services/ToastMessageItem.cs",
-            "Assets/operations-panel.json"
+            "Controls/OperationOutputDialog.cs", "Controls/ManagerLogViewer.xaml.cs", "Services/OperationCopy.cs", "Services/ToastMessageItem.cs",
+            "Assets/operations-panel.json", "ViewModels/OperationHistoryViewModel.cs", "Views/OperationHistoryPage.xaml", "MainWindow.xaml.cs"
         ];
         string source = string.Join("\n", sources.Select(FileFromStore).Select(File.ReadAllText));
         HashSet<string> mapped = MappedKeys().Select(key => key.Value).ToHashSet(StringComparer.Ordinal);
         var portuguese = ReadCatalog("pt-BR");
         var english = ReadCatalog("en-US");
         Assert.All(english.Keys, key => Assert.Contains(key, portuguese.Keys));
-        Assert.All(portuguese.Keys.Where(key => !key.StartsWith("empty.", StringComparison.Ordinal)),
+        Assert.All(portuguese.Keys.Where(key => !key.StartsWith("empty.", StringComparison.Ordinal)
+                                                && !key.StartsWith("history.", StringComparison.Ordinal)),
             key => Assert.Contains(key, english.Keys));
         foreach (var (key, value) in portuguese)
         {
@@ -88,7 +89,7 @@ public sealed class PilotCopyTests
         foreach (var catalog in new[] { portuguese, english })
         foreach (var (key, entry) in catalog)
         {
-            if (key.StartsWith("empty.", StringComparison.Ordinal))
+            if (key.StartsWith("empty.", StringComparison.Ordinal) || key.StartsWith("history.", StringComparison.Ordinal))
             {
                 Assert.Contains(key, portuguese.Keys);
                 continue;
@@ -126,6 +127,42 @@ public sealed class PilotCopyTests
     }
 
     [Fact]
+    public void HistoryKeysUsePortugueseFallbackInEnglish()
+    {
+        var portuguese = new CopyProvider();
+        var english = new CopyProvider();
+        english.SetLanguage("en-US");
+        var catalog = ReadCatalog("pt-BR");
+        foreach (string key in catalog.Keys.Where(key => key.StartsWith("history.", StringComparison.Ordinal)
+                                                           && !key.EndsWith(".one", StringComparison.Ordinal)
+                                                           && !key.EndsWith(".other", StringComparison.Ordinal)))
+        {
+            CopyArgument[] arguments = Placeholders(catalog[key].Text)
+                .Where(name => name != "{count}")
+                .Select(name => CopyArgument.Text(name.Trim('{', '}'), "valor"))
+                .ToArray();
+            if (catalog.ContainsKey(key + ".one") && catalog.ContainsKey(key + ".other"))
+            {
+                foreach (int count in new[] { 1, 2 })
+                    Assert.Equal(portuguese.Plural(new(key), count, arguments), english.Plural(new(key), count, arguments));
+            }
+            else
+                Assert.Equal(portuguese.Get(new(key), arguments), english.Get(new(key), arguments));
+        }
+        foreach (string stem in catalog.Keys.Where(key => key.StartsWith("history.", StringComparison.Ordinal)
+                                                            && key.EndsWith(".one", StringComparison.Ordinal))
+                     .Select(key => key[..key.LastIndexOf('.')]).Distinct(StringComparer.Ordinal))
+        {
+            CopyArgument[] arguments = Placeholders(catalog[stem + ".other"].Text)
+                .Where(name => name != "{count}")
+                .Select(name => CopyArgument.Text(name.Trim('{', '}'), "valor"))
+                .ToArray();
+            foreach (int count in new[] { 1, 2 })
+                Assert.Equal(portuguese.Plural(new(stem), count, arguments), english.Plural(new(stem), count, arguments));
+        }
+    }
+
+    [Fact]
     public void QueueDoesNotRenderLiteralOrProcessOutput()
     {
         var root = XDocument.Load(FileFromStore("Controls/OperationsQueuePanel.xaml"));
@@ -134,7 +171,28 @@ public sealed class PilotCopyTests
             if (element.Name.LocalName is "TextBlock" or "Button" or "ComboBoxItem")
                 Assert.DoesNotContain(element.Nodes().OfType<XText>(), node => !string.IsNullOrWhiteSpace(node.Value));
             foreach (var attribute in element.Attributes())
-                if (attribute.Name.LocalName is "Text" or "Content" or "AutomationProperties.Name" or "ToolTipService.ToolTip")
+                if (!string.IsNullOrWhiteSpace(attribute.Value)
+                    && attribute.Name.LocalName is "Text" or "Content" or "AutomationProperties.Name" or "ToolTipService.ToolTip")
+                    Assert.StartsWith("{", attribute.Value);
+        }
+        var history = XDocument.Load(FileFromStore("Views/OperationHistoryPage.xaml"));
+        foreach (var element in history.Descendants())
+        {
+            if (element.Name.LocalName is "TextBlock" or "Button" or "ComboBoxItem")
+                Assert.DoesNotContain(element.Nodes().OfType<XText>(), node => !string.IsNullOrWhiteSpace(node.Value));
+            foreach (var attribute in element.Attributes())
+                if (!string.IsNullOrWhiteSpace(attribute.Value)
+                    && attribute.Name.LocalName is "Text" or "Content" or "AutomationProperties.Name" or "ToolTipService.ToolTip")
+                    Assert.StartsWith("{", attribute.Value);
+        }
+        var historyTechnical = XDocument.Load(FileFromStore("Controls/ManagerLogViewer.xaml"));
+        foreach (var element in historyTechnical.Descendants())
+        {
+            if (element.Name.LocalName is "TextBlock" or "Button" or "ComboBoxItem")
+                Assert.DoesNotContain(element.Nodes().OfType<XText>(), node => !string.IsNullOrWhiteSpace(node.Value));
+            foreach (var attribute in element.Attributes())
+                if (!string.IsNullOrWhiteSpace(attribute.Value)
+                    && attribute.Name.LocalName is "Text" or "Content" or "AutomationProperties.Name" or "ToolTipService.ToolTip")
                     Assert.StartsWith("{", attribute.Value);
         }
 
