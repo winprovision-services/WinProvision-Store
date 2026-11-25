@@ -38,7 +38,7 @@
               <ListView.Header>
                 <Grid Width="{Binding ActualWidth, ElementName=HistoryList}" Padding="8,7" ColumnSpacing="8" Background="{ThemeResource ControlFillColorSecondaryBrush}">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition Width="1.8*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="1.4*"/><ColumnDefinition Width="120"/><ColumnDefinition Width="88"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="Operação"/><TextBlock Grid.Column="1" Text="Pacote" Margin="4,0"/><TextBlock Grid.Column="2" Text="Versão" Margin="4,0"/><TextBlock Grid.Column="3" Text="Origem" Margin="4,0"/><TextBlock Grid.Column="4" Text="Status"/><TextBlock Grid.Column="5" Text="Data" Margin="4,0"/><TextBlock Grid.Column="6" Text="Ações"/>
+              <TextBlock Text="Operação"/><TextBlock Grid.Column="1" Text="Pacote" Margin="4,0"/><TextBlock Grid.Column="2" Text="Versão" Margin="4,0"/><TextBlock Grid.Column="3" Text="Origem" Margin="4,0"/><TextBlock Grid.Column="4" Text="Status"/><TextBlock Grid.Column="5" Text="Data" Margin="4,0"/><TextBlock Grid.Column="6" Text="Ações"/>
                 </Grid>
               </ListView.Header>
               <ListView.ItemTemplate>
@@ -71,7 +71,8 @@
             </ListView>
             <StackPanel IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
               <icons:AppIconElement HorizontalAlignment="Center" Key="{icons:IconKey Key=ActionHistory}" />
-              <TextBlock Text="{x:Bind ViewModel.EmptyMessage, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+              <TextBlock Text="{x:Bind ViewModel.EmptyTitle, Mode=OneWay}" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+              <TextBlock Text="{x:Bind ViewModel.EmptySubtitle, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasEmptySubtitle, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="480"/>
             </StackPanel>
           </Grid>
           <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0,2,0,0">

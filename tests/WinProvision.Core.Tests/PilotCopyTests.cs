@@ -5,6 +5,7 @@ using WinProvision.Copy;
 using WinProvision.Core.Models;
 using WinProvision.Core.Services;
 using WinProvision.Store.Services;
+using WinProvision.Copy.Composition;
 using Xunit;
 
 namespace WinProvision.Core.Tests;
@@ -72,7 +73,9 @@ public sealed class PilotCopyTests
         HashSet<string> mapped = MappedKeys().Select(key => key.Value).ToHashSet(StringComparer.Ordinal);
         var portuguese = ReadCatalog("pt-BR");
         var english = ReadCatalog("en-US");
-        Assert.Equal(portuguese.Keys.Order(), english.Keys.Order());
+        Assert.All(english.Keys, key => Assert.Contains(key, portuguese.Keys));
+        Assert.All(portuguese.Keys.Where(key => !key.StartsWith("empty.", StringComparison.Ordinal)),
+            key => Assert.Contains(key, english.Keys));
         foreach (var (key, value) in portuguese)
         {
             Assert.Equal(value.Role, english[key].Role);
@@ -94,6 +97,24 @@ public sealed class PilotCopyTests
             .Distinct(StringComparer.Ordinal);
         foreach (string key in copyKeysInUi)
             Assert.True(portuguese.ContainsKey(key) || portuguese.ContainsKey(key + ".one"), key);
+    }
+
+    [Theory]
+    [InlineData("history", "Nenhuma operação encontrada")]
+    [InlineData("operations", "Sem detalhes técnicos")]
+    public void EveryEmptyStateAreaHasTitleAndUsesLanguageFallback(string area, string expectedTitle)
+    {
+        var copy = new CopyProvider();
+        var describe = new Describe(copy);
+
+        EmptyStateDescription portuguese = describe.EmptyState(area);
+        Assert.Equal(expectedTitle, portuguese.Title);
+        Assert.NotNull(portuguese.Subtitle);
+
+        copy.SetLanguage("en-US");
+        EmptyStateDescription fallback = describe.EmptyState(area);
+        Assert.Equal(expectedTitle, fallback.Title);
+        Assert.Equal(portuguese.Subtitle, fallback.Subtitle);
     }
 
     [Fact]

@@ -4,6 +4,8 @@ using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
+using WinProvision.Copy;
+using WinProvision.Copy.Composition;
 using WinProvision.Core.Models;
 using WinProvision.Core.Services;
 using WinProvision.Store.Services;
@@ -22,6 +24,8 @@ public sealed partial class OperationHistoryViewModel : ObservableObject
     private readonly IUiDispatcher _dispatcher;
     private readonly ApplicationPreferencesService _preferences;
     private readonly ManagerTaskLogStore _managerTaskLogs;
+    private readonly ICopyProvider _texts;
+    private readonly Describe _describe;
     private bool _isDarkTheme;
 
     public ObservableCollection<OperationHistoryRecord> Records { get; } = [];
@@ -40,7 +44,9 @@ public sealed partial class OperationHistoryViewModel : ObservableObject
     [ObservableProperty] public partial string StatusMessage { get; private set; } = string.Empty;
     public bool HasRecords => Records.Count > 0;
     public bool IsEmpty => Records.Count == 0;
-    public string EmptyMessage => _history.Query().Count == 0 ? "Nenhuma operação registrada ainda" : "Nenhuma operação corresponde aos filtros.";
+    public string EmptyTitle => _describe.EmptyState("history").Title;
+    public string EmptySubtitle => _describe.EmptyState("history").Subtitle ?? string.Empty;
+    public bool HasEmptySubtitle => !string.IsNullOrEmpty(EmptySubtitle);
     public string LogsFolder => _log.LogDirectory;
     public ManagerTaskLogStore ManagerTaskLogs => _managerTaskLogs;
     public HistoryStore History => _history;
@@ -57,16 +63,20 @@ public sealed partial class OperationHistoryViewModel : ObservableObject
 
     public OperationHistoryViewModel(HistoryStore history, IPackageBackend backend, IPresentationService presentation,
         IDesktopIntegrationService desktop, IClipboardService clipboard, IAppLog log, IUiDispatcher dispatcher,
-        ApplicationPreferencesService preferences, ManagerTaskLogStore managerTaskLogs)
+        ApplicationPreferencesService preferences, ManagerTaskLogStore managerTaskLogs,
+        ICopyProvider texts, Describe describe)
     {
         _history = history; _backend = backend; _presentation = presentation; _desktop = desktop; _clipboard = clipboard; _log = log; _preferences = preferences;
         _managerTaskLogs = managerTaskLogs;
+        _texts = texts;
+        _describe = describe;
+        _texts.Changed += Texts_Changed;
         _dispatcher = dispatcher;
         RefreshManagerOptions();
         _preferences.WingetEnabledChanged += OnManagerEnabledChanged;
         _preferences.ChocolateyEnabledChanged += OnManagerEnabledChanged;
         _history.Changed += History_Changed;
-        Records.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(HasRecords)); OnPropertyChanged(nameof(IsEmpty)); OnPropertyChanged(nameof(EmptyMessage)); };
+        Records.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(HasRecords)); OnPropertyChanged(nameof(IsEmpty)); };
         Refresh();
     }
 
@@ -86,7 +96,13 @@ public sealed partial class OperationHistoryViewModel : ObservableObject
             row.SetDarkTheme(_isDarkTheme);
             Rows.Add(row);
         }
-        OnPropertyChanged(nameof(EmptyMessage));
+    }
+
+    private void Texts_Changed(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(EmptyTitle));
+        OnPropertyChanged(nameof(EmptySubtitle));
+        OnPropertyChanged(nameof(HasEmptySubtitle));
     }
 
     public async Task ClearHistoryAsync()

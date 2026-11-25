@@ -1023,7 +1023,8 @@ internal static partial class SmokeTest
             Check(historyPage.ViewModel.Rows.Count > 0, "Histórico: busca global encontra texto da saída");
             window.SetTitleBarSearchTextForSmoke("sem-correspondencia-smoke");
             Check(historyPage.ViewModel.Rows.Count == 0
-                && historyPage.ViewModel.EmptyMessage.Contains("Nenhuma operação", StringComparison.Ordinal),
+                && historyPage.ViewModel.EmptyTitle.Contains("Nenhuma operação", StringComparison.Ordinal)
+                && !string.IsNullOrWhiteSpace(historyPage.ViewModel.EmptySubtitle),
                 "Histórico: pesquisa sem resultados apresenta estado vazio");
             window.SetTitleBarSearchTextForSmoke(string.Empty);
             await Task.Delay(200);
@@ -1068,7 +1069,8 @@ internal static partial class SmokeTest
                 services.GetRequiredService<IPackageBackend>(), services.GetRequiredService<IPresentationService>(),
                 services.GetRequiredService<IDesktopIntegrationService>(), services.GetRequiredService<IClipboardService>(),
                 services.GetRequiredService<IAppLog>(), services.GetRequiredService<IUiDispatcher>(),
-                services.GetRequiredService<ApplicationPreferencesService>(), services.GetRequiredService<ManagerTaskLogStore>());
+            services.GetRequiredService<ApplicationPreferencesService>(), services.GetRequiredService<ManagerTaskLogStore>(),
+            services.GetRequiredService<WinProvision.Copy.ICopyProvider>(), services.GetRequiredService<WinProvision.Copy.Composition.Describe>());
             await largeHistoryViewModel.LoadLogAsync();
             Check(largeHistoryViewModel.LogText.Length <= 2 * 1024 * 1024
                 && largeHistoryViewModel.LogText.Contains("Pacote de teste 299", StringComparison.Ordinal)

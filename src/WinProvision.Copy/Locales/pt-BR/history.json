@@ -1,0 +1,10 @@
+{
+  "empty.history.title": {
+    "role": "Title",
+    "text": "Nenhuma operação encontrada"
+  },
+  "empty.history.subtitle": {
+    "role": "Subtitle",
+    "text": "Ajustar os filtros ou aguardar novas operações."
+  }
+}

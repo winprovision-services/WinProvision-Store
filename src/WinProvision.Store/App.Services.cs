@@ -1,4 +1,5 @@
 using WinProvision.Copy;
+using WinProvision.Copy.Composition;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Dispatching;
 using WinProvision.Core.Models;
@@ -125,6 +126,7 @@ public partial class App
         services.AddSingleton<OperationsPanelCatalog>();
         services.AddSingleton<IOperationsPanelCatalog>(provider => provider.GetRequiredService<OperationsPanelCatalog>());
         services.AddSingleton<ICopyProvider, CopyProvider>();
+        services.AddSingleton<Describe>();
         services.AddSingleton<OperationTextProvider>();
         services.AddSingleton<IOperationTextProvider>(provider => provider.GetRequiredService<OperationTextProvider>());
         services.AddTransient<IOperationCommandRegistry, OperationCommandRegistry>();

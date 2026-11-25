@@ -175,6 +175,14 @@
     "role": "Status",
     "text": "Sem registros"
   },
+  "empty.operations.title": {
+    "role": "Title",
+    "text": "Sem detalhes técnicos"
+  },
+  "empty.operations.subtitle": {
+    "role": "Subtitle",
+    "text": "Esta operação não gerou saída."
+  },
   "operations.output.copy": {
     "role": "Action",
     "text": "Copiar"
