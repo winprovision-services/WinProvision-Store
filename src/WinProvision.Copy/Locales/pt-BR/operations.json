@@ -171,10 +171,6 @@
     "role": "MenuAction",
     "text": "Remover item"
   },
-  "operations.output.empty": {
-    "role": "Status",
-    "text": "Sem registros"
-  },
   "empty.operations.title": {
     "role": "Title",
     "text": "Sem detalhes técnicos"

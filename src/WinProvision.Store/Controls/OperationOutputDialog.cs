@@ -4,20 +4,23 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using WinProvision.Store.Services;
+using WinProvision.Copy;
+using WinProvision.Copy.Composition;
 
 namespace WinProvision.Store.Controls;
 
 /// <summary>Visualizador único da saída de uma operação, compartilhado pela fila e pelo histórico.</summary>
 internal static class OperationOutputDialog
 {
-    public static async Task ShowAsync(XamlRoot? xamlRoot, string title, string? output, Func<string, string> getText, bool redactCopy = false)
+    public static async Task ShowAsync(XamlRoot? xamlRoot, string title, string? output, ICopyProvider texts, Describe describe,
+        bool redactCopy = true, string? summary = null)
     {
-        string textContent = string.IsNullOrWhiteSpace(output)
-            ? getText("operations.output.empty")
+        string raw = string.IsNullOrWhiteSpace(output)
+            ? describe.EmptyState("operations").Title
             : output.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Replace("\n", "\r\n", StringComparison.Ordinal);
         var text = new TextBox
         {
-            Text = textContent,
+            Text = raw,
             IsReadOnly = true,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
@@ -35,13 +38,18 @@ internal static class OperationOutputDialog
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
         };
+        var details = new Expander { Header = texts.Get(new("operation.details")), Content = scroll, IsExpanded = false };
+        var panel = new StackPanel { Spacing = 8 };
+        if (!string.IsNullOrWhiteSpace(summary))
+            panel.Children.Add(new TextBlock { Text = summary, TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(details);
         var dialog = new ContentDialog
         {
             XamlRoot = xamlRoot,
             Title = title,
-            Content = scroll,
-            PrimaryButtonText = getText("operations.output.copy"),
-            CloseButtonText = getText("operations.output.close"),
+            Content = panel,
+            PrimaryButtonText = texts.Get(new("operations.output.copy")),
+            CloseButtonText = texts.Get(new("operations.output.close")),
             DefaultButton = ContentDialogButton.Close
         };
         if (await ContentDialogCoordinator.ShowAsync(dialog) == ContentDialogResult.Primary)
@@ -52,7 +60,7 @@ internal static class OperationOutputDialog
         }
     }
 
-    private static string RedactForClipboard(string output)
+    internal static string RedactForClipboard(string output)
     {
         string safe = SensitiveDataRedactor.Redact(output);
         return Regex.Replace(safe, @"(?i)([\\/]Users[\\/])[^\\/\r\n\x22]+", "$1[redacted]");

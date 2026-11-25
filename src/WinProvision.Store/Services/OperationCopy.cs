@@ -29,6 +29,14 @@ internal static class OperationCopy
         _ => throw new ArgumentOutOfRangeException(nameof(status))
     }, kind);
 
+    internal static CopyKey HistoryType(OperationHistoryType type) => new(type switch
+    {
+        OperationHistoryType.Install => "history.type.install",
+        OperationHistoryType.Update => "history.type.update",
+        OperationHistoryType.Uninstall => "history.type.uninstall",
+        _ => "history.type.download"
+    });
+
     internal static CopyKey Failure(WingetFailureReason reason) => new(reason switch
     {
         WingetFailureReason.InstallationInProgress => "error.busy",

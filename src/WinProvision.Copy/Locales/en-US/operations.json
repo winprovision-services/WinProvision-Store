@@ -214,11 +214,6 @@
     "text": "Remove item",
     "draft": true
   },
-  "operations.output.empty": {
-    "role": "Status",
-    "text": "No records",
-    "draft": true
-  },
   "operations.output.copy": {
     "role": "Action",
     "text": "Copy",

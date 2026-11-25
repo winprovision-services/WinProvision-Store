@@ -331,6 +331,7 @@ public sealed partial class OperationsViewModel : ObservableObject, IDisposable
     public string LanguageLabel => _texts.Get(new("operation.language"));
     public void SetLanguage(string language) => _texts.SetLanguage(language);
     public string GetText(string key) => _texts.Get(new(key));
+    internal ICopyProvider CopyProvider => _texts;
     public IReadOnlyList<ResolvedAction> ResolveActions(OperationActionScope scope, OperationActionContext context) =>
         OperationActionResolver.Resolve(scope, context,
             new OperationActionCatalog(_catalog.Current.Actions ?? OperationActionCatalog.BuiltIn.Actions), _conditions);
@@ -424,7 +425,7 @@ public sealed partial class OperationsViewModel : ObservableObject, IDisposable
     private void RefreshOutputText()
     {
         if (_selectedOutput is not { } operation) return;
-        OutputTitle = _texts.Get(new("operation.details"));
+        OutputTitle = _texts.Get(OperationCopy.State(_selectedOutput.State, _selectedOutput.Kind));
         string log = operation.GetFullLog();
         OutputText = log ?? string.Empty;
     }

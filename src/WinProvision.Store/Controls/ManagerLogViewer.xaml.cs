@@ -1,11 +1,14 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Text;
+using Microsoft.Extensions.DependencyInjection;
 using Windows.UI;
 using System.Text;
 using WinProvision.Core.Models;
 using WinProvision.Core.Services;
+using WinProvision.Copy;
 using WinProvision.Store.Services;
 
 namespace WinProvision.Store.Controls;
@@ -42,10 +45,14 @@ public sealed partial class ManagerLogViewer : UserControl
     private IReadOnlyList<(string Text, AppLogLevel Level)> _visibleManagerLegacyEvents = [];
     private int _loadVersion;
     private bool _isLoaded;
+    private readonly ICopyProvider _texts;
 
     public ManagerLogViewer()
     {
         InitializeComponent();
+        _texts = App.CurrentApp.Services.GetRequiredService<ICopyProvider>();
+        _texts.Changed += (_, _) => RefreshLabels();
+        RefreshLabels();
         ActualThemeChanged += (_, _) => _themeRender?.Invoke();
         Loaded += (_, _) =>
         {
@@ -53,6 +60,21 @@ public sealed partial class ManagerLogViewer : UserControl
             if (_store is not null) _ = ReloadAsync();
         };
         Unloaded += (_, _) => _isLoaded = false;
+    }
+
+    private void RefreshLabels()
+    {
+        string copy = _texts.Get(new("history.technical.copy"));
+        string export = _texts.Get(new("history.technical.export"));
+        string source = _texts.Get(new("history.technical.source"));
+        string reload = _texts.Get(new("history.technical.reload"));
+        CopyButton.Content = copy;
+        AutomationProperties.SetName(CopyButton, copy);
+        ExportButton.Content = export;
+        AutomationProperties.SetName(ExportButton, export);
+        LogLevelLabel.Text = source;
+        ReloadButton.Content = reload;
+        AutomationProperties.SetName(ReloadButton, reload);
     }
 
     public void Configure(IManagerTaskLogStore store, IAppLog appLog, IClipboardService clipboard,
@@ -70,7 +92,7 @@ public sealed partial class ManagerLogViewer : UserControl
         SourceSelector.Items.Add(new SourceOption("store", "WinProvision Store"));
         foreach (PackageManagerDescriptor manager in enabledManagers.OrderBy(manager => manager.SortOrder))
             SourceSelector.Items.Add(new SourceOption(manager.Id, manager.DisplayName));
-        SourceSelector.Items.Add(new SourceOption("history", "Histórico de operações"));
+        SourceSelector.Items.Add(new SourceOption("history", _texts.Get(new("history.tab.history"))));
         int index = 0;
         if (!string.IsNullOrWhiteSpace(selectedManager))
         {
@@ -503,7 +525,7 @@ public sealed partial class ManagerLogViewer : UserControl
 
     private void Copy_Click(object sender, RoutedEventArgs e)
     {
-        _clipboard?.TrySetText(_visibleText);
+        _clipboard?.TrySetText(OperationOutputDialog.RedactForClipboard(_visibleText));
     }
 
     private async void Export_Click(object sender, RoutedEventArgs e)

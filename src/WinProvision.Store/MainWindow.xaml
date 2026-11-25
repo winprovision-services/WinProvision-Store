@@ -37,9 +37,9 @@
       <ContentControl x:Name="TitleBarSearchHost" HorizontalAlignment="Center">
        <Grid x:Name="TitleBarSearchVisual" Width="480" Height="36" HorizontalAlignment="Center">
         <AutoSuggestBox x:Name="TitleBarSearchBox" Width="480" Style="{StaticResource ShellTitleBarSearchBoxStyle}"
-                        PlaceholderText="Pesquisar nome ou ID" TextChanged="TitleBarSearchBox_TextChanged"
+                        TextChanged="TitleBarSearchBox_TextChanged"
                         QuerySubmitted="TitleBarSearchBox_QuerySubmitted" KeyDown="TitleBarSearchBox_KeyDown"
-                        SizeChanged="TitleBarSearchBox_SizeChanged" AutomationProperties.Name="Pesquisar nome ou ID"
+                        SizeChanged="TitleBarSearchBox_SizeChanged"
                         KeyboardAcceleratorPlacementMode="Hidden"/>
        </Grid>
       </ContentControl>

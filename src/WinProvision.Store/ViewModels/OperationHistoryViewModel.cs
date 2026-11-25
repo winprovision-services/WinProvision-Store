@@ -30,14 +30,17 @@ public sealed partial class OperationHistoryViewModel : ObservableObject
 
     public ObservableCollection<OperationHistoryRecord> Records { get; } = [];
     public ObservableCollection<OperationHistoryRowViewModel> Rows { get; } = [];
-    public ObservableCollection<HistoryFilterOption> StatusOptions { get; } = [new("Todos os status", "") , new("Bem-sucedida", "succeeded"), new("Falhou", "failed"), new("Cancelada", "cancelled")];
-    public ObservableCollection<HistoryFilterOption> TypeOptions { get; } = [new("Todos os tipos", ""), new("Instalar", "install"), new("Desinstalar", "uninstall"), new("Atualizar", "update"), new("Baixar", "download")];
-    public ObservableCollection<HistoryFilterOption> ManagerOptions { get; } = [new("Todos os gerenciadores", "")];
+    public ObservableCollection<HistoryFilterOption> StatusOptions { get; } = [];
+    public ObservableCollection<HistoryFilterOption> TypeOptions { get; } = [];
+    public ObservableCollection<HistoryFilterOption> ManagerOptions { get; } = [];
 
     [ObservableProperty] public partial string SearchText { get; set; } = string.Empty;
     [ObservableProperty] public partial string SelectedStatus { get; set; } = string.Empty;
     [ObservableProperty] public partial string SelectedType { get; set; } = string.Empty;
     [ObservableProperty] public partial string SelectedManager { get; set; } = string.Empty;
+    [ObservableProperty] public partial HistoryFilterOption? SelectedStatusOption { get; set; }
+    [ObservableProperty] public partial HistoryFilterOption? SelectedTypeOption { get; set; }
+    [ObservableProperty] public partial HistoryFilterOption? SelectedManagerOption { get; set; }
     [ObservableProperty] public partial string LogText { get; private set; } = "Nenhum registro ainda";
     [ObservableProperty] public partial string LogStatus { get; private set; } = string.Empty;
     [ObservableProperty] public partial bool IsLoadingLog { get; private set; }
@@ -47,6 +50,20 @@ public sealed partial class OperationHistoryViewModel : ObservableObject
     public string EmptyTitle => _describe.EmptyState("history").Title;
     public string EmptySubtitle => _describe.EmptyState("history").Subtitle ?? string.Empty;
     public bool HasEmptySubtitle => !string.IsNullOrEmpty(EmptySubtitle);
+    public string HistoryTabLabel => _texts.Get(new("history.tab.history"));
+    public string TechnicalTabLabel => _texts.Get(new("history.tab.technicalDetails"));
+    public string HeaderOperation => _texts.Get(new("history.column.operation"));
+    public string HeaderPackage => _texts.Get(new("history.column.package"));
+    public string HeaderVersion => _texts.Get(new("history.column.version"));
+    public string HeaderSource => _texts.Get(new("history.column.source"));
+    public string HeaderStatus => _texts.Get(new("history.column.status"));
+    public string HeaderDate => _texts.Get(new("history.column.date"));
+    public string HeaderActions => _texts.Get(new("history.column.actions"));
+    public string ClearHistoryLabel => _texts.Get(new("history.action.clear"));
+    public string StatusFilterLabel => _texts.Get(new("history.filter.status.label"));
+    public string TypeFilterLabel => _texts.Get(new("history.filter.type.label"));
+    public string SourceFilterLabel => _texts.Get(new("history.filter.source.label"));
+    public string TechnicalDetailsExpandLabel => _texts.Get(new("history.technical.expand"));
     public string LogsFolder => _log.LogDirectory;
     public ManagerTaskLogStore ManagerTaskLogs => _managerTaskLogs;
     public HistoryStore History => _history;
@@ -77,13 +94,17 @@ public sealed partial class OperationHistoryViewModel : ObservableObject
         _preferences.ChocolateyEnabledChanged += OnManagerEnabledChanged;
         _history.Changed += History_Changed;
         Records.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(HasRecords)); OnPropertyChanged(nameof(IsEmpty)); };
+        RefreshFilterOptions();
         Refresh();
     }
 
     partial void OnSearchTextChanged(string value) => Refresh();
-    partial void OnSelectedStatusChanged(string value) => Refresh();
-    partial void OnSelectedTypeChanged(string value) => Refresh();
-    partial void OnSelectedManagerChanged(string value) => Refresh();
+    partial void OnSelectedStatusChanged(string value) { Refresh(); if (SelectedStatusOption?.Value != value) SelectedStatusOption = StatusOptions.FirstOrDefault(option => option.Value == value); }
+    partial void OnSelectedTypeChanged(string value) { Refresh(); if (SelectedTypeOption?.Value != value) SelectedTypeOption = TypeOptions.FirstOrDefault(option => option.Value == value); }
+    partial void OnSelectedManagerChanged(string value) { Refresh(); if (SelectedManagerOption?.Value != value) SelectedManagerOption = ManagerOptions.FirstOrDefault(option => option.Value == value); }
+    partial void OnSelectedStatusOptionChanged(HistoryFilterOption? value) { if (value is not null && value.Value != SelectedStatus) SelectedStatus = value.Value; }
+    partial void OnSelectedTypeOptionChanged(HistoryFilterOption? value) { if (value is not null && value.Value != SelectedType) SelectedType = value.Value; }
+    partial void OnSelectedManagerOptionChanged(HistoryFilterOption? value) { if (value is not null && value.Value != SelectedManager) SelectedManager = value.Value; }
 
     public void Refresh()
     {
@@ -92,7 +113,7 @@ public sealed partial class OperationHistoryViewModel : ObservableObject
         foreach (OperationHistoryRecord record in _history.Query(SearchText, SelectedStatus, SelectedType, SelectedManager))
         {
             Records.Add(record);
-            var row = new OperationHistoryRowViewModel(record);
+            var row = new OperationHistoryRowViewModel(record, _texts);
             row.SetDarkTheme(_isDarkTheme);
             Rows.Add(row);
         }
@@ -103,31 +124,66 @@ public sealed partial class OperationHistoryViewModel : ObservableObject
         OnPropertyChanged(nameof(EmptyTitle));
         OnPropertyChanged(nameof(EmptySubtitle));
         OnPropertyChanged(nameof(HasEmptySubtitle));
+        OnPropertyChanged(nameof(HistoryTabLabel));
+        OnPropertyChanged(nameof(TechnicalTabLabel));
+        OnPropertyChanged(nameof(HeaderOperation));
+        OnPropertyChanged(nameof(HeaderPackage));
+        OnPropertyChanged(nameof(HeaderVersion));
+        OnPropertyChanged(nameof(HeaderSource));
+        OnPropertyChanged(nameof(HeaderStatus));
+        OnPropertyChanged(nameof(HeaderDate));
+        OnPropertyChanged(nameof(HeaderActions));
+        OnPropertyChanged(nameof(ClearHistoryLabel));
+        OnPropertyChanged(nameof(StatusFilterLabel));
+        OnPropertyChanged(nameof(TypeFilterLabel));
+        OnPropertyChanged(nameof(SourceFilterLabel));
+        OnPropertyChanged(nameof(TechnicalDetailsExpandLabel));
+        RefreshFilterOptions();
+        RefreshManagerOptions();
+        foreach (OperationHistoryRowViewModel row in Rows) row.NotifyCopyChanged();
+    }
+
+    private void RefreshFilterOptions()
+    {
+        StatusOptions.Clear();
+        StatusOptions.Add(new(_texts.Get(new("history.filter.status.all")), string.Empty));
+        StatusOptions.Add(new(_texts.Get(OperationCopy.History(OperationHistoryStatus.Succeeded, OperationKind.Install)), "succeeded"));
+        StatusOptions.Add(new(_texts.Get(OperationCopy.History(OperationHistoryStatus.Failed, OperationKind.Install)), "failed"));
+        StatusOptions.Add(new(_texts.Get(OperationCopy.History(OperationHistoryStatus.Cancelled, OperationKind.Install)), "cancelled"));
+        SelectedStatusOption = StatusOptions.FirstOrDefault(option => option.Value == SelectedStatus);
+
+        TypeOptions.Clear();
+        TypeOptions.Add(new(_texts.Get(new("history.filter.type.all")), string.Empty));
+        foreach (OperationHistoryType type in Enum.GetValues<OperationHistoryType>())
+            TypeOptions.Add(new(_texts.Get(OperationCopy.HistoryType(type)), type.ToString().ToLowerInvariant()));
+        SelectedTypeOption = TypeOptions.FirstOrDefault(option => option.Value == SelectedType);
     }
 
     public async Task ClearHistoryAsync()
     {
         if (_history.Records.Count == 0) return;
-        if (!await _presentation.ConfirmAsync("Limpar histórico", "Todos os registros e arquivos de saída das operações serão removidos.", "Limpar")) return;
+        if (!await _presentation.ConfirmAsync(_texts.Get(new("history.confirm.clear.title")),
+            _texts.Plural(new("history.confirm.clear"), _history.Records.Count), ClearHistoryLabel)) return;
         _history.Clear();
-        StatusMessage = "Histórico limpo.";
+        StatusMessage = _texts.Get(new("history.status.cleared"));
     }
 
     public void Remove(OperationHistoryRecord record) => _history.Remove(record);
     public bool CanRepeat(OperationHistoryRecord record) => record.Snapshot is not null;
-    public string RepeatToolTip(OperationHistoryRecord record) => record.Snapshot is null
-        ? "Registro antigo sem dados suficientes" : "Tentar novamente";
+    public string RepeatToolTip(OperationHistoryRecord record) => _texts.Get(new("operations.menu.item.retry"));
 
     public async Task RepeatAsync(OperationHistoryRecord record)
     {
-        if (record.Snapshot is not { } snapshot) { StatusMessage = "Registro antigo sem dados suficientes"; return; }
+        if (record.Snapshot is not { } snapshot) { StatusMessage = _texts.Get(new("history.status.repeatUnavailable")); return; }
         try
         {
             if (snapshot.Kind == OperationKind.Uninstall
-                && !await _presentation.ConfirmAsync("Repetir desinstalação", $"Desinstalar {record.PackageName}?", "Desinstalar")) return;
+                && !await _presentation.ConfirmAsync(_texts.Get(new("history.confirm.repeatUninstall.title")),
+                    _texts.Get(new("history.confirm.package"), CopyArgument.Text("package", DisplayPackageName(record))),
+                    _texts.Get(new("history.confirm.uninstall.action")))) return;
             await OperationReplayService.ReplayAsync(_backend, snapshot);
         }
-        catch (Exception exception) { WinProvisionLog.Warning(exception, "OperationHistory.Repeat"); StatusMessage = $"Não foi possível repetir a operação: {exception.Message}"; }
+        catch (Exception exception) { WinProvisionLog.Warning(exception, "OperationHistory.Repeat"); StatusMessage = _texts.Get(new("history.status.repeatFailed")); }
     }
 
     public async Task UndoAsync(OperationHistoryRecord record)
@@ -138,7 +194,9 @@ public sealed partial class OperationHistoryViewModel : ObservableObject
             switch (record.Type)
             {
                 case OperationHistoryType.Install:
-                    if (!await _presentation.ConfirmAsync("Desfazer instalação", $"Desinstalar {record.PackageName}?", "Desinstalar")) return;
+                    if (!await _presentation.ConfirmAsync(_texts.Get(new("history.confirm.undoInstall.title")),
+                        _texts.Get(new("history.confirm.package"), CopyArgument.Text("package", DisplayPackageName(record))),
+                        _texts.Get(new("history.confirm.uninstall.action")))) return;
                     await _backend.UninstallAsync(CreateApp(record));
                     break;
                 case OperationHistoryType.Uninstall:
@@ -147,14 +205,17 @@ public sealed partial class OperationHistoryViewModel : ObservableObject
                     await _backend.InstallAsync(app, new PackageInstallOptions(Version: app.Version));
                     break;
                 case OperationHistoryType.Update:
-                    if (string.IsNullOrWhiteSpace(record.VersionFrom)) { StatusMessage = "A versão anterior não foi registrada; não é possível desfazer."; return; }
-                    if (!await _presentation.ConfirmAsync("Desfazer atualização", $"Reverter {record.PackageName} para {record.VersionFrom}?", "Reverter")) return;
+                    if (string.IsNullOrWhiteSpace(record.VersionFrom)) { StatusMessage = _texts.Get(new("history.status.undoVersionUnavailable")); return; }
+                    if (!await _presentation.ConfirmAsync(_texts.Get(new("history.confirm.undoUpdate.title")),
+                        _texts.Get(new("history.confirm.undoUpdate"), CopyArgument.Text("package", DisplayPackageName(record)),
+                            CopyArgument.Text("version", record.VersionFrom)),
+                        _texts.Get(new("history.confirm.revert.action")))) return;
                     await _backend.UpdateAsync(new UpgradablePackage { Id = record.PackageId ?? string.Empty, Name = record.PackageName ?? string.Empty,
                         Source = GetPackageSource(record), CurrentVersion = record.VersionTo ?? string.Empty, AvailableVersion = record.VersionFrom });
                     break;
             }
         }
-        catch (Exception exception) { WinProvisionLog.Warning(exception, "OperationHistory.Undo"); StatusMessage = $"Não foi possível desfazer a operação: {exception.Message}"; }
+        catch (Exception exception) { WinProvisionLog.Warning(exception, "OperationHistory.Undo"); StatusMessage = _texts.Get(new("history.status.undoFailed")); }
     }
 
     public async Task LoadLogAsync()
@@ -278,18 +339,25 @@ public sealed partial class OperationHistoryViewModel : ObservableObject
     private void RefreshManagerOptions()
     {
         ManagerOptions.Clear();
-        ManagerOptions.Add(new("Todos os gerenciadores", string.Empty));
+        ManagerOptions.Add(new(_texts.Get(new("history.filter.source.all")), string.Empty));
         if (_preferences.WingetEnabled) ManagerOptions.Add(new("WinGet", "winget"));
         if (_preferences.ChocolateyEnabled) ManagerOptions.Add(new("Chocolatey", "chocolatey"));
         if (!ManagerOptions.Any(option => option.Value.Equals(SelectedManager, StringComparison.OrdinalIgnoreCase)))
             SelectedManager = string.Empty;
+        SelectedManagerOption = ManagerOptions.FirstOrDefault(option => option.Value == SelectedManager);
     }
+
+    private string DisplayPackageName(OperationHistoryRecord record) =>
+        record.PackageName ?? _texts.Get(new("history.package.unknown"));
+
+    internal ICopyProvider CopyProvider => _texts;
+    internal Describe TextDescription => _describe;
 }
 
 public sealed record HistoryFilterOption(string Label, string Value);
 
 [WinRT.GeneratedBindableCustomProperty]
-public sealed partial class OperationHistoryRowViewModel(OperationHistoryRecord record) : ObservableObject
+public sealed partial class OperationHistoryRowViewModel(OperationHistoryRecord record, ICopyProvider texts) : ObservableObject
 {
     private static readonly Brush LightSuccessBackground = new SolidColorBrush(Color.FromArgb(35, 46, 160, 67));
     private static readonly Brush DarkSuccessBackground = new SolidColorBrush(Color.FromArgb(45, 46, 160, 67));
@@ -305,6 +373,7 @@ public sealed partial class OperationHistoryRowViewModel(OperationHistoryRecord 
     private static readonly Brush DarkNeutralForeground = new SolidColorBrush(Color.FromArgb(255, 194, 194, 194));
     private bool _isDarkTheme;
     public OperationHistoryRecord Record { get; } = record;
+    private ICopyProvider Texts { get; } = texts;
 
     public void SetDarkTheme(bool isDark)
     {
@@ -313,40 +382,40 @@ public sealed partial class OperationHistoryRowViewModel(OperationHistoryRecord 
         OnPropertyChanged(nameof(StatusBackground));
         OnPropertyChanged(nameof(StatusForeground));
     }
-    public string TypeLabel => Record.Type switch { OperationHistoryType.Install => "Instalar", OperationHistoryType.Uninstall => "Desinstalar", OperationHistoryType.Update => "Atualizar", _ => "Baixar" };
+    public string TypeLabel => Texts.Get(OperationCopy.HistoryType(Record.Type));
     public string TypeIconKey => Record.Type switch { OperationHistoryType.Install => WinProvision.Store.Icons.IconKeys.ActionDownload, OperationHistoryType.Uninstall => WinProvision.Store.Icons.IconKeys.ActionDelete, OperationHistoryType.Update => WinProvision.Store.Icons.IconKeys.ActionSync, _ => WinProvision.Store.Icons.IconKeys.ActionCode };
     public string StatusIconKey => Record.Status switch { OperationHistoryStatus.Succeeded => WinProvision.Store.Icons.IconKeys.StatusSuccess, OperationHistoryStatus.Failed => WinProvision.Store.Icons.IconKeys.StatusError, _ => string.Empty };
     public bool HasStatusIconKey => Record.Status != OperationHistoryStatus.Cancelled;
-    public string PackageNameLabel => Record.PackageName ?? Record.PackageId ?? "—";
-    public string PackageIdLabel => string.Equals(Record.PackageId, "Office", StringComparison.OrdinalIgnoreCase) ? "Office" : Record.PackageId ?? string.Empty;
-    public bool HasPackageId => string.Equals(Record.PackageId, "Office", StringComparison.OrdinalIgnoreCase) || !string.IsNullOrWhiteSpace(Record.PackageId);
+    public string PackageNameLabel => Record.PackageName ?? Texts.Get(new("history.package.unknown"));
     public string PackageNameTooltip => PackageNameLabel;
-    public string PackageIdTooltip => PackageIdLabel;
     public string VersionLabel => Record.Type switch
     {
-        OperationHistoryType.Install => Record.VersionTo is null ? "—" : $"→ {Record.VersionTo}",
-        OperationHistoryType.Uninstall => Record.VersionFrom ?? "—",
+        OperationHistoryType.Install => Record.VersionTo is null ? "—" : Texts.Get(new("history.version.to"), CopyArgument.Text("version", Record.VersionTo)),
+        OperationHistoryType.Uninstall => Record.VersionFrom is null ? "—" : Texts.Get(new("history.version.from"), CopyArgument.Text("version", Record.VersionFrom)),
         _ => Record.VersionFrom is null && Record.VersionTo is null ? "—"
-            : $"{Record.VersionFrom ?? "—"} → {Record.VersionTo ?? "—"}"
+            : Record.VersionFrom is null ? Texts.Get(new("history.version.to"), CopyArgument.Text("version", Record.VersionTo!))
+            : Record.VersionTo is null ? Texts.Get(new("history.version.from"), CopyArgument.Text("version", Record.VersionFrom))
+            : Texts.Get(new("history.version.range"), CopyArgument.Text("from", Record.VersionFrom), CopyArgument.Text("to", Record.VersionTo))
     };
-    public string SourceLabel => string.Equals(Record.PackageId, "Office", StringComparison.OrdinalIgnoreCase) ? "Office"
-        : string.IsNullOrWhiteSpace(Record.Manager) ? "—"
+    public string SourceLabel => DisplayManager(Record.Manager) is not { } manager ? Texts.Get(new("history.source.unknown"))
         : string.IsNullOrWhiteSpace(Record.SourceName) || Record.SourceName.Equals(Record.Manager, StringComparison.OrdinalIgnoreCase)
-            ? Record.Manager : Record.Manager + ": " + Record.SourceName;
-    public string StatusLabel => Record.Status switch { OperationHistoryStatus.Succeeded => "Bem-sucedida", OperationHistoryStatus.Failed => "Falhou", _ => "Cancelada" };
+            ? manager : Texts.Get(new("history.source.named"), CopyArgument.Text("manager", manager), CopyArgument.Text("source", Record.SourceName));
+    public string StatusLabel => Texts.Get(OperationCopy.History(Record.Status, ToOperationKind(Record.Type)));
     public string StatusTooltip => StatusLabel;
+    public string DetailsSummary => Texts.Get(new("history.details.summary"), CopyArgument.Text("type", TypeLabel),
+        CopyArgument.Text("status", StatusLabel), CopyArgument.Date("date", Record.FinishedAt));
     public string TimestampLabel
     {
         get
         {
             TimeSpan age = DateTimeOffset.UtcNow - Record.FinishedAt;
-            if (age.TotalDays >= 7) return Record.FinishedAt.ToLocalTime().ToString("dd/MM/yyyy");
-            if (age.TotalDays >= 1) return $"há {(int)age.TotalDays} d";
-            if (age.TotalHours >= 1) return $"há {(int)age.TotalHours} h";
-            return $"há {Math.Max(1, (int)age.TotalMinutes)} min";
+            if (age.TotalDays >= 7) return Texts.Get(new("history.time.date"), CopyArgument.Date("date", Record.FinishedAt));
+            if (age.TotalDays >= 1) return Texts.Plural(new("history.time.days"), (int)age.TotalDays);
+            if (age.TotalHours >= 1) return Texts.Plural(new("history.time.hours"), (int)age.TotalHours);
+            return Texts.Plural(new("history.time.minutes"), Math.Max(1, (int)age.TotalMinutes));
         }
     }
-    public string TimestampTooltip => Record.FinishedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss");
+    public string TimestampTooltip => Texts.Get(new("history.time.tooltip"), CopyArgument.Date("date", Record.FinishedAt));
     private bool HasActionContext => (Record.Manager is "winget" or "chocolatey")
         && !string.IsNullOrWhiteSpace(Record.PackageId)
         && (Record.Type is OperationHistoryType.Install or OperationHistoryType.Uninstall or OperationHistoryType.Update);
@@ -354,16 +423,12 @@ public sealed partial class OperationHistoryRowViewModel(OperationHistoryRecord 
         && (Record.Type is OperationHistoryType.Install or OperationHistoryType.Uninstall
             || Record.Type == OperationHistoryType.Update && Record.VersionFrom is not null);
     public bool CanRepeat => HasActionContext && Record.Snapshot is not null;
-    public string UndoTooltip => CanUndo ? "Desfazer operação"
-        : string.IsNullOrWhiteSpace(Record.PackageId) ? "Registro antigo sem ID do pacote"
-        : Record.Manager is null ? "Registro antigo sem gerenciador"
-        : Record.Status != OperationHistoryStatus.Succeeded ? "Só é possível desfazer operações bem-sucedidas"
-        : Record.Type == OperationHistoryType.Update && Record.VersionFrom is null ? "A versão anterior não foi registrada"
-        : "Esta operação não tem reversão";
-    public string RepeatTooltip => Record.Snapshot is null ? "Registro antigo sem dados suficientes" : CanRepeat ? "Repetir operação"
-        : string.IsNullOrWhiteSpace(Record.PackageId) ? "Registro antigo sem ID do pacote"
-        : Record.Manager is null ? "Registro antigo sem gerenciador"
-        : "Esta operação não pode ser repetida";
+    public string UndoLabel => Texts.Get(new("history.action.undo"));
+    public string RepeatLabel => Texts.Get(new("history.action.repeat"));
+    public string DetailsLabel => Texts.Get(new("history.action.details"));
+    public string RemoveLabel => Texts.Get(new("history.action.remove"));
+    public string UndoTooltip => UndoLabel;
+    public string RepeatTooltip => Texts.Get(new("operations.menu.item.retry"));
     public bool HasOutput => !string.IsNullOrWhiteSpace(Record.OutputFile);
     public Brush StatusBackground => Record.Status switch
     {
@@ -376,5 +441,38 @@ public sealed partial class OperationHistoryRowViewModel(OperationHistoryRecord 
         OperationHistoryStatus.Succeeded => _isDarkTheme ? DarkSuccessForeground : LightSuccessForeground,
         OperationHistoryStatus.Failed => _isDarkTheme ? DarkFailureForeground : LightFailureForeground,
         _ => _isDarkTheme ? DarkNeutralForeground : LightNeutralForeground
+    };
+
+    public void NotifyCopyChanged()
+    {
+        OnPropertyChanged(nameof(TypeLabel));
+        OnPropertyChanged(nameof(PackageNameLabel));
+        OnPropertyChanged(nameof(VersionLabel));
+        OnPropertyChanged(nameof(SourceLabel));
+        OnPropertyChanged(nameof(StatusLabel));
+        OnPropertyChanged(nameof(DetailsSummary));
+        OnPropertyChanged(nameof(TimestampLabel));
+        OnPropertyChanged(nameof(TimestampTooltip));
+        OnPropertyChanged(nameof(UndoLabel));
+        OnPropertyChanged(nameof(RepeatLabel));
+        OnPropertyChanged(nameof(DetailsLabel));
+        OnPropertyChanged(nameof(RemoveLabel));
+        OnPropertyChanged(nameof(UndoTooltip));
+        OnPropertyChanged(nameof(RepeatTooltip));
+    }
+
+    private static OperationKind ToOperationKind(OperationHistoryType type) => type switch
+    {
+        OperationHistoryType.Install => OperationKind.Install,
+        OperationHistoryType.Update => OperationKind.Update,
+        OperationHistoryType.Uninstall => OperationKind.Uninstall,
+        _ => OperationKind.Download
+    };
+
+    private static string? DisplayManager(string? manager) => manager?.ToLowerInvariant() switch
+    {
+        "winget" => "WinGet",
+        "chocolatey" => "Chocolatey",
+        _ => null
     };
 }

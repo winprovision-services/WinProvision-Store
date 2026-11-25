@@ -10,6 +10,7 @@ using Microsoft.UI.Windowing;
 using Windows.Graphics;
 using WinProvision.Core.Models;
 using WinProvision.Core.Services;
+using WinProvision.Copy;
 using WinProvision.Store.Services;
 using WinProvision.Store.Icons;
 using WinProvision.Store.ViewModels;
@@ -23,6 +24,7 @@ public sealed partial class MainWindow : Window
     private readonly Windows.UI.ViewManagement.UISettings _motionSettings = new();
     private readonly OperationsViewModel _operations;
     private readonly IOperationsPanelCatalog _operationsPanelCatalog;
+    private readonly ICopyProvider _copyProvider;
     private readonly ToastMessageService _toastMessages;
     private readonly MainShellDefinition _shell;
     private readonly MainShellCommandRegistry _shellCommands;
@@ -63,6 +65,8 @@ public sealed partial class MainWindow : Window
     {
         _services = services;
         InitializeComponent();
+        _copyProvider = services.GetRequiredService<ICopyProvider>();
+        _copyProvider.Changed += (_, _) => RefreshActiveSearchPresentation();
 #if DEBUG
         Icons.IconThemeProbe.Attach(Root);
 #endif
@@ -769,7 +773,9 @@ public sealed partial class MainWindow : Window
     {
         TitleBarSearchBox.Text = _activeSearchTarget?.SearchText ?? string.Empty;
         string placeholderKey = _activeSearchDefinition?.Placeholder ?? "search.placeholder";
-        TitleBarSearchBox.PlaceholderText = PackageScreenCatalog.Default.GetText(placeholderKey, placeholderKey);
+        TitleBarSearchBox.PlaceholderText = _currentNavigationTag == "operation-history"
+            ? _copyProvider.Get(new("history.search.placeholder"))
+            : PackageScreenCatalog.Default.GetText(placeholderKey, placeholderKey);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(TitleBarSearchBox, TitleBarSearchBox.PlaceholderText);
         UpdateTitleBarSearchLayout();
     }

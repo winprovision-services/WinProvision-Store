@@ -1,6 +1,5 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.Extensions.DependencyInjection;
 using WinProvision.Core.Models;
 using WinProvision.Store.Services;
 using WinProvision.Store.Controls;
@@ -43,12 +42,15 @@ public sealed partial class OperationHistoryPage : Page, ITitleBarSearchTarget
     {
         ViewModel.SetDarkTheme(ActualTheme == ElementTheme.Dark);
         ViewModel.Refresh();
-        if (HistoryTabs.SelectedIndex == 1) await LoadLogAndScrollAsync();
     }
 
     private async void HistoryTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_suppressLogSelectionReload && HistoryTabs.SelectedIndex == 1) await LoadLogAndScrollAsync();
+        if (!_suppressLogSelectionReload && HistoryTabs.SelectedIndex == 1)
+        {
+            TechnicalLogsExpander.IsExpanded = true;
+            await LoadLogAndScrollAsync();
+        }
     }
 
     private async Task LoadLogAndScrollAsync() => await HistoryLogViewer.LoadAsync();
@@ -60,6 +62,7 @@ public sealed partial class OperationHistoryPage : Page, ITitleBarSearchTarget
         try
         {
             HistoryTabs.SelectedIndex = 1;
+            TechnicalLogsExpander.IsExpanded = true;
             await HistoryLogViewer.LoadAsync(managerId);
         }
         finally { _suppressLogSelectionReload = false; }
@@ -81,9 +84,10 @@ public sealed partial class OperationHistoryPage : Page, ITitleBarSearchTarget
     private async void ViewOutput_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: OperationHistoryRecord record }) return;
-        var texts = App.CurrentApp.Services.GetRequiredService<IOperationTextProvider>();
+        OperationHistoryRowViewModel? row = ViewModel.Rows.FirstOrDefault(candidate => ReferenceEquals(candidate.Record, record));
         await OperationOutputDialog.ShowAsync(XamlRoot,
-            texts.Format("operations.output.historyTitle", new Dictionary<string, string?> { ["packageName"] = record.PackageName }),
-            ViewModel.ReadOutput(record), texts.GetText);
+            ViewModel.CopyProvider.Get(new("history.output.title"), WinProvision.Copy.CopyArgument.Text("package",
+                record.PackageName ?? ViewModel.CopyProvider.Get(new("history.package.unknown")))),
+            ViewModel.ReadOutput(record), ViewModel.CopyProvider, ViewModel.TextDescription, summary: row?.DetailsSummary);
     }
 }

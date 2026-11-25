@@ -147,7 +147,8 @@ public sealed partial class OperationsQueuePanel : UserControl
     {
         if (ViewModel is not { } vm) return;
         vm.SelectOutput(item); vm.SetAutoDismissPopupOpen(true);
-        try { await OperationOutputDialog.ShowAsync(XamlRoot, vm.OutputTitle, vm.OutputText, vm.GetText, redactCopy: true); }
+        try { await OperationOutputDialog.ShowAsync(XamlRoot, vm.OutputTitle, vm.OutputText, vm.CopyProvider,
+            App.CurrentApp.Services.GetRequiredService<WinProvision.Copy.Composition.Describe>(), redactCopy: true, summary: item.PackageName); }
         finally { vm.SetAutoDismissPopupOpen(false); }
     }
     private void LoadVisibleIcons()

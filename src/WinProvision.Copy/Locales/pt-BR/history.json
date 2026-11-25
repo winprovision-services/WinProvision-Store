@@ -6,5 +6,249 @@
   "empty.history.subtitle": {
     "role": "Subtitle",
     "text": "Ajustar os filtros ou aguardar novas operações."
+  },
+  "history.action.undo": {
+    "role": "Action",
+    "text": "Desfazer"
+  },
+  "history.filter.source.all": {
+    "role": "Hint",
+    "text": "Todas as origens"
+  },
+  "history.time.date": {
+    "role": "Hint",
+    "text": "{date}"
+  },
+  "history.action.repeat": {
+    "role": "Action",
+    "text": "Repetir"
+  },
+  "history.filter.status.label": {
+    "role": "Hint",
+    "text": "Filtrar por status"
+  },
+  "history.time.hours.other": {
+    "role": "Hint",
+    "text": "há {count} horas"
+  },
+  "history.status.repeatFailed": {
+    "role": "Status",
+    "text": "Não foi possível repetir"
+  },
+  "history.time.days.other": {
+    "role": "Hint",
+    "text": "há {count} dias"
+  },
+  "history.version.to": {
+    "role": "Hint",
+    "text": "→ {version}"
+  },
+  "history.column.status": {
+    "role": "Hint",
+    "text": "Status"
+  },
+  "history.confirm.revert.action": {
+    "role": "Action",
+    "text": "Reverter"
+  },
+  "history.type.uninstall": {
+    "role": "Status",
+    "text": "Desinstalação"
+  },
+  "history.type.update": {
+    "role": "Status",
+    "text": "Atualização"
+  },
+  "history.confirm.clear.other": {
+    "role": "Subtitle",
+    "text": "Remover {count} registros e suas saídas?"
+  },
+  "history.confirm.undoInstall.title": {
+    "role": "Title",
+    "text": "Desfazer instalação"
+  },
+  "history.confirm.undoUpdate.title": {
+    "role": "Title",
+    "text": "Desfazer atualização"
+  },
+  "history.status.undoFailed": {
+    "role": "Status",
+    "text": "Não foi possível desfazer"
+  },
+  "history.column.source": {
+    "role": "Hint",
+    "text": "Origem"
+  },
+  "history.action.details": {
+    "role": "Action",
+    "text": "Detalhes"
+  },
+  "history.technical.expand": {
+    "role": "Hint",
+    "text": "Detalhes técnicos"
+  },
+  "history.confirm.undoUpdate": {
+    "role": "Subtitle",
+    "text": "Reverter {package} para a versão {version}?"
+  },
+  "history.time.tooltip": {
+    "role": "Hint",
+    "text": "{date}"
+  },
+  "history.source.unknown": {
+    "role": "Status",
+    "text": "Desconhecida"
+  },
+  "history.confirm.clear.one": {
+    "role": "Subtitle",
+    "text": "Remover {count} registro e suas saídas?"
+  },
+  "history.type.install": {
+    "role": "Status",
+    "text": "Instalação"
+  },
+  "history.action.remove": {
+    "role": "Action",
+    "text": "Remover"
+  },
+  "history.tab.technicalDetails": {
+    "role": "Title",
+    "text": "Detalhes técnicos"
+  },
+  "history.status.cleared": {
+    "role": "Status",
+    "text": "Histórico limpo"
+  },
+  "history.status.undoVersionUnavailable": {
+    "role": "Status",
+    "text": "Versão anterior indisponível"
+  },
+  "history.filter.type.all": {
+    "role": "Hint",
+    "text": "Todos os tipos"
+  },
+  "history.type.download": {
+    "role": "Status",
+    "text": "Download"
+  },
+  "history.status.repeatUnavailable": {
+    "role": "Status",
+    "text": "Operação indisponível"
+  },
+  "history.time.minutes.other": {
+    "role": "Hint",
+    "text": "há {count} minutos"
+  },
+  "history.filter.status.all": {
+    "role": "Hint",
+    "text": "Todos os status"
+  },
+  "history.confirm.package": {
+    "role": "Subtitle",
+    "text": "Continuar com {package}?"
+  },
+  "history.time.minutes.one": {
+    "role": "Hint",
+    "text": "há {count} minuto"
+  },
+  "history.source.named": {
+    "role": "Hint",
+    "text": "{manager}: {source}"
+  },
+  "history.filter.type.label": {
+    "role": "Hint",
+    "text": "Filtrar por tipo"
+  },
+  "history.version.from": {
+    "role": "Hint",
+    "text": "{version} →"
+  },
+  "history.confirm.uninstall.action": {
+    "role": "Action",
+    "text": "Desinstalar"
+  },
+  "history.confirm.clear.title": {
+    "role": "Title",
+    "text": "Limpar histórico"
+  },
+  "history.time.hours.one": {
+    "role": "Hint",
+    "text": "há {count} hora"
+  },
+  "history.column.package": {
+    "role": "Hint",
+    "text": "Aplicativo"
+  },
+  "history.package.unknown": {
+    "role": "Status",
+    "text": "Aplicativo desconhecido"
+  },
+  "history.column.date": {
+    "role": "Hint",
+    "text": "Data"
+  },
+  "history.filter.source.label": {
+    "role": "Hint",
+    "text": "Filtrar por origem"
+  },
+  "history.time.days.one": {
+    "role": "Hint",
+    "text": "há {count} dia"
+  },
+  "history.action.clear": {
+    "role": "Action",
+    "text": "Limpar histórico"
+  },
+  "history.tab.history": {
+    "role": "Title",
+    "text": "Histórico"
+  },
+  "history.column.version": {
+    "role": "Hint",
+    "text": "Versão"
+  },
+  "history.column.operation": {
+    "role": "Hint",
+    "text": "Operação"
+  },
+  "history.column.actions": {
+    "role": "Hint",
+    "text": "Ações"
+  },
+  "history.version.range": {
+    "role": "Hint",
+    "text": "{from} → {to}"
+  },
+  "history.output.title": {
+    "text": "Detalhes de {package}",
+    "role": "Title"
+  },
+  "history.search.placeholder": {
+    "text": "Pesquisar operações",
+    "role": "Hint"
+  },
+  "history.technical.copy": {
+    "text": "Copiar registro",
+    "role": "Action"
+  },
+  "history.technical.export": {
+    "text": "Exportar registro",
+    "role": "Action"
+  },
+  "history.technical.source": {
+    "text": "Origem do registro",
+    "role": "Hint"
+  },
+  "history.technical.reload": {
+    "text": "Recarregar",
+    "role": "Action"
+  },
+  "history.details.summary": {
+    "role": "Hint",
+    "text": "{type} · {status} · {date}"
+  },
+  "history.confirm.repeatUninstall.title": {
+    "role": "Title",
+    "text": "Repetir desinstalação"
   }
 }

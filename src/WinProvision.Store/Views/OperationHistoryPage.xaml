@@ -9,6 +9,7 @@
       Loaded="Page_Loaded">
   <Page.Resources>
     <services:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+    <DataTemplate x:Key="HistoryFilterTemplate" x:DataType="vm:HistoryFilterOption"><TextBlock Text="{x:Bind Label, Mode=OneTime}"/></DataTemplate>
     <Style x:Key="HistoryItemContainerStyle" TargetType="ListViewItem">
       <Setter Property="Padding" Value="0"/>
       <Setter Property="MinHeight" Value="40"/>
@@ -28,7 +29,7 @@
         <TabViewItem.Header>
           <StackPanel Orientation="Horizontal" Spacing="8">
             <icons:AppIconElement Key="{icons:IconKey Key=ActionHistory}" />
-            <TextBlock Text="Histórico" VerticalAlignment="Center"/>
+            <TextBlock Text="{x:Bind ViewModel.HistoryTabLabel, Mode=OneWay}" VerticalAlignment="Center"/>
           </StackPanel>
         </TabViewItem.Header>
         <Grid RowSpacing="8" Padding="0,10,0,0">
@@ -36,9 +37,9 @@
           <Grid Grid.Row="0">
             <ListView x:Name="HistoryList" ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}" ItemContainerStyle="{StaticResource HistoryItemContainerStyle}" SelectionMode="None" IsItemClickEnabled="False" Background="{ThemeResource LayerFillColorDefaultBrush}" ScrollViewer.VerticalScrollMode="Enabled" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollMode="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
               <ListView.Header>
-                <Grid Width="{Binding ActualWidth, ElementName=HistoryList}" Padding="8,7" ColumnSpacing="8" Background="{ThemeResource ControlFillColorSecondaryBrush}">
+                <Grid Width="{x:Bind HistoryList.ActualWidth, Mode=OneWay}" Padding="8,7" ColumnSpacing="8" Background="{ThemeResource ControlFillColorSecondaryBrush}">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="120"/><ColumnDefinition Width="1.8*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="1.4*"/><ColumnDefinition Width="120"/><ColumnDefinition Width="88"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
-                  <TextBlock Text="Operação"/><TextBlock Grid.Column="1" Text="Pacote" Margin="4,0"/><TextBlock Grid.Column="2" Text="Versão" Margin="4,0"/><TextBlock Grid.Column="3" Text="Origem" Margin="4,0"/><TextBlock Grid.Column="4" Text="Status"/><TextBlock Grid.Column="5" Text="Data" Margin="4,0"/><TextBlock Grid.Column="6" Text="Ações"/>
+                  <TextBlock Text="{x:Bind ViewModel.HeaderOperation, Mode=OneWay}"/><TextBlock Grid.Column="1" Text="{x:Bind ViewModel.HeaderPackage, Mode=OneWay}" Margin="4,0"/><TextBlock Grid.Column="2" Text="{x:Bind ViewModel.HeaderVersion, Mode=OneWay}" Margin="4,0"/><TextBlock Grid.Column="3" Text="{x:Bind ViewModel.HeaderSource, Mode=OneWay}" Margin="4,0"/><TextBlock Grid.Column="4" Text="{x:Bind ViewModel.HeaderStatus, Mode=OneWay}"/><TextBlock Grid.Column="5" Text="{x:Bind ViewModel.HeaderDate, Mode=OneWay}" Margin="4,0"/><TextBlock Grid.Column="6" Text="{x:Bind ViewModel.HeaderActions, Mode=OneWay}"/>
                 </Grid>
               </ListView.Header>
               <ListView.ItemTemplate>
@@ -48,7 +49,6 @@
                     <Grid VerticalAlignment="Center" ColumnDefinitions="20,*" ColumnSpacing="6"><icons:AppIconElement VerticalAlignment="Center" Key="{x:Bind TypeIconKey, Mode=OneWay}" /><TextBlock Grid.Column="1" Text="{x:Bind TypeLabel, Mode=OneWay}" VerticalAlignment="Center" HorizontalAlignment="Left"/></Grid>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0" Margin="4,0">
                       <TextBlock Text="{x:Bind PackageNameLabel, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind PackageNameTooltip, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
-                      <TextBlock Text="{x:Bind PackageIdLabel, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind PackageIdTooltip, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" Visibility="{x:Bind HasPackageId, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     </StackPanel>
                     <TextBlock Grid.Column="2" Text="{x:Bind VersionLabel, Mode=OneWay}" VerticalAlignment="Center" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind VersionLabel, Mode=OneWay}" Margin="4,0"/>
                     <TextBlock Grid.Column="3" Text="{x:Bind SourceLabel, Mode=OneWay}" VerticalAlignment="Center" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind SourceLabel, Mode=OneWay}" Margin="4,0"/>
@@ -60,10 +60,10 @@
                     </Border>
                     <TextBlock Grid.Column="5" Text="{x:Bind TimestampLabel, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind TimestampTooltip, Mode=OneWay}" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="4,0"/>
                     <StackPanel Grid.Column="6" Orientation="Horizontal" HorizontalAlignment="Left" Spacing="0">
-                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="{x:Bind UndoTooltip, Mode=OneWay}" AutomationProperties.Name="Desfazer operação" IsEnabled="{x:Bind CanUndo, Mode=OneWay}" Tag="{x:Bind Record, Mode=OneWay}" Click="Undo_Click"><icons:AppIconElement Key="{icons:IconKey Key=ActionUndo}" /></Button>
-                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="{x:Bind RepeatTooltip, Mode=OneWay}" AutomationProperties.Name="Repetir operação" IsEnabled="{x:Bind CanRepeat, Mode=OneWay}" Tag="{x:Bind Record, Mode=OneWay}" Click="Repeat_Click"><icons:AppIconElement Key="{icons:IconKey Key=ActionRefresh}" /></Button>
-                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="Ver saída completa" AutomationProperties.Name="Ver saída" IsEnabled="{x:Bind HasOutput, Mode=OneWay}" Tag="{x:Bind Record, Mode=OneWay}" Click="ViewOutput_Click"><icons:AppIconElement Key="{icons:IconKey Key=ActionDocumentSearch}" /></Button>
-                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="Remover do histórico" AutomationProperties.Name="Remover do histórico" Tag="{x:Bind Record, Mode=OneWay}" Click="Remove_Click"><icons:AppIconElement Key="{icons:IconKey Key=ActionDismiss}" /></Button>
+                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="{x:Bind UndoTooltip, Mode=OneWay}" AutomationProperties.Name="{x:Bind UndoLabel, Mode=OneWay}" Visibility="{x:Bind CanUndo, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" Tag="{x:Bind Record, Mode=OneWay}" Click="Undo_Click"><icons:AppIconElement Key="{icons:IconKey Key=ActionUndo}" /></Button>
+                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="{x:Bind RepeatTooltip, Mode=OneWay}" AutomationProperties.Name="{x:Bind RepeatLabel, Mode=OneWay}" Visibility="{x:Bind CanRepeat, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" Tag="{x:Bind Record, Mode=OneWay}" Click="Repeat_Click"><icons:AppIconElement Key="{icons:IconKey Key=ActionRefresh}" /></Button>
+                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="{x:Bind DetailsLabel, Mode=OneWay}" AutomationProperties.Name="{x:Bind DetailsLabel, Mode=OneWay}" IsEnabled="{x:Bind HasOutput, Mode=OneWay}" Tag="{x:Bind Record, Mode=OneWay}" Click="ViewOutput_Click"><icons:AppIconElement Key="{icons:IconKey Key=ActionDocumentSearch}" /></Button>
+                      <Button Style="{StaticResource HistoryFlatIconButtonStyle}" ToolTipService.ToolTip="{x:Bind RemoveLabel, Mode=OneWay}" AutomationProperties.Name="{x:Bind RemoveLabel, Mode=OneWay}" Tag="{x:Bind Record, Mode=OneWay}" Click="Remove_Click"><icons:AppIconElement Key="{icons:IconKey Key=ActionDismiss}" /></Button>
                     </StackPanel>
                   </Grid>
                 </DataTemplate>
@@ -76,23 +76,25 @@
             </StackPanel>
           </Grid>
           <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0,2,0,0">
-            <Button Grid.Column="0" Click="ClearHistory_Click" Height="36" Padding="10,4" AutomationProperties.Name="Limpar histórico">
-              <StackPanel Orientation="Horizontal" Spacing="8"><icons:AppIconElement Key="{icons:IconKey Key=ActionDelete}" /><TextBlock Text="Limpar histórico" VerticalAlignment="Center"/></StackPanel>
+            <Button Grid.Column="0" Click="ClearHistory_Click" Height="36" Padding="10,4" AutomationProperties.Name="{x:Bind ViewModel.ClearHistoryLabel, Mode=OneWay}">
+              <StackPanel Orientation="Horizontal" Spacing="8"><icons:AppIconElement Key="{icons:IconKey Key=ActionDelete}" /><TextBlock Text="{x:Bind ViewModel.ClearHistoryLabel, Mode=OneWay}" VerticalAlignment="Center"/></StackPanel>
             </Button>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-              <ComboBox Width="145" ItemsSource="{x:Bind ViewModel.StatusOptions, Mode=OneWay}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{x:Bind ViewModel.SelectedStatus, Mode=TwoWay}" AutomationProperties.Name="Filtrar por status"/>
-              <ComboBox Width="145" ItemsSource="{x:Bind ViewModel.TypeOptions, Mode=OneWay}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{x:Bind ViewModel.SelectedType, Mode=TwoWay}" AutomationProperties.Name="Filtrar por tipo"/>
-              <ComboBox Width="210" ItemsSource="{x:Bind ViewModel.ManagerOptions, Mode=OneWay}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{x:Bind ViewModel.SelectedManager, Mode=TwoWay}" AutomationProperties.Name="Filtrar por gerenciador"/>
+              <ComboBox Width="145" ItemsSource="{x:Bind ViewModel.StatusOptions, Mode=OneWay}" ItemTemplate="{StaticResource HistoryFilterTemplate}" SelectedItem="{x:Bind ViewModel.SelectedStatusOption, Mode=TwoWay}" AutomationProperties.Name="{x:Bind ViewModel.StatusFilterLabel, Mode=OneWay}"/>
+              <ComboBox Width="145" ItemsSource="{x:Bind ViewModel.TypeOptions, Mode=OneWay}" ItemTemplate="{StaticResource HistoryFilterTemplate}" SelectedItem="{x:Bind ViewModel.SelectedTypeOption, Mode=TwoWay}" AutomationProperties.Name="{x:Bind ViewModel.TypeFilterLabel, Mode=OneWay}"/>
+              <ComboBox Width="210" ItemsSource="{x:Bind ViewModel.ManagerOptions, Mode=OneWay}" ItemTemplate="{StaticResource HistoryFilterTemplate}" SelectedItem="{x:Bind ViewModel.SelectedManagerOption, Mode=TwoWay}" AutomationProperties.Name="{x:Bind ViewModel.SourceFilterLabel, Mode=OneWay}"/>
             </StackPanel>
           </Grid>
         </Grid>
       </TabViewItem>
       <TabViewItem IsClosable="False">
         <TabViewItem.Header>
-          <StackPanel Orientation="Horizontal" Spacing="8"><icons:AppIconElement Key="{icons:IconKey Key=ActionDocumentSearch}" /><TextBlock Text="Registro" VerticalAlignment="Center"/></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8"><icons:AppIconElement Key="{icons:IconKey Key=ActionDocumentSearch}" /><TextBlock Text="{x:Bind ViewModel.TechnicalTabLabel, Mode=OneWay}" VerticalAlignment="Center"/></StackPanel>
         </TabViewItem.Header>
         <Grid HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-          <controls:ManagerLogViewer x:Name="HistoryLogViewer" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+          <Expander x:Name="TechnicalLogsExpander" Header="{x:Bind ViewModel.TechnicalDetailsExpandLabel, Mode=OneWay}" IsExpanded="False">
+            <controls:ManagerLogViewer x:Name="HistoryLogViewer" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+          </Expander>
         </Grid>
       </TabViewItem>
     </TabView>
