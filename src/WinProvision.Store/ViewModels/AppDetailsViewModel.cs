@@ -11,6 +11,8 @@ using WinProvision.Copy.Composition;
 
 namespace WinProvision.Store.ViewModels;
 
+public sealed record PackageScreenshot(string Url, string AccessibleName);
+
 [WinRT.GeneratedBindableCustomProperty]
 public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
 {
@@ -79,8 +81,8 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
     public bool IsPackageIconVisible => _visuals.ShouldLoad(PackageImageKind.PackageIcon)
         && !string.IsNullOrWhiteSpace(_app?.IconUrl);
     public bool IsScreenshotPanelVisible => _visuals.ShouldLoad(PackageImageKind.Screenshot);
-    private string[] _screenshots = [];
-    public string[] Screenshots
+    private PackageScreenshot[] _screenshots = [];
+    public PackageScreenshot[] Screenshots
     {
         get => _screenshots;
         private set
@@ -139,7 +141,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial bool FollowGlobalOptions { get; set; } = true;
     public bool IsCustomOptionsMode => !FollowGlobalOptions || !IsManagerOptionsVisible;
     public bool CanPersistPackageOptions => PersistPackageOptionsCheckBoxIsEnabled && !FollowGlobalOptions;
-    private IEnumerable<VersionChoice> _installVersions = [new("@latest", "")];
+    private IEnumerable<VersionChoice> _installVersions = new[] { new VersionChoice("@latest", "") };
     public sealed record VersionChoice(string Value, string Label);
     public IEnumerable<VersionChoice> InstallVersions { get => _installVersions; set => SetProperty(ref _installVersions, value); }
     [ObservableProperty] public partial bool InstallAllUsersCheckBoxIsEnabled { get; set; } = true;
@@ -248,6 +250,10 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         OnPropertyChanged("Item[]");
         OnPropertyChanged(nameof(PackageEmptyStateText));
         OnPropertyChanged(nameof(OptionsOperations));
+        Screenshots = Screenshots.Select(screenshot => screenshot with
+        {
+            AccessibleName = _copy.Get(new("packages.ui.abrir-captura-de-tela-ampliada-c1a276"))
+        }).ToArray();
         InstallVersions = InstallVersions.Select(option => option.Value == "@latest" ? LatestVersionChoice() : option).ToArray();
         Architectures = Architectures.Select(option => option.Value == "@automatic"
             ? new ArchitectureChoice("@automatic", _copy.Get(new("packages.architecture.automatic"))) : option).ToArray();
@@ -270,6 +276,9 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         StatusText = string.Empty;
     }
     private VersionChoice LatestVersionChoice() => new("@latest", _copy.Get(new("packages.version.latest")));
+    private PackageScreenshot[] LocalizeScreenshots(IEnumerable<string> urls) => urls
+        .Select(url => new PackageScreenshot(url, _copy.Get(new("packages.ui.abrir-captura-de-tela-ampliada-c1a276"))))
+        .ToArray();
     public event EventHandler? CopyChanged;
     private void RefreshLocalizedMetadata()
     {
@@ -360,7 +369,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
             InteractiveInstallCheckBoxIsChecked = false;
             RequiresElevationCheckBoxIsChecked = false;
             IgnoreSecurityHashCheckBoxIsChecked = false;
-            InstallVersions = [LatestVersionChoice()];
+            InstallVersions = new[] { LatestVersionChoice() };
             SelectedInstallVersion = "@latest";
             IsLoadingVersions = false;
             CanLoadVersions = true;
@@ -381,7 +390,8 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         string[] managerArchitectures = PackageManager.SupportedArchitectures.ToArray();
         string[] availableArchitectures = managerArchitectures.Length > 0
             ? managerArchitectures : supportedArchitectures;
-        Architectures = [new("@automatic", _copy.Get(new("packages.architecture.automatic"))), .. availableArchitectures.Select(value => new ArchitectureChoice(value, value))];
+        Architectures = new[] { new ArchitectureChoice("@automatic", _copy.Get(new("packages.architecture.automatic"))) }
+            .Concat(availableArchitectures.Select(value => new ArchitectureChoice(value, value))).ToArray();
         if (preserveOptions)
             SelectedArchitecture = Architectures.Any(option => option.Value.Equals(previousArchitecture, StringComparison.OrdinalIgnoreCase))
                 ? previousArchitecture : "@automatic";
@@ -424,7 +434,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
     }
     private void OnScreenshotsChanged(bool _)
     {
-        Screenshots = _visuals.GetScreenshots(PackageDetails?.Screenshots ?? []).ToArray();
+        Screenshots = LocalizeScreenshots(_visuals.GetScreenshots(PackageDetails?.Screenshots ?? []));
         OnPropertyChanged(nameof(IsScreenshotPanelVisible));
     }
     public void SetLocation(string location) { _installLocation = location; SelectedLocationText = location; UpdateInstallCommandPreview(); }
@@ -456,11 +466,11 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
             await LoadSelectedVersionScopeAsync(token);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception ex)
+        catch (Exception)
         {
             if (_app == app)
             {
-                InstallVersions = [LatestVersionChoice()];
+                InstallVersions = new[] { LatestVersionChoice() };
                 SelectedInstallVersion = "@latest";
                 IsVersionLoadErrorVisible = true;
                 SetStatus(new("packages.status.versionsFailed"));
@@ -505,7 +515,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
             UpdateInstallCommandPreview();
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception ex) { if (_app == app) SetStatus(new("packages.status.scopeFailed")); }
+        catch (Exception) { if (_app == app) SetStatus(new("packages.status.scopeFailed")); }
     }
     public void SetUserScope(bool allUsers)
     {
@@ -549,7 +559,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         IsDescriptionVisible = !string.IsNullOrWhiteSpace(DescriptionText);
         Tags = snapshot.Package.Tags;
         IsTagsListVisible = snapshot.Package.Tags.Count > 0;
-        Screenshots = _visuals.GetScreenshots(snapshot.Package.Screenshots).ToArray();
+        Screenshots = LocalizeScreenshots(_visuals.GetScreenshots(snapshot.Package.Screenshots));
         OnPropertyChanged(nameof(IsScreenshotPanelVisible));
 
         DeveloperText = snapshot.Package.Publisher ?? string.Empty;
@@ -728,7 +738,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
                 SetStatus(new("packages.status.optionsUnavailable"));
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             SetStatus(new("packages.status.optionsSaveFailed"));
         }
@@ -754,7 +764,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
             });
             SetStatus(new("packages.status.globalOptionsSaved"));
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             SetStatus(new("packages.status.globalOptionsSaveFailed"));
         }
@@ -1125,3 +1135,4 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         Clear();
     }
 }
+

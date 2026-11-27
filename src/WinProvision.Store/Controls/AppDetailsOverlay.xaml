@@ -637,12 +637,12 @@
                                                   SelectionChanged="Gallery_SelectionChanged"
                                                   IsEnabled="True">
                                             <FlipView.ItemTemplate>
-                                                <DataTemplate x:DataType="x:String">
+                                                <DataTemplate x:DataType="vm:PackageScreenshot">
                                                     <Button Padding="0" BorderThickness="0" Background="Transparent"
                                                             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
-                                                            AutomationProperties.Name="{Binding [packages.ui.abrir-captura-de-tela-ampliada-c1a276], Mode=OneWay}"
+                                                            AutomationProperties.Name="{x:Bind AccessibleName, Mode=OneTime}"
                                                             Click="ScreenshotPreviewButton_Click">
-                                                        <Image Stretch="Uniform" conv:AsyncImage.SourceUrl="{Binding}" conv:AsyncImage.ImageKind="Screenshot"
+                                                        <Image Stretch="Uniform" conv:AsyncImage.SourceUrl="{x:Bind Url, Mode=OneTime}" conv:AsyncImage.ImageKind="Screenshot"
                                                                conv:AsyncImage.DecodePixelWidth="720" />
                                                     </Button>
                                                 </DataTemplate>

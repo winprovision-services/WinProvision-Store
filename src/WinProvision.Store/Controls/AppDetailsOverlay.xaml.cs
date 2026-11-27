@@ -21,7 +21,7 @@ public sealed partial class AppDetailsOverlay : UserControl
     private readonly IDetailsImageService _images;
     private readonly List<Task> _retired = [];
     private Session? _session;
-    private string[] _screenshots = [];
+    private PackageScreenshot[] _screenshots = [];
     private int _index, _lightboxGeneration;
     private UIElement? _previousFocus;
     private Storyboard? _animation;
@@ -215,7 +215,8 @@ public sealed partial class AppDetailsOverlay : UserControl
     private void CloseButton_Click(object sender, RoutedEventArgs args) => Close();
     private void UpdateScreenshots(Session session, bool preserve)
     {
-        if (preserve && _screenshots.SequenceEqual(_model.Screenshots, StringComparer.OrdinalIgnoreCase)) return;
+        if (preserve && _screenshots.Select(item => item.Url).SequenceEqual(
+                _model.Screenshots.Select(item => item.Url), StringComparer.OrdinalIgnoreCase)) return;
         _screenshots = _model.Screenshots;
         _index = preserve ? Math.Clamp(_index, 0, Math.Max(0, _screenshots.Length - 1)) : 0;
         Gallery.ItemsSource = _screenshots;
@@ -233,7 +234,7 @@ public sealed partial class AppDetailsOverlay : UserControl
         if (Gallery.SelectedIndex < 0 || Gallery.SelectedIndex >= _screenshots.Length) return;
         _index = Gallery.SelectedIndex;
         if (IsLightboxOpen && _session is { } session)
-            Track(session, LoadLightboxAsync(session, _screenshots[_index], ++_lightboxGeneration));
+            Track(session, LoadLightboxAsync(session, _screenshots[_index].Url, ++_lightboxGeneration));
     }
     internal void MoveScreenshot(int offset)
     {
@@ -245,7 +246,7 @@ public sealed partial class AppDetailsOverlay : UserControl
         if (_session is null || _screenshots.Length == 0) return Task.CompletedTask;
         ScreenshotLightboxImage.Source = null;
         ScreenshotLightbox.Visibility = Visibility.Visible; CloseScreenshotLightboxButton.Focus(FocusState.Programmatic);
-        var task = LoadLightboxAsync(_session, _screenshots[_index], ++_lightboxGeneration);
+        var task = LoadLightboxAsync(_session, _screenshots[_index].Url, ++_lightboxGeneration);
         Track(_session, task);
         return task;
     }

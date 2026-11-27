@@ -244,6 +244,20 @@ public sealed class PilotCopyTests
                     && attribute.Name.LocalName is "Text" or "Content" or "AutomationProperties.Name" or "ToolTipService.ToolTip")
                     Assert.StartsWith("{", attribute.Value);
         }
+        var packageDetails = XDocument.Load(FileFromStore("Controls/AppDetailsOverlay.xaml"));
+        foreach (var element in packageDetails.Descendants())
+        {
+            if (element.Name.LocalName is "TextBlock" or "Button" or "CheckBox" or "HyperlinkButton" or "Expander")
+                Assert.DoesNotContain(element.Nodes().OfType<XText>(), node => !string.IsNullOrWhiteSpace(node.Value));
+            foreach (var attribute in element.Attributes())
+            {
+                bool copyAttribute = attribute.Name.LocalName is "Text" or "Content" or "Header" or "PlaceholderText" or "ToolTip" or "Name";
+                bool xamlName = attribute.Name.LocalName == "Name"
+                    && attribute.Name.NamespaceName == "http://schemas.microsoft.com/winfx/2006/xaml";
+                if (copyAttribute && !xamlName && !string.IsNullOrWhiteSpace(attribute.Value))
+                    Assert.StartsWith("{", attribute.Value);
+            }
+        }
 
         string viewModel = File.ReadAllText(FileFromStore("ViewModels/OperationsViewModel.cs"));
         Assert.DoesNotContain("RouteLabel", viewModel, StringComparison.Ordinal);
