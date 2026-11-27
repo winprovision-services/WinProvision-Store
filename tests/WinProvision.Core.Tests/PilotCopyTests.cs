@@ -308,6 +308,12 @@ public sealed class PilotCopyTests
         Assert.DoesNotContain("exception.Message", installedPageCode, StringComparison.Ordinal);
         string updatesPageCode = File.ReadAllText(FileFromStore("Views/UpdatesPage.xaml.cs"));
         Assert.DoesNotContain("exception.Message", updatesPageCode, StringComparison.Ordinal);
+        string updatesProvider = File.ReadAllText(FileFromStore("ViewModels/UpdatesPackageScreenProvider.cs"));
+        Assert.DoesNotMatch("(?:StatusText|Content|Text)\\s*=\\s*\"", updatesProvider);
+        Assert.DoesNotContain("exception.Message", updatesProvider, StringComparison.Ordinal);
+        Assert.DoesNotContain("verificação de hash", updatesProvider, StringComparison.OrdinalIgnoreCase);
+        string updatesViewModel = File.ReadAllText(FileFromStore("ViewModels/UpdatesViewModel.cs"));
+        Assert.DoesNotMatch("ConfirmAsync\\s*\\(\\s*\"", updatesViewModel);
         var packageDetails = XDocument.Load(FileFromStore("Controls/AppDetailsOverlay.xaml"));
         foreach (var element in packageDetails.Descendants())
         {

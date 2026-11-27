@@ -263,7 +263,7 @@ public sealed partial class UpdatesPackageScreenProvider : IPackageScreenProvide
         if (Resolve(row) is not { } package) return;
         if (!string.Equals(package.Source, "winget", StringComparison.OrdinalIgnoreCase))
         {
-            _viewModel.StatusText = "Ignorar a verificação de hash está disponível apenas para pacotes WinGet.";
+            _viewModel.StatusText = CopyProvider.Get(new("updates.status.optionUnavailable"));
             return;
         }
         await _viewModel.RunUpdateOnPackagesAsync(new List<UpgradablePackage> { package }, ignoreSecurityHash: true, cancellationToken: token);
@@ -282,18 +282,22 @@ public sealed partial class UpdatesPackageScreenProvider : IPackageScreenProvide
     {
         try
         {
-            if (await _presentation.PickSaveAsync($"Atualizacoes_{DateTime.Now:yyyyMMdd_HHmm}.csv") is { } path)
+            if (await _presentation.PickSaveAsync($"{CopyProvider.Get(new("updates.export.fileName"))}_{DateTime.Now:yyyyMMdd_HHmm}.csv") is { } path)
                 _viewModel.ExportCsv(path);
         }
-        catch (Exception exception) { _viewModel.StatusText = $"Falha ao exportar: {exception.Message}"; }
+        catch (Exception exception)
+        {
+            WinProvisionLog.Warning(exception, "Updates.ExportCsv");
+            _viewModel.StatusText = CopyProvider.Get(new("updates.status.exportFailed"));
+        }
     }
 
     private void CopyId(PackageScreenRow? row)
     {
         if (Resolve(row) is not { } package) return;
         _viewModel.StatusText = _clipboard.TrySetText(package.Id)
-            ? $"ID '{package.Id}' copiado para a área de transferência."
-            : "Não foi possível copiar o ID.";
+            ? CopyProvider.Get(new("installed.status.copiedId"), CopyArgument.Text("package", package.Id))
+            : CopyProvider.Get(new("installed.status.copyIdFailed"), CopyArgument.Text("package", package.Id));
     }
 
     private void CancelOperations()

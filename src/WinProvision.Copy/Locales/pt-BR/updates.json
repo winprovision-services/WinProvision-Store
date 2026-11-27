@@ -471,6 +471,30 @@
     "role": "Action",
     "text": "Cancelar"
   },
+  "updates.status.optionUnavailable": {
+    "role": "Status",
+    "text": "Opção indisponível"
+  },
+  "updates.export.fileName": {
+    "role": "Hint",
+    "text": "Atualizacoes"
+  },
+  "updates.confirm.sourceChanged.title": {
+    "role": "Title",
+    "text": "Origem alterada"
+  },
+  "updates.confirm.sourceChanged.message": {
+    "role": "Subtitle",
+    "text": "A origem da atualização de {package} mudou. Continuar?"
+  },
+  "updates.confirm.sourceChanged.continue": {
+    "role": "Action",
+    "text": "Continuar"
+  },
+  "updates.confirm.sourceChanged.skip": {
+    "role": "Action",
+    "text": "Pular pacote"
+  },
   "updates.dialog.apply": {
     "role": "Action",
     "text": "Aplicar"

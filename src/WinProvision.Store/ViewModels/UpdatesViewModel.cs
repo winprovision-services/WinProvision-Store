@@ -687,9 +687,11 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
                     && oldUri.Scheme == Uri.UriSchemeHttps && newUri.Scheme == Uri.UriSchemeHttps
                     && !oldUri.Host.Equals(newUri.Host, StringComparison.OrdinalIgnoreCase))
                 {
-                    bool proceed = await _presentation.ConfirmAsync("Domínio do instalador alterado",
-                        $"{package.Name}: o instalador mudou de {oldUri.Host} para {newUri.Host}. Deseja continuar com a atualização?",
-                        "Continuar atualização", "Pular este pacote");
+                    bool proceed = await _presentation.ConfirmAsync(
+                        _copy.Get(new("updates.confirm.sourceChanged.title")),
+                        _copy.Get(new("updates.confirm.sourceChanged.message"), CopyArgument.Text("package", package.Name)),
+                        _copy.Get(new("updates.confirm.sourceChanged.continue")),
+                        _copy.Get(new("updates.confirm.sourceChanged.skip")));
                     if (!proceed) continue;
                 }
             }

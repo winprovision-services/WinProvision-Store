@@ -589,6 +589,36 @@
     "text": "Cancel",
     "draft": true
   },
+  "updates.status.optionUnavailable": {
+    "role": "Status",
+    "text": "Option unavailable",
+    "draft": true
+  },
+  "updates.export.fileName": {
+    "role": "Hint",
+    "text": "Updates",
+    "draft": true
+  },
+  "updates.confirm.sourceChanged.title": {
+    "role": "Title",
+    "text": "Source changed",
+    "draft": true
+  },
+  "updates.confirm.sourceChanged.message": {
+    "role": "Subtitle",
+    "text": "The update source for {package} changed. Continue?",
+    "draft": true
+  },
+  "updates.confirm.sourceChanged.continue": {
+    "role": "Action",
+    "text": "Continue",
+    "draft": true
+  },
+  "updates.confirm.sourceChanged.skip": {
+    "role": "Action",
+    "text": "Skip package",
+    "draft": true
+  },
   "updates.dialog.apply": {
     "role": "Action",
     "text": "Apply",
