@@ -13,6 +13,7 @@ public sealed partial class InstalledPackagesPage : Page
     private Task? _load;
     private ContentDialog? _uninstallOptionsDialog;
     private ContentDialog? _ignoredUpdatesDialog;
+    private bool _copySubscribed;
 
     public InstalledPackagesViewModel ViewModel { get; }
     public InstalledPackageScreenProvider ScreenProvider { get; }
@@ -27,8 +28,40 @@ public sealed partial class InstalledPackagesPage : Page
         ScreenProvider.PresentationActionRequested += HandlePresentationAction;
     }
 
+    private string Text(string key) => ViewModel.Text(key);
+
+    private void Page_CopyChanged(object? sender, EventArgs e)
+    {
+        void Refresh()
+        {
+            if (_ignoredUpdatesDialog is not null)
+            {
+                _ignoredUpdatesDialog.Title = Text("updates.dialog.ignored.title");
+                _ignoredUpdatesDialog.CloseButtonText = Text("updates.dialog.close");
+                _ignoredUpdatesDialog.Content = CreateIgnoredUpdatesContent();
+            }
+            if (_uninstallOptionsDialog is not null)
+            {
+                _uninstallOptionsDialog.Title = Text("installed.dialog.uninstallOptions.title");
+                _uninstallOptionsDialog.CloseButtonText = Text("updates.dialog.close");
+                _uninstallOptionsDialog.Content = new TextBlock
+                {
+                    Text = Text("installed.dialog.uninstallOptions.description"),
+                    TextWrapping = TextWrapping.Wrap
+                };
+            }
+        }
+        if (DispatcherQueue.HasThreadAccess) Refresh();
+        else DispatcherQueue.TryEnqueue(Refresh);
+    }
+
     private async void Page_Loaded(object sender, RoutedEventArgs e)
     {
+        if (!_copySubscribed)
+        {
+            ViewModel.CopyProvider.Changed += Page_CopyChanged;
+            _copySubscribed = true;
+        }
         if (ViewModel.Packages.Count == 0)
         {
             _load = ScreenProvider.RefreshCommand.ExecuteAsync(null);
@@ -38,6 +71,11 @@ public sealed partial class InstalledPackagesPage : Page
 
     private void Page_Unloaded(object sender, RoutedEventArgs e)
     {
+        if (_copySubscribed)
+        {
+            ViewModel.CopyProvider.Changed -= Page_CopyChanged;
+            _copySubscribed = false;
+        }
         ScreenProvider.PresentationActionRequested -= HandlePresentationAction;
         CloseIgnoredOverlay();
         _uninstallOptionsDialog?.Hide();
@@ -52,7 +90,8 @@ public sealed partial class InstalledPackagesPage : Page
         }
         catch (Exception exception)
         {
-            ViewModel.Status = $"Não foi possível abrir a janela: {exception.Message}";
+            ViewModel.Status = Text("operation.failed");
+            WinProvisionLog.Warning(exception, "InstalledPackagesPage.HandlePresentationAction");
         }
     }
 
@@ -63,13 +102,17 @@ public sealed partial class InstalledPackagesPage : Page
         _ignoredUpdatesDialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Atualizações ignoradas",
+            Title = Text("updates.dialog.ignored.title"),
             Content = CreateIgnoredUpdatesContent(),
-            CloseButtonText = "Fechar",
+            CloseButtonText = Text("updates.dialog.close"),
             DefaultButton = ContentDialogButton.Close
         };
         try { await ContentDialogCoordinator.ShowAsync(_ignoredUpdatesDialog); }
-        catch (Exception exception) { ViewModel.Status = $"Não foi possível abrir as atualizações ignoradas: {exception.Message}"; }
+        catch (Exception exception)
+        {
+            ViewModel.Status = Text("operation.failed");
+            WinProvisionLog.Warning(exception, "InstalledPackagesPage.ShowIgnoredUpdates");
+        }
         finally { _ignoredUpdatesDialog = null; }
     }
 
@@ -80,7 +123,7 @@ public sealed partial class InstalledPackagesPage : Page
         {
             content.Children.Add(new TextBlock
             {
-                Text = "Nenhuma atualização está sendo ignorada no momento.",
+                Text = Text("updates.dialog.ignored.empty"),
                 Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
                 TextWrapping = TextWrapping.Wrap
             });
@@ -98,7 +141,7 @@ public sealed partial class InstalledPackagesPage : Page
                     VerticalAlignment = VerticalAlignment.Center,
                     TextTrimming = TextTrimming.CharacterEllipsis
                 });
-                var restore = new Button { Content = "Restaurar", Tag = entry };
+                var restore = new Button { Content = Text("updates.dialog.restore"), Tag = entry };
                 restore.Click += (_, _) =>
                 {
                     if (restore.Tag is IgnoredUpdateEntry ignored) ViewModel.RestoreIgnored(ignored);
@@ -111,7 +154,7 @@ public sealed partial class InstalledPackagesPage : Page
                 content.Children.Add(row);
             }
         }
-        var restoreAll = new Button { Content = "Restaurar todas", HorizontalAlignment = HorizontalAlignment.Left };
+        var restoreAll = new Button { Content = Text("updates.dialog.ignored.restoreAll"), HorizontalAlignment = HorizontalAlignment.Left };
         restoreAll.Click += (_, _) =>
         {
             ViewModel.RestoreAllIgnored();
@@ -132,13 +175,13 @@ public sealed partial class InstalledPackagesPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Opções de desinstalação",
+            Title = Text("installed.dialog.uninstallOptions.title"),
             Content = new TextBlock
             {
-                Text = "O WinProvision usa o WinGet, a API própria e os comandos de desinstalação registrados no Windows como alternativas.",
+                Text = Text("installed.dialog.uninstallOptions.description"),
                 TextWrapping = TextWrapping.Wrap
             },
-            CloseButtonText = "Fechar",
+            CloseButtonText = Text("updates.dialog.close"),
             DefaultButton = ContentDialogButton.Close
         };
         _uninstallOptionsDialog = dialog;

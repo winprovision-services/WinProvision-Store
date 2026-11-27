@@ -32,7 +32,11 @@ public sealed partial class UpdatesPage : Page
             await ViewModel.CheckUpdatesAsync();
             if (!Environment.GetCommandLineArgs().Contains("--capture-updates")) await ViewModel.LoadAutoUpdateStateAsync();
         }
-        catch (Exception exception) { WinProvisionLog.Warning(exception, "UpdatesPage.Load"); ViewModel.StatusText = exception.Message; }
+        catch (Exception exception)
+        {
+            WinProvisionLog.Warning(exception, "UpdatesPage.Load");
+            ViewModel.StatusText = ViewModel.Text("operation.failed");
+        }
     }
     private void Page_Unloaded(object sender, RoutedEventArgs e)
     {

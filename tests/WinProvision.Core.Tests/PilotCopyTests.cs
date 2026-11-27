@@ -109,6 +109,7 @@ public sealed class PilotCopyTests
             "Controls/PackageScreen.xaml.cs", "Controls/PackageScreenRowView.cs", "ViewModels/InstalledPackageScreenProvider.cs",
             "ViewModels/UpdatesPackageScreenProvider.cs", "ViewModels/DiscoverPackageScreenProvider.cs",
             "ViewModels/UpdatesViewModel.cs", "ViewModels/InstalledPackagesViewModel.cs",
+            "Views/InstalledPackagesPage.xaml.cs", "Views/UpdatesPage.xaml.cs",
             "Controls/UpdatesDialogs.xaml", "Controls/UpdatesDialogs.xaml.cs"
         ];
         string source = string.Join("\n", sources.Select(FileFromStore).Select(File.ReadAllText));
@@ -302,6 +303,11 @@ public sealed class PilotCopyTests
         string updatesDialogCode = File.ReadAllText(FileFromStore("Controls/UpdatesDialogs.xaml.cs"));
         Assert.DoesNotContain("ManualWinGetOffers.Describe", updatesDialogCode, StringComparison.Ordinal);
         Assert.DoesNotMatch("(?:Content|Text)\\s*=\\s*\"", updatesDialogCode);
+        string installedPageCode = File.ReadAllText(FileFromStore("Views/InstalledPackagesPage.xaml.cs"));
+        Assert.DoesNotMatch("(?:Content|Text|Title|CloseButtonText)\\s*=\\s*\"", installedPageCode);
+        Assert.DoesNotContain("exception.Message", installedPageCode, StringComparison.Ordinal);
+        string updatesPageCode = File.ReadAllText(FileFromStore("Views/UpdatesPage.xaml.cs"));
+        Assert.DoesNotContain("exception.Message", updatesPageCode, StringComparison.Ordinal);
         var packageDetails = XDocument.Load(FileFromStore("Controls/AppDetailsOverlay.xaml"));
         foreach (var element in packageDetails.Descendants())
         {

@@ -299,6 +299,14 @@
     "role": "Status",
     "text": "Desinstalável"
   },
+  "installed.dialog.uninstallOptions.title": {
+    "role": "Title",
+    "text": "Opções de desinstalação"
+  },
+  "installed.dialog.uninstallOptions.description": {
+    "role": "Hint",
+    "text": "Usar outro método para desinstalar."
+  },
   "installed.status.initial": {
     "role": "Status",
     "text": "Carregar instalados"

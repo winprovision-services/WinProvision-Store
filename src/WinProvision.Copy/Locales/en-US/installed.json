@@ -374,6 +374,16 @@
     "text": "Removable",
     "draft": true
   },
+  "installed.dialog.uninstallOptions.title": {
+    "role": "Title",
+    "text": "Uninstall options",
+    "draft": true
+  },
+  "installed.dialog.uninstallOptions.description": {
+    "role": "Hint",
+    "text": "Use another uninstall method.",
+    "draft": true
+  },
   "installed.status.initial": {
     "role": "Status",
     "text": "Load installed apps",

@@ -163,6 +163,7 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
     private CopyArgument Package(string name) => CopyArgument.Text("package", name);
     private CopyArgument Count(int count) => CopyArgument.Number("count", count);
     internal string Text(string key) => _copy.Get(new(key));
+    public ICopyProvider CopyProvider => _copy;
 
     private IEnumerable<InstalledPackageRow> SelectedPackages =>
         Packages.Where(package => package.IsSearchMatch && package.IsSelected);
