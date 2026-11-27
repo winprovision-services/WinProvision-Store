@@ -545,7 +545,7 @@ public sealed partial class ManagerLogViewer : UserControl
             text = string.Join(Environment.NewLine + Environment.NewLine,
                 new[] { taskText, legacyText }.Where(value => !string.IsNullOrWhiteSpace(value)));
         }
-        await File.WriteAllTextAsync(path, text, new System.Text.UTF8Encoding(false));
+        await File.WriteAllTextAsync(path, OperationOutputDialog.RedactForClipboard(text), new System.Text.UTF8Encoding(false));
     }
 
     private async Task<IReadOnlyList<ManagerTaskLogRecord>> ReadManagerTasksAsync(string manager, int maximumTasks,

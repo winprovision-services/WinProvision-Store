@@ -82,6 +82,19 @@ public sealed class SecurityTests
     }
 
     [Fact]
+    public void TechnicalExportRedactsUserNamesAndCredentials()
+    {
+        const string source = "C:\\Users\\gabriel\\AppData\\Local\\tool.exe Authorization: Bearer test-secret";
+
+        string safe = SensitiveDataRedactor.RedactForExport(source);
+
+        Assert.DoesNotContain("gabriel", safe, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("test-secret", safe, StringComparison.Ordinal);
+        Assert.Contains("C:\\Users\\[redacted]\\AppData", safe, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("[REDACTED]", safe, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void OperationLogsDoNotRetainGitHubToken()
     {
         string token = "ghp_" + new string('a', 36);

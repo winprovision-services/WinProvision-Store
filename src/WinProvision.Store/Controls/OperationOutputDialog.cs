@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using WinProvision.Core.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -62,7 +61,6 @@ internal static class OperationOutputDialog
 
     internal static string RedactForClipboard(string output)
     {
-        string safe = SensitiveDataRedactor.Redact(output);
-        return Regex.Replace(safe, @"(?i)([\\/]Users[\\/])[^\\/\r\n\x22]+", "$1[redacted]");
+        return SensitiveDataRedactor.RedactForExport(output);
     }
 }

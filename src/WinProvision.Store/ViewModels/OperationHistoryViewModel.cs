@@ -179,7 +179,7 @@ public sealed partial class OperationHistoryViewModel : ObservableObject
         {
             if (snapshot.Kind == OperationKind.Uninstall
                 && !await _presentation.ConfirmAsync(_texts.Get(new("history.confirm.repeatUninstall.title")),
-                    _texts.Get(new("history.confirm.package"), CopyArgument.Text("package", DisplayPackageName(record))),
+                    _texts.Get(new("history.confirm.repeatUninstall"), CopyArgument.Text("package", DisplayPackageName(record))),
                     _texts.Get(new("history.confirm.uninstall.action")))) return;
             await OperationReplayService.ReplayAsync(_backend, snapshot);
         }

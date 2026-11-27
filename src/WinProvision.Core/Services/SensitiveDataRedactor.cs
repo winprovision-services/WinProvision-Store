@@ -20,6 +20,12 @@ public static partial class SensitiveDataRedactor
         catch (RegexMatchTimeoutException) { return "[diagnostic omitted: redaction timeout]"; }
     }
 
+    public static string RedactForExport(string value)
+    {
+        string safe = Redact(value);
+        return Regex.Replace(safe, @"(?i)([\\/]Users[\\/])[^\\/\r\n\x22]+", "$1[redacted]");
+    }
+
     public static IReadOnlyList<string> RedactArguments(IReadOnlyList<string> arguments, out IReadOnlyList<string> secretValues)
     {
         var secrets = new HashSet<string>(StringComparer.Ordinal);

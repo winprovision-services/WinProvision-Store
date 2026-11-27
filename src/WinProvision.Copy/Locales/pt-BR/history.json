@@ -147,6 +147,10 @@
     "role": "Subtitle",
     "text": "Continuar com {package}?"
   },
+  "history.confirm.repeatUninstall": {
+    "role": "Subtitle",
+    "text": "Desinstalar {package}?"
+  },
   "history.time.minutes.one": {
     "role": "Hint",
     "text": "há {count} minuto"
