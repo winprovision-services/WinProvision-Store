@@ -373,5 +373,305 @@
     "role": "Status",
     "text": "Removable",
     "draft": true
+  },
+  "installed.status.initial": {
+    "role": "Status",
+    "text": "Load installed apps",
+    "draft": true
+  },
+  "installed.subtitle.total.one": {
+    "role": "Subtitle",
+    "text": "{count} total",
+    "draft": true
+  },
+  "installed.subtitle.total.other": {
+    "role": "Subtitle",
+    "text": "{count} total",
+    "draft": true
+  },
+  "installed.subtitle.visible.one": {
+    "role": "Subtitle",
+    "text": "{count} visible",
+    "draft": true
+  },
+  "installed.subtitle.visible.other": {
+    "role": "Subtitle",
+    "text": "{count} visible",
+    "draft": true
+  },
+  "installed.subtitle.selected.one": {
+    "role": "Subtitle",
+    "text": "{count} selected",
+    "draft": true
+  },
+  "installed.subtitle.selected.other": {
+    "role": "Subtitle",
+    "text": "{count} selected",
+    "draft": true
+  },
+  "installed.subtitle.checkedAt": {
+    "role": "Subtitle",
+    "text": "Checked {date}",
+    "draft": true
+  },
+  "installed.status.selectRemovable": {
+    "role": "Status",
+    "text": "Select a removable item",
+    "draft": true
+  },
+  "installed.confirm.uninstallSelected.title": {
+    "role": "Title",
+    "text": "Uninstall apps",
+    "draft": true
+  },
+  "installed.confirm.uninstallSelected.message": {
+    "role": "Subtitle",
+    "text": "Remove {count} selected items?",
+    "draft": true
+  },
+  "installed.confirm.uninstallSelected.office": {
+    "role": "Subtitle",
+    "text": "Remove items and all Office versions?",
+    "draft": true
+  },
+  "installed.confirm.uninstallOne.title": {
+    "role": "Title",
+    "text": "Uninstall app",
+    "draft": true
+  },
+  "installed.confirm.uninstallOne.message": {
+    "role": "Subtitle",
+    "text": "Remove {package}?",
+    "draft": true
+  },
+  "installed.confirm.uninstallOne.office": {
+    "role": "Subtitle",
+    "text": "Remove all Office versions?",
+    "draft": true
+  },
+  "installed.confirm.uninstall": {
+    "role": "Action",
+    "text": "Uninstall",
+    "draft": true
+  },
+  "installed.status.removingOffice": {
+    "role": "Status",
+    "text": "Removing Office versions",
+    "draft": true
+  },
+  "installed.status.removing": {
+    "role": "Status",
+    "text": "{current}/{total}: {package}",
+    "draft": true
+  },
+  "installed.status.removed.one": {
+    "role": "Status",
+    "text": "{count} item removed",
+    "draft": true
+  },
+  "installed.status.removed.other": {
+    "role": "Status",
+    "text": "{count} items removed",
+    "draft": true
+  },
+  "installed.status.removalPartial": {
+    "role": "Status",
+    "text": "{count} ok; {failures} fail",
+    "draft": true
+  },
+  "installed.status.removalCanceled": {
+    "role": "Status",
+    "text": "Removed: {count}",
+    "draft": true
+  },
+  "installed.status.uninstallUnavailable": {
+    "role": "Status",
+    "text": "Cannot remove {package}",
+    "draft": true
+  },
+  "installed.status.uninstalled": {
+    "role": "Status",
+    "text": "{package} removed",
+    "draft": true
+  },
+  "installed.status.detailsFailed": {
+    "role": "Status",
+    "text": "Could not open {package}",
+    "draft": true
+  },
+  "installed.status.collectionUnavailable": {
+    "role": "Status",
+    "text": "Item cannot be added",
+    "draft": true
+  },
+  "installed.status.addedCollection": {
+    "role": "Status",
+    "text": "{package} added",
+    "draft": true
+  },
+  "installed.status.selectCollectionPackages": {
+    "role": "Status",
+    "text": "Select supported items",
+    "draft": true
+  },
+  "installed.status.addedSelected.one": {
+    "role": "Status",
+    "text": "{count} item added",
+    "draft": true
+  },
+  "installed.status.addedSelected.other": {
+    "role": "Status",
+    "text": "{count} items added",
+    "draft": true
+  },
+  "installed.status.selectToIgnore": {
+    "role": "Status",
+    "text": "Select items to ignore",
+    "draft": true
+  },
+  "installed.status.ignoredSelected.one": {
+    "role": "Status",
+    "text": "{count} update ignored",
+    "draft": true
+  },
+  "installed.status.ignoredSelected.other": {
+    "role": "Status",
+    "text": "{count} updates ignored",
+    "draft": true
+  },
+  "installed.status.ignored": {
+    "role": "Status",
+    "text": "Updates ignored: {package}",
+    "draft": true
+  },
+  "installed.status.restored": {
+    "role": "Status",
+    "text": "Updates restored: {package}",
+    "draft": true
+  },
+  "installed.status.restoredAll": {
+    "role": "Status",
+    "text": "Updates restored",
+    "draft": true
+  },
+  "installed.status.automationUnavailable": {
+    "role": "Status",
+    "text": "Automation unavailable",
+    "draft": true
+  },
+  "installed.status.autoIncluded": {
+    "role": "Status",
+    "text": "{package} added to automation",
+    "draft": true
+  },
+  "installed.status.autoRemoved": {
+    "role": "Status",
+    "text": "{package}: automation off",
+    "draft": true
+  },
+  "installed.status.locationMissing": {
+    "role": "Status",
+    "text": "No location: {package}",
+    "draft": true
+  },
+  "installed.status.locationFailed": {
+    "role": "Status",
+    "text": "Could not open {package}",
+    "draft": true
+  },
+  "installed.status.copiedId": {
+    "role": "Status",
+    "text": "ID copied: {package}",
+    "draft": true
+  },
+  "installed.status.copyIdFailed": {
+    "role": "Status",
+    "text": "Could not copy ID",
+    "draft": true
+  },
+  "installed.status.copiedName": {
+    "role": "Status",
+    "text": "Name copied: {package}",
+    "draft": true
+  },
+  "installed.status.copyNameFailed": {
+    "role": "Status",
+    "text": "Could not copy name",
+    "draft": true
+  },
+  "installed.status.copiedContent": {
+    "role": "Status",
+    "text": "Content copied",
+    "draft": true
+  },
+  "installed.status.copyFailed": {
+    "role": "Status",
+    "text": "Could not copy",
+    "draft": true
+  },
+  "installed.status.selectDownloadPackages": {
+    "role": "Status",
+    "text": "Select items to download",
+    "draft": true
+  },
+  "installed.status.downloading": {
+    "role": "Status",
+    "text": "{current}/{total}: {package}",
+    "draft": true
+  },
+  "installed.status.downloaded.one": {
+    "role": "Status",
+    "text": "{count} file downloaded",
+    "draft": true
+  },
+  "installed.status.downloaded.other": {
+    "role": "Status",
+    "text": "{count} files downloaded",
+    "draft": true
+  },
+  "installed.status.downloadPartial": {
+    "role": "Status",
+    "text": "{count} ok; {failures} fail",
+    "draft": true
+  },
+  "installed.status.downloadCanceled": {
+    "role": "Status",
+    "text": "Downloaded: {count}",
+    "draft": true
+  },
+  "installed.status.exported": {
+    "role": "Status",
+    "text": "Export complete",
+    "draft": true
+  },
+  "installed.status.exportCanceled": {
+    "role": "Status",
+    "text": "Export canceled",
+    "draft": true
+  },
+  "installed.status.exportFailed": {
+    "role": "Status",
+    "text": "Export failed",
+    "draft": true
+  },
+  "installed.status.unknownVersion": {
+    "role": "Status",
+    "text": "Unknown version",
+    "draft": true
+  },
+  "installed.count.one": {
+    "role": "Status",
+    "text": "1 app installed",
+    "draft": true
+  },
+  "installed.count.other": {
+    "role": "Status",
+    "text": "{count} apps installed",
+    "draft": true
+  },
+  "installed.export.header": {
+    "role": "TechnicalDetail",
+    "text": "Name,ID,Version,Source",
+    "draft": true
   }
 }

@@ -298,5 +298,245 @@
   "installed.status.removable": {
     "role": "Status",
     "text": "Desinstalável"
+  },
+  "installed.status.initial": {
+    "role": "Status",
+    "text": "Carregar instalados"
+  },
+  "installed.subtitle.total.one": {
+    "role": "Subtitle",
+    "text": "{count} no total"
+  },
+  "installed.subtitle.total.other": {
+    "role": "Subtitle",
+    "text": "{count} no total"
+  },
+  "installed.subtitle.visible.one": {
+    "role": "Subtitle",
+    "text": "{count} visível"
+  },
+  "installed.subtitle.visible.other": {
+    "role": "Subtitle",
+    "text": "{count} visíveis"
+  },
+  "installed.subtitle.selected.one": {
+    "role": "Subtitle",
+    "text": "{count} selecionado"
+  },
+  "installed.subtitle.selected.other": {
+    "role": "Subtitle",
+    "text": "{count} selecionados"
+  },
+  "installed.subtitle.checkedAt": {
+    "role": "Subtitle",
+    "text": "Verificado em {date}"
+  },
+  "installed.status.selectRemovable": {
+    "role": "Status",
+    "text": "Selecionar item desinstalável"
+  },
+  "installed.confirm.uninstallSelected.title": {
+    "role": "Title",
+    "text": "Desinstalar aplicativos"
+  },
+  "installed.confirm.uninstallSelected.message": {
+    "role": "Subtitle",
+    "text": "Remover {count} itens selecionados?"
+  },
+  "installed.confirm.uninstallSelected.office": {
+    "role": "Subtitle",
+    "text": "Remover itens e todas as versões do Office?"
+  },
+  "installed.confirm.uninstallOne.title": {
+    "role": "Title",
+    "text": "Desinstalar aplicativo"
+  },
+  "installed.confirm.uninstallOne.message": {
+    "role": "Subtitle",
+    "text": "Remover {package}?"
+  },
+  "installed.confirm.uninstallOne.office": {
+    "role": "Subtitle",
+    "text": "Remover todas as versões do Office?"
+  },
+  "installed.confirm.uninstall": {
+    "role": "Action",
+    "text": "Desinstalar"
+  },
+  "installed.status.removingOffice": {
+    "role": "Status",
+    "text": "Removendo versões do Office"
+  },
+  "installed.status.removing": {
+    "role": "Status",
+    "text": "{current}/{total}: {package}"
+  },
+  "installed.status.removed.one": {
+    "role": "Status",
+    "text": "{count} item removido"
+  },
+  "installed.status.removed.other": {
+    "role": "Status",
+    "text": "{count} itens removidos"
+  },
+  "installed.status.removalPartial": {
+    "role": "Status",
+    "text": "{count} ok; {failures} falhas"
+  },
+  "installed.status.removalCanceled": {
+    "role": "Status",
+    "text": "Removidos: {count}"
+  },
+  "installed.status.uninstallUnavailable": {
+    "role": "Status",
+    "text": "Indisponível: {package}"
+  },
+  "installed.status.uninstalled": {
+    "role": "Status",
+    "text": "{package} desinstalado"
+  },
+  "installed.status.detailsFailed": {
+    "role": "Status",
+    "text": "Falha ao abrir {package}"
+  },
+  "installed.status.collectionUnavailable": {
+    "role": "Status",
+    "text": "Item indisponível para coleção"
+  },
+  "installed.status.addedCollection": {
+    "role": "Status",
+    "text": "{package} adicionado"
+  },
+  "installed.status.selectCollectionPackages": {
+    "role": "Status",
+    "text": "Selecionar itens compatíveis"
+  },
+  "installed.status.addedSelected.one": {
+    "role": "Status",
+    "text": "{count} item adicionado"
+  },
+  "installed.status.addedSelected.other": {
+    "role": "Status",
+    "text": "{count} itens adicionados"
+  },
+  "installed.status.selectToIgnore": {
+    "role": "Status",
+    "text": "Selecionar itens para ignorar"
+  },
+  "installed.status.ignoredSelected.one": {
+    "role": "Status",
+    "text": "{count} atualização ignorada"
+  },
+  "installed.status.ignoredSelected.other": {
+    "role": "Status",
+    "text": "{count} atualizações ignoradas"
+  },
+  "installed.status.ignored": {
+    "role": "Status",
+    "text": "Ignorado: {package}"
+  },
+  "installed.status.restored": {
+    "role": "Status",
+    "text": "Restaurado: {package}"
+  },
+  "installed.status.restoredAll": {
+    "role": "Status",
+    "text": "Atualizações restauradas"
+  },
+  "installed.status.automationUnavailable": {
+    "role": "Status",
+    "text": "Automação indisponível"
+  },
+  "installed.status.autoIncluded": {
+    "role": "Status",
+    "text": "{package}: automação ativa"
+  },
+  "installed.status.autoRemoved": {
+    "role": "Status",
+    "text": "{package}: automação pausada"
+  },
+  "installed.status.locationMissing": {
+    "role": "Status",
+    "text": "Local indisponível: {package}"
+  },
+  "installed.status.locationFailed": {
+    "role": "Status",
+    "text": "Falha no local: {package}"
+  },
+  "installed.status.copiedId": {
+    "role": "Status",
+    "text": "ID copiado: {package}"
+  },
+  "installed.status.copyIdFailed": {
+    "role": "Status",
+    "text": "Falha ao copiar ID"
+  },
+  "installed.status.copiedName": {
+    "role": "Status",
+    "text": "Nome copiado: {package}"
+  },
+  "installed.status.copyNameFailed": {
+    "role": "Status",
+    "text": "Falha ao copiar nome"
+  },
+  "installed.status.copiedContent": {
+    "role": "Status",
+    "text": "Conteúdo copiado"
+  },
+  "installed.status.copyFailed": {
+    "role": "Status",
+    "text": "Falha ao copiar"
+  },
+  "installed.status.selectDownloadPackages": {
+    "role": "Status",
+    "text": "Selecionar itens para baixar"
+  },
+  "installed.status.downloading": {
+    "role": "Status",
+    "text": "{current}/{total}: {package}"
+  },
+  "installed.status.downloaded.one": {
+    "role": "Status",
+    "text": "{count} arquivo baixado"
+  },
+  "installed.status.downloaded.other": {
+    "role": "Status",
+    "text": "{count} arquivos baixados"
+  },
+  "installed.status.downloadPartial": {
+    "role": "Status",
+    "text": "{count} ok; {failures} falhas"
+  },
+  "installed.status.downloadCanceled": {
+    "role": "Status",
+    "text": "Baixados: {count}"
+  },
+  "installed.status.exported": {
+    "role": "Status",
+    "text": "Exportação concluída"
+  },
+  "installed.status.exportCanceled": {
+    "role": "Status",
+    "text": "Exportação cancelada"
+  },
+  "installed.status.exportFailed": {
+    "role": "Status",
+    "text": "Falha ao exportar"
+  },
+  "installed.status.unknownVersion": {
+    "role": "Status",
+    "text": "Versão desconhecida"
+  },
+  "installed.count.one": {
+    "role": "Status",
+    "text": "1 aplicativo instalado"
+  },
+  "installed.count.other": {
+    "role": "Status",
+    "text": "{count} aplicativos instalados"
+  },
+  "installed.export.header": {
+    "role": "TechnicalDetail",
+    "text": "Nome,ID,Versão,Origem"
   }
 }

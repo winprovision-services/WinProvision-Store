@@ -5,6 +5,8 @@ using CommunityToolkit.Mvvm.Input;
 using WinProvision.Core.Models;
 using WinProvision.Core.Services;
 using WinProvision.Store.Services;
+using WinProvision.Copy;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace WinProvision.Store.ViewModels;
 
@@ -19,6 +21,10 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
     private readonly IUpdatesIgnoreStore _ignoredUpdates;
     private readonly ApplicationPreferencesService _preferences;
     private readonly OperationPreferencesService _operationPreferences;
+    private readonly ICopyProvider _copy;
+    private string? _statusKey;
+    private CopyArgument[] _statusArguments = [];
+    private decimal? _statusPluralCount;
 
     public ObservableCollection<InstalledPackageRow> Packages { get; } = new();
     public ObservableCollection<InstalledPackageRow> VisiblePackages { get; } = new();
@@ -38,7 +44,7 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
     [ObservableProperty] public partial bool IsInitialLoading { get; private set; }
     [ObservableProperty] public partial bool HasError { get; private set; }
     [ObservableProperty] public partial string ErrorMessage { get; private set; } = string.Empty;
-    [ObservableProperty] public partial string Status { get; set; } = "Carregue os aplicativos instalados.";
+    [ObservableProperty] public partial string Status { get; set; } = string.Empty;
     [ObservableProperty] public partial string ViewMode { get; private set; } = "list";
     [ObservableProperty] public partial bool IsFiltersVisible { get; private set; } = true;
     [ObservableProperty] public partial string SortColumn { get; private set; } = "Name";
@@ -55,7 +61,8 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
         CollectionsViewModel collections,
         IUpdatesIgnoreStore ignoredUpdates,
         ApplicationPreferencesService preferences,
-        OperationPreferencesService? operationPreferences = null)
+        OperationPreferencesService? operationPreferences = null,
+        ICopyProvider? copyProvider = null)
     {
         _installedPackages = installedPackages;
         _backend = backend;
@@ -64,9 +71,12 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
         _collections = collections;
         _ignoredUpdates = ignoredUpdates;
         _preferences = preferences;
+        _copy = copyProvider ?? App.CurrentApp.Services.GetRequiredService<ICopyProvider>();
+        _copy.Changed += Copy_Changed;
         _preferences.WingetEnabledChanged += OnWingetEnabledChanged;
         _preferences.ChocolateyEnabledChanged += OnChocolateyEnabledChanged;
         _operationPreferences = operationPreferences ?? new OperationPreferencesService();
+        SetStatus("installed.status.initial");
 
         RefreshCommand = new AsyncRelayCommand(
             (CancellationToken cancellationToken) => LoadAsync(cancellationToken));
@@ -114,13 +124,44 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
     {
         get
         {
-            string counts = TotalCount == 1
-                ? $"1 pacote foi encontrado, do qual {VisibleCount} {(VisibleCount == 1 ? "corresponde" : "correspondem")} aos filtros especificados."
-                : $"{TotalCount} pacotes foram encontrados, dos quais {VisibleCount} correspondem aos filtros especificados.";
-            return $"{counts} ({SelectedCount} selecionado(s))" +
-                (_lastChecked == default ? string.Empty : $" (Última verificação: {_lastChecked:dd/MM/yyyy HH:mm:ss})");
+            string counts = string.Join(" · ",
+                _copy.Plural(new("installed.subtitle.total"), TotalCount),
+                _copy.Plural(new("installed.subtitle.visible"), VisibleCount),
+                _copy.Plural(new("installed.subtitle.selected"), SelectedCount));
+            return _lastChecked == default ? counts : $"{counts} · {_copy.Get(new("installed.subtitle.checkedAt"), CopyArgument.Date("date", new DateTimeOffset(_lastChecked)))}";
         }
     }
+
+    private void SetStatus(string key, params CopyArgument[] arguments)
+    {
+        _statusKey = key;
+        _statusArguments = arguments;
+        _statusPluralCount = null;
+        Status = _copy.Get(new(key), arguments);
+    }
+
+    private void SetPluralStatus(string key, decimal count, params CopyArgument[] arguments)
+    {
+        _statusKey = key;
+        _statusArguments = arguments;
+        _statusPluralCount = count;
+        Status = _copy.Plural(new(key), count, arguments);
+    }
+
+    private void Copy_Changed(object? sender, EventArgs e)
+    {
+        if (_statusKey is { } key)
+            Status = _statusPluralCount is { } count
+                ? _copy.Plural(new(key), count, _statusArguments)
+                : _copy.Get(new(key), _statusArguments);
+        OnPropertyChanged(nameof(Subtitle));
+        foreach (InstalledPackageRow package in Packages)
+            package.RefreshLocalizedProperties();
+    }
+
+    private CopyArgument Package(string name) => CopyArgument.Text("package", name);
+    private CopyArgument Count(int count) => CopyArgument.Number("count", count);
+    internal string Text(string key) => _copy.Get(new(key));
 
     private IEnumerable<InstalledPackageRow> SelectedPackages =>
         Packages.Where(package => package.IsSearchMatch && package.IsSelected);
@@ -132,7 +173,7 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
         IsBusy = true;
         HasError = false;
         ErrorMessage = string.Empty;
-        Status = "Carregando aplicativos instalados…";
+        SetStatus("installed.status.loading");
         try
         {
             var packages = await _installedPackages.ListAsync(cancellationToken);
@@ -152,18 +193,18 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
 
             _lastChecked = DateTime.Now;
             ApplyFilters();
-            Status = FormatCount(VisibleCount);
+            SetPluralStatus("installed.count", VisibleCount);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            Status = "Carregamento cancelado.";
+            SetStatus("operation.canceled");
         }
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "InstalledPackagesViewModel.LoadAsync");
             HasError = true;
-            ErrorMessage = "Não foi possível carregar os aplicativos instalados. Tente novamente.";
-            Status = ErrorMessage;
+            ErrorMessage = _copy.Get(new("error.catalog"));
+            SetStatus("error.catalog");
         }
         finally
         {
@@ -299,15 +340,14 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
         var selected = SelectedPackages.Where(package => package.CanRemove).ToArray();
         if (selected.Length == 0)
         {
-            Status = "Selecione ao menos um aplicativo compatível com a desinstalação.";
+            SetStatus("installed.status.selectRemovable");
             return;
         }
 
         if (!alreadyConfirmed && !await _presentation.ConfirmAsync(
-                "Desinstalar aplicativos?",
-                $"Os {selected.Length} aplicativos selecionados serão removidos do computador."
-                    + (selected.Any(package => package.IsOffice) ? " A remoção do Microsoft Office inclui todas as versões e edições instaladas." : ""),
-                "Desinstalar"))
+                _copy.Get(new("installed.confirm.uninstallSelected.title")),
+                _copy.Get(new(selected.Any(package => package.IsOffice) ? "installed.confirm.uninstallSelected.office" : "installed.confirm.uninstallSelected.message"), Count(selected.Length)),
+                _copy.Get(new("installed.confirm.uninstall"))))
             return;
 
         IsBusy = true;
@@ -321,7 +361,7 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
             if (office.Length > 0)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                Status = "Removendo todas as versões do Office…";
+                SetStatus("installed.status.removingOffice");
                 var result = await _backend.UninstallAsync(office[0].ToAppEntry(), interactive, requiresElevation);
                 if (result.Success) removed += office.Length;
                 else failures.Add("Microsoft Office");
@@ -334,7 +374,7 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
                 try
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    Status = $"Desinstalando {index + 1} de {selected.Length}: {package.Name}…";
+                    SetStatus("installed.status.removing", Count(index + 1), Count(selected.Length), Package(package.Name));
                     var result = await _backend.UninstallAsync(package.ToAppEntry(), interactive, requiresElevation);
                     lock (failures)
                     {
@@ -350,20 +390,19 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
             }));
 
             await LoadAsync(cancellationToken);
-            Status = failures.Count == 0 && incompatibleScopes.Count == 0
-                ? $"Desinstalação concluída. Aplicativos removidos: {removed}."
-                : $"Removidos: {removed}."
-                    + (failures.Count == 0 ? "" : $" Falha ao remover: {string.Join(", ", failures)}.")
-                    + (incompatibleScopes.Count == 0 ? "" : $" Escopo incompatível: {string.Join(", ", incompatibleScopes)}.");
+            if (failures.Count == 0 && incompatibleScopes.Count == 0)
+                SetPluralStatus("installed.status.removed", removed);
+            else
+                SetStatus("installed.status.removalPartial", Count(removed), Count(failures.Count + incompatibleScopes.Count));
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            Status = $"Desinstalação interrompida. Aplicativos removidos: {removed}.";
+            SetStatus("installed.status.removalCanceled", Count(removed));
         }
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "InstalledPackagesViewModel.RemoveSelectedAsync");
-            Status = $"Não foi possível concluir a desinstalação: {exception.Message}";
+            SetStatus("operation.failed");
         }
         finally
         {
@@ -380,13 +419,13 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
     {
         if (!package.CanRemove)
         {
-            Status = $"A desinstalação de '{package.Name}' não está disponível.";
+            SetStatus("installed.status.uninstallUnavailable", Package(package.Name));
             return;
         }
         if (!alreadyConfirmed && !await _presentation.ConfirmAsync(
-                "Desinstalar aplicativo?",
-                package.IsOffice ? "Todas as versões e edições do Microsoft Office serão removidas do computador." : $"'{package.Name}' será removido do computador.",
-                "Desinstalar"))
+                _copy.Get(new("installed.confirm.uninstallOne.title")),
+                _copy.Get(new(package.IsOffice ? "installed.confirm.uninstallOne.office" : "installed.confirm.uninstallOne.message"), Package(package.Name)),
+                _copy.Get(new("installed.confirm.uninstall"))))
             return;
 
         IsBusy = true;
@@ -396,17 +435,17 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
             if (result.Success)
             {
                 await LoadAsync();
-                Status = $"'{package.Name}' desinstalado.";
+                SetStatus("installed.status.uninstalled", Package(package.Name));
             }
             else
             {
-                Status = WingetErrorTranslator.ToMessage(result.FailureReason, "desinstalar", package.Name);
+                SetStatus(OperationCopy.Failure(result.FailureReason).Value, Package(package.Name));
             }
         }
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "InstalledPackagesViewModel.RemoveSingle");
-            Status = $"Não foi possível desinstalar '{package.Name}': {exception.Message}";
+            SetStatus("operation.failed");
         }
         finally
         {
@@ -423,7 +462,7 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "InstalledPackagesViewModel.ShowDetails");
-            Status = $"Não foi possível abrir os detalhes de '{package.Name}'.";
+            SetStatus("installed.status.detailsFailed", Package(package.Name));
         }
     }
 
@@ -431,12 +470,12 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
     {
         if (!package.CanAddToCollection)
         {
-            Status = "Pacotes locais não podem ser adicionados a uma coleção.";
+            SetStatus("installed.status.collectionUnavailable");
             return;
         }
 
         _collections.Add(package.ToAppEntry());
-        Status = $"'{package.Name}' adicionado à coleção ativa.";
+        SetStatus("installed.status.addedCollection", Package(package.Name));
     }
 
     public void AddSelectedToCollection()
@@ -444,12 +483,12 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
         var selected = SelectedPackages.Where(package => package.CanAddToCollection).ToArray();
         if (selected.Length == 0)
         {
-            Status = "Selecione um pacote WinGet ou Microsoft Store.";
+            SetStatus("installed.status.selectCollectionPackages");
             return;
         }
         foreach (var package in selected)
             _collections.Add(package.ToAppEntry());
-        Status = $"{selected.Length} pacote(s) adicionado(s) à coleção ativa.";
+        SetPluralStatus("installed.status.addedSelected", selected.Length);
     }
 
     public void IgnoreSelectedUpdates()
@@ -457,34 +496,34 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
         var selected = SelectedPackages.ToArray();
         if (selected.Length == 0)
         {
-            Status = "Nenhum pacote selecionado para ignorar atualizações.";
+            SetStatus("installed.status.selectToIgnore");
             return;
         }
         foreach (var package in selected)
             _ignoredUpdates.Ignore(package.Id, "*");
         RefreshIgnoredUpdates();
-        Status = $"Atualizações de {selected.Length} pacote(s) ignoradas.";
+        SetPluralStatus("installed.status.ignoredSelected", selected.Length);
     }
 
     public void Ignore(InstalledPackageRow package)
     {
         _ignoredUpdates.Ignore(package.Id, "*");
         RefreshIgnoredUpdates();
-        Status = $"Atualizações de '{package.Name}' ignoradas.";
+        SetStatus("installed.status.ignored", Package(package.Name));
     }
 
     public void RestoreIgnored(string id)
     {
         _ignoredUpdates.Unignore(id);
         RefreshIgnoredUpdates();
-        Status = $"Atualizações para '{id}' restauradas.";
+        SetStatus("installed.status.restored", Package(id));
     }
 
     public void RestoreIgnored(IgnoredUpdateEntry entry)
     {
         _ignoredUpdates.Unignore(entry);
         RefreshIgnoredUpdates();
-        Status = $"Atualizações para '{entry.AppId}' restauradas.";
+        SetStatus("installed.status.restored", Package(entry.AppId));
     }
 
     public void RestoreAllIgnored()
@@ -492,7 +531,7 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
         foreach (var entry in IgnoredUpdates.ToArray())
             _ignoredUpdates.Unignore(entry);
         RefreshIgnoredUpdates();
-        Status = "Todas as atualizações ignoradas foram restauradas.";
+        SetStatus("installed.status.restoredAll");
     }
 
     public bool IsAutoUpdateSelected(InstalledPackageRow package) =>
@@ -502,21 +541,19 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
     {
         if (package.SourceCategory is not ("WinGet" or "Microsoft Store" or "Chocolatey"))
         {
-            Status = "A automação está disponível para pacotes WinGet e Microsoft Store.";
+            SetStatus("installed.status.automationUnavailable");
             return;
         }
 
         bool included = _preferences.ToggleAutoUpdatePackage(package.Id, package.Source);
-        Status = included
-            ? $"'{package.Name}' incluído nas atualizações automáticas."
-            : $"'{package.Name}' removido das atualizações automáticas.";
+        SetStatus(included ? "installed.status.autoIncluded" : "installed.status.autoRemoved", Package(package.Name));
     }
 
     public void OpenLocation(InstalledPackageRow package)
     {
         if (string.IsNullOrWhiteSpace(package.InstallLocation) || !Directory.Exists(package.InstallLocation))
         {
-            Status = $"Local de instalação não registrado para '{package.Name}'.";
+            SetStatus("installed.status.locationMissing", Package(package.Name));
             return;
         }
 
@@ -530,19 +567,15 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "InstalledPackagesViewModel.OpenLocation");
-            Status = $"Não foi possível abrir a pasta de '{package.Name}'.";
+            SetStatus("installed.status.locationFailed", Package(package.Name));
         }
     }
 
     public void CopyId(InstalledPackageRow package) =>
-        Status = _clipboard.TrySetText(package.Id)
-            ? $"ID '{package.Id}' copiado para a área de transferência."
-            : "Não foi possível copiar o ID.";
+        SetStatus(_clipboard.TrySetText(package.Id) ? "installed.status.copiedId" : "installed.status.copyIdFailed", Package(package.Id));
 
     public void CopyName(InstalledPackageRow package) =>
-        Status = _clipboard.TrySetText(package.Name)
-            ? $"Nome '{package.Name}' copiado para a área de transferência."
-            : "Não foi possível copiar o nome.";
+        SetStatus(_clipboard.TrySetText(package.Name) ? "installed.status.copiedName" : "installed.status.copyNameFailed", Package(package.Name));
 
     public void CopyManualUninstallCommand(InstalledPackageRow package)
     {
@@ -551,9 +584,7 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
             : package.SourceCategory == "Chocolatey"
                 ? $"choco uninstall {package.Id} -y"
                 : $"winget uninstall --id \"{package.Id}\"";
-        Status = _clipboard.TrySetText(command)
-            ? "Comando de desinstalação copiado para a área de transferência."
-            : "Não foi possível copiar o comando.";
+        SetStatus(_clipboard.TrySetText(command) ? "installed.status.copiedContent" : "installed.status.copyFailed");
     }
 
     public async Task DownloadSelectedAsync(CancellationToken cancellationToken = default)
@@ -563,7 +594,7 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
             .ToArray();
         if (selected.Length == 0)
         {
-            Status = "Selecione um pacote WinGet ou Microsoft Store para baixar o instalador.";
+            SetStatus("installed.status.selectDownloadPackages");
             return;
         }
 
@@ -583,7 +614,7 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
                 try
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    Status = $"Baixando instalador {index + 1} de {selected.Length}: {package.Name}…";
+                    SetStatus("installed.status.downloading", Count(index + 1), Count(selected.Length), Package(package.Name));
                     var result = await _backend.DownloadAsync(
                         package.Id,
                         package.SourceCategory == "Microsoft Store" ? "msstore" : package.SourceCategory == "Chocolatey" ? "chocolatey" : "winget",
@@ -599,13 +630,14 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
                 catch (Exception ex) { WinProvisionLog.Warning(ex, "Installed.Download"); failures.Add(package.Name); }
                 finally { batchGate.Release(); }
             }));
-            Status = failures.Count == 0
-                ? $"{downloaded} instalador(es) baixado(s) em {folder}."
-                : $"{downloaded} baixado(s); falha em {failures.Count}: {string.Join(", ", failures)}.";
+            if (failures.Count == 0)
+                SetPluralStatus("installed.status.downloaded", downloaded);
+            else
+                SetStatus("installed.status.downloadPartial", Count(downloaded), Count(failures.Count));
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            Status = $"Download interrompido. Arquivos baixados: {downloaded}.";
+            SetStatus("installed.status.downloadCanceled", Count(downloaded));
         }
         finally
         {
@@ -621,23 +653,23 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
 
         try
         {
-            var csv = new StringBuilder("Nome,ID,Versao,Origem\n");
+            var csv = new StringBuilder(_copy.Get(new("installed.export.header")) + "\n");
             foreach (var package in Packages.Where(package => package.IsSearchMatch))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 csv.AppendLine($"\"{EscapeCsv(package.Name)}\",\"{EscapeCsv(package.Id)}\",\"{EscapeCsv(package.Version)}\",\"{EscapeCsv(package.SourceLabel)}\"");
             }
             AtomicFile.WriteAllText(path, csv.ToString(), Encoding.UTF8);
-            Status = $"Exportado para '{Path.GetFileName(path)}' com sucesso.";
+            SetStatus("installed.status.exported");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            Status = "Exportação cancelada.";
+            SetStatus("installed.status.exportCanceled");
         }
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "InstalledPackagesViewModel.ExportCsv");
-            Status = $"Erro ao exportar: {exception.Message}";
+            SetStatus("installed.status.exportFailed");
         }
     }
 
@@ -681,13 +713,6 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
         ToggleSelectAllCommand.NotifyCanExecuteChanged();
     }
 
-    private static string FormatCount(int count) => count switch
-    {
-        0 => "Nenhum aplicativo instalado.",
-        1 => "1 aplicativo instalado.",
-        _ => $"{count} aplicativos instalados."
-    };
-
     private static string EscapeCsv(string value) => value.Replace("\"", "\"\"", StringComparison.Ordinal);
 
     partial void OnSearchTextChanged(string value) => ApplyFilters();
@@ -728,11 +753,12 @@ public sealed partial class InstalledPackageRow : ObservableObject
     public string VersionLabel => string.IsNullOrWhiteSpace(Version)
         || Version.Equals("Unknown", StringComparison.OrdinalIgnoreCase)
         || Version.Equals("(Unknown)", StringComparison.OrdinalIgnoreCase)
-            ? "Versão desconhecida"
+            ? _owner.Text("installed.status.unknownVersion")
             : Version.Trim().TrimStart('v', 'V');
     public string Source => Package.Source;
     public string SourceCategory => InstalledPackagesService.SourceCategory(Source);
     public string SourceLabel => SourceCategory;
+    internal void RefreshLocalizedProperties() => OnPropertyChanged(nameof(VersionLabel));
     public string SourceIconKey => SourceCategory switch
     {
         "WinGet" => "\uE896",
