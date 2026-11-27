@@ -151,7 +151,7 @@
         <RelativePath>Microsoft.Management.Deployment.winmd</RelativePath>
         <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       </ResolvedFileToPublish>
-      <_WinUICompiledResource Include="$(OutDir)**\*.xbf" />
+      <_WinUICompiledResource Include="$(OutDir)**\*.xbf" Exclude="$(OutDir)publish\**\*.xbf" />
       <ResolvedFileToPublish Include="$(OutDir)$(AssemblyName).pri">
         <RelativePath>$(AssemblyName).pri</RelativePath>
         <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
