@@ -110,11 +110,33 @@ public sealed partial class CopyProvider : ICopyProvider
         {
             string resource = $"WinProvision.Copy.Locales.{language}.{area}.json";
             using Stream stream = assembly.GetManifestResourceStream(resource) ?? throw new InvalidDataException(resource);
-            using JsonDocument document = JsonDocument.Parse(stream);
-            foreach (JsonProperty item in document.RootElement.EnumerateObject())
-                result.Add(item.Name, item.Value.GetProperty("text").GetString() ?? throw new InvalidDataException(item.Name));
+            foreach ((string key, string text) in ParseCatalog(stream, resource))
+                result.Add(key, text);
         }
         return result;
+    }
+
+    internal static IReadOnlyDictionary<string, string> ParseCatalog(Stream stream, string resource)
+    {
+        JsonDocument document;
+        try { document = JsonDocument.Parse(stream); }
+        catch (JsonException exception) { throw new InvalidDataException($"Invalid text catalog '{resource}'.", exception); }
+        using (document)
+        {
+            if (document.RootElement.ValueKind != JsonValueKind.Object || !document.RootElement.EnumerateObject().Any())
+                throw new InvalidDataException($"Text catalog '{resource}' must be a non-empty JSON object.");
+
+            var entries = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (JsonProperty item in document.RootElement.EnumerateObject())
+            {
+                if (item.Value.ValueKind != JsonValueKind.Object
+                    || !item.Value.TryGetProperty("text", out JsonElement value)
+                    || value.ValueKind != JsonValueKind.String)
+                    throw new InvalidDataException($"Text catalog '{resource}' has an invalid entry '{item.Name}'.");
+                entries.Add(item.Name, value.GetString()!);
+            }
+            return entries;
+        }
     }
 
     [GeneratedRegex(@"\{([a-zA-Z][a-zA-Z0-9]*)\}", RegexOptions.CultureInvariant)]

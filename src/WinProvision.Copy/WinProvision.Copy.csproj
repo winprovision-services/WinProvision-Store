@@ -6,6 +6,7 @@
     <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="WinProvision.Core.Tests" />
     <EmbeddedResource Include="Locales/pt-BR/*.json" WithCulture="false"
                       LogicalName="WinProvision.Copy.Locales.pt-BR.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Locales/en-US/*.json" WithCulture="false"

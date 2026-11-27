@@ -24,6 +24,32 @@ public sealed class PilotCopyTests
     }
 
     [Theory]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("{}")]
+    [InlineData("")]
+    public void InvalidCatalogsFailWithResourceName(string json)
+    {
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json));
+        InvalidDataException exception = Assert.Throws<InvalidDataException>(
+            () => CopyProvider.ParseCatalog(stream, "Locales/pt-BR/packages.json"));
+        Assert.Contains("Locales/pt-BR/packages.json", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EveryLocaleCatalogIsANonEmptyJsonObject()
+    {
+        string root = Path.Combine(Root, "src", "WinProvision.Copy", "Locales");
+        foreach (string language in new[] { "pt-BR", "en-US" })
+        foreach (string path in Directory.GetFiles(Path.Combine(root, language), "*.json"))
+        {
+            string resource = Path.GetRelativePath(root, path).Replace('\\', '/');
+            using var stream = File.OpenRead(path);
+            Assert.NotEmpty(CopyProvider.ParseCatalog(stream, resource));
+        }
+    }
+
+    [Theory]
     [InlineData("pt-BR", 1, "1 concluída")]
     [InlineData("pt-BR", 2, "2 concluídas")]
     [InlineData("en-US", 0, "0 completed")]

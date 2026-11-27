@@ -1,1 +1,526 @@
-null
+{
+  "packages.action.cancel": {
+    "role": "Action",
+    "text": "Cancelar"
+  },
+  "packages.action.closeEsc": {
+    "role": "Action",
+    "text": "Fechar"
+  },
+  "packages.action.contribute": {
+    "role": "Action",
+    "text": "Contribuir"
+  },
+  "packages.action.copyCommand": {
+    "role": "Action",
+    "text": "Copiar instrução"
+  },
+  "packages.action.copyHash": {
+    "role": "Action",
+    "text": "Copiar código"
+  },
+  "packages.action.download": {
+    "role": "Action",
+    "text": "Baixar"
+  },
+  "packages.action.options": {
+    "role": "Action",
+    "text": "Opções"
+  },
+  "packages.action.saveOptions": {
+    "role": "Action",
+    "text": "Salvar opções"
+  },
+  "packages.architecture.automatic": {
+    "role": "Hint",
+    "text": "Automática"
+  },
+  "packages.confirm.uninstall.message": {
+    "role": "Subtitle",
+    "text": "Desinstalar {package}?"
+  },
+  "packages.confirm.uninstall.office": {
+    "role": "Subtitle",
+    "text": "Remover todas as versões de {product}?"
+  },
+  "packages.confirm.uninstall.title": {
+    "role": "Title",
+    "text": "Desinstalar aplicativo"
+  },
+  "packages.details.title": {
+    "role": "Title",
+    "text": "Detalhes do pacote"
+  },
+  "packages.hint.copyHash": {
+    "role": "Hint",
+    "text": "Copiar código de integridade"
+  },
+  "packages.hint.customArguments": {
+    "role": "Hint",
+    "text": "Definir opções adicionais para esta operação."
+  },
+  "packages.hint.customVersion": {
+    "role": "Hint",
+    "text": "Informar uma versão"
+  },
+  "packages.hint.installerOverride": {
+    "role": "Hint",
+    "text": "Argumentos de substituição"
+  },
+  "packages.label.abortInstall": {
+    "role": "Hint",
+    "text": "Interromper se o script anterior falhar"
+  },
+  "packages.label.abortUninstall": {
+    "role": "Hint",
+    "text": "Interromper se o script anterior falhar"
+  },
+  "packages.label.abortUpdate": {
+    "role": "Hint",
+    "text": "Interromper se o script anterior falhar"
+  },
+  "packages.label.admin": {
+    "role": "Hint",
+    "text": "Executar como administrador"
+  },
+  "packages.label.afterInstall": {
+    "role": "Hint",
+    "text": "Depois da instalação"
+  },
+  "packages.label.afterUninstall": {
+    "role": "Hint",
+    "text": "Depois da desinstalação"
+  },
+  "packages.label.afterUpdate": {
+    "role": "Hint",
+    "text": "Depois da atualização"
+  },
+  "packages.label.allUsers": {
+    "role": "Hint",
+    "text": "Todos os usuários"
+  },
+  "packages.label.apps": {
+    "role": "Hint",
+    "text": "Aplicativos"
+  },
+  "packages.label.arguments": {
+    "role": "TechnicalDetail",
+    "text": "Argumentos"
+  },
+  "packages.label.autoUpdate": {
+    "role": "Hint",
+    "text": "Atualizar automaticamente"
+  },
+  "packages.label.beforeInstall": {
+    "role": "Hint",
+    "text": "Antes da instalação"
+  },
+  "packages.label.beforeUninstall": {
+    "role": "Hint",
+    "text": "Antes da desinstalação"
+  },
+  "packages.label.beforeUpdate": {
+    "role": "Hint",
+    "text": "Antes da atualização"
+  },
+  "packages.label.closeBeforeOperation": {
+    "role": "Hint",
+    "text": "Fechar antes da operação"
+  },
+  "packages.label.command": {
+    "role": "TechnicalDetail",
+    "text": "Instrução"
+  },
+  "packages.label.commandLine": {
+    "role": "TechnicalDetail",
+    "text": "Linha de comando"
+  },
+  "packages.label.customArguments": {
+    "role": "Hint",
+    "text": "Argumentos personalizados"
+  },
+  "packages.label.destinationCompatibility": {
+    "role": "Hint",
+    "text": "Compatibilidade do destino"
+  },
+  "packages.label.forceClose": {
+    "role": "Hint",
+    "text": "Forçar fechamento"
+  },
+  "packages.label.general": {
+    "role": "Hint",
+    "text": "Geral"
+  },
+  "packages.label.ignoreIntegrityCheck": {
+    "role": "TechnicalDetail",
+    "text": "Ignorar verificação de integridade"
+  },
+  "packages.label.ignoreUpdates": {
+    "role": "Hint",
+    "text": "Ignorar atualizações futuras"
+  },
+  "packages.label.installation": {
+    "role": "Hint",
+    "text": "Instalação"
+  },
+  "packages.label.installedVersion": {
+    "role": "Hint",
+    "text": "Versão instalada"
+  },
+  "packages.label.installFolder": {
+    "role": "Hint",
+    "text": "Pasta de instalação"
+  },
+  "packages.label.installOptions": {
+    "role": "Hint",
+    "text": "Opções de instalação"
+  },
+  "packages.label.interactive": {
+    "role": "Hint",
+    "text": "Instalação interativa"
+  },
+  "packages.label.location": {
+    "role": "Hint",
+    "text": "Local de instalação"
+  },
+  "packages.label.newVersion": {
+    "role": "Hint",
+    "text": "Nova versão"
+  },
+  "packages.label.nextScreenshot": {
+    "role": "Hint",
+    "text": "Próxima captura"
+  },
+  "packages.label.operationBehavior": {
+    "role": "Hint",
+    "text": "Comportamento da operação"
+  },
+  "packages.label.operationScripts": {
+    "role": "Hint",
+    "text": "Scripts da operação"
+  },
+  "packages.label.optionsOperation": {
+    "role": "Hint",
+    "text": "Operação"
+  },
+  "packages.label.packageManifest": {
+    "role": "TechnicalDetail",
+    "text": "Manifesto do pacote"
+  },
+  "packages.label.persistOptions": {
+    "role": "TechnicalDetail",
+    "text": "Manter opções"
+  },
+  "packages.label.previousScreenshot": {
+    "role": "Hint",
+    "text": "Captura anterior"
+  },
+  "packages.label.processesToClose": {
+    "role": "TechnicalDetail",
+    "text": "Processos a fechar"
+  },
+  "packages.label.runNextInstall": {
+    "role": "Hint",
+    "text": "Executar scripts na próxima instalação"
+  },
+  "packages.label.runNextUninstall": {
+    "role": "Hint",
+    "text": "Executar scripts na próxima desinstalação"
+  },
+  "packages.label.runNextUpdate": {
+    "role": "Hint",
+    "text": "Executar scripts na próxima atualização"
+  },
+  "packages.label.scopeAndArchitecture": {
+    "role": "TechnicalDetail",
+    "text": "Escopo e arquitetura"
+  },
+  "packages.label.scripts": {
+    "role": "Hint",
+    "text": "Scripts"
+  },
+  "packages.label.scriptTiming": {
+    "role": "Hint",
+    "text": "Momento de execução"
+  },
+  "packages.label.skipMinor": {
+    "role": "TechnicalDetail",
+    "text": "Ignorar versões menores"
+  },
+  "packages.label.uninstallPrevious": {
+    "role": "Hint",
+    "text": "Desinstalar versão anterior"
+  },
+  "packages.label.useSourceDefaults": {
+    "role": "Hint",
+    "text": "Usar padrões da origem"
+  },
+  "packages.label.version": {
+    "role": "Hint",
+    "text": "Versão"
+  },
+  "packages.metadata.sizeGb": {
+    "role": "TechnicalDetail",
+    "text": "~ {size} GB"
+  },
+  "packages.metadata.sizeMb": {
+    "role": "TechnicalDetail",
+    "text": "~ {size} MB"
+  },
+  "packages.metadata.unavailable": {
+    "role": "TechnicalDetail",
+    "text": "Não disponível"
+  },
+  "packages.metadata.updated": {
+    "role": "TechnicalDetail",
+    "text": "Atualizado: {date}"
+  },
+  "packages.status.addedToCollection": {
+    "role": "Status",
+    "text": "Adicionado à coleção {profile}"
+  },
+  "packages.status.alreadyInCollection": {
+    "role": "Status",
+    "text": "Já está na coleção {profile}"
+  },
+  "packages.status.appVersion": {
+    "role": "Status",
+    "text": "Instalado — versão {version}"
+  },
+  "packages.status.commandCopied": {
+    "role": "Status",
+    "text": "Instrução copiada"
+  },
+  "packages.status.copyFailed": {
+    "role": "Status",
+    "text": "Falha ao copiar"
+  },
+  "packages.status.globalOptionsSaved": {
+    "role": "Status",
+    "text": "Padrão global salvo"
+  },
+  "packages.status.globalOptionsSaveFailed": {
+    "role": "Status",
+    "text": "Falha ao salvar padrão global"
+  },
+  "packages.status.globalOptionsUnavailable": {
+    "role": "Status",
+    "text": "Padrão global indisponível"
+  },
+  "packages.status.hashCopied": {
+    "role": "Status",
+    "text": "Código de integridade copiado"
+  },
+  "packages.status.onlyActiveSources": {
+    "role": "Status",
+    "text": "Origem indisponível"
+  },
+  "packages.status.optionsDefault": {
+    "role": "Status",
+    "text": "Usando as opções padrão"
+  },
+  "packages.status.optionsKept": {
+    "role": "Status",
+    "text": "Opções salvas nesta instalação"
+  },
+  "packages.status.optionsSaved": {
+    "role": "Status",
+    "text": "Opções salvas"
+  },
+  "packages.status.optionsSaveFailed": {
+    "role": "Status",
+    "text": "Falha ao salvar opções"
+  },
+  "packages.status.optionsUnavailable": {
+    "role": "Status",
+    "text": "Opções indisponíveis"
+  },
+  "packages.status.scopeFailed": {
+    "role": "Status",
+    "text": "Falha ao consultar opções"
+  },
+  "packages.status.versionsFailed": {
+    "role": "Status",
+    "text": "Falha ao listar versões"
+  },
+  "packages.status.versionsUnavailable": {
+    "role": "Status",
+    "text": "Versões indisponíveis"
+  },
+  "packages.ui.abrir-captura-de-tela-ampliada-c1a276": {
+    "role": "Action",
+    "text": "Ampliar captura"
+  },
+  "packages.ui.adicionar-pacote": {
+    "role": "Action",
+    "text": "Adicionar"
+  },
+  "packages.ui.argumentos-adicionais-para-atualizar-4e40f8": {
+    "role": "TechnicalDetail",
+    "text": "Argumentos adicionais para atualizar"
+  },
+  "packages.ui.argumentos-adicionais-para-desinstalar-00aa8f": {
+    "role": "TechnicalDetail",
+    "text": "Argumentos adicionais para desinstalar"
+  },
+  "packages.ui.argumentos-adicionais-para-instalar-c0619e": {
+    "role": "TechnicalDetail",
+    "text": "Argumentos adicionais para instalar"
+  },
+  "packages.ui.argumentos-de-substituicao-do-winget-368e42": {
+    "role": "TechnicalDetail",
+    "text": "Argumentos de substituição do WinGet"
+  },
+  "packages.ui.arquitetura-e7783d": {
+    "role": "Hint",
+    "text": "Arquitetura:"
+  },
+  "packages.ui.autor-0c1aa7": {
+    "role": "Hint",
+    "text": "Autor:"
+  },
+  "packages.ui.componente-para-classificar-como-atualizac-e075da": {
+    "role": "Hint",
+    "text": "Componente para classificar como atualização menor"
+  },
+  "packages.ui.desenvolvedor-001b78": {
+    "role": "Hint",
+    "text": "Desenvolvedor:"
+  },
+  "packages.ui.desinstalar-aplicativo-18f08c": {
+    "role": "Action",
+    "text": "Desinstalar aplicativo"
+  },
+  "packages.ui.escolha-a-operacao-para-editar-e-conferir--c6ec77": {
+    "role": "TechnicalDetail",
+    "text": "Escolha a operação para editar e conferir suas opções."
+  },
+  "packages.ui.escolher-pasta-16a484": {
+    "role": "Action",
+    "text": "Escolher pasta..."
+  },
+  "packages.ui.expandir-ou-recolher-opcoes-de-instalacao-5df640": {
+    "role": "Action",
+    "text": "Opções"
+  },
+  "packages.ui.fechar-captura-ampliada-dbce3b": {
+    "role": "Action",
+    "text": "Fechar imagem"
+  },
+  "packages.ui.fechar-imagem-0f0f1b": {
+    "role": "Action",
+    "text": "Fechar imagem"
+  },
+  "packages.ui.gerenciador-de-pacotes-b3665a": {
+    "role": "Hint",
+    "text": "Gerenciador de pacotes:"
+  },
+  "packages.ui.id-do-pacote-c19696": {
+    "role": "TechnicalDetail",
+    "text": "ID do Pacote:"
+  },
+  "packages.ui.ignorar-alteracoes-a-partir-do-componente-88f05d": {
+    "role": "Hint",
+    "text": "Ignorar alterações a partir do componente:"
+  },
+  "packages.ui.informe-um-nome-de-processo-por-linha-com--53a690": {
+    "role": "TechnicalDetail",
+    "text": "Informe um nome de processo por linha (com ou sem .exe). O app tenta fechá-los normalmente; o encerramento forçado só ocorre quando selecionado."
+  },
+  "packages.ui.licenca-06266e": {
+    "role": "Hint",
+    "text": "Licença:"
+  },
+  "packages.ui.notas-de-lancamento-103613": {
+    "role": "Hint",
+    "text": "Notas de lançamento:"
+  },
+  "packages.ui.opcoes-adicionais-de-instalacao-3c4376": {
+    "role": "Hint",
+    "text": "Opções adicionais de instalação"
+  },
+  "packages.ui.pagina-inicial-ef8fcc": {
+    "role": "Hint",
+    "text": "Página Inicial:"
+  },
+  "packages.ui.processos-a-fechar-antes-da-operacao-7c0e0e": {
+    "role": "TechnicalDetail",
+    "text": "Processos a fechar antes da operação"
+  },
+  "packages.ui.salvar-padrao": {
+    "role": "Action",
+    "text": "Salvar padrão"
+  },
+  "packages.ui.script-antes-da-atualizacao-faabc0": {
+    "role": "Hint",
+    "text": "Script antes da atualização"
+  },
+  "packages.ui.script-antes-da-desinstalacao-084f9d": {
+    "role": "Hint",
+    "text": "Script antes da desinstalação"
+  },
+  "packages.ui.script-antes-da-instalacao-9b976e": {
+    "role": "Hint",
+    "text": "Script antes da instalação"
+  },
+  "packages.ui.script-depois-da-atualizacao-66b4fc": {
+    "role": "Hint",
+    "text": "Script depois da atualização"
+  },
+  "packages.ui.script-depois-da-desinstalacao-2e2576": {
+    "role": "Hint",
+    "text": "Script depois da desinstalação"
+  },
+  "packages.ui.script-depois-da-instalacao-e843f3": {
+    "role": "Hint",
+    "text": "Script depois da instalação"
+  },
+  "packages.ui.scripts-locais-do-powershell-executam-como-20dde0": {
+    "role": "TechnicalDetail",
+    "text": "Scripts locais do PowerShell. Executam como o usuário atual, sem elevação automática, antes/depois da operação selecionada. Cada script tem limite de cinco minutos."
+  },
+  "packages.ui.sha256-do-instalador-b6ef7a": {
+    "role": "TechnicalDetail",
+    "text": "SHA256 do Instalador:"
+  },
+  "packages.ui.tipo-de-instalador-bbce65": {
+    "role": "TechnicalDetail",
+    "text": "Tipo de Instalador:"
+  },
+  "packages.ui.ultima-atualizacao-3a9018": {
+    "role": "Hint",
+    "text": "Última atualização:"
+  },
+  "packages.ui.url-das-notas-de-lancamento-b5c805": {
+    "role": "TechnicalDetail",
+    "text": "URL das notas de lançamento:"
+  },
+  "packages.ui.url-do-instalador-0fc8db": {
+    "role": "TechnicalDetail",
+    "text": "URL do Instalador :"
+  },
+  "packages.ui.ver-atualizacoes": {
+    "role": "Action",
+    "text": "Ver atualizações"
+  },
+  "packages.ui.versao-especifica-para-instalar-46330b": {
+    "role": "Hint",
+    "text": "Versão específica para instalar"
+  },
+  "packages.ui.versao-f8cd20": {
+    "role": "Hint",
+    "text": "Versão:"
+  },
+  "packages.version.latest": {
+    "role": "Hint",
+    "text": "Mais recente"
+  },
+  "empty.packages.title": {
+    "role": "Title",
+    "text": "Sem capturas disponíveis"
+  },
+  "empty.packages.subtitle": {
+    "role": "Subtitle",
+    "text": "Contribuir com uma captura para este pacote."
+  }
+}
