@@ -775,7 +775,9 @@ public sealed partial class MainWindow : Window
         string placeholderKey = _activeSearchDefinition?.Placeholder ?? "search.placeholder";
         TitleBarSearchBox.PlaceholderText = _currentNavigationTag == "operation-history"
             ? _copyProvider.Get(new("history.search.placeholder"))
-            : PackageScreenCatalog.Default.GetText(placeholderKey, placeholderKey);
+            : _activeSearchTarget is Controls.PackageScreen packageScreen && !string.IsNullOrWhiteSpace(packageScreen.SearchPlaceholder)
+                ? packageScreen.SearchPlaceholder
+                : PackageScreenCatalog.Default.GetText(placeholderKey, placeholderKey);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(TitleBarSearchBox, TitleBarSearchBox.PlaceholderText);
         UpdateTitleBarSearchLayout();
     }

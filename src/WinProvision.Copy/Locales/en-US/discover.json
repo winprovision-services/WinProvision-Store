@@ -1,0 +1,427 @@
+{
+  "discover.view.grid": {
+    "role": "Action",
+    "text": "Grid",
+    "draft": true
+  },
+  "discover.view.details": {
+    "role": "Action",
+    "text": "Details",
+    "draft": true
+  },
+  "discover.status.card": {
+    "role": "Status",
+    "text": "Status",
+    "draft": true
+  },
+  "discover.action.reload": {
+    "role": "Action",
+    "text": "Reload",
+    "draft": true
+  },
+  "discover.action.filters": {
+    "role": "Action",
+    "text": "Filters",
+    "draft": true
+  },
+  "discover.selection.one": {
+    "role": "Status",
+    "text": "{count} selected",
+    "draft": true
+  },
+  "discover.action.selectAll": {
+    "role": "Action",
+    "text": "Select all",
+    "draft": true
+  },
+  "discover.search.placeholder": {
+    "role": "Hint",
+    "text": "Search apps",
+    "draft": true
+  },
+  "discover.empty.subtitle": {
+    "role": "Subtitle",
+    "text": "Adjust search or filters.",
+    "draft": true
+  },
+  "discover.column.name": {
+    "role": "Hint",
+    "text": "Name",
+    "draft": true
+  },
+  "discover.column.source": {
+    "role": "Hint",
+    "text": "Source",
+    "draft": true
+  },
+  "discover.action.more": {
+    "role": "Action",
+    "text": "More",
+    "draft": true
+  },
+  "discover.action.primary": {
+    "role": "Action",
+    "text": "Primary action",
+    "draft": true
+  },
+  "discover.status.loading": {
+    "role": "Status",
+    "text": "Loading packages…",
+    "draft": true
+  },
+  "discover.column.status": {
+    "role": "Status",
+    "text": "Status",
+    "draft": true
+  },
+  "discover.action.retry": {
+    "role": "Action",
+    "text": "Try again",
+    "draft": true
+  },
+  "discover.column.id": {
+    "role": "Hint",
+    "text": "Package",
+    "draft": true
+  },
+  "discover.selection.other": {
+    "role": "Status",
+    "text": "{count} selected",
+    "draft": true
+  },
+  "discover.column.version": {
+    "role": "Hint",
+    "text": "Version",
+    "draft": true
+  },
+  "discover.empty.title": {
+    "role": "Title",
+    "text": "No apps found",
+    "draft": true
+  },
+  "discover.view.list": {
+    "role": "Action",
+    "text": "List",
+    "draft": true
+  },
+  "discover.sort.label": {
+    "role": "Hint",
+    "text": "Sort by:",
+    "draft": true
+  },
+  "discover.title": {
+    "role": "Title",
+    "text": "Discover",
+    "draft": true
+  },
+  "discover.subtitle.one": {
+    "role": "Subtitle",
+    "text": "{count} app",
+    "draft": true
+  },
+  "discover.subtitle.other": {
+    "role": "Subtitle",
+    "text": "{count} apps",
+    "draft": true
+  },
+  "empty.discover.title": {
+    "role": "Title",
+    "text": "No items found",
+    "draft": true
+  },
+  "empty.discover.subtitle": {
+    "role": "Subtitle",
+    "text": "Adjust the search or filters.",
+    "draft": true
+  },
+  "discover.action.download": {
+    "role": "Action",
+    "text": "Download",
+    "draft": true
+  },
+  "discover.action.copyLink": {
+    "role": "Action",
+    "text": "Copy link",
+    "draft": true
+  },
+  "discover.action.select-all": {
+    "role": "Action",
+    "text": "Select all",
+    "draft": true
+  },
+  "discover.action.copyId": {
+    "role": "Action",
+    "text": "Copy",
+    "draft": true
+  },
+  "discover.action.clearSelection": {
+    "role": "Action",
+    "text": "Clear",
+    "draft": true
+  },
+  "discover.action.manualInstall": {
+    "role": "Action",
+    "text": "Install manually",
+    "draft": true
+  },
+  "discover.action.updateIgnoreHash": {
+    "role": "Action",
+    "text": "Update",
+    "draft": true
+  },
+  "discover.action.addToCollection": {
+    "role": "Action",
+    "text": "Add",
+    "draft": true
+  },
+  "discover.action.installAdmin": {
+    "role": "MenuAction",
+    "text": "Install as admin",
+    "draft": true
+  },
+  "discover.action.clear": {
+    "role": "Action",
+    "text": "Clear",
+    "draft": true
+  },
+  "discover.action.details": {
+    "role": "Action",
+    "text": "Details",
+    "draft": true
+  },
+  "discover.action.manageOptions": {
+    "role": "Action",
+    "text": "Options",
+    "draft": true
+  },
+  "discover.action.install": {
+    "role": "Action",
+    "text": "Install",
+    "draft": true
+  },
+  "discover.action.installInteractive": {
+    "role": "MenuAction",
+    "text": "Install interactively",
+    "draft": true
+  },
+  "empty.discover.search.title": {
+    "role": "Title",
+    "text": "No apps found",
+    "draft": true
+  },
+  "empty.discover.search.subtitle": {
+    "role": "Subtitle",
+    "text": "Search by app name.",
+    "draft": true
+  },
+  "discover.filter.mode.name": {
+    "role": "Hint",
+    "text": "Name",
+    "draft": true
+  },
+  "discover.filter.section.filters": {
+    "role": "Hint",
+    "text": "Filters",
+    "draft": true
+  },
+  "discover.filter.category": {
+    "role": "Hint",
+    "text": "Category",
+    "draft": true
+  },
+  "discover.column.relevance": {
+    "role": "Hint",
+    "text": "Relevance",
+    "draft": true
+  },
+  "discover.filter.section.search": {
+    "role": "Hint",
+    "text": "Search",
+    "draft": true
+  },
+  "discover.filter.category.value.gaming": {
+    "role": "Hint",
+    "text": "Gaming",
+    "draft": true
+  },
+  "discover.filter.removable": {
+    "role": "Hint",
+    "text": "Removable",
+    "draft": true
+  },
+  "discover.filter.category.value.utilities": {
+    "role": "Hint",
+    "text": "Utilities",
+    "draft": true
+  },
+  "discover.filter.category.value.browsers": {
+    "role": "Hint",
+    "text": "Browsers",
+    "draft": true
+  },
+  "discover.filter.category.value.all": {
+    "role": "Hint",
+    "text": "All",
+    "draft": true
+  },
+  "discover.filter.system": {
+    "role": "Hint",
+    "text": "Hide system components",
+    "draft": true
+  },
+  "discover.column.versionTransition": {
+    "role": "Hint",
+    "text": "Versions",
+    "draft": true
+  },
+  "discover.filter.mode.id": {
+    "role": "Hint",
+    "text": "Package name",
+    "draft": true
+  },
+  "discover.filter.hideSameVersion": {
+    "role": "Hint",
+    "text": "Hide matching versions",
+    "draft": true
+  },
+  "discover.column.newVersion": {
+    "role": "Hint",
+    "text": "New version",
+    "draft": true
+  },
+  "discover.filter.section.sources": {
+    "role": "Hint",
+    "text": "Sources",
+    "draft": true
+  },
+  "discover.filter.mode.both": {
+    "role": "Hint",
+    "text": "Name and package",
+    "draft": true
+  },
+  "discover.filter.category.value.security": {
+    "role": "Hint",
+    "text": "Security",
+    "draft": true
+  },
+  "discover.filter.searchMode": {
+    "role": "Hint",
+    "text": "Search by",
+    "draft": true
+  },
+  "discover.filter.selected": {
+    "role": "Hint",
+    "text": "Selected only",
+    "draft": true
+  },
+  "discover.filter.category.value.development": {
+    "role": "Hint",
+    "text": "Development",
+    "draft": true
+  },
+  "discover.filter.category.value.multimedia": {
+    "role": "Hint",
+    "text": "Multimedia",
+    "draft": true
+  },
+  "discover.filter.section.categories": {
+    "role": "Hint",
+    "text": "Categories",
+    "draft": true
+  },
+  "discover.filter.category.value.productivity": {
+    "role": "Hint",
+    "text": "Productivity",
+    "draft": true
+  },
+  "discover.filter.mode.exact": {
+    "role": "Hint",
+    "text": "Exact match",
+    "draft": true
+  },
+  "discover.status.available": {
+    "role": "Status",
+    "text": "Available",
+    "draft": true
+  },
+  "discover.status.installing": {
+    "role": "Status",
+    "text": "Installing",
+    "draft": true
+  },
+  "discover.hero.details": {
+    "role": "Action",
+    "text": "View details",
+    "draft": true
+  },
+  "discover.hero.previous": {
+    "role": "Hint",
+    "text": "Previous banner",
+    "draft": true
+  },
+  "discover.hero.next": {
+    "role": "Hint",
+    "text": "Next banner",
+    "draft": true
+  },
+  "discover.hero.banner1": {
+    "role": "Hint",
+    "text": "Show banner 1",
+    "draft": true
+  },
+  "discover.hero.banner2": {
+    "role": "Hint",
+    "text": "Show banner 2",
+    "draft": true
+  },
+  "discover.hero.banner3": {
+    "role": "Hint",
+    "text": "Show banner 3",
+    "draft": true
+  },
+  "discover.hero.rotation.pause": {
+    "role": "Hint",
+    "text": "Pause rotation",
+    "draft": true
+  },
+  "discover.hero.rotation.resume": {
+    "role": "Hint",
+    "text": "Resume rotation",
+    "draft": true
+  },
+  "discover.hero.help": {
+    "role": "Hint",
+    "text": "Open app details",
+    "draft": true
+  },
+  "discover.shelf.popular.more": {
+    "role": "Hint",
+    "text": "View more popular apps",
+    "draft": true
+  },
+  "discover.shelf.popular.title": {
+    "role": "Title",
+    "text": "Trending",
+    "draft": true
+  },
+  "discover.shelf.popular.empty": {
+    "role": "Subtitle",
+    "text": "Sync the catalog to view apps.",
+    "draft": true
+  },
+  "discover.shelf.store.more": {
+    "role": "Hint",
+    "text": "View more from Microsoft Store",
+    "draft": true
+  },
+  "discover.shelf.store.title": {
+    "role": "Title",
+    "text": "Popular on Store",
+    "draft": true
+  },
+  "discover.shelf.store.empty": {
+    "role": "Subtitle",
+    "text": "Sync the catalog to view apps.",
+    "draft": true
+  }
+}

@@ -6,6 +6,8 @@ using CommunityToolkit.Mvvm.Input;
 using WinProvision.Core.Models;
 using WinProvision.Core.Services;
 using WinProvision.Store.Services;
+using WinProvision.Copy;
+using WinProvision.Copy.Composition;
 
 namespace WinProvision.Store.ViewModels;
 
@@ -13,6 +15,8 @@ namespace WinProvision.Store.ViewModels;
 [WinRT.GeneratedBindableCustomProperty]
 public sealed partial class DiscoverPackageScreenProvider : IPackageScreenProvider, IDisposable
 {
+    private ICopyProvider CopyProvider => ((IPackageScreenProvider)this).CopyProvider;
+    private Describe TextDescription => ((IPackageScreenProvider)this).TextDescription;
     private static readonly PackageScreenFilterValue[] SearchModes =
     [
         new("name", "Nome"), new("id", "Identificador"), new("both", "Nome e identificador"), new("exact", "Correspondência exata")
@@ -98,14 +102,14 @@ public sealed partial class DiscoverPackageScreenProvider : IPackageScreenProvid
     public event PropertyChangedEventHandler? PropertyChanged;
     public event Action<string, PackageScreenRow?>? PresentationActionRequested;
 
-    public string Subtitle => PackageScreenCatalog.Default.FormatSubtitle(Definition, Rows.Count, Rows.Count, SelectedCount);
+    public string Subtitle => CopyProvider.Plural(new("discover.subtitle"), Rows.Count);
     public string StatusText => _storefront.StatusText;
     public string SearchText
     {
         get => _storefront.SearchText;
         set { if (_storefront.SearchText == value) return; _storefront.SearchText = value; _searchText = value; OnPropertyChanged(nameof(SearchText)); }
     }
-    public string SearchPlaceholder => PackageScreenCatalog.Default.GetText("search.placeholder", "Pesquisar aplicativos...");
+    public string SearchPlaceholder => CopyProvider.Get(new("discover.search.placeholder"));
     public string ViewMode { get => _viewMode; set { if (_viewMode == value) return; _viewMode = NormalizeViewMode(value); OnPropertyChanged(nameof(ViewMode)); } }
     public string SortBy { get => _sortBy; set => SetSort(value); }
     public bool SortAscending { get => _sortAscending; set { if (_sortAscending == value) return; _sortAscending = value; ApplySort(); OnPropertyChanged(nameof(SortAscending)); } }
@@ -124,10 +128,9 @@ public sealed partial class DiscoverPackageScreenProvider : IPackageScreenProvid
             return Rows.All(row => row.IsSelected) ? true : null;
         }
     }
-    public string EmptyTitle => _storefront.HasSearched ? "Nenhum aplicativo encontrado" : "Pesquise para encontrar aplicativos";
-    public string EmptyMessage => _storefront.HasSearched
-        ? "Tente pesquisar pelo nome, publicador ou identificador do pacote."
-        : "Digite um nome, publicador ou identificador para pesquisar.";
+    public string EmptyTitle => _storefront.HasSearched ? TextDescription.EmptyState("discover.search").Title : TextDescription.EmptyState("discover").Title;
+    public string EmptyMessage => _storefront.HasSearched ? TextDescription.EmptyState("discover.search").Subtitle ?? string.Empty
+        : TextDescription.EmptyState("discover").Subtitle ?? string.Empty;
     public IAsyncRelayCommand RefreshCommand { get; }
     public ICommand ToggleSelectAllCommand { get; }
     public ICommand SetSortCommand { get; }
@@ -408,7 +411,7 @@ public sealed partial class DiscoverPackageScreenProvider : IPackageScreenProvid
         row.ShowPackageIcon = icon.IsVisible; row.IconUri = icon.SourceUrl;
         row.IsSelected = _storefront.IsSelected(app); row.IsWorking = app.IsInstalling;
         row.IsInstalled = app.IsInstalled; row.CanSelect = !app.IsSelf;
-        row.Status = app.IsInstalling ? "Instalando" : app.IsInstalled ? "Instalado" : app.IsInstalledUnconfirmed ? "Instalação não confirmada" : "Disponível";
+        row.Status = CopyProvider.Get(new(app.IsInstalling ? "discover.status.installing" : app.IsInstalled ? "discover.status.installed" : app.IsInstalledUnconfirmed ? "discover.status.unconfirmed" : "discover.status.available"));
         string sourceId = app.Source.ToLowerInvariant();
         PackageScreenIconSources sourceIcons = _sources.GetIconSources(sourceId);
         row.SourceIconUri = sourceIcons.Light; row.SourceIconUriDark = sourceIcons.Dark;

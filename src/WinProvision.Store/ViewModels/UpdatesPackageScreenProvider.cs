@@ -5,6 +5,8 @@ using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Core.Models;
 using WinProvision.Store.Services;
+using WinProvision.Copy;
+using WinProvision.Copy.Composition;
 
 namespace WinProvision.Store.ViewModels;
 
@@ -12,6 +14,8 @@ namespace WinProvision.Store.ViewModels;
 [WinRT.GeneratedBindableCustomProperty]
 public sealed partial class UpdatesPackageScreenProvider : IPackageScreenProvider, IDisposable
 {
+    private ICopyProvider CopyProvider => ((IPackageScreenProvider)this).CopyProvider;
+    private Describe TextDescription => ((IPackageScreenProvider)this).TextDescription;
     private readonly UpdatesViewModel _viewModel;
     private readonly PackageScreenSourceRegistry _sources;
     private readonly ApplicationPreferencesService _preferences;
@@ -68,11 +72,10 @@ public sealed partial class UpdatesPackageScreenProvider : IPackageScreenProvide
     public event PropertyChangedEventHandler? PropertyChanged;
     public event Action<string>? PresentationActionRequested;
 
-    public string Subtitle => PackageScreenCatalog.Default.FormatSubtitle(Definition, _viewModel.RawPackageCount,
-        _viewModel.Packages.Count, SelectedCount);
+    public string Subtitle => CopyProvider.Plural(new("updates.subtitle"), _viewModel.Packages.Count);
     public string StatusText => _viewModel.StatusText;
     public string SearchText { get => _viewModel.SearchText; set { if (_viewModel.SearchText == value) return; _viewModel.SearchText = value; _viewModel.ApplyFilters(); } }
-    public string SearchPlaceholder => PackageScreenCatalog.Default.GetText("search.placeholder", "Pesquisar nome ou ID…");
+    public string SearchPlaceholder => CopyProvider.Get(new("updates.search.placeholder"));
     public string ViewMode
     {
         get => _viewModeInitialized ? _viewMode : _initialViewMode;
@@ -83,15 +86,22 @@ public sealed partial class UpdatesPackageScreenProvider : IPackageScreenProvide
     public bool SortAscending { get => _viewModel.SortAscending; set => _viewModel.SetSort(_viewModel.CurrentSort, value); }
     // Once one source has answered, keep its rows visible while a slower source completes.
     public bool IsLoading => _viewModel.IsInitialLoading;
-    public string? ErrorText => _viewModel.HasError ? _viewModel.ErrorMessage : null;
+    public string? ErrorText => _viewModel.HasError ? CopyProvider.Get(new("error.catalog")) : null;
+    public string? ErrorTitle => _viewModel.HasError ? TextDescription.EmptyState("updates.error").Title : null;
     public bool IsFilterOpen { get => _isFilterOpen; set { if (_isFilterOpen == value) return; _isFilterOpen = value; OnPropertyChanged(nameof(IsFilterOpen)); } }
     public bool HasActiveFilters => !_viewModel.FilterWinget || !_viewModel.FilterWinProvision || !_viewModel.FilterMsStore
         || !_viewModel.FilterChocolatey || !_viewModel.HideSameVersion
         || !string.IsNullOrWhiteSpace(_viewModel.SearchText) || _viewModel.ExactSearch || _viewModel.SearchName || _viewModel.SearchId;
     public int SelectedCount => _viewModel.Packages.Count(package => package.IsSelectedForUpdate);
     public bool? MasterSelection => _viewModel.MasterSelection;
-    public string EmptyTitle => _viewModel.EmptyStateTitle;
-    public string EmptyMessage => _viewModel.EmptyStateText;
+    public string EmptyTitle => _viewModel.HasError ? TextDescription.EmptyState("updates.error").Title
+        : !string.IsNullOrWhiteSpace(SearchText) ? TextDescription.EmptyState("updates.search").Title
+        : _viewModel.RawPackageCount > 0 && _viewModel.Packages.Count == 0
+            ? TextDescription.EmptyState("updates.filtered").Title : TextDescription.EmptyState("updates").Title;
+    public string EmptyMessage => _viewModel.HasError ? TextDescription.EmptyState("updates.error").Subtitle ?? string.Empty
+        : !string.IsNullOrWhiteSpace(SearchText) ? TextDescription.EmptyState("updates.search").Subtitle ?? string.Empty
+        : _viewModel.RawPackageCount > 0 && _viewModel.Packages.Count == 0
+            ? TextDescription.EmptyState("updates.filtered").Subtitle ?? string.Empty : TextDescription.EmptyState("updates").Subtitle ?? string.Empty;
     public IAsyncRelayCommand RefreshCommand { get; }
     public ICommand ToggleSelectAllCommand { get; }
     public ICommand SetSortCommand { get; }
@@ -382,7 +392,7 @@ public sealed partial class UpdatesPackageScreenProvider : IPackageScreenProvide
             ?? (sourceId == "winprovision" ? "\uE80F" : sourceId == "other" ? "\uE71D" : string.Empty);
         row.IsSelected = package.IsSelectedForUpdate;
         row.IsWorking = package.IsUpdating;
-        row.Status = package.IsUpdating ? "Atualizando" : null;
+        row.Status = package.IsUpdating ? CopyProvider.Get(new("updates.status.updating")) : null;
         row.Values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
         {
             ["name"] = package.Name, ["id"] = package.Id, ["version"] = package.CurrentVersion,

@@ -1,0 +1,342 @@
+{
+  "discover.view.grid": {
+    "role": "Action",
+    "text": "Grade"
+  },
+  "discover.view.details": {
+    "role": "Action",
+    "text": "Detalhes"
+  },
+  "discover.status.card": {
+    "role": "Status",
+    "text": "Estado"
+  },
+  "discover.action.reload": {
+    "role": "Action",
+    "text": "Recarregar"
+  },
+  "discover.action.filters": {
+    "role": "Action",
+    "text": "Filtros"
+  },
+  "discover.selection.one": {
+    "role": "Status",
+    "text": "{count} selecionado"
+  },
+  "discover.action.selectAll": {
+    "role": "Action",
+    "text": "Selecionar todos"
+  },
+  "discover.search.placeholder": {
+    "role": "Hint",
+    "text": "Pesquisar aplicativos"
+  },
+  "discover.empty.subtitle": {
+    "role": "Subtitle",
+    "text": "Ajustar a pesquisa ou os filtros."
+  },
+  "discover.column.name": {
+    "role": "Hint",
+    "text": "Nome"
+  },
+  "discover.column.source": {
+    "role": "Hint",
+    "text": "Origem"
+  },
+  "discover.action.more": {
+    "role": "Action",
+    "text": "Mais"
+  },
+  "discover.action.primary": {
+    "role": "Action",
+    "text": "Ação principal"
+  },
+  "discover.status.loading": {
+    "role": "Status",
+    "text": "Carregando pacotes…"
+  },
+  "discover.column.status": {
+    "role": "Status",
+    "text": "Estado"
+  },
+  "discover.action.retry": {
+    "role": "Action",
+    "text": "Tentar novamente"
+  },
+  "discover.column.id": {
+    "role": "Hint",
+    "text": "Pacote"
+  },
+  "discover.selection.other": {
+    "role": "Status",
+    "text": "{count} selecionados"
+  },
+  "discover.column.version": {
+    "role": "Hint",
+    "text": "Versão"
+  },
+  "discover.empty.title": {
+    "role": "Title",
+    "text": "Nenhum aplicativo encontrado"
+  },
+  "discover.view.list": {
+    "role": "Action",
+    "text": "Lista"
+  },
+  "discover.sort.label": {
+    "role": "Hint",
+    "text": "Classificar por:"
+  },
+  "discover.title": {
+    "role": "Title",
+    "text": "Descobrir"
+  },
+  "discover.subtitle.one": {
+    "role": "Subtitle",
+    "text": "{count} aplicativo"
+  },
+  "discover.subtitle.other": {
+    "role": "Subtitle",
+    "text": "{count} aplicativos"
+  },
+  "empty.discover.title": {
+    "role": "Title",
+    "text": "Nenhum item encontrado"
+  },
+  "empty.discover.subtitle": {
+    "role": "Subtitle",
+    "text": "Ajustar a pesquisa ou os filtros."
+  },
+  "discover.action.download": {
+    "role": "Action",
+    "text": "Baixar"
+  },
+  "discover.action.copyLink": {
+    "role": "Action",
+    "text": "Copiar link"
+  },
+  "discover.action.select-all": {
+    "role": "Action",
+    "text": "Selecionar todos"
+  },
+  "discover.action.copyId": {
+    "role": "Action",
+    "text": "Copiar"
+  },
+  "discover.action.clearSelection": {
+    "role": "Action",
+    "text": "Limpar"
+  },
+  "discover.action.manualInstall": {
+    "role": "Action",
+    "text": "Instalar manualmente"
+  },
+  "discover.action.updateIgnoreHash": {
+    "role": "Action",
+    "text": "Atualizar"
+  },
+  "discover.action.addToCollection": {
+    "role": "Action",
+    "text": "Adicionar"
+  },
+  "discover.action.installAdmin": {
+    "role": "MenuAction",
+    "text": "Instalar como admin"
+  },
+  "discover.action.clear": {
+    "role": "Action",
+    "text": "Limpar"
+  },
+  "discover.action.details": {
+    "role": "Action",
+    "text": "Detalhes"
+  },
+  "discover.action.manageOptions": {
+    "role": "Action",
+    "text": "Opções"
+  },
+  "discover.action.install": {
+    "role": "Action",
+    "text": "Instalar"
+  },
+  "discover.action.installInteractive": {
+    "role": "MenuAction",
+    "text": "Instalar interativamente"
+  },
+  "empty.discover.search.title": {
+    "role": "Title",
+    "text": "Nenhum aplicativo encontrado"
+  },
+  "empty.discover.search.subtitle": {
+    "role": "Subtitle",
+    "text": "Pesquisar pelo nome do aplicativo."
+  },
+  "discover.filter.mode.name": {
+    "role": "Hint",
+    "text": "Nome"
+  },
+  "discover.filter.section.filters": {
+    "role": "Hint",
+    "text": "Filtros"
+  },
+  "discover.filter.category": {
+    "role": "Hint",
+    "text": "Categoria"
+  },
+  "discover.column.relevance": {
+    "role": "Hint",
+    "text": "Relevância"
+  },
+  "discover.filter.section.search": {
+    "role": "Hint",
+    "text": "Pesquisa"
+  },
+  "discover.filter.category.value.gaming": {
+    "role": "Hint",
+    "text": "Jogos"
+  },
+  "discover.filter.removable": {
+    "role": "Hint",
+    "text": "Desinstaláveis"
+  },
+  "discover.filter.category.value.utilities": {
+    "role": "Hint",
+    "text": "Utilitários"
+  },
+  "discover.filter.category.value.browsers": {
+    "role": "Hint",
+    "text": "Navegadores"
+  },
+  "discover.filter.category.value.all": {
+    "role": "Hint",
+    "text": "Todas"
+  },
+  "discover.filter.system": {
+    "role": "Hint",
+    "text": "Ocultar componentes do sistema"
+  },
+  "discover.column.versionTransition": {
+    "role": "Hint",
+    "text": "Versões"
+  },
+  "discover.filter.mode.id": {
+    "role": "Hint",
+    "text": "Nome do pacote"
+  },
+  "discover.filter.hideSameVersion": {
+    "role": "Hint",
+    "text": "Ocultar versões iguais"
+  },
+  "discover.column.newVersion": {
+    "role": "Hint",
+    "text": "Nova versão"
+  },
+  "discover.filter.section.sources": {
+    "role": "Hint",
+    "text": "Fontes"
+  },
+  "discover.filter.mode.both": {
+    "role": "Hint",
+    "text": "Nome e pacote"
+  },
+  "discover.filter.category.value.security": {
+    "role": "Hint",
+    "text": "Segurança"
+  },
+  "discover.filter.searchMode": {
+    "role": "Hint",
+    "text": "Pesquisar por"
+  },
+  "discover.filter.selected": {
+    "role": "Hint",
+    "text": "Somente selecionados"
+  },
+  "discover.filter.category.value.development": {
+    "role": "Hint",
+    "text": "Desenvolvimento"
+  },
+  "discover.filter.category.value.multimedia": {
+    "role": "Hint",
+    "text": "Multimídia"
+  },
+  "discover.filter.section.categories": {
+    "role": "Hint",
+    "text": "Categorias"
+  },
+  "discover.filter.category.value.productivity": {
+    "role": "Hint",
+    "text": "Produtividade"
+  },
+  "discover.filter.mode.exact": {
+    "role": "Hint",
+    "text": "Correspondência exata"
+  },
+  "discover.status.available": {
+    "role": "Status",
+    "text": "Disponível"
+  },
+  "discover.status.installing": {
+    "role": "Status",
+    "text": "Instalando"
+  },
+  "discover.hero.details": {
+    "role": "Action",
+    "text": "Ver detalhes"
+  },
+  "discover.hero.previous": {
+    "role": "Hint",
+    "text": "Banner anterior"
+  },
+  "discover.hero.next": {
+    "role": "Hint",
+    "text": "Próximo banner"
+  },
+  "discover.hero.banner1": {
+    "role": "Hint",
+    "text": "Mostrar banner 1"
+  },
+  "discover.hero.banner2": {
+    "role": "Hint",
+    "text": "Mostrar banner 2"
+  },
+  "discover.hero.banner3": {
+    "role": "Hint",
+    "text": "Mostrar banner 3"
+  },
+  "discover.hero.rotation.pause": {
+    "role": "Hint",
+    "text": "Pausar rotação"
+  },
+  "discover.hero.rotation.resume": {
+    "role": "Hint",
+    "text": "Retomar rotação"
+  },
+  "discover.hero.help": {
+    "role": "Hint",
+    "text": "Abrir detalhes do aplicativo"
+  },
+  "discover.shelf.popular.more": {
+    "role": "Hint",
+    "text": "Ver mais aplicativos populares"
+  },
+  "discover.shelf.popular.title": {
+    "role": "Title",
+    "text": "Em alta"
+  },
+  "discover.shelf.popular.empty": {
+    "role": "Subtitle",
+    "text": "Sincronizar catálogo para ver aplicativos."
+  },
+  "discover.shelf.store.more": {
+    "role": "Hint",
+    "text": "Ver mais da Microsoft Store"
+  },
+  "discover.shelf.store.title": {
+    "role": "Title",
+    "text": "Mais populares na Store"
+  },
+  "discover.shelf.store.empty": {
+    "role": "Subtitle",
+    "text": "Sincronizar catálogo para ver aplicativos."
+  }
+}

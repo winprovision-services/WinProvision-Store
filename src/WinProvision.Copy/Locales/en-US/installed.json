@@ -1,0 +1,377 @@
+{
+  "installed.view.grid": {
+    "role": "Action",
+    "text": "Grid",
+    "draft": true
+  },
+  "installed.view.details": {
+    "role": "Action",
+    "text": "Details",
+    "draft": true
+  },
+  "installed.status.card": {
+    "role": "Status",
+    "text": "Status",
+    "draft": true
+  },
+  "installed.action.reload": {
+    "role": "Action",
+    "text": "Reload",
+    "draft": true
+  },
+  "installed.action.filters": {
+    "role": "Action",
+    "text": "Filters",
+    "draft": true
+  },
+  "installed.selection.one": {
+    "role": "Status",
+    "text": "{count} selected",
+    "draft": true
+  },
+  "installed.action.selectAll": {
+    "role": "Action",
+    "text": "Select all",
+    "draft": true
+  },
+  "installed.search.placeholder": {
+    "role": "Hint",
+    "text": "Search apps",
+    "draft": true
+  },
+  "installed.empty.subtitle": {
+    "role": "Subtitle",
+    "text": "Adjust search or filters.",
+    "draft": true
+  },
+  "installed.column.name": {
+    "role": "Hint",
+    "text": "Name",
+    "draft": true
+  },
+  "installed.column.source": {
+    "role": "Hint",
+    "text": "Source",
+    "draft": true
+  },
+  "installed.action.more": {
+    "role": "Action",
+    "text": "More",
+    "draft": true
+  },
+  "installed.action.primary": {
+    "role": "Action",
+    "text": "Primary action",
+    "draft": true
+  },
+  "installed.status.loading": {
+    "role": "Status",
+    "text": "Loading packages…",
+    "draft": true
+  },
+  "installed.column.status": {
+    "role": "Status",
+    "text": "Status",
+    "draft": true
+  },
+  "installed.action.retry": {
+    "role": "Action",
+    "text": "Try again",
+    "draft": true
+  },
+  "installed.column.id": {
+    "role": "Hint",
+    "text": "Package",
+    "draft": true
+  },
+  "installed.selection.other": {
+    "role": "Status",
+    "text": "{count} selected",
+    "draft": true
+  },
+  "installed.column.version": {
+    "role": "Hint",
+    "text": "Version",
+    "draft": true
+  },
+  "installed.empty.title": {
+    "role": "Title",
+    "text": "No apps found",
+    "draft": true
+  },
+  "installed.view.list": {
+    "role": "Action",
+    "text": "List",
+    "draft": true
+  },
+  "installed.sort.label": {
+    "role": "Hint",
+    "text": "Sort by:",
+    "draft": true
+  },
+  "installed.title": {
+    "role": "Title",
+    "text": "Installed",
+    "draft": true
+  },
+  "installed.subtitle.one": {
+    "role": "Subtitle",
+    "text": "{count} app",
+    "draft": true
+  },
+  "installed.subtitle.other": {
+    "role": "Subtitle",
+    "text": "{count} apps",
+    "draft": true
+  },
+  "empty.installed.title": {
+    "role": "Title",
+    "text": "No items found",
+    "draft": true
+  },
+  "empty.installed.subtitle": {
+    "role": "Subtitle",
+    "text": "Adjust the search or filters.",
+    "draft": true
+  },
+  "installed.action.uninstallInteractive": {
+    "role": "MenuAction",
+    "text": "Uninstall interactively",
+    "draft": true
+  },
+  "installed.action.copyName": {
+    "role": "Action",
+    "text": "Copy name",
+    "draft": true
+  },
+  "installed.action.download": {
+    "role": "Action",
+    "text": "Download",
+    "draft": true
+  },
+  "installed.action.select-all": {
+    "role": "Action",
+    "text": "Select all",
+    "draft": true
+  },
+  "installed.action.copyId": {
+    "role": "Action",
+    "text": "Copy",
+    "draft": true
+  },
+  "installed.action.uninstallAdmin": {
+    "role": "MenuAction",
+    "text": "Uninstall as admin",
+    "draft": true
+  },
+  "installed.action.details": {
+    "role": "Action",
+    "text": "Details",
+    "draft": true
+  },
+  "installed.action.clear": {
+    "role": "Action",
+    "text": "Clear",
+    "draft": true
+  },
+  "installed.action.addToCollection": {
+    "role": "Action",
+    "text": "Add",
+    "draft": true
+  },
+  "installed.action.showIgnored": {
+    "role": "Action",
+    "text": "View ignored",
+    "draft": true
+  },
+  "installed.action.ignore": {
+    "role": "Action",
+    "text": "Ignore",
+    "draft": true
+  },
+  "installed.action.uninstallOptions": {
+    "role": "Action",
+    "text": "Options",
+    "draft": true
+  },
+  "installed.action.ignoreSelection": {
+    "role": "Action",
+    "text": "Ignore selected",
+    "draft": true
+  },
+  "installed.action.openLocation": {
+    "role": "Action",
+    "text": "Open location",
+    "draft": true
+  },
+  "installed.action.exportCsv": {
+    "role": "Action",
+    "text": "Export",
+    "draft": true
+  },
+  "installed.action.autoUpdate": {
+    "role": "Action",
+    "text": "Update",
+    "draft": true
+  },
+  "installed.action.manualUninstall": {
+    "role": "Action",
+    "text": "Uninstall",
+    "draft": true
+  },
+  "installed.action.clearSelection": {
+    "role": "Action",
+    "text": "Clear",
+    "draft": true
+  },
+  "installed.action.uninstall": {
+    "role": "Action",
+    "text": "Uninstall",
+    "draft": true
+  },
+  "installed.filter.mode.name": {
+    "role": "Hint",
+    "text": "Name",
+    "draft": true
+  },
+  "installed.filter.section.filters": {
+    "role": "Hint",
+    "text": "Filters",
+    "draft": true
+  },
+  "installed.filter.category": {
+    "role": "Hint",
+    "text": "Category",
+    "draft": true
+  },
+  "installed.column.relevance": {
+    "role": "Hint",
+    "text": "Relevance",
+    "draft": true
+  },
+  "installed.filter.section.search": {
+    "role": "Hint",
+    "text": "Search",
+    "draft": true
+  },
+  "installed.filter.category.value.gaming": {
+    "role": "Hint",
+    "text": "Gaming",
+    "draft": true
+  },
+  "installed.filter.removable": {
+    "role": "Hint",
+    "text": "Removable",
+    "draft": true
+  },
+  "installed.filter.category.value.utilities": {
+    "role": "Hint",
+    "text": "Utilities",
+    "draft": true
+  },
+  "installed.filter.category.value.browsers": {
+    "role": "Hint",
+    "text": "Browsers",
+    "draft": true
+  },
+  "installed.filter.category.value.all": {
+    "role": "Hint",
+    "text": "All",
+    "draft": true
+  },
+  "installed.filter.system": {
+    "role": "Hint",
+    "text": "Hide system components",
+    "draft": true
+  },
+  "installed.column.versionTransition": {
+    "role": "Hint",
+    "text": "Versions",
+    "draft": true
+  },
+  "installed.filter.mode.id": {
+    "role": "Hint",
+    "text": "Package name",
+    "draft": true
+  },
+  "installed.filter.hideSameVersion": {
+    "role": "Hint",
+    "text": "Hide matching versions",
+    "draft": true
+  },
+  "installed.column.newVersion": {
+    "role": "Hint",
+    "text": "New version",
+    "draft": true
+  },
+  "installed.filter.section.sources": {
+    "role": "Hint",
+    "text": "Sources",
+    "draft": true
+  },
+  "installed.filter.mode.both": {
+    "role": "Hint",
+    "text": "Name and package",
+    "draft": true
+  },
+  "installed.filter.category.value.security": {
+    "role": "Hint",
+    "text": "Security",
+    "draft": true
+  },
+  "installed.filter.searchMode": {
+    "role": "Hint",
+    "text": "Search by",
+    "draft": true
+  },
+  "installed.filter.selected": {
+    "role": "Hint",
+    "text": "Selected only",
+    "draft": true
+  },
+  "installed.filter.category.value.development": {
+    "role": "Hint",
+    "text": "Development",
+    "draft": true
+  },
+  "installed.filter.category.value.multimedia": {
+    "role": "Hint",
+    "text": "Multimedia",
+    "draft": true
+  },
+  "installed.filter.section.categories": {
+    "role": "Hint",
+    "text": "Categories",
+    "draft": true
+  },
+  "installed.filter.category.value.productivity": {
+    "role": "Hint",
+    "text": "Productivity",
+    "draft": true
+  },
+  "installed.filter.mode.exact": {
+    "role": "Hint",
+    "text": "Exact match",
+    "draft": true
+  },
+  "empty.installed.error.title": {
+    "role": "Title",
+    "text": "Could not load",
+    "draft": true
+  },
+  "empty.installed.error.subtitle": {
+    "role": "Subtitle",
+    "text": "Try again in a moment.",
+    "draft": true
+  },
+  "installed.status.managed": {
+    "role": "Status",
+    "text": "Managed by Windows",
+    "draft": true
+  },
+  "installed.status.removable": {
+    "role": "Status",
+    "text": "Removable",
+    "draft": true
+  }
+}

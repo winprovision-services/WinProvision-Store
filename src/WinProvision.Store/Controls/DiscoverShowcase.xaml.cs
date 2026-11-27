@@ -6,12 +6,14 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.Extensions.DependencyInjection;
 using WinProvision.Store.Icons;
 
 using WinProvision.Core.Models;
 using WinProvision.Core.Services;
 using WinProvision.Store.Services;
 using WinProvision.Store.ViewModels;
+using WinProvision.Copy;
 namespace WinProvision.Store.Controls;
 public sealed partial class DiscoverShowcase : UserControl
 {
@@ -22,6 +24,7 @@ public sealed partial class DiscoverShowcase : UserControl
     private readonly IClipboardService _clipboard;
     private readonly PackageInstallOptionsService _installOptions;
     private readonly ManualInstallPresentationService _manual;
+    private readonly ICopyProvider _copy = App.CurrentApp.Services.GetRequiredService<ICopyProvider>();
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _heroTimer;
     private bool _active = true, _heroRotationPaused, _heroPointerOver, _isInitializing = true;
     private AppEntry? _activeSelection;
@@ -36,11 +39,42 @@ public sealed partial class DiscoverShowcase : UserControl
         InitializeComponent(); DataContext = Storefront; _isInitializing = false;
         _heroTimer = DispatcherQueue.CreateTimer(); _heroTimer.Interval = TimeSpan.FromSeconds(8);
         _heroTimer.Tick += (_, _) => Storefront.SetHeroBanner(Storefront.HeroBannerIndex + 1);
-        Loaded += (_, _) => { Storefront.PropertyChanged += StorefrontChanged; UpdatePresentation(); };
-        Unloaded += (_, _) => { Storefront.PropertyChanged -= StorefrontChanged; _heroTimer.Stop(); };
+        Loaded += (_, _) => { Storefront.PropertyChanged += StorefrontChanged; _copy.Changed += CopyChanged; UpdateCopyPresentation(); UpdatePresentation(); };
+        Unloaded += (_, _) => { Storefront.PropertyChanged -= StorefrontChanged; _copy.Changed -= CopyChanged; _heroTimer.Stop(); };
+        UpdateCopyPresentation();
         UpdatePresentation();
     }
     private void StorefrontChanged(object? sender, PropertyChangedEventArgs e) => UpdatePresentation();
+    private void CopyChanged(object? sender, EventArgs e)
+    {
+        if (DispatcherQueue.HasThreadAccess) UpdateCopyPresentation();
+        else DispatcherQueue.TryEnqueue(UpdateCopyPresentation);
+    }
+
+    private string Copy(string key) => _copy.Get(new($"discover.{key}"));
+    private void SetAccessibleLabel(FrameworkElement element, string value)
+    {
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(element, value);
+        ToolTipService.SetToolTip(element, value);
+    }
+    private void UpdateCopyPresentation()
+    {
+        HeroDetailsButton.Content = Copy("hero.details");
+        SetAccessibleLabel(HeroBannerPreviousButton, Copy("hero.previous"));
+        SetAccessibleLabel(HeroBannerNextButton, Copy("hero.next"));
+        SetAccessibleLabel(HeroBannerDot0, Copy("hero.banner1"));
+        SetAccessibleLabel(HeroBannerDot1, Copy("hero.banner2"));
+        SetAccessibleLabel(HeroBannerDot2, Copy("hero.banner3"));
+        SetAccessibleLabel(HeroRotationToggleButton, Copy(_heroRotationPaused ? "hero.rotation.resume" : "hero.rotation.pause"));
+        SetAccessibleLabel(PopularMoreButton, Copy("shelf.popular.more"));
+        SetAccessibleLabel(StoreMoreButton, Copy("shelf.store.more"));
+        PopularShelfTitle.Text = Copy("shelf.popular.title");
+        PopularShelfEmptyText.Text = Copy("shelf.popular.empty");
+        StoreShelfTitle.Text = Copy("shelf.store.title");
+        StoreShelfEmptyText.Text = Copy("shelf.store.empty");
+        var help = Copy("hero.help");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(HeroBanner, help);
+    }
     private void RefreshHeroTimer()
     {
         if (_active && IsLoaded && !_heroRotationPaused && !_heroPointerOver
@@ -95,8 +129,7 @@ public sealed partial class DiscoverShowcase : UserControl
             return;
 
         _heroRotationPaused = !isPlaying;
-        string action = isPlaying ? "Pausar" : "Retomar";
-        string label = $"{action} rotação automática";
+        string label = Copy(isPlaying ? "hero.rotation.pause" : "hero.rotation.resume");
         HeroRotationIcon.Key = isPlaying ? WinProvision.Store.Icons.IconKeys.ActionPause : WinProvision.Store.Icons.IconKeys.StatusPlay;
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(HeroRotationToggleButton, label);
         ToolTipService.SetToolTip(HeroRotationToggleButton, label);

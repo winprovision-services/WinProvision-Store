@@ -5,6 +5,8 @@ using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Core.Models;
 using WinProvision.Store.Services;
+using WinProvision.Copy;
+using WinProvision.Copy.Composition;
 
 namespace WinProvision.Store.ViewModels;
 
@@ -12,6 +14,8 @@ namespace WinProvision.Store.ViewModels;
 [WinRT.GeneratedBindableCustomProperty]
 public sealed partial class InstalledPackageScreenProvider : IPackageScreenProvider, IDisposable
 {
+    private ICopyProvider CopyProvider => ((IPackageScreenProvider)this).CopyProvider;
+    private Describe TextDescription => ((IPackageScreenProvider)this).TextDescription;
     private readonly InstalledPackagesViewModel _viewModel;
     private readonly PackageScreenSourceRegistry _sources;
     private readonly ApplicationPreferencesService _preferences;
@@ -62,22 +66,25 @@ public sealed partial class InstalledPackageScreenProvider : IPackageScreenProvi
     public event PropertyChangedEventHandler? PropertyChanged;
     public event Action<string>? PresentationActionRequested;
 
-    public string Subtitle => PackageScreenCatalog.Default.FormatSubtitle(Definition, _viewModel.TotalCount, _viewModel.VisibleCount, _viewModel.SelectedCount);
+    public string Subtitle => CopyProvider.Plural(new("installed.subtitle"), _viewModel.VisibleCount);
     public string StatusText => _viewModel.Status;
     public string SearchText { get => _viewModel.SearchText; set => _viewModel.SearchText = value; }
-    public string SearchPlaceholder => PackageScreenCatalog.Default.GetText("search.placeholder", "Pesquisar nome ou ID…");
+    public string SearchPlaceholder => CopyProvider.Get(new("installed.search.placeholder"));
     public string ViewMode { get => _viewModel.ViewMode; set => _viewModel.SetViewMode(value); }
     public string SortBy { get => _viewModel.SortColumn.ToLowerInvariant(); set => _viewModel.SetSort(ToSortColumn(value)); }
     public bool SortAscending { get => _viewModel.SortAscending; set => _viewModel.SetSort(_viewModel.SortColumn, value); }
     public bool IsLoading => _viewModel.IsInitialLoading || _viewModel.IsBusy;
-    public string? ErrorText => _viewModel.HasError ? _viewModel.ErrorMessage : null;
+    public string? ErrorText => _viewModel.HasError ? CopyProvider.Get(new("error.catalog")) : null;
+    public string? ErrorTitle => _viewModel.HasError ? TextDescription.EmptyState("installed.error").Title : null;
     public bool IsFilterOpen { get => _isFilterOpen; set { if (_isFilterOpen == value) return; _isFilterOpen = value; OnPropertyChanged(nameof(IsFilterOpen)); } }
     public bool HasActiveFilters => !_viewModel.FilterWinget || !_viewModel.FilterStore || !_viewModel.FilterChocolatey
         || _viewModel.FilterLocal || _viewModel.OnlyRemovable || !_viewModel.HideSystemComponents || _viewModel.OnlySelected;
     public int SelectedCount => _viewModel.SelectedCount;
     public bool? MasterSelection => _viewModel.MasterSelection;
-    public string EmptyTitle => _viewModel.HasError ? "Não foi possível carregar os aplicativos" : "Nenhum aplicativo encontrado";
-    public string EmptyMessage => _viewModel.HasError ? _viewModel.ErrorMessage : "Ajuste os filtros ou atualize a lista.";
+    public string EmptyTitle => _viewModel.HasError ? TextDescription.EmptyState("installed.error").Title
+        : string.IsNullOrWhiteSpace(SearchText) ? TextDescription.EmptyState("installed").Title : TextDescription.EmptyState("installed.search").Title;
+    public string EmptyMessage => _viewModel.HasError ? TextDescription.EmptyState("installed.error").Subtitle ?? string.Empty
+        : string.IsNullOrWhiteSpace(SearchText) ? TextDescription.EmptyState("installed").Subtitle ?? string.Empty : TextDescription.EmptyState("installed.search").Subtitle ?? string.Empty;
     public IAsyncRelayCommand RefreshCommand { get; }
     public ICommand ToggleSelectAllCommand { get; }
     public ICommand SetSortCommand { get; }
@@ -350,7 +357,7 @@ public sealed partial class InstalledPackageScreenProvider : IPackageScreenProvi
             ?? PackageScreenCatalog.Default.ResolveIcon(sourceId == "local" ? Definition.Icon : sourceId);
         row.IsSelected = package.IsSelected; row.IsInstalled = true;
         row.CanSelect = package.CanSelect;
-        row.Status = package.CanRemove ? "Removível" : "Gerenciado pelo Windows";
+        row.Status = CopyProvider.Get(new(package.CanRemove ? "installed.status.removable" : "installed.status.managed"));
         row.Values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
         {
             ["name"] = package.Name, ["id"] = package.Id, ["version"] = package.VersionLabel,

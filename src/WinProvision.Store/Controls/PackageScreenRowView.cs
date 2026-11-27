@@ -361,7 +361,7 @@ public sealed partial class PackageScreenRowView : UserControl
         foreach (string actionId in Definition.Row.ContextActions)
         {
             PackageScreenActionDefinition definition = Catalog.GetAction(actionId);
-            var item = new MenuFlyoutItem { Text = Catalog.GetText(definition.Title, definition.Title), Tag = actionId,
+            var item = new MenuFlyoutItem { Text = Provider.CopyProvider.Get(new($"{Definition.Id}.action.{actionId}")), Tag = actionId,
                 IsEnabled = Provider.GetActionCommand(actionId, row)?.CanExecute(Provider.GetActionParameter(actionId, row)) == true };
             item.Click += ContextAction_Click;
             string icon = Catalog.ResolveIcon(definition.Icon ?? string.Empty);

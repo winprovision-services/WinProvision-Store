@@ -1,0 +1,442 @@
+{
+  "updates.view.grid": {
+    "role": "Action",
+    "text": "Grade"
+  },
+  "updates.view.details": {
+    "role": "Action",
+    "text": "Detalhes"
+  },
+  "updates.status.card": {
+    "role": "Status",
+    "text": "Estado"
+  },
+  "updates.action.reload": {
+    "role": "Action",
+    "text": "Recarregar"
+  },
+  "updates.action.filters": {
+    "role": "Action",
+    "text": "Filtros"
+  },
+  "updates.selection.one": {
+    "role": "Status",
+    "text": "{count} selecionado"
+  },
+  "updates.action.selectAll": {
+    "role": "Action",
+    "text": "Selecionar todos"
+  },
+  "updates.search.placeholder": {
+    "role": "Hint",
+    "text": "Pesquisar aplicativos"
+  },
+  "updates.empty.subtitle": {
+    "role": "Subtitle",
+    "text": "Ajustar a pesquisa ou os filtros."
+  },
+  "updates.column.name": {
+    "role": "Hint",
+    "text": "Nome"
+  },
+  "updates.column.source": {
+    "role": "Hint",
+    "text": "Origem"
+  },
+  "updates.action.more": {
+    "role": "Action",
+    "text": "Mais"
+  },
+  "updates.action.primary": {
+    "role": "Action",
+    "text": "Ação principal"
+  },
+  "updates.status.loading": {
+    "role": "Status",
+    "text": "Carregando pacotes…"
+  },
+  "updates.column.status": {
+    "role": "Status",
+    "text": "Estado"
+  },
+  "updates.action.retry": {
+    "role": "Action",
+    "text": "Tentar novamente"
+  },
+  "updates.column.id": {
+    "role": "Hint",
+    "text": "Pacote"
+  },
+  "updates.selection.other": {
+    "role": "Status",
+    "text": "{count} selecionados"
+  },
+  "updates.column.version": {
+    "role": "Hint",
+    "text": "Versão"
+  },
+  "updates.empty.title": {
+    "role": "Title",
+    "text": "Nenhum aplicativo encontrado"
+  },
+  "updates.view.list": {
+    "role": "Action",
+    "text": "Lista"
+  },
+  "updates.sort.label": {
+    "role": "Hint",
+    "text": "Classificar por:"
+  },
+  "updates.title": {
+    "role": "Title",
+    "text": "Atualizações"
+  },
+  "updates.subtitle.one": {
+    "role": "Subtitle",
+    "text": "{count} atualização disponível"
+  },
+  "updates.subtitle.other": {
+    "role": "Subtitle",
+    "text": "{count} atualizações disponíveis"
+  },
+  "empty.updates.title": {
+    "role": "Title",
+    "text": "Nenhum item encontrado"
+  },
+  "empty.updates.subtitle": {
+    "role": "Subtitle",
+    "text": "Ajustar a pesquisa ou os filtros."
+  },
+  "updates.action.manualUpdate": {
+    "role": "Action",
+    "text": "Atualizar manualmente"
+  },
+  "updates.action.select-all": {
+    "role": "Action",
+    "text": "Selecionar todos"
+  },
+  "updates.action.cancel": {
+    "role": "Action",
+    "text": "Cancelar"
+  },
+  "updates.action.copyId": {
+    "role": "Action",
+    "text": "Copiar"
+  },
+  "updates.action.updateAdmin": {
+    "role": "MenuAction",
+    "text": "Atualizar como admin"
+  },
+  "updates.action.details": {
+    "role": "Action",
+    "text": "Detalhes"
+  },
+  "updates.action.clear": {
+    "role": "Action",
+    "text": "Limpar"
+  },
+  "updates.action.ignoreSelection": {
+    "role": "Action",
+    "text": "Ignorar selecionados"
+  },
+  "updates.action.showIgnored": {
+    "role": "Action",
+    "text": "Ver ignorados"
+  },
+  "updates.action.ignore": {
+    "role": "Action",
+    "text": "Ignorar"
+  },
+  "updates.action.update": {
+    "role": "Action",
+    "text": "Atualizar"
+  },
+  "updates.action.updateAll": {
+    "role": "Action",
+    "text": "Atualizar todos"
+  },
+  "updates.action.updateInteractive": {
+    "role": "MenuAction",
+    "text": "Atualizar interativamente"
+  },
+  "updates.action.exportCsv": {
+    "role": "Action",
+    "text": "Exportar"
+  },
+  "updates.action.updateIgnoreHash": {
+    "role": "Action",
+    "text": "Atualizar"
+  },
+  "updates.action.clearSelection": {
+    "role": "Action",
+    "text": "Limpar"
+  },
+  "updates.action.updateOptions": {
+    "role": "Action",
+    "text": "Opções"
+  },
+  "empty.updates.search.title": {
+    "role": "Title",
+    "text": "Nenhum resultado"
+  },
+  "empty.updates.search.subtitle": {
+    "role": "Subtitle",
+    "text": "Alterar a pesquisa para ver atualizações."
+  },
+  "empty.updates.error.title": {
+    "role": "Title",
+    "text": "Não foi possível verificar"
+  },
+  "empty.updates.error.subtitle": {
+    "role": "Subtitle",
+    "text": "Verificar a conexão e tentar novamente."
+  },
+  "updates.filter.mode.name": {
+    "role": "Hint",
+    "text": "Nome"
+  },
+  "updates.filter.section.filters": {
+    "role": "Hint",
+    "text": "Filtros"
+  },
+  "updates.filter.category": {
+    "role": "Hint",
+    "text": "Categoria"
+  },
+  "updates.column.relevance": {
+    "role": "Hint",
+    "text": "Relevância"
+  },
+  "updates.filter.section.search": {
+    "role": "Hint",
+    "text": "Pesquisa"
+  },
+  "updates.filter.category.value.gaming": {
+    "role": "Hint",
+    "text": "Jogos"
+  },
+  "updates.filter.removable": {
+    "role": "Hint",
+    "text": "Desinstaláveis"
+  },
+  "updates.filter.category.value.utilities": {
+    "role": "Hint",
+    "text": "Utilitários"
+  },
+  "updates.filter.category.value.browsers": {
+    "role": "Hint",
+    "text": "Navegadores"
+  },
+  "updates.filter.category.value.all": {
+    "role": "Hint",
+    "text": "Todas"
+  },
+  "updates.filter.system": {
+    "role": "Hint",
+    "text": "Ocultar componentes do sistema"
+  },
+  "updates.column.versionTransition": {
+    "role": "Hint",
+    "text": "Versões"
+  },
+  "updates.filter.mode.id": {
+    "role": "Hint",
+    "text": "Nome do pacote"
+  },
+  "updates.filter.hideSameVersion": {
+    "role": "Hint",
+    "text": "Ocultar versões iguais"
+  },
+  "updates.column.newVersion": {
+    "role": "Hint",
+    "text": "Nova versão"
+  },
+  "updates.filter.section.sources": {
+    "role": "Hint",
+    "text": "Fontes"
+  },
+  "updates.filter.mode.both": {
+    "role": "Hint",
+    "text": "Nome e pacote"
+  },
+  "updates.filter.category.value.security": {
+    "role": "Hint",
+    "text": "Segurança"
+  },
+  "updates.filter.searchMode": {
+    "role": "Hint",
+    "text": "Pesquisar por"
+  },
+  "updates.filter.selected": {
+    "role": "Hint",
+    "text": "Somente selecionados"
+  },
+  "updates.filter.category.value.development": {
+    "role": "Hint",
+    "text": "Desenvolvimento"
+  },
+  "updates.filter.category.value.multimedia": {
+    "role": "Hint",
+    "text": "Multimídia"
+  },
+  "updates.filter.section.categories": {
+    "role": "Hint",
+    "text": "Categorias"
+  },
+  "updates.filter.category.value.productivity": {
+    "role": "Hint",
+    "text": "Produtividade"
+  },
+  "updates.filter.mode.exact": {
+    "role": "Hint",
+    "text": "Correspondência exata"
+  },
+  "empty.updates.filtered.title": {
+    "role": "Title",
+    "text": "Nenhuma atualização nos filtros"
+  },
+  "empty.updates.filtered.subtitle": {
+    "role": "Subtitle",
+    "text": "Rever as fontes e os filtros."
+  },
+  "updates.status.updating": {
+    "role": "Status",
+    "text": "Atualizando"
+  },
+  "updates.status.exportSuccess": {
+    "role": "Status",
+    "text": "Exportado: {file}"
+  },
+  "updates.status.starting.one": {
+    "role": "Status",
+    "text": "Atualizando {count} app"
+  },
+  "updates.status.found.one": {
+    "role": "Status",
+    "text": "{count} atualização"
+  },
+  "updates.status.manualOnly": {
+    "role": "Status",
+    "text": "Atualizar manualmente"
+  },
+  "updates.status.exporting": {
+    "role": "Status",
+    "text": "Preparando exportação…"
+  },
+  "updates.status.cancelled": {
+    "role": "Status",
+    "text": "Atualização cancelada"
+  },
+  "updates.status.exportNone": {
+    "role": "Status",
+    "text": "Nada para exportar"
+  },
+  "updates.status.selectNone": {
+    "role": "Status",
+    "text": "Selecionar um pacote"
+  },
+  "updates.status.exportFailed": {
+    "role": "Status",
+    "text": "Falha ao exportar"
+  },
+  "updates.status.none": {
+    "role": "Status",
+    "text": "Tudo atualizado"
+  },
+  "updates.status.scanCancelled": {
+    "role": "Status",
+    "text": "Verificação cancelada"
+  },
+  "updates.status.complete.other": {
+    "role": "Status",
+    "text": "Atualizados: {count}"
+  },
+  "updates.status.pending": {
+    "role": "Status",
+    "text": "Aguardando {sources}"
+  },
+  "updates.status.found.other": {
+    "role": "Status",
+    "text": "{count} atualizações"
+  },
+  "updates.status.complete.one": {
+    "role": "Status",
+    "text": "Atualizados: {count}"
+  },
+  "updates.status.partial": {
+    "role": "Status",
+    "text": "Algumas fontes falharam"
+  },
+  "updates.status.checking": {
+    "role": "Status",
+    "text": "Verificando atualizações…"
+  },
+  "updates.status.scanFailed": {
+    "role": "Status",
+    "text": "Falha ao verificar"
+  },
+  "updates.status.starting.other": {
+    "role": "Status",
+    "text": "Atualizando {count} apps"
+  },
+  "updates.status.autoFailed": {
+    "role": "Status",
+    "text": "Falha ao alterar opções"
+  },
+  "updates.automation.selection.empty": {
+    "role": "Subtitle",
+    "text": "Nenhum aplicativo selecionado."
+  },
+  "updates.automation.selection.one": {
+    "role": "Subtitle",
+    "text": "{count} aplicativo selecionado."
+  },
+  "updates.status.optionsInvalid": {
+    "role": "Status",
+    "text": "Rever as opções"
+  },
+  "updates.status.optionsFailed": {
+    "role": "Status",
+    "text": "Falha ao salvar opções"
+  },
+  "updates.status.autoDisabled": {
+    "role": "Status",
+    "text": "Atualizações desativadas"
+  },
+  "updates.automation.selection.other": {
+    "role": "Subtitle",
+    "text": "{count} aplicativos selecionados."
+  },
+  "updates.status.optionsSaved": {
+    "role": "Status",
+    "text": "Opções salvas"
+  },
+  "updates.status.timeInvalid": {
+    "role": "Status",
+    "text": "Informar horário válido"
+  },
+  "updates.status.optionsSavedEmpty": {
+    "role": "Status",
+    "text": "Opções salvas; seleção vazia"
+  },
+  "updates.status.autoEnabled": {
+    "role": "Status",
+    "text": "Atualizações ativadas"
+  },
+  "updates.status.failed.one": {
+    "role": "Status",
+    "text": "{count} falha"
+  },
+  "updates.status.ignored.one": {
+    "role": "Status",
+    "text": "{count} ignorada"
+  },
+  "updates.status.failed.other": {
+    "role": "Status",
+    "text": "{count} falhas"
+  },
+  "updates.status.ignored.other": {
+    "role": "Status",
+    "text": "{count} ignoradas"
+  }
+}

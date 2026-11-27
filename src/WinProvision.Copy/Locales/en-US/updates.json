@@ -1,0 +1,552 @@
+{
+  "updates.view.grid": {
+    "role": "Action",
+    "text": "Grid",
+    "draft": true
+  },
+  "updates.view.details": {
+    "role": "Action",
+    "text": "Details",
+    "draft": true
+  },
+  "updates.status.card": {
+    "role": "Status",
+    "text": "Status",
+    "draft": true
+  },
+  "updates.action.reload": {
+    "role": "Action",
+    "text": "Reload",
+    "draft": true
+  },
+  "updates.action.filters": {
+    "role": "Action",
+    "text": "Filters",
+    "draft": true
+  },
+  "updates.selection.one": {
+    "role": "Status",
+    "text": "{count} selected",
+    "draft": true
+  },
+  "updates.action.selectAll": {
+    "role": "Action",
+    "text": "Select all",
+    "draft": true
+  },
+  "updates.search.placeholder": {
+    "role": "Hint",
+    "text": "Search apps",
+    "draft": true
+  },
+  "updates.empty.subtitle": {
+    "role": "Subtitle",
+    "text": "Adjust search or filters.",
+    "draft": true
+  },
+  "updates.column.name": {
+    "role": "Hint",
+    "text": "Name",
+    "draft": true
+  },
+  "updates.column.source": {
+    "role": "Hint",
+    "text": "Source",
+    "draft": true
+  },
+  "updates.action.more": {
+    "role": "Action",
+    "text": "More",
+    "draft": true
+  },
+  "updates.action.primary": {
+    "role": "Action",
+    "text": "Primary action",
+    "draft": true
+  },
+  "updates.status.loading": {
+    "role": "Status",
+    "text": "Loading packages…",
+    "draft": true
+  },
+  "updates.column.status": {
+    "role": "Status",
+    "text": "Status",
+    "draft": true
+  },
+  "updates.action.retry": {
+    "role": "Action",
+    "text": "Try again",
+    "draft": true
+  },
+  "updates.column.id": {
+    "role": "Hint",
+    "text": "Package",
+    "draft": true
+  },
+  "updates.selection.other": {
+    "role": "Status",
+    "text": "{count} selected",
+    "draft": true
+  },
+  "updates.column.version": {
+    "role": "Hint",
+    "text": "Version",
+    "draft": true
+  },
+  "updates.empty.title": {
+    "role": "Title",
+    "text": "No apps found",
+    "draft": true
+  },
+  "updates.view.list": {
+    "role": "Action",
+    "text": "List",
+    "draft": true
+  },
+  "updates.sort.label": {
+    "role": "Hint",
+    "text": "Sort by:",
+    "draft": true
+  },
+  "updates.title": {
+    "role": "Title",
+    "text": "Updates",
+    "draft": true
+  },
+  "updates.subtitle.one": {
+    "role": "Subtitle",
+    "text": "{count} update available",
+    "draft": true
+  },
+  "updates.subtitle.other": {
+    "role": "Subtitle",
+    "text": "{count} updates available",
+    "draft": true
+  },
+  "empty.updates.title": {
+    "role": "Title",
+    "text": "No items found",
+    "draft": true
+  },
+  "empty.updates.subtitle": {
+    "role": "Subtitle",
+    "text": "Adjust the search or filters.",
+    "draft": true
+  },
+  "updates.action.manualUpdate": {
+    "role": "Action",
+    "text": "Update manually",
+    "draft": true
+  },
+  "updates.action.select-all": {
+    "role": "Action",
+    "text": "Select all",
+    "draft": true
+  },
+  "updates.action.cancel": {
+    "role": "Action",
+    "text": "Cancel",
+    "draft": true
+  },
+  "updates.action.copyId": {
+    "role": "Action",
+    "text": "Copy",
+    "draft": true
+  },
+  "updates.action.updateAdmin": {
+    "role": "MenuAction",
+    "text": "Update as admin",
+    "draft": true
+  },
+  "updates.action.details": {
+    "role": "Action",
+    "text": "Details",
+    "draft": true
+  },
+  "updates.action.clear": {
+    "role": "Action",
+    "text": "Clear",
+    "draft": true
+  },
+  "updates.action.ignoreSelection": {
+    "role": "Action",
+    "text": "Ignore selected",
+    "draft": true
+  },
+  "updates.action.showIgnored": {
+    "role": "Action",
+    "text": "View ignored",
+    "draft": true
+  },
+  "updates.action.ignore": {
+    "role": "Action",
+    "text": "Ignore",
+    "draft": true
+  },
+  "updates.action.update": {
+    "role": "Action",
+    "text": "Update",
+    "draft": true
+  },
+  "updates.action.updateAll": {
+    "role": "Action",
+    "text": "Update all",
+    "draft": true
+  },
+  "updates.action.updateInteractive": {
+    "role": "MenuAction",
+    "text": "Update interactively",
+    "draft": true
+  },
+  "updates.action.exportCsv": {
+    "role": "Action",
+    "text": "Export",
+    "draft": true
+  },
+  "updates.action.updateIgnoreHash": {
+    "role": "Action",
+    "text": "Update",
+    "draft": true
+  },
+  "updates.action.clearSelection": {
+    "role": "Action",
+    "text": "Clear",
+    "draft": true
+  },
+  "updates.action.updateOptions": {
+    "role": "Action",
+    "text": "Options",
+    "draft": true
+  },
+  "empty.updates.search.title": {
+    "role": "Title",
+    "text": "No results",
+    "draft": true
+  },
+  "empty.updates.search.subtitle": {
+    "role": "Subtitle",
+    "text": "Change the search to see updates.",
+    "draft": true
+  },
+  "empty.updates.error.title": {
+    "role": "Title",
+    "text": "Could not check",
+    "draft": true
+  },
+  "empty.updates.error.subtitle": {
+    "role": "Subtitle",
+    "text": "Check the connection and try again.",
+    "draft": true
+  },
+  "updates.filter.mode.name": {
+    "role": "Hint",
+    "text": "Name",
+    "draft": true
+  },
+  "updates.filter.section.filters": {
+    "role": "Hint",
+    "text": "Filters",
+    "draft": true
+  },
+  "updates.filter.category": {
+    "role": "Hint",
+    "text": "Category",
+    "draft": true
+  },
+  "updates.column.relevance": {
+    "role": "Hint",
+    "text": "Relevance",
+    "draft": true
+  },
+  "updates.filter.section.search": {
+    "role": "Hint",
+    "text": "Search",
+    "draft": true
+  },
+  "updates.filter.category.value.gaming": {
+    "role": "Hint",
+    "text": "Gaming",
+    "draft": true
+  },
+  "updates.filter.removable": {
+    "role": "Hint",
+    "text": "Removable",
+    "draft": true
+  },
+  "updates.filter.category.value.utilities": {
+    "role": "Hint",
+    "text": "Utilities",
+    "draft": true
+  },
+  "updates.filter.category.value.browsers": {
+    "role": "Hint",
+    "text": "Browsers",
+    "draft": true
+  },
+  "updates.filter.category.value.all": {
+    "role": "Hint",
+    "text": "All",
+    "draft": true
+  },
+  "updates.filter.system": {
+    "role": "Hint",
+    "text": "Hide system components",
+    "draft": true
+  },
+  "updates.column.versionTransition": {
+    "role": "Hint",
+    "text": "Versions",
+    "draft": true
+  },
+  "updates.filter.mode.id": {
+    "role": "Hint",
+    "text": "Package name",
+    "draft": true
+  },
+  "updates.filter.hideSameVersion": {
+    "role": "Hint",
+    "text": "Hide matching versions",
+    "draft": true
+  },
+  "updates.column.newVersion": {
+    "role": "Hint",
+    "text": "New version",
+    "draft": true
+  },
+  "updates.filter.section.sources": {
+    "role": "Hint",
+    "text": "Sources",
+    "draft": true
+  },
+  "updates.filter.mode.both": {
+    "role": "Hint",
+    "text": "Name and package",
+    "draft": true
+  },
+  "updates.filter.category.value.security": {
+    "role": "Hint",
+    "text": "Security",
+    "draft": true
+  },
+  "updates.filter.searchMode": {
+    "role": "Hint",
+    "text": "Search by",
+    "draft": true
+  },
+  "updates.filter.selected": {
+    "role": "Hint",
+    "text": "Selected only",
+    "draft": true
+  },
+  "updates.filter.category.value.development": {
+    "role": "Hint",
+    "text": "Development",
+    "draft": true
+  },
+  "updates.filter.category.value.multimedia": {
+    "role": "Hint",
+    "text": "Multimedia",
+    "draft": true
+  },
+  "updates.filter.section.categories": {
+    "role": "Hint",
+    "text": "Categories",
+    "draft": true
+  },
+  "updates.filter.category.value.productivity": {
+    "role": "Hint",
+    "text": "Productivity",
+    "draft": true
+  },
+  "updates.filter.mode.exact": {
+    "role": "Hint",
+    "text": "Exact match",
+    "draft": true
+  },
+  "empty.updates.filtered.title": {
+    "role": "Title",
+    "text": "No updates match",
+    "draft": true
+  },
+  "empty.updates.filtered.subtitle": {
+    "role": "Subtitle",
+    "text": "Review sources and filters.",
+    "draft": true
+  },
+  "updates.status.updating": {
+    "role": "Status",
+    "text": "Updating",
+    "draft": true
+  },
+  "updates.status.exportSuccess": {
+    "role": "Status",
+    "text": "Exported: {file}",
+    "draft": true
+  },
+  "updates.status.starting.one": {
+    "role": "Status",
+    "text": "Updating {count} app",
+    "draft": true
+  },
+  "updates.status.found.one": {
+    "role": "Status",
+    "text": "{count} update",
+    "draft": true
+  },
+  "updates.status.manualOnly": {
+    "role": "Status",
+    "text": "Update manually",
+    "draft": true
+  },
+  "updates.status.exporting": {
+    "role": "Status",
+    "text": "Preparing export…",
+    "draft": true
+  },
+  "updates.status.cancelled": {
+    "role": "Status",
+    "text": "Update canceled",
+    "draft": true
+  },
+  "updates.status.exportNone": {
+    "role": "Status",
+    "text": "Nothing to export",
+    "draft": true
+  },
+  "updates.status.selectNone": {
+    "role": "Status",
+    "text": "Select a package",
+    "draft": true
+  },
+  "updates.status.exportFailed": {
+    "role": "Status",
+    "text": "Export failed",
+    "draft": true
+  },
+  "updates.status.none": {
+    "role": "Status",
+    "text": "Up to date",
+    "draft": true
+  },
+  "updates.status.scanCancelled": {
+    "role": "Status",
+    "text": "Check canceled",
+    "draft": true
+  },
+  "updates.status.complete.other": {
+    "role": "Status",
+    "text": "Updated: {count}",
+    "draft": true
+  },
+  "updates.status.pending": {
+    "role": "Status",
+    "text": "Waiting for {sources}",
+    "draft": true
+  },
+  "updates.status.found.other": {
+    "role": "Status",
+    "text": "{count} updates",
+    "draft": true
+  },
+  "updates.status.complete.one": {
+    "role": "Status",
+    "text": "Updated: {count}",
+    "draft": true
+  },
+  "updates.status.partial": {
+    "role": "Status",
+    "text": "Some sources failed",
+    "draft": true
+  },
+  "updates.status.checking": {
+    "role": "Status",
+    "text": "Checking for updates…",
+    "draft": true
+  },
+  "updates.status.scanFailed": {
+    "role": "Status",
+    "text": "Check failed",
+    "draft": true
+  },
+  "updates.status.starting.other": {
+    "role": "Status",
+    "text": "Updating {count} apps",
+    "draft": true
+  },
+  "updates.status.autoFailed": {
+    "role": "Status",
+    "text": "Could not change options",
+    "draft": true
+  },
+  "updates.automation.selection.empty": {
+    "role": "Subtitle",
+    "text": "No apps selected.",
+    "draft": true
+  },
+  "updates.automation.selection.one": {
+    "role": "Subtitle",
+    "text": "{count} app selected.",
+    "draft": true
+  },
+  "updates.status.optionsInvalid": {
+    "role": "Status",
+    "text": "Review the options",
+    "draft": true
+  },
+  "updates.status.optionsFailed": {
+    "role": "Status",
+    "text": "Could not save options",
+    "draft": true
+  },
+  "updates.status.autoDisabled": {
+    "role": "Status",
+    "text": "Updates disabled",
+    "draft": true
+  },
+  "updates.automation.selection.other": {
+    "role": "Subtitle",
+    "text": "{count} apps selected.",
+    "draft": true
+  },
+  "updates.status.optionsSaved": {
+    "role": "Status",
+    "text": "Options saved",
+    "draft": true
+  },
+  "updates.status.timeInvalid": {
+    "role": "Status",
+    "text": "Enter a valid time",
+    "draft": true
+  },
+  "updates.status.optionsSavedEmpty": {
+    "role": "Status",
+    "text": "Options saved; no selection",
+    "draft": true
+  },
+  "updates.status.autoEnabled": {
+    "role": "Status",
+    "text": "Updates enabled",
+    "draft": true
+  },
+  "updates.status.failed.one": {
+    "role": "Status",
+    "text": "{count} failed",
+    "draft": true
+  },
+  "updates.status.ignored.one": {
+    "role": "Status",
+    "text": "{count} ignored",
+    "draft": true
+  },
+  "updates.status.failed.other": {
+    "role": "Status",
+    "text": "{count} failed",
+    "draft": true
+  },
+  "updates.status.ignored.other": {
+    "role": "Status",
+    "text": "{count} ignored",
+    "draft": true
+  }
+}

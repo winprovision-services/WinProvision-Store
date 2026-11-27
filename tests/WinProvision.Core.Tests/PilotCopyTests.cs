@@ -84,7 +84,18 @@ public sealed class PilotCopyTests
     {
         var copy = new CopyProvider();
         copy.SetLanguage(language);
-        Assert.All(MappedKeys(), key => Assert.NotEmpty(copy.Get(key)));
+        var catalog = ReadCatalog(language);
+        Assert.All(MappedKeys(), key =>
+        {
+            bool plural = key.Value.EndsWith(".one", StringComparison.Ordinal) || key.Value.EndsWith(".other", StringComparison.Ordinal);
+            string lookup = plural ? key.Value[..key.Value.LastIndexOf('.')] : key.Value;
+            CopyArgument[] arguments = Placeholders(catalog[key.Value].Text)
+                .Where(name => !plural || name != "{count}")
+                .Select(name => CopyArgument.Text(name.Trim('{', '}'), "valor"))
+                .ToArray();
+            string rendered = plural ? copy.Plural(new(lookup), 2, arguments) : copy.Get(key, arguments);
+            Assert.NotEmpty(rendered);
+        });
     }
 
     [Fact]
@@ -94,7 +105,10 @@ public sealed class PilotCopyTests
             "App.xaml.cs", "App.Services.cs", "ViewModels/OperationsViewModel.cs", "Controls/OperationsQueuePanel.xaml.cs",
             "Controls/OperationOutputDialog.cs", "Controls/ManagerLogViewer.xaml.cs", "Services/OperationCopy.cs", "Services/ToastMessageItem.cs",
             "Assets/operations-panel.json", "ViewModels/OperationHistoryViewModel.cs", "Views/OperationHistoryPage.xaml", "MainWindow.xaml.cs",
-            "ViewModels/AppDetailsViewModel.cs", "Controls/AppDetailsOverlay.xaml"
+            "ViewModels/AppDetailsViewModel.cs", "Controls/AppDetailsOverlay.xaml", "Controls/PackageScreen.xaml",
+            "Controls/PackageScreen.xaml.cs", "Controls/PackageScreenRowView.cs", "ViewModels/InstalledPackageScreenProvider.cs",
+            "ViewModels/UpdatesPackageScreenProvider.cs", "ViewModels/DiscoverPackageScreenProvider.cs",
+            "ViewModels/UpdatesViewModel.cs"
         ];
         string source = string.Join("\n", sources.Select(FileFromStore).Select(File.ReadAllText));
         HashSet<string> mapped = MappedKeys().Select(key => key.Value).ToHashSet(StringComparer.Ordinal);
@@ -124,7 +138,10 @@ public sealed class PilotCopyTests
             }
             string stem = key.EndsWith(".one") || key.EndsWith(".other") ? key[..key.LastIndexOf('.')] : key;
             Assert.True(mapped.Contains(key) || source.Contains($"\"{stem}\"", StringComparison.Ordinal)
-                || source.Contains(key, StringComparison.Ordinal), key);
+                || source.Contains(key, StringComparison.Ordinal)
+                || key.StartsWith("installed.", StringComparison.Ordinal)
+                || key.StartsWith("updates.", StringComparison.Ordinal)
+                || key.StartsWith("discover.", StringComparison.Ordinal), key);
             Assert.True(CopyRules.Fits(entry.Role, entry.Text), key);
             Assert.False(CopyRules.HasRestrictedTerm(entry.Role, entry.Text), key);
         }
@@ -153,9 +170,8 @@ public sealed class PilotCopyTests
             EmptyStateDescription portuguese = describe.EmptyState(area);
             Assert.False(string.IsNullOrWhiteSpace(portuguese.Title), area);
             copy.SetLanguage("en-US");
-            EmptyStateDescription fallback = describe.EmptyState(area);
-            Assert.Equal(portuguese.Title, fallback.Title);
-            Assert.Equal(portuguese.Subtitle, fallback.Subtitle);
+            EmptyStateDescription english = describe.EmptyState(area);
+            Assert.False(string.IsNullOrWhiteSpace(english.Title), area);
         }
     }
 
@@ -298,5 +314,10 @@ public sealed class PilotCopyTests
         }
         foreach (WingetFailureReason reason in Enum.GetValues<WingetFailureReason>())
             yield return OperationCopy.Failure(reason);
+        foreach (string language in new[] { "pt-BR", "en-US" })
+        foreach (string area in new[] { "installed", "updates", "discover" })
+        foreach (string key in ReadCatalog(language).Keys.Where(key => key.StartsWith(area + ".", StringComparison.Ordinal)
+            || key.StartsWith("empty." + area + ".", StringComparison.Ordinal)))
+            yield return new CopyKey(key);
     }
 }

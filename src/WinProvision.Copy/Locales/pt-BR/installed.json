@@ -1,0 +1,302 @@
+{
+  "installed.view.grid": {
+    "role": "Action",
+    "text": "Grade"
+  },
+  "installed.view.details": {
+    "role": "Action",
+    "text": "Detalhes"
+  },
+  "installed.status.card": {
+    "role": "Status",
+    "text": "Estado"
+  },
+  "installed.action.reload": {
+    "role": "Action",
+    "text": "Recarregar"
+  },
+  "installed.action.filters": {
+    "role": "Action",
+    "text": "Filtros"
+  },
+  "installed.selection.one": {
+    "role": "Status",
+    "text": "{count} selecionado"
+  },
+  "installed.action.selectAll": {
+    "role": "Action",
+    "text": "Selecionar todos"
+  },
+  "installed.search.placeholder": {
+    "role": "Hint",
+    "text": "Pesquisar aplicativos"
+  },
+  "installed.empty.subtitle": {
+    "role": "Subtitle",
+    "text": "Ajustar a pesquisa ou os filtros."
+  },
+  "installed.column.name": {
+    "role": "Hint",
+    "text": "Nome"
+  },
+  "installed.column.source": {
+    "role": "Hint",
+    "text": "Origem"
+  },
+  "installed.action.more": {
+    "role": "Action",
+    "text": "Mais"
+  },
+  "installed.action.primary": {
+    "role": "Action",
+    "text": "Ação principal"
+  },
+  "installed.status.loading": {
+    "role": "Status",
+    "text": "Carregando pacotes…"
+  },
+  "installed.column.status": {
+    "role": "Status",
+    "text": "Estado"
+  },
+  "installed.action.retry": {
+    "role": "Action",
+    "text": "Tentar novamente"
+  },
+  "installed.column.id": {
+    "role": "Hint",
+    "text": "Pacote"
+  },
+  "installed.selection.other": {
+    "role": "Status",
+    "text": "{count} selecionados"
+  },
+  "installed.column.version": {
+    "role": "Hint",
+    "text": "Versão"
+  },
+  "installed.empty.title": {
+    "role": "Title",
+    "text": "Nenhum aplicativo encontrado"
+  },
+  "installed.view.list": {
+    "role": "Action",
+    "text": "Lista"
+  },
+  "installed.sort.label": {
+    "role": "Hint",
+    "text": "Classificar por:"
+  },
+  "installed.title": {
+    "role": "Title",
+    "text": "Instalados"
+  },
+  "installed.subtitle.one": {
+    "role": "Subtitle",
+    "text": "{count} aplicativo"
+  },
+  "installed.subtitle.other": {
+    "role": "Subtitle",
+    "text": "{count} aplicativos"
+  },
+  "empty.installed.title": {
+    "role": "Title",
+    "text": "Nenhum item encontrado"
+  },
+  "empty.installed.subtitle": {
+    "role": "Subtitle",
+    "text": "Ajustar a pesquisa ou os filtros."
+  },
+  "installed.action.uninstallInteractive": {
+    "role": "MenuAction",
+    "text": "Desinstalar interativamente"
+  },
+  "installed.action.copyName": {
+    "role": "Action",
+    "text": "Copiar nome"
+  },
+  "installed.action.download": {
+    "role": "Action",
+    "text": "Baixar"
+  },
+  "installed.action.select-all": {
+    "role": "Action",
+    "text": "Selecionar todos"
+  },
+  "installed.action.copyId": {
+    "role": "Action",
+    "text": "Copiar"
+  },
+  "installed.action.uninstallAdmin": {
+    "role": "MenuAction",
+    "text": "Desinstalar como admin"
+  },
+  "installed.action.details": {
+    "role": "Action",
+    "text": "Detalhes"
+  },
+  "installed.action.clear": {
+    "role": "Action",
+    "text": "Limpar"
+  },
+  "installed.action.addToCollection": {
+    "role": "Action",
+    "text": "Adicionar"
+  },
+  "installed.action.showIgnored": {
+    "role": "Action",
+    "text": "Ver ignorados"
+  },
+  "installed.action.ignore": {
+    "role": "Action",
+    "text": "Ignorar"
+  },
+  "installed.action.uninstallOptions": {
+    "role": "Action",
+    "text": "Opções"
+  },
+  "installed.action.ignoreSelection": {
+    "role": "Action",
+    "text": "Ignorar selecionados"
+  },
+  "installed.action.openLocation": {
+    "role": "Action",
+    "text": "Abrir local"
+  },
+  "installed.action.exportCsv": {
+    "role": "Action",
+    "text": "Exportar"
+  },
+  "installed.action.autoUpdate": {
+    "role": "Action",
+    "text": "Atualizar"
+  },
+  "installed.action.manualUninstall": {
+    "role": "Action",
+    "text": "Desinstalar"
+  },
+  "installed.action.clearSelection": {
+    "role": "Action",
+    "text": "Limpar"
+  },
+  "installed.action.uninstall": {
+    "role": "Action",
+    "text": "Desinstalar"
+  },
+  "installed.filter.mode.name": {
+    "role": "Hint",
+    "text": "Nome"
+  },
+  "installed.filter.section.filters": {
+    "role": "Hint",
+    "text": "Filtros"
+  },
+  "installed.filter.category": {
+    "role": "Hint",
+    "text": "Categoria"
+  },
+  "installed.column.relevance": {
+    "role": "Hint",
+    "text": "Relevância"
+  },
+  "installed.filter.section.search": {
+    "role": "Hint",
+    "text": "Pesquisa"
+  },
+  "installed.filter.category.value.gaming": {
+    "role": "Hint",
+    "text": "Jogos"
+  },
+  "installed.filter.removable": {
+    "role": "Hint",
+    "text": "Desinstaláveis"
+  },
+  "installed.filter.category.value.utilities": {
+    "role": "Hint",
+    "text": "Utilitários"
+  },
+  "installed.filter.category.value.browsers": {
+    "role": "Hint",
+    "text": "Navegadores"
+  },
+  "installed.filter.category.value.all": {
+    "role": "Hint",
+    "text": "Todas"
+  },
+  "installed.filter.system": {
+    "role": "Hint",
+    "text": "Ocultar componentes do sistema"
+  },
+  "installed.column.versionTransition": {
+    "role": "Hint",
+    "text": "Versões"
+  },
+  "installed.filter.mode.id": {
+    "role": "Hint",
+    "text": "Nome do pacote"
+  },
+  "installed.filter.hideSameVersion": {
+    "role": "Hint",
+    "text": "Ocultar versões iguais"
+  },
+  "installed.column.newVersion": {
+    "role": "Hint",
+    "text": "Nova versão"
+  },
+  "installed.filter.section.sources": {
+    "role": "Hint",
+    "text": "Fontes"
+  },
+  "installed.filter.mode.both": {
+    "role": "Hint",
+    "text": "Nome e pacote"
+  },
+  "installed.filter.category.value.security": {
+    "role": "Hint",
+    "text": "Segurança"
+  },
+  "installed.filter.searchMode": {
+    "role": "Hint",
+    "text": "Pesquisar por"
+  },
+  "installed.filter.selected": {
+    "role": "Hint",
+    "text": "Somente selecionados"
+  },
+  "installed.filter.category.value.development": {
+    "role": "Hint",
+    "text": "Desenvolvimento"
+  },
+  "installed.filter.category.value.multimedia": {
+    "role": "Hint",
+    "text": "Multimídia"
+  },
+  "installed.filter.section.categories": {
+    "role": "Hint",
+    "text": "Categorias"
+  },
+  "installed.filter.category.value.productivity": {
+    "role": "Hint",
+    "text": "Produtividade"
+  },
+  "installed.filter.mode.exact": {
+    "role": "Hint",
+    "text": "Correspondência exata"
+  },
+  "empty.installed.error.title": {
+    "role": "Title",
+    "text": "Não foi possível carregar"
+  },
+  "empty.installed.error.subtitle": {
+    "role": "Subtitle",
+    "text": "Tentar novamente em instantes."
+  },
+  "installed.status.managed": {
+    "role": "Status",
+    "text": "Gerenciado pelo Windows"
+  },
+  "installed.status.removable": {
+    "role": "Status",
+    "text": "Desinstalável"
+  }
+}

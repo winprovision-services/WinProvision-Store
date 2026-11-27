@@ -14,6 +14,7 @@ using WinProvision.Store.Services;
 using WinProvision.Store.ViewModels;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Store.Icons;
+using WinProvision.Copy;
 
 namespace WinProvision.Store.Controls;
 
@@ -41,6 +42,7 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
     }
 
     public PackageScreenDefinition? Definition => Provider?.Definition;
+    public string SearchPlaceholder => Provider?.SearchPlaceholder ?? string.Empty;
     bool ITitleBarSearchTarget.SearchContextAvailable => Definition?.Search.Enabled == true;
     string ITitleBarSearchTarget.SearchText
     {
@@ -64,6 +66,7 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
     private IPackageScreenProvider? _hostSourceProvider;
     private string? _columnsMode;
     private readonly List<ScrollViewer> _diagnosticScrollViewers = [];
+    private ICopyProvider? _subscribedCopy;
 
     public PackageScreen()
     {
@@ -84,12 +87,18 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
         var control = (PackageScreen)sender;
         if (control._loaded && args.OldValue is IPackageScreenProvider oldProvider)
             oldProvider.PropertyChanged -= control.Provider_PropertyChanged;
+        if (control._loaded && control._subscribedCopy is not null)
+            control._subscribedCopy.Changed -= control.Copy_Changed;
         if (args.OldValue is IPackageScreenProvider oldFiltersOwner && oldFiltersOwner.Filters is INotifyCollectionChanged oldFilters)
             oldFilters.CollectionChanged -= control.Filters_CollectionChanged;
         if (args.OldValue is IPackageScreenProvider oldRowsOwner && oldRowsOwner.Rows is INotifyCollectionChanged oldRows)
             oldRows.CollectionChanged -= control.Rows_CollectionChanged;
         if (control._loaded && args.NewValue is IPackageScreenProvider newProvider)
+        {
             newProvider.PropertyChanged += control.Provider_PropertyChanged;
+            control._subscribedCopy = newProvider.CopyProvider;
+            control._subscribedCopy.Changed += control.Copy_Changed;
+        }
         if (control._loaded && args.NewValue is IPackageScreenProvider newFiltersOwner && newFiltersOwner.Filters is INotifyCollectionChanged newFilters)
         {
             newFilters.CollectionChanged += control.Filters_CollectionChanged;
@@ -111,6 +120,8 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
         _loaded = true;
         if (Provider is { } provider)
         {
+            _subscribedCopy = provider.CopyProvider;
+            _subscribedCopy.Changed += Copy_Changed;
             provider.PropertyChanged += Provider_PropertyChanged;
             if (provider.Filters is INotifyCollectionChanged filters) filters.CollectionChanged += Filters_CollectionChanged;
             if (provider.Rows is INotifyCollectionChanged rows) rows.CollectionChanged += Rows_CollectionChanged;
@@ -135,11 +146,28 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
 #endif
         _loaded = false;
         if (Provider is { } provider) provider.PropertyChanged -= Provider_PropertyChanged;
+        if (_subscribedCopy is not null) _subscribedCopy.Changed -= Copy_Changed;
+        _subscribedCopy = null;
         if (_filtersOwner?.Filters is INotifyCollectionChanged filters) filters.CollectionChanged -= Filters_CollectionChanged;
         if (_rowsOwner?.Rows is INotifyCollectionChanged rows) rows.CollectionChanged -= Rows_CollectionChanged;
         _filtersOwner = null;
         _rowsOwner = null;
     }
+
+    private void Copy_Changed(object? sender, EventArgs e)
+    {
+        void Refresh()
+        {
+            BuildDefinitionUi();
+            RefreshPresentation();
+            SearchContextChanged?.Invoke(this, EventArgs.Empty);
+        }
+        if (DispatcherQueue.HasThreadAccess) Refresh();
+        else DispatcherQueue.TryEnqueue(Refresh);
+    }
+
+    private string Copy(string key) => Provider!.CopyProvider.Get(new($"{Definition!.Id}.{key}"));
+    private string Copy(string key, int count) => Provider!.CopyProvider.Plural(new($"{Definition!.Id}.{key}"), count);
 
 #if DEBUG
     private void AttachDiagnosticScrollViewers()
@@ -206,7 +234,7 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
     {
         if (Provider is not { } provider || Definition is not { } definition) return;
         _updating = true;
-        TitleText.Text = Catalog.GetText(definition.Title, definition.Title);
+        TitleText.Text = Copy("title");
         ApplyTitleIcon(definition);
         SubtitleText.Text = provider.Subtitle;
         string statusSummary = definition.Status is { Fields.Count: > 0 } statusDefinition
@@ -214,6 +242,7 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
             : provider.StatusCardText ?? string.Empty;
         StatusCard.Visibility = string.IsNullOrWhiteSpace(statusSummary) ? Visibility.Collapsed : Visibility.Visible;
         StatusCardText.Text = statusSummary;
+        StatusRefreshText.Text = Copy("action.retry");
         StatusRefreshButton.Visibility = string.IsNullOrWhiteSpace(definition.Status?.RefreshAction) ? Visibility.Collapsed : Visibility.Visible;
         StatusRefreshButton.Tag = definition.Status?.RefreshAction;
         StatusRefreshButton.IsEnabled = definition.Status?.RefreshAction is { } refreshAction
@@ -237,13 +266,19 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
         _columnsMode = provider.ViewMode;
         BuildColumns();
         RebuildSortSelector();
-        FiltersText.Text = Catalog.GetText("toolbar.filters", "Filtros");
-        ReloadText.Text = Catalog.GetText("toolbar.reload", "Recarregar");
-        MoreText.Text = Catalog.GetText("toolbar.more", "Mais");
-        SortLabel.Text = Catalog.GetText("footer.sort", "Classificar por:");
-        AutomationProperties.SetName(ListModeButton, Catalog.GetText("view.list", "Lista"));
-        AutomationProperties.SetName(DetailsModeButton, Catalog.GetText("view.detailed", "Lista detalhada"));
-        AutomationProperties.SetName(GridModeButton, Catalog.GetText("view.grid", "Grade"));
+        FiltersText.Text = Copy("action.filters");
+        ReloadText.Text = Copy("action.reload");
+        MoreText.Text = Copy("action.more");
+        SortLabel.Text = Copy("sort.label");
+        AutomationProperties.SetName(PrimaryActionButton, Copy("action.primary"));
+        AutomationProperties.SetName(MoreButton, Copy("action.more"));
+        ErrorRetryButton.Content = Copy("action.retry");
+        AutomationProperties.SetName(ListModeButton, Copy("view.list"));
+        AutomationProperties.SetName(DetailsModeButton, Copy("view.details"));
+        AutomationProperties.SetName(GridModeButton, Copy("view.grid"));
+        AutomationProperties.SetName(MasterSelection, Copy("action.selectAll"));
+        AutomationProperties.SetName(StatusCard, Copy("status.card"));
+        AutomationProperties.SetName(StatusRefreshButton, Copy("action.retry"));
         _updating = false;
     }
 
@@ -302,7 +337,7 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
         LoadingState.Visibility = provider.IsLoading ? Visibility.Visible : Visibility.Collapsed;
         LoadingProgress.IsIndeterminate = provider.Progress is null;
         LoadingProgress.Value = provider.Progress ?? 0;
-        LoadingMessage.Text = string.IsNullOrEmpty(provider.StatusText) ? Catalog.GetText("loading") : provider.StatusText;
+        LoadingMessage.Text = string.IsNullOrEmpty(provider.StatusText) ? Copy("status.loading") : provider.StatusText;
         ErrorState.Visibility = provider.ErrorText is not null ? Visibility.Visible : Visibility.Collapsed;
         ErrorTitleText.Text = provider.ErrorTitle ?? string.Empty;
         ErrorText.Text = provider.ErrorText ?? string.Empty;
@@ -311,7 +346,7 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
         EmptyMessage.Text = provider.EmptyMessage;
         MasterSelection.IsChecked = provider.MasterSelection;
         MasterSelection.Visibility = definition.Selection == "none" ? Visibility.Collapsed : Visibility.Visible;
-        SelectionSummary.Text = provider.SelectedCount == 0 ? string.Empty : Catalog.GetText(provider.SelectedCount == 1 ? "footer.selected.one" : "footer.selected.many", provider.SelectedCount == 1 ? "{selected} selecionado" : "{selected} selecionados").Replace("{selected}", provider.SelectedCount.ToString());
+        SelectionSummary.Text = provider.SelectedCount == 0 ? string.Empty : Copy("selection", provider.SelectedCount);
         StatusText.Text = provider.StatusText;
         StatusSeparator.Visibility = !string.IsNullOrEmpty(SelectionSummary.Text) && !string.IsNullOrWhiteSpace(StatusText.Text)
             ? Visibility.Visible
@@ -353,7 +388,7 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
             HeaderColumns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(1, column.Width ?? 1), GridUnitType.Star) });
             var button = new Button
             {
-                Content = Catalog.GetText(column.Title, column.Title),
+                Content = Copy($"column.{id}"),
                 Tag = id,
                 Style = (Style)Application.Current.Resources["PageToolbarButtonStyle"],
                 HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -379,7 +414,7 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
         SortSelector.ItemsSource = null;
         SortSelector.Items.Clear();
         foreach (string id in GetSortColumns(definition).Where(id => Catalog.GetColumn(id).Sortable))
-            SortSelector.Items.Add(new ComboBoxItem { Content = Catalog.GetText(Catalog.GetColumn(id).Title, Catalog.GetColumn(id).Title), Tag = id });
+            SortSelector.Items.Add(new ComboBoxItem { Content = Copy($"column.{id}"), Tag = id });
         SortSelector.SelectedValuePath = "Tag";
         SortSelector.SelectedValue = provider.SortBy;
     }
@@ -442,7 +477,7 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
             {
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Header = Catalog.GetText(section.Title, section.Title),
+                Header = Copy($"filter.section.{section.Id}"),
                 Content = content,
                 IsExpanded = section.Default?.Equals("expanded", StringComparison.OrdinalIgnoreCase) == true
                     || section.Default?.Equals("all", StringComparison.OrdinalIgnoreCase) == true
@@ -459,15 +494,15 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
     {
         if (option.Kind.Equals("choice", StringComparison.OrdinalIgnoreCase))
         {
-            var combo = new ComboBox { Header = option.Title, SelectedValuePath = "Tag", Tag = option, HorizontalAlignment = HorizontalAlignment.Stretch };
-            foreach (var choice in option.Values) combo.Items.Add(new ComboBoxItem { Content = choice.Title, Tag = choice.Id });
-            ToolTipService.SetToolTip(combo, option.Values.FirstOrDefault(value => value.Id == option.SelectedValue)?.Title);
+            var combo = new ComboBox { Header = Copy($"filter.{option.Id}"), SelectedValuePath = "Tag", Tag = option, HorizontalAlignment = HorizontalAlignment.Stretch };
+            foreach (var choice in option.Values) combo.Items.Add(new ComboBoxItem { Content = Copy(FilterValueKey(option.Id, choice.Id)), Tag = choice.Id });
+            ToolTipService.SetToolTip(combo, option.Values.FirstOrDefault(value => value.Id == option.SelectedValue) is { } selected ? Copy(FilterValueKey(option.Id, selected.Id)) : null);
             combo.SetBinding(ComboBox.SelectedValueProperty, new Binding { Source = option, Path = new PropertyPath(nameof(PackageScreenFilterOption.SelectedValue)), Mode = BindingMode.TwoWay });
             combo.SelectionChanged += ChoiceFilter_Changed;
             return combo;
         }
         if (option.Kind.Equals("separator", StringComparison.OrdinalIgnoreCase))
-            return new TextBlock { Text = option.Title, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 2) };
+            return new TextBlock { Text = Copy($"filter.{option.Id}"), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 2) };
         if (option.Kind.Equals("action", StringComparison.OrdinalIgnoreCase)) return CreateBulkActionButton(option.Id);
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         PackageScreenIconSources? catalogIconSources = Catalog.ResolveIconSources(option.Icon ?? string.Empty);
@@ -495,11 +530,13 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
         {
             content.Children.Add(AppIconFactory.Create(Catalog.ResolveIcon(option.Icon)));
         }
-        content.Children.Add(new TextBlock { Text = option.Title, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 180 });
+        string optionTitle = option.Kind.Equals("source", StringComparison.OrdinalIgnoreCase)
+            ? option.Title : Copy($"filter.{option.Id}");
+        content.Children.Add(new TextBlock { Text = optionTitle, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 180 });
         var checkBox = new CheckBox { Content = content, IsChecked = option.IsChecked, Tag = option, MinHeight = 28 };
         checkBox.Resources["ControlCornerRadius"] = new CornerRadius(4);
         checkBox.SetBinding(ToggleButton.IsCheckedProperty, new Binding { Source = option, Path = new PropertyPath(nameof(PackageScreenFilterOption.IsChecked)), Mode = BindingMode.TwoWay });
-        AutomationProperties.SetName(checkBox, option.Title);
+        AutomationProperties.SetName(checkBox, optionTitle);
         checkBox.Click += FilterOption_Click;
         return checkBox;
     }
@@ -510,6 +547,9 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
         button.Click += BulkAction_Click;
         return button;
     }
+
+    private static string FilterValueKey(string filterId, string valueId) => filterId.Equals("category", StringComparison.OrdinalIgnoreCase)
+        ? $"filter.category.value.{valueId}" : $"filter.mode.{valueId}";
 
     private MenuFlyoutItem CreateActionMenuItem(string actionId)
     {
@@ -526,7 +566,7 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
         ? officeProvider.IsActionEnabled(actionId)
         : GetActionCommand(actionId)?.CanExecute(GetActionParameter(actionId)) == true;
 
-    private string GetActionTitle(string id) => Catalog.GetText(Catalog.GetAction(id).Title, Catalog.GetAction(id).Title);
+    private string GetActionTitle(string id) => Copy($"action.{id}");
     private ICommand? GetActionCommand(string id, PackageScreenRow? row = null) => Provider?.GetActionCommand(id, row);
     private object? GetActionParameter(string id, PackageScreenRow? row = null) => Provider?.GetActionParameter(id, row);
     private Task ExecuteActionAsync(string actionId, PackageScreenRow? row = null) =>

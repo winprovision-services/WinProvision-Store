@@ -8,6 +8,9 @@ using Microsoft.UI.Dispatching;
 using WinProvision.Core.Models;
 using WinProvision.Core.Services;
 using WinProvision.Store.Services;
+using WinProvision.Copy;
+using WinProvision.Copy.Composition;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace WinProvision.Store.ViewModels;
 
@@ -21,6 +24,7 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
     private readonly PackageVisualPreferencesService _visuals;
     private readonly IUpdatesIgnoreStore _ignoredUpdatesService;
     private readonly OperationPreferencesService _operationPreferences;
+    private readonly ICopyProvider _copy;
 
     private readonly IPackageBackend _backend;
     private readonly PackageInstallOptionsService _packageOptions;
@@ -67,7 +71,7 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
     public string EmptyStateTitle { get; set => Set(ref field, value); } = string.Empty;
     public string EmptyStateText { get; set => Set(ref field, value); } = string.Empty;
     public string SelectionSummaryText { get; set => Set(ref field, value); } = string.Empty;
-    public string SelectAllText { get; set => Set(ref field, value); } = "Selecionar todos";
+    public string SelectAllText { get; set => Set(ref field, value); } = string.Empty;
     public bool CanReload { get; set => Set(ref field, value); } = true;
     public bool CanUpdate { get; set => Set(ref field, value); } = false;
     public bool CanSelect { get; set => Set(ref field, value); } = false;
@@ -92,7 +96,8 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
     public UpdatesViewModel(IPackageBackend backend, IStoreCatalog store, IBackgroundUpdateStartupService startup,
         ApplicationPreferencesService preferences, IUpdatesIgnoreStore ignored, PackageInstallOptionsService packageOptions,
         WingetPackageDetailsService? wingetDetails = null, IPresentationService? presentation = null,
-        OperationPreferencesService? operationPreferences = null, PackageVisualPreferencesService? visuals = null)
+        OperationPreferencesService? operationPreferences = null, PackageVisualPreferencesService? visuals = null,
+        ICopyProvider? copy = null)
     {
         _wingetDetails = wingetDetails;
         _presentation = presentation;
@@ -103,6 +108,8 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
         _applicationPreferences.ChocolateyEnabledChanged += OnChocolateyEnabledChanged;
         _visuals.PackageIconsChanged += OnPackageIconsChanged;
         _operationPreferences = operationPreferences ?? new OperationPreferencesService();
+        _copy = copy ?? App.CurrentApp.Services.GetRequiredService<ICopyProvider>();
+        _copy.Changed += Copy_Changed;
         ScanCommand = new CommunityToolkit.Mvvm.Input.AsyncRelayCommand(CheckUpdatesCoreAsync, () => !IsBusy);
         CancelScanCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(ScanCommand.Cancel);
         SelectAllCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(() => SelectAll(true));
@@ -150,7 +157,7 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
         }
         RefreshIgnoredUpdates();
         ApplyFilters();
-        StatusText = $"{selected.Length} pacote(s) ignorado(s).";
+        StatusText = _copy.Plural(new("updates.status.ignored"), selected.Length);
     }
     public Task RestoreAsync(IEnumerable<IgnoredUpdateEntry> entries) => ObserveAsync(RestoreCoreAsync(entries.ToArray()));
     private async Task RestoreCoreAsync(IEnumerable<IgnoredUpdateEntry> entries)
@@ -161,16 +168,16 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
     }
     public void ExportCsv(string path)
     {
-        if (Packages.Count == 0) { StatusText = "Nenhum pacote para exportar."; return; }
+        if (Packages.Count == 0) { StatusText = _copy.Get(new("updates.status.exportNone")); return; }
         try
         {
             var csv = new StringBuilder("Nome,ID,VersaoAtual,NovaVersao,Origem\n");
             foreach (var p in Packages)
                 csv.AppendLine($"\"{EscapeCsv(p.Name)}\",\"{EscapeCsv(p.Id)}\",\"{EscapeCsv(p.CurrentVersion)}\",\"{EscapeCsv(p.AvailableVersion)}\",\"{EscapeCsv(p.SourceLabel)}\"");
             AtomicFile.WriteAllText(path, csv.ToString(), Encoding.UTF8);
-            StatusText = $"Exportado para '{Path.GetFileName(path)}' com sucesso.";
+            StatusText = _copy.Get(new("updates.status.exportSuccess"), CopyArgument.Text("file", Path.GetFileName(path)));
         }
-        catch (Exception ex) { StatusText = $"Erro ao exportar CSV: {ex.Message}"; }
+        catch (Exception) { StatusText = _copy.Get(new("updates.status.exportFailed")); }
     }
     public AppEntry ToAppEntry(UpgradablePackage package)
     {
@@ -212,8 +219,8 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
         HasError = false;
         ErrorMessage = string.Empty;
         _manualOfferMessages.Clear();
-        StatusText = "Procurando atualizações disponíveis...";
-        SubtitleText = "Procurando atualizações disponíveis...";
+        StatusText = _copy.Get(new("updates.status.checking"));
+        SubtitleText = StatusText;
         using var scanLifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _lifetime.Token);
         CancellationToken scanToken = scanLifetime.Token;
         Task<List<UpgradablePackage>>? scan = null;
@@ -234,7 +241,7 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || _lifetime.IsCancellationRequested)
         {
-            StatusText = "Verificação cancelada.";
+            StatusText = _copy.Get(new("updates.status.scanCancelled"));
             IsInitialLoading = false;
             ApplyFilters();
         }
@@ -242,8 +249,8 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
         {
             _lastCheckFailed = true;
             WinProvisionLog.Write($"UPDATE UI discovery failed {ex.GetType().Name}: {ex.Message}");
-            StatusText = "Não foi possível verificar atualizações. Tente novamente.";
-            ErrorMessage = $"A consulta falhou: {ex.GetType().Name}: {ex.Message}";
+            StatusText = _copy.Get(new("updates.status.scanFailed"));
+            ErrorMessage = _copy.Get(new("error.catalog"));
             HasError = true;
             ApplyFilters();
         }
@@ -347,20 +354,13 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
 
     private string BuildUpdateScanStatus()
     {
-        string pending = _pendingUpdateSources.Count == 0
-            ? string.Empty
-            : "Aguardando resposta de " + string.Join(" e ", _pendingUpdateSources) + ".";
-        string result = _rawPackages.Count > 0
-            ? $"Encontradas {_rawPackages.Count} atualizações."
-            : pending.Length > 0 ? pending : "Nenhuma atualização disponível. Tudo em dia.";
-        string warnings = _sourceWarnings.Count == 0 ? string.Empty : string.Join(" ", _sourceWarnings);
-        if (_manualOfferMessages.Count > 0)
-        {
-            if (_rawPackages.Count == 0 && pending.Length == 0)
-                result = "Nenhuma atualização executável disponível.";
-            result += " Atualização manual — " + string.Join(" | ", _manualOfferMessages.Select(offer => ManualWinGetOffers.Describe(offer.Key, offer.Value)).Distinct());
-        }
-        return string.Join(" ", new[] { result, warnings }.Where(part => !string.IsNullOrWhiteSpace(part)));
+        if (_pendingUpdateSources.Count > 0)
+            return _copy.Get(new("updates.status.pending"), CopyArgument.List("sources", _pendingUpdateSources.Order(StringComparer.Ordinal).ToArray()));
+        if (_lastCheckFailed && _rawPackages.Count == 0) return _copy.Get(new("updates.status.scanFailed"));
+        if (_rawPackages.Count > 0) return _copy.Plural(new("updates.status.found"), _rawPackages.Count);
+        if (_manualOfferMessages.Count > 0) return _copy.Get(new("updates.status.manualOnly"));
+        if (_sourceWarnings.Count > 0) return _copy.Get(new("updates.status.partial"));
+        return _copy.Get(new("updates.status.none"));
     }
 
     private static bool IsMinorUpdate(string current, string available, int level)
@@ -489,23 +489,27 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
         {
             if (_lastCheckFailed)
             {
-                EmptyStateTitle = "Não foi possível verificar";
-                EmptyStateText = "Confira sua conexão e tente recarregar a lista de atualizações.";
+                EmptyStateDescription empty = new Describe(_copy).EmptyState("updates.error");
+                EmptyStateTitle = empty.Title;
+                EmptyStateText = empty.Subtitle ?? string.Empty;
             }
             else if (_rawPackages.Count == 0)
             {
-                EmptyStateTitle = "Tudo atualizado";
-                EmptyStateText = "Nenhuma atualização pendente encontrada para seus aplicativos.";
+                EmptyStateDescription empty = new Describe(_copy).EmptyState("updates");
+                EmptyStateTitle = empty.Title;
+                EmptyStateText = empty.Subtitle ?? string.Empty;
             }
             else if (!string.IsNullOrWhiteSpace(query))
             {
-                EmptyStateTitle = "Nenhum resultado para a pesquisa";
-                EmptyStateText = "Tente outro nome ou ID, ou limpe a pesquisa para ver as atualizações disponíveis.";
+                EmptyStateDescription empty = new Describe(_copy).EmptyState("updates.search");
+                EmptyStateTitle = empty.Title;
+                EmptyStateText = empty.Subtitle ?? string.Empty;
             }
             else
             {
-                EmptyStateTitle = "Nenhuma atualização corresponde aos filtros";
-                EmptyStateText = "Revise as fontes selecionadas e os filtros para exibir mais resultados.";
+                EmptyStateDescription empty = new Describe(_copy).EmptyState("updates.filtered");
+                EmptyStateTitle = empty.Title;
+                EmptyStateText = empty.Subtitle ?? string.Empty;
             }
         }
         IsEmpty = isEmpty && !IsInitialLoading;
@@ -519,12 +523,8 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
         int filtered = _filteredPackages.Count;
         int selected = _filteredPackages.Count(p => p.IsSelectedForUpdate);
 
-        string lastChecked = _lastVerificationTime.HasValue
-            ? _lastVerificationTime.Value.ToString("dd/MM/yyyy HH:mm:ss")
-            : DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
-
-        SubtitleText = $"{total} pacotes foram encontrados, dos quais {filtered} correspondem aos filtros especificados. ({selected} selecionado(s)) (Última verificação: {lastChecked})";
-        SelectionSummaryText = $"Selecionados: {selected} · Ação: Atualizar seleção";
+        SubtitleText = _copy.Plural(new("updates.subtitle"), total);
+        SelectionSummaryText = selected == 0 ? string.Empty : _copy.Plural(new("updates.selection"), selected);
 
         bool hasSelection = selected > 0;
         CanUpdate = hasSelection && !IsBusy;
@@ -533,7 +533,7 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
 
         CanSelect = _filteredPackages.Count > 0 && !IsBusy;
         bool allSelected = _filteredPackages.Count > 0 && selected == _filteredPackages.Count;
-        SelectAllText = allSelected ? "Limpar seleção" : "Selecionar todos";
+        SelectAllText = _copy.Get(new(allSelected ? "updates.action.clearSelection" : "updates.action.selectAll"));
         AllSelected = allSelected;
     }
 
@@ -580,8 +580,16 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
     public async Task ShutdownAsync()
     {
         _visuals.PackageIconsChanged -= OnPackageIconsChanged;
+        _copy.Changed -= Copy_Changed;
         _lifetime.Cancel(); ScanCommand.Cancel(); UpdateSelectedCommand.Cancel();
         foreach (var task in _work.ToArray()) { try { await task; } catch (OperationCanceledException) { WinProvisionLog.Write("UPDATE UI operação cancelada durante o encerramento."); } catch(Exception ex) { WinProvisionLog.Warning(ex,"Updates.Shutdown"); } }
+    }
+
+    private void Copy_Changed(object? sender, EventArgs e)
+    {
+        SelectAllText = AllSelected ? _copy.Get(new("updates.action.clearSelection")) : _copy.Get(new("updates.action.selectAll"));
+        UpdateSubtitleAndCounters();
+        if (!IsBusy) StatusText = HasError ? _copy.Get(new("updates.status.scanFailed")) : BuildUpdateScanStatus();
     }
 
     private void OnPackageIconsChanged(bool enabled)
@@ -598,14 +606,13 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
     private async Task RunUpdateCoreAsync(List<UpgradablePackage> selected, bool elevated, bool interactive, bool ignoreSecurityHash, CancellationToken token)
     {
         if (IsBusy || _lifetime.IsCancellationRequested) return;
-        if (selected.Count == 0) { StatusText = "Nenhum pacote selecionado. Marque ao menos um aplicativo para atualizar."; return; }
+        if (selected.Count == 0) { StatusText = _copy.Get(new("updates.status.selectNone")); return; }
         selected = await ConfirmInstallerHostChangesAsync(selected, token);
-        if (selected.Count == 0) { StatusText = "Atualização cancelada após revisar a mudança de domínio."; return; }
+        if (selected.Count == 0) { StatusText = _copy.Get(new("updates.status.cancelled")); return; }
         IsBusy = true; CanUpdate = false; CanSelect = false; CanReload = false;
-        StatusText = $"Iniciando atualização de {selected.Count} aplicativo(s)...";
+        StatusText = _copy.Plural(new("updates.status.starting"), selected.Count);
         using var operationBatch = _backend.BeginBatch();
-        int succeeded = 0, failed = 0, notApplicable = 0, divergent = 0, elevationRefused = 0;
-        var manualUpdates = new List<string>();
+        int succeeded = 0, failed = 0;
         try
         {
             using var batchGate = new SemaphoreSlim(_operationPreferences.Load().ParallelOperations);
@@ -624,10 +631,7 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
                         if (result.Success) { succeeded++; _rawPackages.Remove(package); _filteredPackages.Remove(package); }
                         else
                         {
-                            if (result.FailureReason == WingetFailureReason.ElevationCanceled) elevationRefused++;
-                            else if (result.IsNotApplicable) notApplicable++;
-                            else if (result.IsDivergent || result.IsUnconfirmed) divergent++;
-                            else failed++;
+                            failed++;
                             package.IsSelectedForUpdate = false;
                             string? requestedVersion = options?.Version ?? _packageOptions.Get(package.Id, package.Source)?.Version;
                             if (result.FailureReason == WingetFailureReason.NoApplicableUpgrade
@@ -636,7 +640,6 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
                                 _manualOffers.Record(package, result.ExitCode);
                                 _manualOfferMessages[package] = result.ExitCode;
                                 _rawPackages.Remove(package);
-                                manualUpdates.Add(ManualWinGetOffers.Describe(package, result.ExitCode));
                             }
                         }
                     }
@@ -646,15 +649,10 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
                 }
                 finally { batchGate.Release(); }
             }));
-            StatusText = failed == 0 ? $"Atualização concluída: {succeeded} pacote(s) atualizado(s) com sucesso."
-                : $"Atualização concluída: {succeeded} sucesso(s), {failed} falha(s). Verifique a fila.";
-            if (notApplicable > 0 || divergent > 0)
-                StatusText += $" {notApplicable} não aplicável(is), {divergent} com estado divergente ou não confirmado.";
-            if (elevationRefused > 0) StatusText += $" {elevationRefused} com elevação recusada.";
-            if (manualUpdates.Count > 0)
-                StatusText += " Requer atualização manual — " + string.Join(" | ", manualUpdates);
+            StatusText = failed == 0 ? _copy.Plural(new("updates.status.complete"), succeeded)
+                : _copy.Plural(new("updates.status.failed"), failed);
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { StatusText = "Atualização cancelada."; }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { StatusText = _copy.Get(new("updates.status.cancelled")); }
         finally { IsBusy = false; CanReload = true; ApplyFilters(); }
         if (succeeded > 0 && selected.Any(package => package.Source.Equals("chocolatey", StringComparison.OrdinalIgnoreCase)))
             await CheckUpdatesAsync();
@@ -716,7 +714,7 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
             || !Enum.TryParse(scopeText, out BackgroundUpdateScope scope)
             || !Enum.TryParse(dayText, out DayOfWeek day))
         {
-            StatusText = "Selecione uma agenda, uma ação e um escopo válidos.";
+            StatusText = _copy.Get(new("updates.status.optionsInvalid"));
             return false;
         }
 
@@ -724,7 +722,7 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
         if (schedule != BackgroundUpdateSchedule.AtLogon
             && !TimeOnly.TryParseExact(time, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
         {
-            StatusText = "Informe o horário no formato 24 horas, por exemplo 09:30.";
+            StatusText = _copy.Get(new("updates.status.timeInvalid"));
             return false;
         }
 
@@ -742,21 +740,21 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
             {
                 _applicationPreferences.SetUpdateAutomationOptions(oldMode, oldScope, oldSchedule, oldTime, oldDay);
                 await _backgroundUpdateStartupService.ApplyConfiguredScheduleAsync();
-                StatusText = $"Não foi possível aplicar a agenda: {result.Message}";
+                StatusText = _copy.Get(new("updates.status.optionsFailed"));
                 return false;
             }
 
             StatusText = scope == BackgroundUpdateScope.SelectedPackagesOnly
                 && _applicationPreferences.AutoUpdatePackageCount == 0
-                    ? "Opções salvas. A seleção está vazia; nenhuma atualização automática será instalada até incluir apps."
-                    : "Política e agenda de atualização salvas.";
+                    ? _copy.Get(new("updates.status.optionsSavedEmpty"))
+                    : _copy.Get(new("updates.status.optionsSaved"));
             return true;
         }
         catch (Exception ex)
         {
             _applicationPreferences.SetUpdateAutomationOptions(oldMode, oldScope, oldSchedule, oldTime, oldDay);
             await _backgroundUpdateStartupService.ApplyConfiguredScheduleAsync();
-            StatusText = $"Não foi possível salvar as opções de atualização: {ex.Message}";
+            StatusText = _copy.Get(new("updates.status.optionsFailed"));
             return false;
         }
     }
@@ -768,14 +766,13 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
     public string AutomationDay => _applicationPreferences.UpdateScheduleDay.ToString();
     public string AutomationTime => _applicationPreferences.UpdateScheduleTime;
     public string AutomationSelectionText => _applicationPreferences.AutoUpdatePackageCount == 0
-        ? "Nenhum app foi incluído ainda. Use o menu de contexto em Aplicativos instalados para selecionar apps."
-        : $"{_applicationPreferences.AutoUpdatePackageCount} app(s) marcado(s). Gerencie a seleção no menu de contexto em Aplicativos instalados.";
+        ? _copy.Get(new("updates.automation.selection.empty"))
+        : _copy.Plural(new("updates.automation.selection"), _applicationPreferences.AutoUpdatePackageCount);
     public Task LoadAutoUpdateStateAsync() => ObserveAsync(LoadAutoUpdateStateCoreAsync());
     private async Task LoadAutoUpdateStateCoreAsync()
     {
-        string? message = await _backgroundUpdateStartupService.MigrateLegacyTaskAsync();
+        _ = await _backgroundUpdateStartupService.MigrateLegacyTaskAsync();
         AutoUpdateEnabled = _backgroundUpdateStartupService.IsEnabled;
-        if (message is not null) StatusText = message;
     }
     public Task SetAutoUpdateAsync(bool enabled) => ObserveAsync(SetAutoUpdateCoreAsync(enabled));
     private async Task SetAutoUpdateCoreAsync(bool enabled)
@@ -786,10 +783,10 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
         {
             var result = enabled ? await _backgroundUpdateStartupService.EnableAsync() : await _backgroundUpdateStartupService.DisableAsync();
             if (result.Success) AutoUpdateEnabled = enabled;
-            StatusText = result.Success ? (result.Message ?? (enabled ? "Atualizações em segundo plano ativadas." : "Atualizações automáticas desativadas."))
-                : $"Não foi possível alterar as atualizações em segundo plano: {result.Message}";
+            StatusText = result.Success ? _copy.Get(new(enabled ? "updates.status.autoEnabled" : "updates.status.autoDisabled"))
+                : _copy.Get(new("updates.status.autoFailed"));
         }
-        catch (Exception ex) { StatusText = $"Não foi possível alterar as atualizações em segundo plano: {ex.Message}"; }
+        catch (Exception) { StatusText = _copy.Get(new("updates.status.autoFailed")); }
         finally { CanToggleAutoUpdate = true; OnPropertyChanged(nameof(AutoUpdateEnabled)); }
     }
 }

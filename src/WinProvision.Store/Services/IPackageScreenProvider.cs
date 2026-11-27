@@ -4,12 +4,17 @@ using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Core.Models;
 using WinProvision.Store.ViewModels;
+using WinProvision.Copy;
+using WinProvision.Copy.Composition;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace WinProvision.Store.Services;
 
 /// <summary>Presentation contract consumed by the shared package screen.</summary>
 public interface IPackageScreenProvider : INotifyPropertyChanged
 {
+    ICopyProvider CopyProvider => App.CurrentApp.Services.GetRequiredService<ICopyProvider>();
+    Describe TextDescription => App.CurrentApp.Services.GetRequiredService<Describe>();
     PackageScreenDefinition Definition { get; }
     IPresentationService PresentationService => throw new NotSupportedException("Este provider não oferece confirmações de ações.");
     ObservableCollection<PackageScreenRow> Rows { get; }

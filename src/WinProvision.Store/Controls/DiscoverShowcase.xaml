@@ -79,34 +79,34 @@
                             <ColumnDefinition x:Name="HeroGapColumn" Width="12"/>
                             <ColumnDefinition x:Name="HeroPromotionsColumn" Width="1*"/>
                         </Grid.ColumnDefinitions>
-                        <Border x:Name="HeroBanner" Grid.Column="0" CornerRadius="{StaticResource StoreCardCornerRadius}" Background="{ThemeResource AppSurfaceElevatedBrush}" Tapped="AppCard_Click" RightTapped="StorefrontApp_RightTapped" KeyDown="HeroBanner_KeyDown" PointerEntered="HeroBanner_PointerEntered" PointerExited="HeroBanner_PointerExited" IsTabStop="True" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="Pressione Enter ou Espaço para abrir os detalhes do aplicativo." AutomationProperties.AutomationId="DiscoverHeroBanner">
+                        <Border x:Name="HeroBanner" Grid.Column="0" CornerRadius="{StaticResource StoreCardCornerRadius}" Background="{ThemeResource AppSurfaceElevatedBrush}" Tapped="AppCard_Click" RightTapped="StorefrontApp_RightTapped" KeyDown="HeroBanner_KeyDown" PointerEntered="HeroBanner_PointerEntered" PointerExited="HeroBanner_PointerExited" IsTabStop="True" AutomationProperties.Name="{Binding Name}" AutomationProperties.AutomationId="DiscoverHeroBanner">
                             <Grid CornerRadius="{StaticResource StoreCardCornerRadius}">
                                 <Image x:Name="HeroBannerImage" Stretch="UniformToFill" Opacity="0.86" conv:AsyncImage.SourceUrl="{Binding StoreBannerUrl}" conv:AsyncImage.DecodePixelWidth="1440"/>
                                 <icons:AppIconElement Opacity="0.2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,56,0" Visibility="{Binding (conv:AsyncImage.HasContent), ElementName=HeroBannerImage, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" IsHitTestVisible="False" Key="{icons:IconKey Key=ActionApps}" />
                                 <Border Background="{ThemeResource StorefrontHeroScrimBrush}"/>
                                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" Margin="36,24,36,64" MaxWidth="340">
-                                    <TextBlock Text="{Binding Name, FallbackValue=Descubra seu próximo aplicativo}" FontSize="32" TextWrapping="Wrap" FontWeight="Bold" Foreground="White"/>
-                                    <TextBlock Text="{Binding Publisher, FallbackValue=Aplicativos para o seu dia a dia}" FontSize="12" Foreground="#E6EDF7" Margin="0,2,0,12" TextWrapping="Wrap"/>
-                                    <Button x:Name="HeroDetailsButton" Content="Ver detalhes" Click="HeroBannerDetails_Click" IsEnabled="True" HorizontalAlignment="Left" MinHeight="40" Padding="14,4" Background="{ThemeResource AccentFillColorDefaultBrush}" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" AutomationProperties.AutomationId="DiscoverHeroDetailsButton"/>
+                                    <TextBlock Text="{Binding Name}" FontSize="32" TextWrapping="Wrap" FontWeight="Bold" Foreground="White"/>
+                                    <TextBlock Text="{Binding Publisher}" FontSize="12" Foreground="#E6EDF7" Margin="0,2,0,12" TextWrapping="Wrap"/>
+                                    <Button x:Name="HeroDetailsButton" Click="HeroBannerDetails_Click" IsEnabled="True" HorizontalAlignment="Left" MinHeight="40" Padding="14,4" Background="{ThemeResource AccentFillColorDefaultBrush}" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" AutomationProperties.AutomationId="DiscoverHeroDetailsButton"/>
                                 </StackPanel>
                                 <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12,0,12,12" Padding="4" CornerRadius="{StaticResource ControlCornerRadius}" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
                                 <StackPanel Orientation="Horizontal" Spacing="2">
-                                    <Button x:Name="HeroBannerPreviousButton" Padding="4" MinWidth="40" MinHeight="40" CornerRadius="{StaticResource CompactCornerRadius}" Click="HeroBannerPrevious_Click" ToolTipService.ToolTip="Banner anterior" AutomationProperties.Name="Banner anterior" AutomationProperties.AutomationId="DiscoverHeroPreviousButton" Background="Transparent" BorderThickness="0">
+                                    <Button x:Name="HeroBannerPreviousButton" Padding="4" MinWidth="40" MinHeight="40" CornerRadius="{StaticResource CompactCornerRadius}" Click="HeroBannerPrevious_Click" AutomationProperties.AutomationId="DiscoverHeroPreviousButton" Background="Transparent" BorderThickness="0">
                                         <icons:AppIconElement Key="{icons:IconKey Key=ActionChevronLeft}" />
                                     </Button>
-                                    <Button x:Name="HeroBannerDot0" Tag="0" Padding="4" MinWidth="40" MinHeight="40" CornerRadius="{StaticResource CompactCornerRadius}" Click="HeroBannerDot_Click" ToolTipService.ToolTip="Primeiro banner" AutomationProperties.Name="Mostrar banner 1" AutomationProperties.AutomationId="DiscoverHeroBannerDot1" Background="Transparent" BorderThickness="0">
+                                    <Button x:Name="HeroBannerDot0" Tag="0" Padding="4" MinWidth="40" MinHeight="40" CornerRadius="{StaticResource CompactCornerRadius}" Click="HeroBannerDot_Click" AutomationProperties.AutomationId="DiscoverHeroBannerDot1" Background="Transparent" BorderThickness="0">
                                         <Rectangle x:Name="HeroBannerIndicator0" Width="14" Height="4" RadiusX="2" RadiusY="2" Fill="{ThemeResource SystemAccentColorPrimaryBrush}"/>
                                     </Button>
-                                    <Button x:Name="HeroBannerDot1" Tag="1" Padding="4" MinWidth="40" MinHeight="40" CornerRadius="{StaticResource CompactCornerRadius}" Click="HeroBannerDot_Click" ToolTipService.ToolTip="Segundo banner" AutomationProperties.Name="Mostrar banner 2" AutomationProperties.AutomationId="DiscoverHeroBannerDot2" Background="Transparent" BorderThickness="0">
+                                    <Button x:Name="HeroBannerDot1" Tag="1" Padding="4" MinWidth="40" MinHeight="40" CornerRadius="{StaticResource CompactCornerRadius}" Click="HeroBannerDot_Click" AutomationProperties.AutomationId="DiscoverHeroBannerDot2" Background="Transparent" BorderThickness="0">
                                         <Rectangle x:Name="HeroBannerIndicator1" Width="14" Height="4" RadiusX="2" RadiusY="2" Fill="{ThemeResource TextFillColorSecondaryBrush}"/>
                                     </Button>
-                                    <Button x:Name="HeroBannerDot2" Tag="2" Padding="4" MinWidth="40" MinHeight="40" CornerRadius="{StaticResource CompactCornerRadius}" Click="HeroBannerDot_Click" ToolTipService.ToolTip="Terceiro banner" AutomationProperties.Name="Mostrar banner 3" AutomationProperties.AutomationId="DiscoverHeroBannerDot3" Background="Transparent" BorderThickness="0">
+                                    <Button x:Name="HeroBannerDot2" Tag="2" Padding="4" MinWidth="40" MinHeight="40" CornerRadius="{StaticResource CompactCornerRadius}" Click="HeroBannerDot_Click" AutomationProperties.AutomationId="DiscoverHeroBannerDot3" Background="Transparent" BorderThickness="0">
                                         <Rectangle x:Name="HeroBannerIndicator2" Width="14" Height="4" RadiusX="2" RadiusY="2" Fill="{ThemeResource TextFillColorSecondaryBrush}"/>
                                     </Button>
-                                    <Button x:Name="HeroBannerNextButton" Padding="4" MinWidth="40" MinHeight="40" CornerRadius="{StaticResource CompactCornerRadius}" Click="HeroBannerNext_Click" ToolTipService.ToolTip="Próximo banner" AutomationProperties.Name="Próximo banner" AutomationProperties.AutomationId="DiscoverHeroNextButton" Background="Transparent" BorderThickness="0">
+                                    <Button x:Name="HeroBannerNextButton" Padding="4" MinWidth="40" MinHeight="40" CornerRadius="{StaticResource CompactCornerRadius}" Click="HeroBannerNext_Click" AutomationProperties.AutomationId="DiscoverHeroNextButton" Background="Transparent" BorderThickness="0">
                                         <icons:AppIconElement Key="{icons:IconKey Key=ActionChevronRight}" />
                                     </Button>
-                                    <ToggleButton x:Name="HeroRotationToggleButton" Width="40" Height="40" Padding="4" IsChecked="True" Checked="HeroRotationToggleButton_Toggled" Unchecked="HeroRotationToggleButton_Toggled" ToolTipService.ToolTip="Pausar rotação automática" AutomationProperties.Name="Pausar rotação automática" AutomationProperties.AutomationId="DiscoverHeroRotationToggleButton">
+                                    <ToggleButton x:Name="HeroRotationToggleButton" Width="40" Height="40" Padding="4" IsChecked="True" Checked="HeroRotationToggleButton_Toggled" Unchecked="HeroRotationToggleButton_Toggled" AutomationProperties.AutomationId="DiscoverHeroRotationToggleButton">
                                         <icons:AppIconElement x:Name="HeroRotationIcon" Key="{icons:IconKey Key=ActionPause}" />
                                     </ToggleButton>
                                 </StackPanel>
@@ -139,10 +139,10 @@
                         <Border x:Name="PopularShelfCard" Style="{StaticResource StoreCardSurfaceStyle}" Margin="0,0,8,8">
                             <StackPanel>
                                 <controls:DockPanel Margin="0,0,0,8">
-                                    <Button x:Name="PopularMoreButton" AutomationProperties.AutomationId="PopularMoreButton" Width="32" Height="32" Padding="0" Click="PopularMoreButton_Click" ToolTipService.ToolTip="Ver mais aplicativos populares" AutomationProperties.Name="Ver mais aplicativos populares" controls:DockPanel.Dock="Right" Background="Transparent" BorderThickness="0">
+                                    <Button x:Name="PopularMoreButton" AutomationProperties.AutomationId="PopularMoreButton" Width="32" Height="32" Padding="0" Click="PopularMoreButton_Click" controls:DockPanel.Dock="Right" Background="Transparent" BorderThickness="0">
                                         <icons:AppIconElement x:Name="PopularMoreIcon" Key="{icons:IconKey Key=ActionChevronRight}" />
                                     </Button>
-                                    <TextBlock Text="Em alta na WinProvision Store" Style="{StaticResource FluentCardTitleStyle}" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="PopularShelfTitle" Style="{StaticResource FluentCardTitleStyle}" VerticalAlignment="Center"/>
                                 </controls:DockPanel>
                                 <ItemsControl ItemsSource="{Binding PopularApps}" ItemTemplate="{StaticResource StorefrontRowTemplate}">
                                     <ItemsControl.ItemsPanel>
@@ -151,7 +151,7 @@
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                 </ItemsControl>
-                                <TextBlock Text="Sincronize o catálogo para identificar os aplicativos com suporte a pt-BR." Visibility="{Binding PopularApps.Count, Converter={StaticResource EmptyVisibility}}">
+                                <TextBlock x:Name="PopularShelfEmptyText" Visibility="{Binding PopularApps.Count, Converter={StaticResource EmptyVisibility}}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource StoreCardSubtitleStyle}">
                                             </Style>
@@ -162,10 +162,10 @@
                         <Border x:Name="StoreShelfCard" Style="{StaticResource StoreCardSurfaceStyle}" Margin="8,0,0,8" Visibility="Collapsed">
                             <StackPanel>
                                 <controls:DockPanel Margin="0,0,0,8">
-                                    <Button x:Name="StoreMoreButton" AutomationProperties.AutomationId="StoreMoreButton" Width="32" Height="32" Padding="0" Click="StoreMoreButton_Click" ToolTipService.ToolTip="Ver mais aplicativos da Microsoft Store" AutomationProperties.Name="Ver mais aplicativos da Microsoft Store" controls:DockPanel.Dock="Right" Background="Transparent" BorderThickness="0">
+                                    <Button x:Name="StoreMoreButton" AutomationProperties.AutomationId="StoreMoreButton" Width="32" Height="32" Padding="0" Click="StoreMoreButton_Click" controls:DockPanel.Dock="Right" Background="Transparent" BorderThickness="0">
                                         <icons:AppIconElement x:Name="StoreMoreIcon" Key="{icons:IconKey Key=ActionChevronRight}" />
                                     </Button>
-                                    <TextBlock Text="Mais populares na Microsoft Store" Style="{StaticResource FluentCardTitleStyle}" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="StoreShelfTitle" Style="{StaticResource FluentCardTitleStyle}" VerticalAlignment="Center"/>
                                 </controls:DockPanel>
                                 <ItemsControl ItemsSource="{Binding StoreHighlights}" ItemTemplate="{StaticResource StorefrontRowTemplate}">
                                     <ItemsControl.ItemsPanel>
@@ -174,7 +174,7 @@
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                 </ItemsControl>
-                                <TextBlock Text="Ainda não há aplicativos com suporte a pt-BR, boas avaliações e dados suficientes no catálogo. Sincronize a Store para atualizar os dados." Visibility="{Binding StoreHighlights.Count, Converter={StaticResource EmptyVisibility}}">
+                                <TextBlock x:Name="StoreShelfEmptyText" Visibility="{Binding StoreHighlights.Count, Converter={StaticResource EmptyVisibility}}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource StoreCardSubtitleStyle}">
                                             </Style>
