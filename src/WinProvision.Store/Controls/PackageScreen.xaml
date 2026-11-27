@@ -43,7 +43,7 @@
             <Border x:Name="TitleIconContainer" Style="{StaticResource PageHeaderIconTileStyle}"><icons:AppIconElement x:Name="TitleIcon" Key="" /></Border>
             <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                 <TextBlock x:Name="TitleText" Style="{StaticResource FluentPageTitleStyle}" />
-                <TextBlock x:Name="SubtitleText" Style="{StaticResource FluentPageSubtitleStyle}" Text="{Binding Provider.Subtitle, ElementName=Root}" />
+                <TextBlock x:Name="SubtitleText" Style="{StaticResource FluentPageSubtitleStyle}" Text="{x:Bind Provider.Subtitle, Mode=OneWay}" />
             </StackPanel>
         </Grid>
 
@@ -57,7 +57,7 @@
                         <StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement x:Name="PrimaryActionIcon" Key="" /><TextBlock x:Name="PrimaryActionText" /></StackPanel>
                         <SplitButton.Flyout><MenuFlyout x:Name="PrimaryFlyout" /></SplitButton.Flyout>
                     </SplitButton>
-                    <Button x:Name="ReloadButton" Height="34" Padding="10,0" Command="{Binding Provider.RefreshCommand, ElementName=Root}">
+                    <Button x:Name="ReloadButton" Height="34" Padding="10,0" Command="{x:Bind Provider.RefreshCommand, Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="6"><icons:AppIconElement Key="{icons:IconKey Key=ActionRefresh}" /><TextBlock x:Name="ReloadText" /></StackPanel>
                     </Button>
                     <Button x:Name="MoreButton" Height="34" Padding="10,0">
@@ -97,7 +97,7 @@
                     </GridView>
                     <ListView ItemContainerStyle="{StaticResource PackageScreenListItemStyle}" x:Name="DetailsView" ItemTemplate="{StaticResource PackageScreenDetailTemplate}" SelectionMode="None" Padding="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" Visibility="Collapsed" />
                     <StackPanel x:Name="LoadingState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Visibility="Collapsed"><ProgressRing IsActive="True" /><TextBlock x:Name="LoadingMessage" TextWrapping="Wrap" MaxWidth="420" /><ProgressBar x:Name="LoadingProgress" Width="280" IsIndeterminate="True" /></StackPanel>
-                    <StackPanel x:Name="ErrorState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Visibility="Collapsed"><TextBlock x:Name="ErrorTitleText" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="480" /><TextBlock x:Name="ErrorText" TextWrapping="Wrap" MaxWidth="480" /><Button x:Name="ErrorRetryButton" Command="{Binding Provider.RefreshCommand, ElementName=Root}" /></StackPanel>
+                    <StackPanel x:Name="ErrorState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Visibility="Collapsed"><TextBlock x:Name="ErrorTitleText" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="480" /><TextBlock x:Name="ErrorText" TextWrapping="Wrap" MaxWidth="480" /><Button x:Name="ErrorRetryButton" Command="{x:Bind Provider.RefreshCommand, Mode=OneWay}" /></StackPanel>
                     <Border x:Name="EmptyState" Style="{StaticResource PageEmptyStateCardStyle}" Visibility="Collapsed"><StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8"><TextBlock x:Name="EmptyTitle" Style="{StaticResource PageEmptyStateTitleStyle}" /><TextBlock x:Name="EmptyMessage" Style="{StaticResource PageEmptyStateMessageStyle}" TextWrapping="Wrap" MaxWidth="420" /></StackPanel></Border>
                 </Grid>
                 <ContentControl x:Name="LandingHost" Grid.RowSpan="2" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed" />
