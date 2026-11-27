@@ -538,5 +538,9 @@
   "installed.export.header": {
     "role": "TechnicalDetail",
     "text": "Nome,ID,Versão,Origem"
+  },
+  "installed.export.fileName": {
+    "role": "Hint",
+    "text": "Pacotes instalados"
   }
 }

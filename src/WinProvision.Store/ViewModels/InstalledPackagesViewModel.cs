@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -647,7 +648,9 @@ public sealed partial class InstalledPackagesViewModel : ObservableObject
 
     private async Task ExportCsvAsync(CancellationToken cancellationToken)
     {
-        string? path = await _presentation.PickSaveAsync($"PacotesInstalados_{DateTime.Now:yyyyMMdd_HHmm}.csv");
+        string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmm", CultureInfo.InvariantCulture);
+        string suggestedName = $"{_copy.Get(new("installed.export.fileName"))}_{timestamp}.csv";
+        string? path = await _presentation.PickSaveAsync(suggestedName);
         if (string.IsNullOrWhiteSpace(path))
             return;
 

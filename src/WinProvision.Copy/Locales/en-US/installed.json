@@ -673,5 +673,10 @@
     "role": "TechnicalDetail",
     "text": "Name,ID,Version,Source",
     "draft": true
+  },
+  "installed.export.fileName": {
+    "role": "Hint",
+    "text": "Installed packages",
+    "draft": true
   }
 }
