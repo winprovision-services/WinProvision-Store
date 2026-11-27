@@ -106,7 +106,7 @@ public sealed partial class CopyProvider : ICopyProvider
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
         var assembly = typeof(CopyProvider).Assembly;
-        foreach (string area in new[] { "operations", "notifications", "errors", "history" })
+        foreach (string area in new[] { "operations", "notifications", "errors", "history", "packages" })
         {
             string resource = $"WinProvision.Copy.Locales.{language}.{area}.json";
             using Stream stream = assembly.GetManifestResourceStream(resource) ?? throw new InvalidDataException(resource);

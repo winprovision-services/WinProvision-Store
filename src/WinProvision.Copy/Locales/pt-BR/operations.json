@@ -187,6 +187,9 @@
     "role": "Action",
     "text": "Fechar"
   },
+  "operations.action.install": { "role": "Action", "text": "Instalar" },
+  "operations.action.update": { "role": "Action", "text": "Atualizar" },
+  "operations.action.uninstall": { "role": "Action", "text": "Desinstalar" },
   "operation.language.portuguese": {
     "role": "Action",
     "text": "Português"

@@ -224,6 +224,9 @@
     "text": "Close",
     "draft": true
   },
+  "operations.action.install": { "role": "Action", "text": "Install", "draft": true },
+  "operations.action.update": { "role": "Action", "text": "Update", "draft": true },
+  "operations.action.uninstall": { "role": "Action", "text": "Uninstall", "draft": true },
   "operation.language.portuguese": {
     "role": "Action",
     "text": "Português",

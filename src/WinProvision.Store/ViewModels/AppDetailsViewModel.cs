@@ -6,6 +6,8 @@ using System.Runtime.CompilerServices;
 using WinProvision.Core.Models;
 using WinProvision.Core.Services;
 using WinProvision.Store.Services;
+using WinProvision.Copy;
+using WinProvision.Copy.Composition;
 
 namespace WinProvision.Store.ViewModels;
 
@@ -24,9 +26,16 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
     private readonly ApplicationPreferencesService _applicationPreferences;
     private readonly PackageVisualPreferencesService _visuals;
     private readonly IUpdatesIgnoreStore _ignoredUpdates;
+    private readonly ICopyProvider _copy;
+    private readonly Describe _describe;
+    private CopyKey? _statusKey;
+    private CopyArgument[] _statusArguments = [];
     private AppEntry? _app;
     private string? _availableUpdateVersion;
     private string? _currentUpdateVersion;
+    private string? _selfVersion;
+    private DateTimeOffset? _lastUpdated;
+    private double? _installerSizeMb;
     private string? _installLocation;
     private bool _forcePerUserInstall;
     private bool _updatingScope;
@@ -123,15 +132,16 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial bool IsVersionLoadErrorVisible { get; set; }
     [ObservableProperty] public partial bool IsLoadingVersions { get; set; } = false;
     [ObservableProperty] public partial bool CanLoadVersions { get; set; } = true;
-    [ObservableProperty] public partial string SelectedInstallVersion { get; set; } = "Mais recente";
+    [ObservableProperty] public partial string SelectedInstallVersion { get; set; } = "@latest";
     [ObservableProperty] public partial string CustomInstallVersion { get; set; } = string.Empty;
     public int[] SkipMinorUpdatesLevels { get; } = [2, 3, 4];
     public bool CanEditScope => IsOptionsOperationNotUninstall && InstallAllUsersCheckBoxIsEnabled;
     [ObservableProperty] public partial bool FollowGlobalOptions { get; set; } = true;
     public bool IsCustomOptionsMode => !FollowGlobalOptions || !IsManagerOptionsVisible;
     public bool CanPersistPackageOptions => PersistPackageOptionsCheckBoxIsEnabled && !FollowGlobalOptions;
-    private IEnumerable<string> _installVersions = (string[])["Mais recente"];
-    public IEnumerable<string> InstallVersions { get => _installVersions; set => SetProperty(ref _installVersions, value); }
+    private IEnumerable<VersionChoice> _installVersions = [new("@latest", "")];
+    public sealed record VersionChoice(string Value, string Label);
+    public IEnumerable<VersionChoice> InstallVersions { get => _installVersions; set => SetProperty(ref _installVersions, value); }
     [ObservableProperty] public partial bool InstallAllUsersCheckBoxIsEnabled { get; set; } = true;
     [ObservableProperty] public partial bool InteractiveInstallCheckBoxIsEnabled { get; set; } = true;
     [ObservableProperty] public partial bool IsInstallArchitecturePanelVisible { get; set; } = false;
@@ -165,7 +175,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial bool RunUpdateHooks { get; set; }
     [ObservableProperty] public partial bool RunUninstallHooks { get; set; }
     [ObservableProperty] public partial bool IsInstallHooksOptionsVisible { get; set; }
-    [ObservableProperty] public partial string SelectedOptionsOperation { get; set; } = "Instalar";
+    [ObservableProperty] public partial string SelectedOptionsOperation { get; set; } = "install";
     [ObservableProperty] public partial bool AutoUpdatePackageCheckBoxIsChecked { get; set; }
     [ObservableProperty] public partial bool IgnoreFutureUpdatesCheckBoxIsChecked { get; set; }
     [ObservableProperty] public partial bool SkipMinorUpdatesCheckBoxIsChecked { get; set; }
@@ -182,10 +192,16 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial string ProcessesToCloseText { get; set; } = string.Empty;
     [ObservableProperty] public partial bool ForceCloseProcesses { get; set; }
     [ObservableProperty] public partial bool UninstallPrevious { get; set; }
-    public string[] OptionsOperations { get; } = ["Instalar", "Atualizar", "Desinstalar"];
-    public bool IsInstallOptionsOperation => SelectedOptionsOperation == "Instalar";
-    public bool IsUpdateOptionsOperation => SelectedOptionsOperation == "Atualizar";
-    public bool IsUninstallOptionsOperation => SelectedOptionsOperation == "Desinstalar";
+    public sealed record OptionsOperation(string Id, string Label);
+    public OptionsOperation[] OptionsOperations =>
+    [
+        new("install", _copy.Get(new("operations.action.install"))),
+        new("update", _copy.Get(new("operations.action.update"))),
+        new("uninstall", _copy.Get(new("operations.action.uninstall")))
+    ];
+    public bool IsInstallOptionsOperation => SelectedOptionsOperation == "install";
+    public bool IsUpdateOptionsOperation => SelectedOptionsOperation == "update";
+    public bool IsUninstallOptionsOperation => SelectedOptionsOperation == "uninstall";
     public bool IsSkipMinorLevelEnabled => SkipMinorUpdatesCheckBoxIsChecked;
     public bool IsOptionsOperationNotUninstall => !IsUninstallOptionsOperation;
     public bool IsOptionsOperationInstall => IsInstallOptionsOperation;
@@ -196,21 +212,25 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial string InstallCommandPreviewTextBox { get; set; } = string.Empty;
     [ObservableProperty] public partial bool CopyInstallCommandButtonIsEnabled { get; set; } = true;
     [ObservableProperty] public partial bool UninstallButtonIsEnabled { get; set; } = true;
-    private IEnumerable<string> _architectures = [];
-    public IEnumerable<string> Architectures { get => _architectures; set => SetProperty(ref _architectures, value); }
-    [ObservableProperty] public partial string SelectedArchitecture { get; set; } = "Automática";
+    public sealed record ArchitectureChoice(string Value, string Label);
+    private IEnumerable<ArchitectureChoice> _architectures = [];
+    public IEnumerable<ArchitectureChoice> Architectures { get => _architectures; set => SetProperty(ref _architectures, value); }
+    [ObservableProperty] public partial string SelectedArchitecture { get; set; } = "@automatic";
     [ObservableProperty] public partial bool IsUpdateButtonVisible { get; set; }
     [ObservableProperty] public partial bool IsInstallSplitGroupVisible { get; set; }
     [ObservableProperty] public partial bool IsUninstallSplitGroupVisible { get; set; }
     [ObservableProperty] public partial bool IsSelfPackage { get; set; }
     [ObservableProperty] public partial string SelfInstalledVersionText { get; set; } = string.Empty;
     [ObservableProperty] public partial bool ShowManagementOptions { get; set; } = true;
-    public AppDetailsViewModel(CollectionsViewModel collections, IPackageBackend backend, PackageInstallOptionsService options, IPresentationService presentation, IUiDispatcher dispatcher, IClipboardService clipboard, IPackageDetailsProvider metadata, IconService icons, ApplicationPreferencesService applicationPreferences, IUpdatesIgnoreStore ignoredUpdates, PackageVisualPreferencesService? visuals = null)
+    public AppDetailsViewModel(CollectionsViewModel collections, IPackageBackend backend, PackageInstallOptionsService options, IPresentationService presentation, IUiDispatcher dispatcher, IClipboardService clipboard, IPackageDetailsProvider metadata, IconService icons, ApplicationPreferencesService applicationPreferences, IUpdatesIgnoreStore ignoredUpdates, ICopyProvider copy, Describe describe, PackageVisualPreferencesService? visuals = null)
     {
         _collectionService = collections; _installedPackagesViewModel = backend;
         _packageInstallOptionsService = options; _interaction = presentation;
         _dispatcher = dispatcher; _clipboard = clipboard; _metadata = metadata; _icons = icons;
         _applicationPreferences = applicationPreferences; _ignoredUpdates = ignoredUpdates;
+        _copy = copy;
+        _describe = describe;
+        _copy.Changed += Copy_Changed;
         _visuals = visuals ?? new PackageVisualPreferencesService(applicationPreferences);
         _visuals.PackageIconsChanged += OnPackageIconsChanged;
         _visuals.ScreenshotsChanged += OnScreenshotsChanged;
@@ -221,6 +241,54 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         UninstallCommand = new AsyncRelayCommand(UninstallAsync);
         SaveOptionsCommand = new RelayCommand(SaveOptions);
         OpenAppUpdatesCommand = new RelayCommand(_interaction.ShowAppUpdates);
+    }
+    public string this[string key] => _copy.Get(new(key));
+    private void Copy_Changed(object? sender, EventArgs e)
+    {
+        OnPropertyChanged("Item[]");
+        OnPropertyChanged(nameof(PackageEmptyStateText));
+        OnPropertyChanged(nameof(OptionsOperations));
+        InstallVersions = InstallVersions.Select(option => option.Value == "@latest" ? LatestVersionChoice() : option).ToArray();
+        Architectures = Architectures.Select(option => option.Value == "@automatic"
+            ? new ArchitectureChoice("@automatic", _copy.Get(new("packages.architecture.automatic"))) : option).ToArray();
+        if (_statusKey is { } key) StatusText = _copy.Get(key, _statusArguments);
+        if (_selfVersion is not null)
+            SelfInstalledVersionText = _copy.Get(new("packages.status.appVersion"), CopyArgument.Text("version", _selfVersion));
+        RefreshLocalizedMetadata();
+        CopyChanged?.Invoke(this, EventArgs.Empty);
+    }
+    private void SetStatus(CopyKey key, params CopyArgument[] arguments)
+    {
+        _statusKey = key;
+        _statusArguments = arguments;
+        StatusText = _copy.Get(key, arguments);
+    }
+    private void ClearStatus()
+    {
+        _statusKey = null;
+        _statusArguments = [];
+        StatusText = string.Empty;
+    }
+    private VersionChoice LatestVersionChoice() => new("@latest", _copy.Get(new("packages.version.latest")));
+    public event EventHandler? CopyChanged;
+    private void RefreshLocalizedMetadata()
+    {
+        LastUpdatedText = _lastUpdated is { } updated
+            ? _copy.Get(new("packages.metadata.updated"), CopyArgument.Date("date", updated))
+            : _copy.Get(new("packages.metadata.unavailable"));
+        InstallerSizeText = _installerSizeMb is { } mb
+            ? mb >= 1024
+                ? _copy.Get(new("packages.metadata.sizeGb"), CopyArgument.Number("size", decimal.Round((decimal)mb / 1024, 1)))
+                : _copy.Get(new("packages.metadata.sizeMb"), CopyArgument.Number("size", decimal.Round((decimal)mb, 0)))
+            : string.Empty;
+    }
+    public string PackageEmptyStateText
+    {
+        get
+        {
+            EmptyStateDescription state = _describe.EmptyState("packages");
+            return string.IsNullOrWhiteSpace(state.Subtitle) ? state.Title : $"{state.Title}{Environment.NewLine}{state.Subtitle}";
+        }
     }
     public IAsyncRelayCommand InstallCommand { get; }
     public IAsyncRelayCommand UpdateCommand { get; }
@@ -233,7 +301,9 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         _app = app;
         _scopeLoadGeneration++;
         IsSelfPackage = app.IsSelf;
-        SelfInstalledVersionText = app.IsSelf ? $"Instalado — versão {AppUpdateService.GetCurrentVersion().ToString(3)}" : string.Empty;
+        _selfVersion = app.IsSelf ? AppUpdateService.GetCurrentVersion().ToString(3) : null;
+        SelfInstalledVersionText = _selfVersion is null ? string.Empty
+            : _copy.Get(new("packages.status.appVersion"), CopyArgument.Text("version", _selfVersion));
         if (app.IsSelf) app.IsInstalled = true;
         ShowManagementOptions = !app.IsSelf;
         PackageManager = _metadata.GetManager(app);
@@ -263,7 +333,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsPackageIconVisible));
         _currentUpdateVersion = currentVersion;
         _availableUpdateVersion = availableVersion;
-        SelectedOptionsOperation = availableVersion is not null ? "Atualizar" : app.IsInstalled ? "Desinstalar" : "Instalar";
+        SelectedOptionsOperation = availableVersion is not null ? "update" : app.IsInstalled ? "uninstall" : "install";
         AutoUpdatePackageCheckBoxIsChecked = _applicationPreferences.IsAutoUpdatePackageSelected(app.Id, app.Source ?? string.Empty);
         IgnoreFutureUpdatesCheckBoxIsChecked = _ignoredUpdates.IsIgnored(app.Id, "*");
 
@@ -282,7 +352,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         // Status & Opções
         if (!preserveOptions)
         {
-            StatusText = string.Empty;
+            ClearStatus();
             _installLocation = null;
             _forcePerUserInstall = false;
             SelectedLocationText = "Local padrão do sistema";
@@ -290,8 +360,8 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
             InteractiveInstallCheckBoxIsChecked = false;
             RequiresElevationCheckBoxIsChecked = false;
             IgnoreSecurityHashCheckBoxIsChecked = false;
-            InstallVersions = (string[])["Mais recente"];
-            SelectedInstallVersion = "Mais recente";
+            InstallVersions = [LatestVersionChoice()];
+            SelectedInstallVersion = "@latest";
             IsLoadingVersions = false;
             CanLoadVersions = true;
             IsVersionLoadErrorVisible = false;
@@ -311,13 +381,13 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         string[] managerArchitectures = PackageManager.SupportedArchitectures.ToArray();
         string[] availableArchitectures = managerArchitectures.Length > 0
             ? managerArchitectures : supportedArchitectures;
-        Architectures = new[] { "Automática" }.Concat(availableArchitectures).ToArray();
+        Architectures = [new("@automatic", _copy.Get(new("packages.architecture.automatic"))), .. availableArchitectures.Select(value => new ArchitectureChoice(value, value))];
         if (preserveOptions)
-            SelectedArchitecture = Architectures.Contains(previousArchitecture, StringComparer.OrdinalIgnoreCase)
-                ? previousArchitecture : "Automática";
+            SelectedArchitecture = Architectures.Any(option => option.Value.Equals(previousArchitecture, StringComparison.OrdinalIgnoreCase))
+                ? previousArchitecture : "@automatic";
         if (!preserveOptions)
         {
-            SelectedArchitecture = "Automática";
+            SelectedArchitecture = "@automatic";
             LoadSavedPackageOptions(app);
         }
         IsInstallArchitecturePanelVisible = PackageManager?.Capabilities?.SelectArchitecture == true && availableArchitectures.Length > 0;
@@ -364,9 +434,9 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         string cacheKey = $"{app.Source.Trim()}|{app.Id.Trim()}";
         if (VersionCache.TryGetValue(cacheKey, out string[]? cachedVersions))
         {
-            InstallVersions = new[] { "Mais recente" }.Concat(cachedVersions).ToArray();
-            if (!InstallVersions.Contains(SelectedInstallVersion, StringComparer.OrdinalIgnoreCase))
-                SelectedInstallVersion = "Mais recente";
+            InstallVersions = new[] { LatestVersionChoice() }.Concat(cachedVersions.Select(value => new VersionChoice(value, value))).ToArray();
+            if (!InstallVersions.Any(option => option.Value.Equals(SelectedInstallVersion, StringComparison.OrdinalIgnoreCase)))
+                SelectedInstallVersion = "@latest";
             IsVersionLoadErrorVisible = cachedVersions.Length == 0;
             return;
         }
@@ -378,11 +448,11 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
             string[] versions = await _metadata.LoadVersionsAsync(app, token);
             if (_app != app || token.IsCancellationRequested) return;
             VersionCache[cacheKey] = versions;
-            InstallVersions = new[] { "Mais recente" }.Concat(versions).ToArray();
-            if (!InstallVersions.Contains(SelectedInstallVersion, StringComparer.OrdinalIgnoreCase))
-                SelectedInstallVersion = "Mais recente";
+            InstallVersions = new[] { LatestVersionChoice() }.Concat(versions.Select(value => new VersionChoice(value, value))).ToArray();
+            if (!InstallVersions.Any(option => option.Value.Equals(SelectedInstallVersion, StringComparison.OrdinalIgnoreCase)))
+                SelectedInstallVersion = "@latest";
             IsVersionLoadErrorVisible = versions.Length == 0;
-            if (versions.Length > 0) StatusText = string.Empty;
+            if (versions.Length > 0) ClearStatus();
             await LoadSelectedVersionScopeAsync(token);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -390,10 +460,10 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         {
             if (_app == app)
             {
-                InstallVersions = new[] { "Mais recente" };
-                SelectedInstallVersion = "Mais recente";
+                InstallVersions = [LatestVersionChoice()];
+                SelectedInstallVersion = "@latest";
                 IsVersionLoadErrorVisible = true;
-                StatusText = $"Não foi possível listar versões: {ex.Message}";
+                SetStatus(new("packages.status.versionsFailed"));
             }
         }
         finally { if (_app == app) { IsLoadingVersions = false; CanLoadVersions = true; } }
@@ -411,11 +481,11 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         try
         {
             var installers = await _metadata.LoadVersionInstallersAsync(app,
-                selected == "Mais recente" ? null : selected, token);
+                selected == "@latest" ? null : selected, token);
             if (_app != app || generation != _scopeLoadGeneration
                 || SelectedInstallVersion != selected || SelectedArchitecture != architecture
                 || token.IsCancellationRequested) return;
-            if (architecture != "Automática")
+            if (architecture != "@automatic")
                 installers = installers.Where(item => item.Architecture is null or "neutral"
                     || string.Equals(item.Architecture, architecture, StringComparison.OrdinalIgnoreCase)).ToArray();
             bool user = installers.Any(item => string.Equals(item.Scope, "user", StringComparison.OrdinalIgnoreCase));
@@ -435,7 +505,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
             UpdateInstallCommandPreview();
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception ex) { if (_app == app) StatusText = $"Não foi possível consultar escopos: {ex.Message}"; }
+        catch (Exception ex) { if (_app == app) SetStatus(new("packages.status.scopeFailed")); }
     }
     public void SetUserScope(bool allUsers)
     {
@@ -447,14 +517,13 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
     public void CopyInstallCommand()
     {
         string manager = PackageManager.DisplayName;
-        StatusText = _clipboard.TrySetText(InstallCommandPreviewTextBox) ? $"Comando {manager} copiado para a área de transferência." : $"Não foi possível copiar o comando {manager}.";
+        SetStatus(new(_clipboard.TrySetText(InstallCommandPreviewTextBox) ? "packages.status.commandCopied" : "packages.status.copyFailed"),
+            CopyArgument.Text("manager", manager));
     }
     public void CopyInstallerSha256()
     {
         if (!IsSha256CopyEnabled || string.IsNullOrWhiteSpace(Sha256Text)) return;
-        StatusText = _clipboard.TrySetText(Sha256Text)
-            ? "SHA-256 do instalador copiado para a área de transferência."
-            : "Não foi possível copiar o SHA-256 do instalador.";
+        SetStatus(new(_clipboard.TrySetText(Sha256Text) ? "packages.status.hashCopied" : "packages.status.copyFailed"));
     }
     private void UpdateInstallActionsVisibility()
     {
@@ -487,7 +556,8 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         AuthorText = snapshot.Package.Author ?? string.Empty;
         IsDeveloperVisible = !string.IsNullOrWhiteSpace(DeveloperText);
         IsAuthorVisible = !string.IsNullOrWhiteSpace(AuthorText);
-        LastUpdatedText = snapshot.Package.LastUpdated?.ToLocalTime().ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.CurrentCulture) ?? "Não disponível";
+        _lastUpdated = snapshot.Package.LastUpdated?.ToLocalTime();
+        RefreshLocalizedMetadata();
         IsLastUpdatedVisible = true;
 
         ManifestLinkText = snapshot.Package.ManifestUrl ?? string.Empty;
@@ -554,12 +624,12 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         if (sizeBytes is > 0)
         {
             double mb = sizeBytes.Value / 1024d / 1024d;
-            InstallerSizeText = mb >= 1024
-                ? $"(~ {mb / 1024:0.0} GB)"
-                : $"(~ {mb:0} MB)";
+            _installerSizeMb = mb;
+            RefreshLocalizedMetadata();
         }
         else
         {
+            _installerSizeMb = null;
             InstallerSizeText = string.Empty;
         }
     }
@@ -619,7 +689,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
                 if (FollowGlobalOptions)
                 {
                     _packageInstallOptionsService.Remove(_app.Id, _app.Source);
-                    StatusText = $"Usando as opções padrão de {PackageManager.DisplayName}.";
+                    SetStatus(new("packages.status.optionsDefault"));
                 }
                 else if (PersistPackageOptionsCheckBoxIsChecked == true)
                 {
@@ -645,23 +715,22 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
                         ForceCloseProcesses = ForceCloseProcesses,
                         UninstallPrevious = UninstallPrevious,
                         RequiresElevation = RequiresElevationCheckBoxIsChecked });
-                    StatusText = "Opções salvas para este pacote e futuras instalações e atualizações.";
+                    SetStatus(new("packages.status.optionsSaved"));
                 }
                 else
                 {
                     _packageInstallOptionsService.Remove(_app.Id, _app.Source);
-                    StatusText = "Opções mantidas apenas para esta instalação.";
+                    SetStatus(new("packages.status.optionsKept"));
                 }
             }
             else
             {
-                StatusText = PackageManager.OptionsUnavailableMessage
-                    ?? $"{PackageManager.DisplayName} não oferece opções reutilizáveis para este pacote.";
+                SetStatus(new("packages.status.optionsUnavailable"));
             }
         }
         catch (Exception ex)
         {
-            StatusText = $"Não foi possível salvar as opções deste pacote: {ex.Message}";
+            SetStatus(new("packages.status.optionsSaveFailed"));
         }
 
     }
@@ -670,8 +739,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
     {
         if (!PackageManager.Capabilities.GlobalOptions)
         {
-            StatusText = PackageManager.OptionsUnavailableMessage
-                ?? $"Opções globais não estão disponíveis para {PackageManager.DisplayName}.";
+            SetStatus(new("packages.status.globalOptionsUnavailable"));
             return;
         }
         try
@@ -684,11 +752,11 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
                 ForceCloseProcesses = ForceCloseProcesses,
                 UninstallPrevious = UninstallPrevious
             });
-            StatusText = $"Opções padrão de {PackageManager.DisplayName} salvas.";
+            SetStatus(new("packages.status.globalOptionsSaved"));
         }
         catch (Exception ex)
         {
-            StatusText = $"Não foi possível salvar as opções globais: {ex.Message}";
+            SetStatus(new("packages.status.globalOptionsSaveFailed"));
         }
     }
     private void LoadSavedPackageOptions(AppEntry app)
@@ -713,7 +781,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
     private void ApplySavedOptions(PackageInstallOptions saved)
     {
         CustomInstallVersion = string.Empty;
-        SelectedInstallVersion = saved.Version ?? "Mais recente";
+        SelectedInstallVersion = saved.Version ?? "@latest";
         InstallAllUsersCheckBoxIsChecked = saved.Scope == "machine";
         InteractiveInstallCheckBoxIsChecked = saved.Interactive;
         RequiresElevationCheckBoxIsChecked = saved.RequiresElevation;
@@ -729,10 +797,10 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         }
 
         if (saved.Architecture is { } architecture
-            && Architectures.Contains(architecture))
+            && Architectures.Any(option => option.Value.Equals(architecture, StringComparison.OrdinalIgnoreCase)))
             SelectedArchitecture = architecture;
         else
-            SelectedArchitecture = "Automática";
+            SelectedArchitecture = "@automatic";
 
         _installLocation = saved.InstallLocation;
         PreInstallScript = saved.PreInstallScript ?? string.Empty;
@@ -766,6 +834,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsSkipMinorLevelEnabled));
         OnPropertyChanged(nameof(IsOptionsOperationNotUninstall));
         OnPropertyChanged(nameof(IsOptionsOperationInstall));
+        OnPropertyChanged(nameof(OptionsOperations));
         OnPropertyChanged(nameof(IsVersionOperationVisible));
         OnPropertyChanged(nameof(CanEditScope));
         IsVersionSelectorVisible = PackageManager.Capabilities.SupportsVersionSelection(value);
@@ -834,7 +903,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         if (_app is null) return;
         if (!CanAddCurrentAppToPackages)
         {
-            StatusText = "Somente pacotes de gerenciadores ativos podem ser adicionados à coleção.";
+            SetStatus(new("packages.status.onlyActiveSources"));
             return;
         }
 
@@ -842,9 +911,8 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         _collectionService.Add(_app);
         int added = (_collectionService.Items?.Count ?? 0) - count;
         string tabTitle = _collectionService.SelectedProfile?.Title ?? "Perfil Padrão";
-        StatusText = added > 0
-            ? $"{_app.Name} adicionado à coleção '{tabTitle}'."
-            : $"{_app.Name} já está na coleção '{tabTitle}'.";
+        SetStatus(new(added > 0 ? "packages.status.addedToCollection" : "packages.status.alreadyInCollection"),
+            CopyArgument.Text("profile", tabTitle));
     }
     public async Task InstallAsync()
     {
@@ -854,7 +922,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         app.IsInstalling = true;
         InstallButtonIsEnabled = false;
         InstallChevronButtonIsEnabled = false;
-        StatusText = $"{app.Name} entrou na fila de instalação.";
+        SetStatus(new("operation.queued"));
 
         try
         {
@@ -865,19 +933,19 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
                 app.IsInstalled = true;
                 app.IsInstalledUnconfirmed = false;
                 if (_app == app)
-                    StatusText = $"{app.Name} instalado.";
+                    SetStatus(OperationCopy.State(OperationState.Completed, OperationKind.Install));
             }
             else if (result.IsUnconfirmed)
             {
                 app.IsInstalled = false;
                 app.IsInstalledUnconfirmed = true;
-                if (_app == app) StatusText = result.Output;
+                if (_app == app) SetStatus(OperationCopy.State(OperationState.Unconfirmed, OperationKind.Install));
             }
             else if (_app == app)
             {
-                StatusText = result.InstallHookFailed
-                    ? result.Output
-                    : WingetErrorTranslator.ToMessage(result.FailureReason, "instalar", app.Name);
+                SetStatus(result.InstallHookFailed
+                    ? new("operation.failed")
+                    : OperationCopy.Failure(result.FailureReason));
             }
         }
         catch (Exception recoveryException)
@@ -885,7 +953,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
             WinProvision.Store.Services.WinProvisionLog.Warning(recoveryException, "AppDetailsViewModel.InstallAsync");
 
             if (_app == app)
-                StatusText = $"Não foi possível instalar {app.Name}. Tente novamente.";
+                SetStatus(new("operation.failed"));
         }
         finally
         {
@@ -899,7 +967,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
 
         var app = _app;
         UpdateButtonIsEnabled = false;
-        StatusText = $"{app.Name} entrou na fila de atualização.";
+        SetStatus(new("operation.queued"));
 
         try
         {
@@ -915,12 +983,11 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
 
             if (_app == app)
             {
-                StatusText = result.Success
-                    ? $"{app.Name} atualizado."
-                    : result.IsUnconfirmed
-                        || result.Output.StartsWith("A atualização foi executada, mas não foi confirmada.", StringComparison.Ordinal)
-                        ? result.Output
-                        : WingetErrorTranslator.ToMessage(result.FailureReason, "atualizar", app.Name);
+                SetStatus(result.Success
+                    ? OperationCopy.State(OperationState.Completed, OperationKind.Update)
+                    : result.IsUnconfirmed || result.Output.StartsWith("A atualização foi executada, mas não foi confirmada.", StringComparison.Ordinal)
+                        ? OperationCopy.State(OperationState.Unconfirmed, OperationKind.Update)
+                        : OperationCopy.Failure(result.FailureReason));
             }
         }
         catch (Exception recoveryException)
@@ -928,7 +995,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
             WinProvision.Store.Services.WinProvisionLog.Warning(recoveryException, "AppDetailsViewModel.UpdateAsync");
 
             if (_app == app)
-                StatusText = $"Não foi possível atualizar {app.Name}. Tente novamente.";
+                SetStatus(new("operation.failed"));
         }
         finally
         {
@@ -961,30 +1028,31 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         if (_app is null || _app.IsSelf) return;
         var app = _app;
         UninstallButtonIsEnabled = false;
-        StatusText = $"Aguardando confirmação para desinstalar {app.Name}…";
+        SetStatus(new("operation.queued"));
 
         try
         {
             var confirmResult = await _interaction.ConfirmAsync(
-                "Desinstalar aplicativo",
+                _copy.Get(new("packages.confirm.uninstall.title")),
                 InstalledPackagesService.IsOffice(app.Id, app.Name)
-                    ? "Todas as versões e edições do Microsoft Office serão removidas do computador."
-                    : $"Desinstalar {app.Name}?", "Desinstalar", "Cancelar");
+                    ? _copy.Get(new("packages.confirm.uninstall.office"), CopyArgument.Text("product", "Microsoft Office"))
+                    : _copy.Get(new("packages.confirm.uninstall.message"), CopyArgument.Text("package", app.Name)),
+                _copy.Get(new("operations.action.uninstall")), _copy.Get(new("packages.action.cancel")));
             if (!confirmResult || _app != app)
                 return;
 
-            StatusText = $"{app.Name} entrou na fila de desinstalação.";
+            SetStatus(new("operation.queued"));
             bool removed = (await _installedPackagesViewModel.UninstallAsync(app,
                 CurrentOptions().Interactive, CurrentOptions().RequiresElevation, CurrentOptions())).Success;
             if (removed)
             {
                 app.IsInstalled = false;
                 if (_app == app)
-                    StatusText = $"{app.Name} removido.";
+                    SetStatus(OperationCopy.State(OperationState.Completed, OperationKind.Uninstall));
             }
             else if (_app == app)
             {
-                StatusText = $"Não foi possível desinstalar {app.Name}.";
+                SetStatus(OperationCopy.Failure(WingetFailureReason.UninstallCommandFailed));
             }
         }
         catch (Exception recoveryException)
@@ -992,7 +1060,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
             WinProvision.Store.Services.WinProvisionLog.Warning(recoveryException, "AppDetailsViewModel.UninstallAsync");
 
             if (_app == app)
-                StatusText = $"Não foi possível iniciar a desinstalação de {app.Name}: {recoveryException.Message}";
+                SetStatus(new("operation.failed"));
         }
         finally
         {
@@ -1006,7 +1074,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
         if (IsOptionsOperationNotUninstall && capabilities.CustomVersion && !string.IsNullOrWhiteSpace(CustomInstallVersion))
             version = CustomInstallVersion.Trim();
         else if (IsOptionsOperationNotUninstall && capabilities.SupportsVersionSelection(SelectedOptionsOperation)
-            && !string.IsNullOrWhiteSpace(SelectedInstallVersion) && SelectedInstallVersion != "Mais recente")
+            && !string.IsNullOrWhiteSpace(SelectedInstallVersion) && SelectedInstallVersion != "@latest")
             version = SelectedInstallVersion;
         else if (IsUninstallOptionsOperation && !PackageManager.Source.Equals("chocolatey", StringComparison.OrdinalIgnoreCase))
             version = _currentUpdateVersion ?? _app?.Version;
@@ -1017,7 +1085,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
             Scope: capabilities.SelectScope
                 ? InstallAllUsersCheckBoxIsChecked ? "machine" : _forcePerUserInstall ? "user" : null
                 : null,
-            Architecture: capabilities.SelectArchitecture && SelectedArchitecture != "Automática" ? SelectedArchitecture : null,
+            Architecture: capabilities.SelectArchitecture && SelectedArchitecture != "@automatic" ? SelectedArchitecture : null,
             IgnoreSecurityHash: capabilities.SkipHashCheck && IgnoreSecurityHashCheckBoxIsChecked,
             InstallLocation: capabilities.SelectInstallLocation ? _installLocation : null,
             Version: version,
@@ -1053,6 +1121,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
     {
         _visuals.PackageIconsChanged -= OnPackageIconsChanged;
         _visuals.ScreenshotsChanged -= OnScreenshotsChanged;
+        _copy.Changed -= Copy_Changed;
         Clear();
     }
 }

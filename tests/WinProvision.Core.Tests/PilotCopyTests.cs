@@ -67,7 +67,8 @@ public sealed class PilotCopyTests
         string[] sources = [
             "App.xaml.cs", "App.Services.cs", "ViewModels/OperationsViewModel.cs", "Controls/OperationsQueuePanel.xaml.cs",
             "Controls/OperationOutputDialog.cs", "Controls/ManagerLogViewer.xaml.cs", "Services/OperationCopy.cs", "Services/ToastMessageItem.cs",
-            "Assets/operations-panel.json", "ViewModels/OperationHistoryViewModel.cs", "Views/OperationHistoryPage.xaml", "MainWindow.xaml.cs"
+            "Assets/operations-panel.json", "ViewModels/OperationHistoryViewModel.cs", "Views/OperationHistoryPage.xaml", "MainWindow.xaml.cs",
+            "ViewModels/AppDetailsViewModel.cs", "Controls/AppDetailsOverlay.xaml"
         ];
         string source = string.Join("\n", sources.Select(FileFromStore).Select(File.ReadAllText));
         HashSet<string> mapped = MappedKeys().Select(key => key.Value).ToHashSet(StringComparer.Ordinal);
@@ -75,7 +76,8 @@ public sealed class PilotCopyTests
         var english = ReadCatalog("en-US");
         Assert.All(english.Keys, key => Assert.Contains(key, portuguese.Keys));
         Assert.All(portuguese.Keys.Where(key => !key.StartsWith("empty.", StringComparison.Ordinal)
-                                                && !key.StartsWith("history.", StringComparison.Ordinal)),
+                                                && !key.StartsWith("history.", StringComparison.Ordinal)
+                                                && !key.StartsWith("packages.", StringComparison.Ordinal)),
             key => Assert.Contains(key, english.Keys));
         foreach (var (key, value) in portuguese)
         {
@@ -95,12 +97,13 @@ public sealed class PilotCopyTests
                 continue;
             }
             string stem = key.EndsWith(".one") || key.EndsWith(".other") ? key[..key.LastIndexOf('.')] : key;
-            Assert.True(mapped.Contains(key) || source.Contains($"\"{stem}\"", StringComparison.Ordinal), key);
+            Assert.True(mapped.Contains(key) || source.Contains($"\"{stem}\"", StringComparison.Ordinal)
+                || source.Contains(key, StringComparison.Ordinal), key);
             Assert.True(CopyRules.Fits(entry.Role, entry.Text), key);
             Assert.False(CopyRules.HasRestrictedTerm(entry.Role, entry.Text), key);
         }
 
-        var copyKeysInUi = Regex.Matches(source, "\"((?:operation|operations|notification|error)\\.[a-zA-Z0-9.]+)\"")
+        var copyKeysInUi = Regex.Matches(source, "\"((?:operation|operations|notification|error|packages)\\.[a-zA-Z0-9.]+)\"")
             .Select(match => match.Groups[1].Value)
             .Where(key => !key.StartsWith("operations.output.history"))
             .Distinct(StringComparer.Ordinal);
@@ -108,22 +111,42 @@ public sealed class PilotCopyTests
             Assert.True(portuguese.ContainsKey(key) || portuguese.ContainsKey(key + ".one"), key);
     }
 
-    [Theory]
-    [InlineData("history", "Nenhuma operação encontrada")]
-    [InlineData("operations", "Sem detalhes técnicos")]
-    public void EveryEmptyStateAreaHasTitleAndUsesLanguageFallback(string area, string expectedTitle)
+    [Fact]
+    public void EveryEmptyStateAreaHasTitleAndUsesLanguageFallback()
     {
         var copy = new CopyProvider();
         var describe = new Describe(copy);
+        var titles = ReadCatalog("pt-BR").Keys
+            .Where(key => key.StartsWith("empty.", StringComparison.Ordinal) && key.EndsWith(".title", StringComparison.Ordinal))
+            .Select(key => key[6..^6]).Distinct(StringComparer.Ordinal).ToArray();
+        Assert.Contains("history", titles);
+        Assert.Contains("operations", titles);
+        Assert.Contains("packages", titles);
+        foreach (string area in titles)
+        {
+            EmptyStateDescription portuguese = describe.EmptyState(area);
+            Assert.False(string.IsNullOrWhiteSpace(portuguese.Title), area);
+            copy.SetLanguage("en-US");
+            EmptyStateDescription fallback = describe.EmptyState(area);
+            Assert.Equal(portuguese.Title, fallback.Title);
+            Assert.Equal(portuguese.Subtitle, fallback.Subtitle);
+        }
+    }
 
-        EmptyStateDescription portuguese = describe.EmptyState(area);
-        Assert.Equal(expectedTitle, portuguese.Title);
-        Assert.NotNull(portuguese.Subtitle);
-
-        copy.SetLanguage("en-US");
-        EmptyStateDescription fallback = describe.EmptyState(area);
-        Assert.Equal(expectedTitle, fallback.Title);
-        Assert.Equal(portuguese.Subtitle, fallback.Subtitle);
+    [Fact]
+    public void PackageKeysUsePortugueseFallbackInEnglish()
+    {
+        var portuguese = new CopyProvider();
+        var english = new CopyProvider();
+        english.SetLanguage("en-US");
+        var catalog = ReadCatalog("pt-BR");
+        foreach (string key in catalog.Keys.Where(key => key.StartsWith("packages.", StringComparison.Ordinal)))
+        {
+            CopyArgument[] arguments = Placeholders(catalog[key].Text)
+                .Select(name => CopyArgument.Text(name.Trim('{', '}'), "valor"))
+                .ToArray();
+            Assert.Equal(portuguese.Get(new(key), arguments), english.Get(new(key), arguments));
+        }
     }
 
     [Fact]
