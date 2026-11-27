@@ -1,7 +1,7 @@
-<UserControl xmlns:vm="using:WinProvision.Store.ViewModels" xmlns:views="using:WinProvision.Store.Views" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:icons="using:WinProvision.Store.Icons" xmlns:controls="using:WinProvision.Store.Controls" xmlns:conv="using:WinProvision.Store.Services" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="WinProvision.Store.Controls.DiscoverShowcase" x:Name="ShowcaseRoot" SizeChanged="Control_SizeChanged">
+<UserControl xmlns:vm="using:WinProvision.Store.ViewModels" xmlns:models="using:WinProvision.Core.Models" xmlns:views="using:WinProvision.Store.Views" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:icons="using:WinProvision.Store.Icons" xmlns:controls="using:WinProvision.Store.Controls" xmlns:conv="using:WinProvision.Store.Services" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="WinProvision.Store.Controls.DiscoverShowcase" x:Name="ShowcaseRoot" x:DataType="vm:StorefrontViewModel" SizeChanged="Control_SizeChanged">
 <UserControl.Resources>
 <conv:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
-<DataTemplate x:Key="StoreBannerTileTemplate">
+<DataTemplate x:Key="StoreBannerTileTemplate" x:DataType="models:AppEntry">
             <Button Click="StorefrontApp_Click" RightTapped="StorefrontApp_RightTapped" Margin="0,0,8,0" Padding="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" AutomationProperties.Name="{Binding Name}" Background="Transparent" BorderThickness="0">
                 <Grid Background="{ThemeResource AppSurfaceElevatedBrush}">
                     <Image Stretch="UniformToFill" conv:AsyncImage.SourceUrl="{Binding StoreBannerUrl}" conv:AsyncImage.DecodePixelWidth="384"/>
@@ -10,7 +10,7 @@
                 </Grid>
             </Button>
         </DataTemplate>
-<DataTemplate x:Key="StorefrontRowTemplate">
+<DataTemplate x:Key="StorefrontRowTemplate" x:DataType="models:AppEntry">
             <Button Click="StorefrontApp_Click" RightTapped="StorefrontApp_RightTapped" HorizontalAlignment="Stretch" Height="{StaticResource StorefrontRowCardHeight}" HorizontalContentAlignment="Stretch" Padding="8" Margin="0,4,8,4" AutomationProperties.Name="{Binding Name}" Background="Transparent" BorderThickness="0">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -31,8 +31,8 @@
                                         </Style>
                                 </TextBlock.Style>
                             </TextBlock>
-                            <TextBlock Text="· Instalado" FontSize="10" Margin="6,0,0,0" Foreground="{ThemeResource SystemFillColorSuccessBrush}" Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                            <TextBlock Text="· Não confirmado" FontSize="10" Margin="6,0,0,0" Foreground="{ThemeResource SystemFillColorCautionBrush}" Visibility="{Binding IsInstalledUnconfirmed, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <TextBlock Tag="discover.badge.installed" FontSize="10" Margin="6,0,0,0" Foreground="{ThemeResource SystemFillColorSuccessBrush}" Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            <TextBlock Tag="discover.badge.unconfirmed" FontSize="10" Margin="6,0,0,0" Foreground="{ThemeResource SystemFillColorCautionBrush}" Visibility="{Binding IsInstalledUnconfirmed, Converter={StaticResource BoolToVisibilityConverter}}"/>
                         </StackPanel>
                         <Grid Margin="0,4,0,0" Visibility="{Binding StoreRating, Converter={StaticResource NullToVisibilityConverter}}">
                             <Grid.ColumnDefinitions>
@@ -41,15 +41,15 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="★" Margin="0,0,4,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                            <TextBlock Grid.Column="1" Text="{Binding StoreRating, Converter={StaticResource FormatConverter}, ConverterParameter={StaticResource FormatPattern0}}" Margin="0,0,4,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="NoWrap"/>
-                            <TextBlock Grid.Column="2" Text="{Binding StoreRatingCount, Converter={StaticResource FormatConverter}, ConverterParameter={StaticResource FormatPattern1}}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Grid.Column="1" Tag="discover.format.rating" Margin="0,0,4,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="NoWrap"/>
+                            <TextBlock Grid.Column="2" Tag="discover.format.ratingCount" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                         </Grid>
-                        <TextBlock Text="{Binding FeaturedInstallCount30d, Converter={StaticResource FormatConverter}, ConverterParameter={StaticResource FormatPattern2}}" FontSize="10" Margin="0,3,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{Binding FeaturedInstallCount30d, Converter={StaticResource NullToVisibilityConverter}}"/>
+                        <TextBlock Tag="discover.format.featuredInstallCount" FontSize="10" Margin="0,3,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{Binding FeaturedInstallCount30d, Converter={StaticResource NullToVisibilityConverter}}"/>
                     </StackPanel>
                 </Grid>
             </Button>
         </DataTemplate>
-<DataTemplate x:Key="FeaturedCategoryTemplate">
+<DataTemplate x:Key="FeaturedCategoryTemplate" x:DataType="vm:StorefrontViewModel+FeaturedCategoryShelf">
             <Border Style="{StaticResource StoreCardSurfaceStyle}" Margin="{StaticResource Spacing8}">
                 <StackPanel>
                     <TextBlock Text="{Binding Title}" Style="{StaticResource FluentCardTitleStyle}" Margin="0,0,0,8"/>
@@ -66,10 +66,6 @@
 <conv:EmptyVisibilityConverter x:Key="EmptyVisibility"/>
 <conv:UpdatePackageIconUrlConverter x:Key="NativeAppIconUrl"/>
 <conv:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
-<conv:FormatConverter x:Key="FormatConverter"/>
-<x:String x:Key="FormatPattern0">{0:F1}</x:String>
-<x:String x:Key="FormatPattern1">· {0:N0} avaliações</x:String>
-<x:String x:Key="FormatPattern2">{0:N0} instalações nos últimos 30 dias</x:String>
 </UserControl.Resources>
 <ScrollViewer x:Name="BrowseScrollViewer" Visibility="{Binding IsBrowsing, Converter={StaticResource BoolToVisibilityConverter}}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,4,0">

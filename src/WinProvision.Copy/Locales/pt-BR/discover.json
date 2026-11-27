@@ -132,8 +132,8 @@
     "text": "Instalar manualmente"
   },
   "discover.action.updateIgnoreHash": {
-    "role": "Action",
-    "text": "Atualizar"
+    "role": "MenuAction",
+    "text": "Instalar mesmo assim"
   },
   "discover.action.addToCollection": {
     "role": "Action",
@@ -141,7 +141,7 @@
   },
   "discover.action.installAdmin": {
     "role": "MenuAction",
-    "text": "Instalar como admin"
+    "text": "Instalar para todos"
   },
   "discover.action.clear": {
     "role": "Action",
@@ -338,5 +338,160 @@
   "discover.shelf.store.empty": {
     "role": "Subtitle",
     "text": "Sincronizar catálogo para ver aplicativos."
+  },
+  "discover.status.categoryCount.other": {
+    "role": "Status",
+    "text": "{count} aplicativos",
+    "draft": false
+  },
+  "discover.featured.ranking.initial": {
+    "role": "Subtitle",
+    "text": "Ordenar por dados do catálogo",
+    "draft": false
+  },
+  "discover.status.partialResults.other": {
+    "role": "Status",
+    "text": "{count} resultados parciais",
+    "draft": false
+  },
+  "discover.status.results.other": {
+    "role": "Status",
+    "text": "{count} resultados",
+    "draft": false
+  },
+  "empty.discover.error.title": {
+    "role": "Title",
+    "text": "Catálogo indisponível",
+    "draft": false
+  },
+  "discover.status.searching": {
+    "role": "Status",
+    "text": "Pesquisando",
+    "draft": false
+  },
+  "discover.status.downloaded": {
+    "role": "Status",
+    "text": "Download concluído",
+    "draft": false
+  },
+  "discover.status.installed": {
+    "role": "Status",
+    "text": "Instalado",
+    "draft": false
+  },
+  "discover.status.partialResults.one": {
+    "role": "Status",
+    "text": "1 resultado parcial",
+    "draft": false
+  },
+  "discover.status.cacheCleared": {
+    "role": "Status",
+    "text": "Cache limpo",
+    "draft": false
+  },
+  "discover.status.linkUnavailable": {
+    "role": "Status",
+    "text": "Link indisponível",
+    "draft": false
+  },
+  "discover.featured.ranking.metrics": {
+    "role": "Subtitle",
+    "text": "Combinar instalações e avaliações",
+    "draft": false
+  },
+  "discover.status.refreshing": {
+    "role": "Status",
+    "text": "Atualizando resultados",
+    "draft": false
+  },
+  "discover.status.categoryCount.one": {
+    "role": "Status",
+    "text": "1 aplicativo",
+    "draft": false
+  },
+  "discover.status.searchPrompt": {
+    "role": "Status",
+    "text": "Pesquise para começar",
+    "draft": false
+  },
+  "discover.status.manualUnavailable": {
+    "role": "Status",
+    "text": "Não foi possível iniciar",
+    "draft": false
+  },
+  "discover.status.linkCopied": {
+    "role": "Status",
+    "text": "Link copiado",
+    "draft": false
+  },
+  "discover.status.copyFailed": {
+    "role": "Status",
+    "text": "Não foi possível copiar",
+    "draft": false
+  },
+  "empty.discover.error.subtitle": {
+    "role": "Subtitle",
+    "text": "Tentar novamente mais tarde.",
+    "draft": false
+  },
+  "discover.status.noResults": {
+    "role": "Status",
+    "text": "Nenhum resultado",
+    "draft": false
+  },
+  "discover.status.results.one": {
+    "role": "Status",
+    "text": "1 resultado",
+    "draft": false
+  },
+  "discover.action.copy": {
+    "role": "Action",
+    "text": "Copiar",
+    "draft": false
+  },
+  "discover.status.copied": {
+    "role": "Status",
+    "text": "Copiado",
+    "draft": false
+  },
+  "discover.status.manualCopied": {
+    "role": "Status",
+    "text": "Comando copiado",
+    "draft": false
+  },
+  "discover.status.reloadOnReturn": {
+    "role": "Status",
+    "text": "Atualizar ao voltar",
+    "draft": false
+  },
+  "discover.status.manualStarted": {
+    "role": "Status",
+    "text": "Instalação iniciada",
+    "draft": false
+  },
+  "discover.format.featuredInstallCount.other": {
+    "role": "Subtitle",
+    "text": "{count} instalações nos últimos 30 dias",
+    "draft": false
+  },
+  "discover.format.rating": {
+    "role": "Status",
+    "text": "{value}",
+    "draft": false
+  },
+  "discover.format.ratingCount.other": {
+    "role": "Status",
+    "text": "{count} avaliações",
+    "draft": false
+  },
+  "discover.format.featuredInstallCount.one": {
+    "role": "Subtitle",
+    "text": "{count} instalação nos últimos 30 dias",
+    "draft": false
+  },
+  "discover.format.ratingCount.one": {
+    "role": "Status",
+    "text": "{count} avaliação",
+    "draft": false
   }
 }

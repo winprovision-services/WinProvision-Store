@@ -12,6 +12,7 @@ using WinProvision.Core.Models;
 using WinProvision.Core.Services;
 using WinProvision.Store.Services;
 using WinProvision.Store.Collections;
+using WinProvision.Copy;
 
 namespace WinProvision.Store.ViewModels;
 
@@ -19,6 +20,7 @@ namespace WinProvision.Store.ViewModels;
 public sealed partial class StorefrontViewModel : INotifyPropertyChanged, IDisposable
 {
     private readonly IUiDispatcher _dispatcher;
+    private readonly ICopyProvider _copy;
     private readonly IPackageBackend _backend;
     private bool _preview;
     private readonly WinProvision.Core.Services.Indexing.MsStoreCatalogService _msStoreCatalogService;
@@ -43,6 +45,11 @@ public sealed partial class StorefrontViewModel : INotifyPropertyChanged, IDispo
     private string? _searchQueryInFlight;
     private string? _liveSearchQuery;
     private string? _liveSearchFailure;
+    private bool _hasSearchError;
+    private bool _isSearching;
+    private string? _statusKey;
+    private CopyArgument[] _statusArguments = [];
+    private decimal? _statusPluralCount;
     private IReadOnlyList<AppEntry> _liveSearchResults = [];
     private IReadOnlyList<AppEntry> _allApps = [];
     private readonly Dictionary<string, AppEntry> _selectedApps = new(StringComparer.OrdinalIgnoreCase);
@@ -228,7 +235,7 @@ public sealed partial class FeaturedCategoryShelf
         FeaturedCatalogService featuredCatalogService,
         WinProvision.Core.Services.Indexing.MsStoreCatalogService msStoreCatalogService,
         IconService iconService, IStoreCatalog storeService, WinGetService winGetService, ChocolateyService chocolateyService, IUiDispatcher dispatcher, IPackageBackend backend,
-        ApplicationPreferencesService preferences, WinGetManifestIconService wingetIconService,
+        ApplicationPreferencesService preferences, WinGetManifestIconService wingetIconService, ICopyProvider copy,
         PackageVisualPreferencesService? visuals = null)
     {
         _msStoreCatalogService = msStoreCatalogService;
@@ -247,6 +254,8 @@ public sealed partial class FeaturedCategoryShelf
         _includeChocolatey = preferences.ChocolateyEnabled;
 
         _dispatcher = dispatcher;
+        _copy = copy;
+        _copy.Changed += CopyChanged;
         _backend = backend;
         _storeService.CatalogUpdated += OnCatalogUpdated;
         _featuredCatalogService.Updated += OnFeaturedCatalogUpdated;
@@ -384,7 +393,7 @@ public sealed partial class FeaturedCategoryShelf
         ShowHero = false;
         ShowResults = false;
         CatalogSyncText = "Fonte: WinGet.";
-        StatusText = "Pesquise para encontrar aplicativos.";
+        SetCopyStatus("discover.status.searchPrompt");
         OnPropertyChanged(nameof(IsSearchOnDemandIdle));
         _initialContentReady.TrySetResult(true);
     }
@@ -407,8 +416,7 @@ public sealed partial class FeaturedCategoryShelf
         IsBrowsing = false;
         ShowHero = false;
         ShowResults = true;
-        string sources = string.Join(", ", new[] { _preferences.WingetEnabled ? "WinGet" : null, _preferences.WingetEnabled ? "Microsoft Store" : null, _preferences.ChocolateyEnabled ? "Chocolatey" : null }.Where(value => value is not null));
-        StatusText = $"Pesquisando em {sources} por \"{SearchText}\"...";
+        SetCopyStatus("discover.status.searching", CopyArgument.Text("query", SearchText));
         await SearchLiveCatalogsAsync(SearchText);
     }
 
@@ -417,7 +425,39 @@ public sealed partial class FeaturedCategoryShelf
     public string StatusText
     {
         get => _statusText;
-        set { if (EqualityComparer<string>.Default.Equals(_statusText, value)) return; _statusText = value; OnPropertyChanged(); }
+        set { _statusKey = null; _statusArguments = []; _statusPluralCount = null; if (EqualityComparer<string>.Default.Equals(_statusText, value)) return; _statusText = value; OnPropertyChanged(); }
+    }
+    public bool IsSearching { get => _isSearching; private set { if (_isSearching == value) return; _isSearching = value; OnPropertyChanged(); } }
+    public bool HasSearchError { get => _hasSearchError; private set { if (_hasSearchError == value) return; _hasSearchError = value; OnPropertyChanged(); } }
+    public void SetCopyStatus(string key, params CopyArgument[] arguments)
+    {
+        _statusKey = key;
+        _statusArguments = arguments;
+        _statusPluralCount = null;
+        UpdateCopyStatus();
+    }
+    private void SetCopyPluralStatus(string key, int count, params CopyArgument[] arguments)
+    {
+        _statusKey = key;
+        _statusArguments = arguments;
+        _statusPluralCount = count;
+        UpdateCopyStatus();
+    }
+    private void CopyChanged(object? sender, EventArgs args)
+    {
+        UpdateCopyStatus();
+        if (_featuredCatalog is not null)
+            FeaturedRankingInfo = _copy.Get(new(_featuredCatalog.InstallMetricsAvailable
+                ? "discover.featured.ranking.metrics"
+                : "discover.featured.ranking.initial"));
+    }
+    private void UpdateCopyStatus()
+    {
+        if (_statusKey is null) return;
+        _statusText = _statusPluralCount is { } count
+            ? _copy.Plural(new(_statusKey), count, _statusArguments)
+            : _copy.Get(new(_statusKey), _statusArguments);
+        OnPropertyChanged(nameof(StatusText));
     }
     private string _toastNotificationId = string.Empty;
     public string ToastNotificationId
@@ -541,7 +581,7 @@ public sealed partial class FeaturedCategoryShelf
             Apps.Clear();
             _ = _storeService.ReleaseCatalogMemoryAsync();
             CatalogSyncText = "Fonte: WinGet";
-            StatusText = "Pesquise para encontrar aplicativos.";
+            SetCopyStatus("discover.status.searchPrompt");
             return;
         }
         SyncInstalledFlags(_allApps);
@@ -586,7 +626,7 @@ public sealed partial class FeaturedCategoryShelf
         _featuredCatalog = null;
         StoreHighlights.Clear();
         FeaturedCategories.Clear();
-        StatusText = "Cache limpo. O catálogo será atualizado ao abrir esta tela.";
+        SetCopyStatus("discover.status.cacheCleared");
     }
 
     private void SyncInstalledFlags(IEnumerable<AppEntry> apps)
@@ -674,7 +714,7 @@ public sealed partial class FeaturedCategoryShelf
         _allApps = [];
         ReleasePageVisualReferences();
         CatalogSyncText = "Catálogo em pausa para liberar memória.";
-        StatusText = "A vitrine será recarregada ao retornar ao aplicativo.";
+        SetCopyStatus("discover.status.reloadOnReturn");
     }
 
     public async Task LoadAsync(CancellationToken cancellationToken = default)
@@ -693,7 +733,7 @@ public sealed partial class FeaturedCategoryShelf
         ShowResults = !string.IsNullOrWhiteSpace(SearchText);
         Apps.Clear();
         CatalogSyncText = "Fonte: WinGet";
-        StatusText = "Pesquise para encontrar aplicativos.";
+        SetCopyStatus("discover.status.searchPrompt");
         _initialContentReady.TrySetResult(true);
         if (!string.IsNullOrWhiteSpace(SearchText))
             await SearchLiveCatalogsAsync(SearchText.Trim());
@@ -1209,9 +1249,9 @@ public sealed partial class FeaturedCategoryShelf
 
     private void UpdatePopularApps()
     {
-        FeaturedRankingInfo = _featuredCatalog?.InstallMetricsAvailable == true
-            ? "O ranking combina instalações concluídas nos últimos 30 dias com avaliações e qualidade dos dados do catálogo."
-            : "O ranking inicial usa sinais do catálogo. As instalações concluídas entram após a publicação do serviço de métricas.";
+        FeaturedRankingInfo = _copy.Get(new(_featuredCatalog?.InstallMetricsAvailable == true
+            ? "discover.featured.ranking.metrics"
+            : "discover.featured.ranking.initial"));
 
         FeaturedCategories.Clear();
         if (_featuredCatalog is not null)
@@ -1345,7 +1385,7 @@ public sealed partial class FeaturedCategoryShelf
         SelectedBanner = apps.FirstOrDefault(); RightPromoApp = apps.LastOrDefault();
         foreach (var app in apps.Skip(1).Take(2)) SideStoreBannerApps.Add(app);
         CatalogSyncText = "Prévia com dados de teste";
-        FeaturedRankingInfo = "";
+        FeaturedRankingInfo = string.Empty;
         ApplyFilter();
         _initialContentReady.TrySetResult(true);
     }
@@ -1361,7 +1401,7 @@ public sealed partial class FeaturedCategoryShelf
             Apps.Clear();
             HasEmptyResults = false;
             CatalogSyncText = "Fonte: WinGet.";
-            StatusText = "Pesquise para encontrar aplicativos.";
+            SetCopyStatus("discover.status.searchPrompt");
             OnPropertyChanged(nameof(IsSearchOnDemandIdle));
             return;
         }
@@ -1459,25 +1499,22 @@ public sealed partial class FeaturedCategoryShelf
             || _catalogLoaded;
         HasEmptyResults = results.Count == 0 && searchCompleted;
 
-        string resultStatus = string.IsNullOrWhiteSpace(query)
-            ? $"{results.Count} aplicativos nesta categoria."
-            : results.Count == 0
-                ? _catalogLoaded ? $"Nenhum resultado para \"{query}\"" : $"Carregando catálogo para \"{query}\"..."
-                : results.Count == 1 ? "1 resultado." : $"Resultados: {results.Count}";
-        string statusText = !string.IsNullOrWhiteSpace(query)
+        bool searchFailed = !string.IsNullOrWhiteSpace(query)
             && string.Equals(_liveSearchQuery, query, StringComparison.OrdinalIgnoreCase)
-            && !string.IsNullOrWhiteSpace(_liveSearchFailure)
-                ? results.Count == 0
-                    ? $"Não foi possível consultar {_liveSearchFailure}."
-                    : $"{resultStatus} Falha ao consultar {_liveSearchFailure}."
-                : resultStatus;
+            && !string.IsNullOrWhiteSpace(_liveSearchFailure);
         bool confirmedEmptySearch = !string.IsNullOrWhiteSpace(query)
             && results.Count == 0
             && string.Equals(_liveSearchQuery, query, StringComparison.OrdinalIgnoreCase)
             && string.IsNullOrWhiteSpace(_liveSearchFailure);
         ToastNotificationValue = confirmedEmptySearch ? query : string.Empty;
         ToastNotificationId = confirmedEmptySearch ? "search.no_results" : string.Empty;
-        StatusText = statusText;
+        HasSearchError = searchFailed && results.Count == 0;
+        if (HasSearchError) SetCopyStatus(OperationCopy.Failure(WingetFailureReason.CatalogError).Value);
+        else if (searchFailed) SetCopyPluralStatus("discover.status.partialResults", results.Count);
+        else if (string.IsNullOrWhiteSpace(query)) SetCopyPluralStatus("discover.status.categoryCount", results.Count);
+        else if (confirmedEmptySearch) SetCopyStatus("discover.status.noResults", CopyArgument.Text("query", query));
+        else if (IsSearching) SetCopyStatus("discover.status.searching", CopyArgument.Text("query", query));
+        else SetCopyPluralStatus("discover.status.results", results.Count);
 
         // O gerenciador de pacotes inclui a origem msstore, mas não fornece os metadados visuais da
         // Store. A catálogo visual completa os resultados em tempo real, como no outras interfaces.
@@ -1512,6 +1549,7 @@ public sealed partial class FeaturedCategoryShelf
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_navigationCancellation?.Token ?? CancellationToken.None);
         _searchCancellation = cancellation;
         _searchQueryInFlight = query;
+        IsSearching = true;
         CancellationToken cancellationToken = cancellation.Token;
         try
         {
@@ -1554,7 +1592,7 @@ public sealed partial class FeaturedCategoryShelf
                 if (!string.Equals(SearchText.Trim(), query, StringComparison.OrdinalIgnoreCase)) return;
                 _liveSearchQuery = query;
                 _liveSearchResults = liveResults;
-                _liveSearchFailure = failedSources.Length == 0 ? null : string.Join(" e ", failedSources);
+                _liveSearchFailure = failedSources.Length == 0 ? null : "failed";
                 ApplyFilter();
             }, cancellationToken);
             DebugPerformanceTelemetry.Duration("live-search-source-query", liveSearchStartedAt, $"results={liveResults.Length}");
@@ -1572,8 +1610,8 @@ public sealed partial class FeaturedCategoryShelf
                     if (!string.Equals(SearchText.Trim(), query, StringComparison.OrdinalIgnoreCase)) return;
                     _liveSearchResults = [];
                     _liveSearchQuery = query;
+                    _liveSearchFailure = "failed";
                     ApplyFilter();
-                    if (Apps.Count == 0) StatusText = "Não foi possível consultar as fontes do catálogo.";
                 });
             }
         }
@@ -1584,6 +1622,7 @@ public sealed partial class FeaturedCategoryShelf
                 if (!ReferenceEquals(_searchCancellation, cancellation)) return;
                 _searchCancellation = null;
                 _searchQueryInFlight = null;
+                IsSearching = false;
             });
             cancellation.Dispose();
         }
@@ -1702,16 +1741,17 @@ public sealed partial class FeaturedCategoryShelf
         try
         {
             string query = SearchText.Trim();
-            if (query.Length == 0) { StatusText = "Pesquise para encontrar aplicativos."; return; }
+            if (query.Length == 0) { SetCopyStatus("discover.status.searchPrompt"); return; }
             _liveSearchQuery = null;
-            StatusText = "Atualizando resultados...";
+            SetCopyStatus("discover.status.refreshing");
             await SearchLiveCatalogsAsync(query);
         }
         catch (Exception recoveryException)
         {
             WinProvision.Store.Services.WinProvisionLog.Warning(recoveryException, "StorefrontViewModel.RefreshAsync");
 
-            StatusText = "Não foi possível atualizar o catálogo. Tente novamente.";
+            HasSearchError = Apps.Count == 0;
+            SetCopyStatus("error.catalog");
         }
         finally
         {
@@ -1742,7 +1782,7 @@ public sealed partial class FeaturedCategoryShelf
         }
 
         app.IsInstalling = true;
-        StatusText = $"{app.Name} adicionado à fila de instalação.";
+        SetCopyStatus(OperationCopy.Running(OperationKind.Install).Value);
 
         try
         {
@@ -1755,18 +1795,18 @@ public sealed partial class FeaturedCategoryShelf
             {
                 app.IsInstalled = true;
                 app.IsInstalledUnconfirmed = false;
-                StatusText = $"{app.Name} instalado com sucesso.";
+                SetCopyStatus(OperationCopy.State(OperationState.Completed, OperationKind.Install).Value);
             }
             else if (result.IsUnconfirmed)
             {
                 app.IsInstalled = false;
                 app.IsInstalledUnconfirmed = true;
-                StatusText = $"{app.Name}: {result.Output}";
+                SetCopyStatus(OperationCopy.State(OperationState.Unconfirmed, OperationKind.Install).Value);
             }
             else
             {
                 // Failure: status text may already be set by OperationRunner; provide a generic message
-                StatusText = $"Falha ao instalar {app.Name}.";
+                SetCopyStatus(OperationCopy.Failure(result.FailureReason).Value);
             }
         }
         catch (Exception recoveryException)
@@ -1775,7 +1815,7 @@ public sealed partial class FeaturedCategoryShelf
 
             // Ensure flag reset and report error
             app.IsInstalling = false;
-            StatusText = $"Não foi possível instalar {app.Name}. Tente novamente.";
+            SetCopyStatus("operation.failed");
         }
     }
 
@@ -1791,6 +1831,7 @@ public sealed partial class FeaturedCategoryShelf
             _navigationCancellation = null;
         }
         _searchCancellation?.Cancel();
+        _copy.Changed -= CopyChanged;
         _storeService.CatalogUpdated -= OnCatalogUpdated;
         _featuredCatalogService.Updated -= OnFeaturedCatalogUpdated;
         _storeService.CacheCleared -= OnCacheCleared;

@@ -110,12 +110,29 @@ public sealed class PilotCopyTests
             "ViewModels/UpdatesPackageScreenProvider.cs", "ViewModels/DiscoverPackageScreenProvider.cs",
             "ViewModels/UpdatesViewModel.cs", "ViewModels/InstalledPackagesViewModel.cs",
             "Views/InstalledPackagesPage.xaml.cs", "Views/UpdatesPage.xaml.cs",
-            "Controls/UpdatesDialogs.xaml", "Controls/UpdatesDialogs.xaml.cs"
+            "Controls/UpdatesDialogs.xaml", "Controls/UpdatesDialogs.xaml.cs",
+            "Controls/DiscoverShowcase.xaml", "Controls/DiscoverShowcase.xaml.cs", "Views/HomePage.xaml.cs",
+            "ViewModels/StorefrontViewModel.cs", "Services/ManualInstallPresentationService.cs"
         ];
         string source = string.Join("\n", sources.Select(FileFromStore).Select(File.ReadAllText));
         HashSet<string> mapped = MappedKeys().Select(key => key.Value).ToHashSet(StringComparer.Ordinal);
         var portuguese = ReadCatalog("pt-BR");
         var english = ReadCatalog("en-US");
+        string[] discoverCopyStems = [
+            "discover.action.copy", "discover.action.updateIgnoreHash", "discover.status.installed",
+            "discover.status.searchPrompt", "discover.status.searching", "discover.status.results",
+            "discover.status.categoryCount", "discover.status.partialResults", "discover.status.noResults",
+            "discover.status.refreshing", "discover.status.cacheCleared", "discover.status.reloadOnReturn",
+            "discover.status.downloaded", "discover.status.copied", "discover.status.copyFailed",
+            "discover.status.linkCopied", "discover.status.linkUnavailable", "discover.status.manualStarted",
+            "discover.status.manualCopied", "discover.status.manualUnavailable", "discover.format.rating",
+            "discover.format.ratingCount", "discover.format.featuredInstallCount",
+            "discover.featured.ranking.metrics", "discover.featured.ranking.initial"
+        ];
+        foreach (string stem in discoverCopyStems)
+            Assert.True(source.Contains($"\"{stem}\"", StringComparison.Ordinal)
+                || source.Contains($"\"{stem["discover.".Length..]}\"", StringComparison.Ordinal), stem);
+        Assert.Contains("EmptyState(\"discover.error\")", source, StringComparison.Ordinal);
         Assert.All(english.Keys, key => Assert.Contains(key, portuguese.Keys));
         Assert.All(portuguese.Keys.Where(key => !key.StartsWith("empty.", StringComparison.Ordinal)
                                                 && !key.StartsWith("history.", StringComparison.Ordinal)
@@ -188,6 +205,7 @@ public sealed class PilotCopyTests
         Assert.Contains("history", titles);
         Assert.Contains("operations", titles);
         Assert.Contains("packages", titles);
+        Assert.Contains("discover.error", titles);
         foreach (string area in titles)
         {
             EmptyStateDescription portuguese = describe.EmptyState(area);
@@ -196,6 +214,17 @@ public sealed class PilotCopyTests
             EmptyStateDescription english = describe.EmptyState(area);
             Assert.False(string.IsNullOrWhiteSpace(english.Title), area);
         }
+    }
+
+    [Fact]
+    public void DiscoverResultCountsUseLocalizedPluralForms()
+    {
+        var copy = new CopyProvider();
+        Assert.Equal("2 resultados", copy.Plural(new("discover.status.results"), 2));
+        Assert.Equal("2 avaliações", copy.Plural(new("discover.format.ratingCount"), 2));
+        copy.SetLanguage("en-US");
+        Assert.Equal("2 results", copy.Plural(new("discover.status.results"), 2));
+        Assert.Equal("2 ratings", copy.Plural(new("discover.format.ratingCount"), 2));
     }
 
     [Fact]
@@ -298,11 +327,11 @@ public sealed class PilotCopyTests
             }
         }
         string installed = File.ReadAllText(FileFromStore("ViewModels/InstalledPackagesViewModel.cs"));
-        Assert.DoesNotMatch("(?:Status|ErrorMessage)\\s*=\\s*\\$?\"", installed);
-        Assert.DoesNotMatch("ConfirmAsync\\s*\\(\\s*\"", installed);
+        AssertNoMatch("ViewModels/InstalledPackagesViewModel.cs", "(?:Status|ErrorMessage)\\s*=\\s*\\$?\"([^\"]*)\"");
+        AssertNoMatch("ViewModels/InstalledPackagesViewModel.cs", "ConfirmAsync\\s*\\(\\s*\"");
         string updatesDialogCode = File.ReadAllText(FileFromStore("Controls/UpdatesDialogs.xaml.cs"));
         Assert.DoesNotContain("ManualWinGetOffers.Describe", updatesDialogCode, StringComparison.Ordinal);
-        Assert.DoesNotMatch("(?:Content|Text)\\s*=\\s*\"", updatesDialogCode);
+        AssertNoMatch("Controls/UpdatesDialogs.xaml.cs", "(?:Content|Text)\\s*=\\s*\"([^\"]*)\"");
         string installedPageCode = File.ReadAllText(FileFromStore("Views/InstalledPackagesPage.xaml.cs"));
         Assert.DoesNotMatch("(?:Content|Text|Title|CloseButtonText)\\s*=\\s*\"", installedPageCode);
         Assert.DoesNotContain("exception.Message", installedPageCode, StringComparison.Ordinal);
@@ -314,6 +343,23 @@ public sealed class PilotCopyTests
         Assert.DoesNotContain("verificação de hash", updatesProvider, StringComparison.OrdinalIgnoreCase);
         string updatesViewModel = File.ReadAllText(FileFromStore("ViewModels/UpdatesViewModel.cs"));
         Assert.DoesNotMatch("ConfirmAsync\\s*\\(\\s*\"", updatesViewModel);
+        string storefront = File.ReadAllText(FileFromStore("ViewModels/StorefrontViewModel.cs"));
+        AssertNoMatch("ViewModels/StorefrontViewModel.cs", "StatusText\\s*=\\s*\\$?\"([^\"]*)\"");
+        AssertNoMatch("ViewModels/StorefrontViewModel.cs", "FeaturedRankingInfo\\s*=\\s*\"([^\"]*)\"");
+        Assert.DoesNotContain("result.Output", storefront, StringComparison.Ordinal);
+        Assert.DoesNotContain("string.Join(\" e \", failedSources)", storefront, StringComparison.Ordinal);
+        string discoverCode = File.ReadAllText(FileFromStore("Controls/DiscoverShowcase.xaml.cs"));
+        Assert.DoesNotMatch("ContextItem\\(\"[^\"]+\"", discoverCode);
+        Assert.DoesNotMatch("StatusText\\s*=\\s*\\$?\"([^\"]*)\"", discoverCode);
+        string manualInstall = File.ReadAllText(FileFromStore("Services/ManualInstallPresentationService.cs"));
+        Assert.DoesNotContain("exception.Message", manualInstall, StringComparison.Ordinal);
+        Assert.DoesNotContain("PowerShell.", discoverCode, StringComparison.Ordinal);
+        var discoverXaml = XDocument.Load(FileFromStore("Controls/DiscoverShowcase.xaml"));
+        foreach (var element in discoverXaml.Descendants().Where(element => element.Name.LocalName is "TextBlock" or "Button" or "HyperlinkButton"))
+        {
+            if (element.Attribute("Text") is { } textAttribute && textAttribute.Value != "★") Assert.StartsWith("{", textAttribute.Value);
+            if (element.Attribute("Content") is { } contentAttribute) Assert.StartsWith("{", contentAttribute.Value);
+        }
         var packageDetails = XDocument.Load(FileFromStore("Controls/AppDetailsOverlay.xaml"));
         foreach (var element in packageDetails.Descendants())
         {
@@ -336,6 +382,12 @@ public sealed class PilotCopyTests
     }
 
     private static string FileFromStore(string path) => Path.Combine(Root, "src", "WinProvision.Store", path);
+
+    private static void AssertNoMatch(string path, string pattern)
+    {
+        Match? match = Regex.Match(File.ReadAllText(FileFromStore(path)), pattern);
+        Assert.False(match.Success, $"{path}: literal visível detectado: \"{match.Groups[1].Value}\"");
+    }
 
     private static string[] Placeholders(string text) =>
         Regex.Matches(text, @"\{([a-zA-Z][a-zA-Z0-9]*)\}").Select(match => match.Value).Order().ToArray();

@@ -16,7 +16,8 @@ public sealed class ManualInstallPresentationService(IClipboardService clipboard
         }
         catch (Exception exception)
         {
-            return exception.Message;
+            WinProvisionLog.Warning(exception, "ManualInstallPresentationService.BuildCommand");
+            return "discover.status.manualUnavailable";
         }
         bool copied = _clipboard.TrySetText(command);
         try
@@ -34,14 +35,14 @@ public sealed class ManualInstallPresentationService(IClipboardService clipboard
                 WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                 UseShellExecute = true,
             });
-            return copied ? "Comando manual aberto no PowerShell." : "Comando aberto no PowerShell; ele também será copiado para a área de transferência.";
+            return "discover.status.manualStarted";
         }
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "HomePage.OpenManualInstall");
             return copied
-                ? "Não foi possível abrir o PowerShell. O comando foi copiado para a área de transferência."
-                : "Não foi possível abrir o PowerShell nem copiar o comando.";
+                ? "discover.status.manualCopied"
+                : "discover.status.manualUnavailable";
         }
     }
 

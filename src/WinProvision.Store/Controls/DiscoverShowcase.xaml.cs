@@ -47,8 +47,8 @@ public sealed partial class DiscoverShowcase : UserControl
     private void StorefrontChanged(object? sender, PropertyChangedEventArgs e) => UpdatePresentation();
     private void CopyChanged(object? sender, EventArgs e)
     {
-        if (DispatcherQueue.HasThreadAccess) UpdateCopyPresentation();
-        else DispatcherQueue.TryEnqueue(UpdateCopyPresentation);
+        if (DispatcherQueue.HasThreadAccess) { UpdateCopyPresentation(); RefreshLocalizedValues(this); }
+        else DispatcherQueue.TryEnqueue(() => { UpdateCopyPresentation(); RefreshLocalizedValues(this); });
     }
 
     private string Copy(string key) => _copy.Get(new($"discover.{key}"));
@@ -74,6 +74,26 @@ public sealed partial class DiscoverShowcase : UserControl
         StoreShelfEmptyText.Text = Copy("shelf.store.empty");
         var help = Copy("hero.help");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(HeroBanner, help);
+        RefreshLocalizedValues(this);
+    }
+    private void RefreshLocalizedValues(DependencyObject root)
+    {
+        if (root is TextBlock text && text.Tag is string key && text.DataContext is AppEntry app)
+        {
+            switch (key)
+            {
+                case "discover.badge.installed": text.Text = "· " + Copy("status.installed"); break;
+                case "discover.badge.unconfirmed": text.Text = "· " + _copy.Get(new("operation.unconfirmed")); break;
+                case "discover.format.rating" when app.StoreRating is double rating:
+                    text.Text = _copy.Get(new("discover.format.rating"), CopyArgument.Number("value", (decimal)rating)); break;
+                case "discover.format.ratingCount" when app.StoreRatingCount is int ratings:
+                    text.Text = _copy.Plural(new("discover.format.ratingCount"), ratings); break;
+                case "discover.format.featuredInstallCount" when app.FeaturedInstallCount30d is int installs:
+                    text.Text = _copy.Plural(new("discover.format.featuredInstallCount"), installs); break;
+            }
+        }
+        int count = VisualTreeHelper.GetChildrenCount(root);
+        for (int index = 0; index < count; index++) RefreshLocalizedValues(VisualTreeHelper.GetChild(root, index));
     }
     private void RefreshHeroTimer()
     {
@@ -183,24 +203,24 @@ public sealed partial class DiscoverShowcase : UserControl
     private MenuFlyout CreatePackageContextMenu(AppEntry app)
     {
         var menu = new MenuFlyout();
-        menu.Items.Add(ContextItem("Instalar", app, "install"));
+        menu.Items.Add(ContextItem(Copy("action.install"), app, "install"));
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(ContextItem("Opções de instalação", app, "options"));
-        menu.Items.Add(ContextItem("Copiar comando para instalação manual", app, "manual"));
+        menu.Items.Add(ContextItem(Copy("action.manageOptions"), app, "options"));
+        menu.Items.Add(ContextItem(Copy("action.manualInstall"), app, "manual"));
         menu.Items.Add(new MenuFlyoutSeparator());
         if (IsWinGet(app))
         {
-            menu.Items.Add(ContextItem("Instalar como administrador", app, "admin"));
-            menu.Items.Add(ContextItem("Instalação interativa", app, "interactive"));
-            menu.Items.Add(ContextItem("Instalar ignorando a verificação de hash", app, "skip-hash"));
+            menu.Items.Add(ContextItem(Copy("action.installAdmin"), app, "admin"));
+            menu.Items.Add(ContextItem(Copy("action.installInteractive"), app, "interactive"));
+            menu.Items.Add(ContextItem(Copy("action.updateIgnoreHash"), app, "skip-hash"));
         }
         if (IsDownloadSupported(app))
-            menu.Items.Add(ContextItem("Baixar instalador", app, "download"));
+            menu.Items.Add(ContextItem(Copy("action.download"), app, "download"));
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(ContextItem("Detalhes do pacote", app, "details"));
-        menu.Items.Add(ContextItem("Copiar ID do pacote", app, "copy-id"));
+        menu.Items.Add(ContextItem(Copy("action.details"), app, "details"));
+        menu.Items.Add(ContextItem(Copy("action.copy"), app, "copy-id"));
         if (TryGetPackageLink(app) is not null)
-            menu.Items.Add(ContextItem("Copiar link do pacote", app, "copy-link"));
+            menu.Items.Add(ContextItem(Copy("action.copyLink"), app, "copy-link"));
         return menu;
     }
 
@@ -238,7 +258,7 @@ public sealed partial class DiscoverShowcase : UserControl
         return Uri.TryCreate(link, UriKind.Absolute, out Uri? uri) && uri.Scheme is "https" or "http" ? uri.AbsoluteUri : null;
     }
 
-    internal void OpenManualInstall(AppEntry app) => Storefront.StatusText = _manual.Open(app);
+    internal void OpenManualInstall(AppEntry app) => Storefront.SetCopyStatus(_manual.Open(app));
 
     private async void ContextMenuItem_Click(object sender, RoutedEventArgs args)
     {
@@ -271,14 +291,10 @@ public sealed partial class DiscoverShowcase : UserControl
                 await ViewModel.ShowDetailsAsync(app);
                 break;
             case "copy-id":
-                Storefront.StatusText = _clipboard.TrySetText(app.Id)
-                    ? $"ID '{app.Id}' copiado para a área de transferência."
-                    : "Não foi possível copiar o ID do pacote.";
+                Storefront.SetCopyStatus(_clipboard.TrySetText(app.Id) ? "discover.status.copied" : "discover.status.copyFailed");
                 break;
             case "copy-link" when TryGetPackageLink(app) is { } link:
-                Storefront.StatusText = _clipboard.TrySetText(link)
-                    ? "Link do pacote copiado para a área de transferência."
-                    : "Não foi possível copiar o link do pacote.";
+                Storefront.SetCopyStatus(_clipboard.TrySetText(link) ? "discover.status.linkCopied" : "discover.status.copyFailed");
                 break;
         }
     }
@@ -287,18 +303,16 @@ public sealed partial class DiscoverShowcase : UserControl
     {
         string? folder = await _presentation.PickFolderAsync();
         if (string.IsNullOrWhiteSpace(folder)) return;
-        Storefront.StatusText = $"Baixando o instalador de {app.Name}…";
+        Storefront.SetCopyStatus("operation.download.running");
         try
         {
             var result = await _backend.DownloadAsync(app.Id, app.Source, folder, CancellationToken.None, app.Version);
-            Storefront.StatusText = result.Success
-                ? $"Instalador de {app.Name} baixado."
-                : $"Não foi possível baixar o instalador de {app.Name}.";
+            Storefront.SetCopyStatus(result.Success ? "discover.status.downloaded" : "error.download");
         }
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "HomePage.DownloadInstallerAsync");
-            Storefront.StatusText = $"Não foi possível baixar o instalador de {app.Name}.";
+            Storefront.SetCopyStatus("error.download");
         }
     }
     private async void AppCard_Click(object sender, TappedRoutedEventArgs args)

@@ -71,6 +71,10 @@ public sealed partial class HomePage : Page
             if (action == "manualInstall") Showcase.OpenManualInstall(app);
             else if (action == "manageOptions") await _presentation.ShowDetailsAsync(app, showOptions: true);
         }
-        catch (Exception exception) { ViewModel.Storefront.StatusText = exception.Message; }
+        catch (Exception exception)
+        {
+            WinProvisionLog.Warning(exception, "HomePage.PresentationAction");
+            ViewModel.Storefront.SetCopyStatus("operation.failed");
+        }
     }
 }

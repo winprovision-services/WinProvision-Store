@@ -165,8 +165,8 @@
     "draft": true
   },
   "discover.action.updateIgnoreHash": {
-    "role": "Action",
-    "text": "Update",
+    "role": "MenuAction",
+    "text": "Install anyway",
     "draft": true
   },
   "discover.action.addToCollection": {
@@ -176,7 +176,7 @@
   },
   "discover.action.installAdmin": {
     "role": "MenuAction",
-    "text": "Install as admin",
+    "text": "Install for everyone",
     "draft": true
   },
   "discover.action.clear": {
@@ -422,6 +422,161 @@
   "discover.shelf.store.empty": {
     "role": "Subtitle",
     "text": "Sync the catalog to view apps.",
+    "draft": true
+  },
+  "discover.status.categoryCount.other": {
+    "role": "Status",
+    "text": "{count} apps",
+    "draft": true
+  },
+  "discover.featured.ranking.initial": {
+    "role": "Subtitle",
+    "text": "Sort using catalog data",
+    "draft": true
+  },
+  "discover.status.partialResults.other": {
+    "role": "Status",
+    "text": "{count} partial results",
+    "draft": true
+  },
+  "discover.status.results.other": {
+    "role": "Status",
+    "text": "{count} results",
+    "draft": true
+  },
+  "empty.discover.error.title": {
+    "role": "Title",
+    "text": "Catalog unavailable",
+    "draft": true
+  },
+  "discover.status.searching": {
+    "role": "Status",
+    "text": "Searching",
+    "draft": true
+  },
+  "discover.status.downloaded": {
+    "role": "Status",
+    "text": "Download complete",
+    "draft": true
+  },
+  "discover.status.installed": {
+    "role": "Status",
+    "text": "Installed",
+    "draft": true
+  },
+  "discover.status.partialResults.one": {
+    "role": "Status",
+    "text": "1 partial result",
+    "draft": true
+  },
+  "discover.status.cacheCleared": {
+    "role": "Status",
+    "text": "Cache cleared",
+    "draft": true
+  },
+  "discover.status.linkUnavailable": {
+    "role": "Status",
+    "text": "Link unavailable",
+    "draft": true
+  },
+  "discover.featured.ranking.metrics": {
+    "role": "Subtitle",
+    "text": "Combine installs and ratings",
+    "draft": true
+  },
+  "discover.status.refreshing": {
+    "role": "Status",
+    "text": "Refreshing results",
+    "draft": true
+  },
+  "discover.status.categoryCount.one": {
+    "role": "Status",
+    "text": "1 app",
+    "draft": true
+  },
+  "discover.status.searchPrompt": {
+    "role": "Status",
+    "text": "Search to begin",
+    "draft": true
+  },
+  "discover.status.manualUnavailable": {
+    "role": "Status",
+    "text": "Could not start",
+    "draft": true
+  },
+  "discover.status.linkCopied": {
+    "role": "Status",
+    "text": "Link copied",
+    "draft": true
+  },
+  "discover.status.copyFailed": {
+    "role": "Status",
+    "text": "Could not copy",
+    "draft": true
+  },
+  "empty.discover.error.subtitle": {
+    "role": "Subtitle",
+    "text": "Try again later.",
+    "draft": true
+  },
+  "discover.status.noResults": {
+    "role": "Status",
+    "text": "No results",
+    "draft": true
+  },
+  "discover.status.results.one": {
+    "role": "Status",
+    "text": "1 result",
+    "draft": true
+  },
+  "discover.action.copy": {
+    "role": "Action",
+    "text": "Copy",
+    "draft": true
+  },
+  "discover.status.copied": {
+    "role": "Status",
+    "text": "Copied",
+    "draft": true
+  },
+  "discover.status.manualCopied": {
+    "role": "Status",
+    "text": "Command copied",
+    "draft": true
+  },
+  "discover.status.reloadOnReturn": {
+    "role": "Status",
+    "text": "Refresh when you return",
+    "draft": true
+  },
+  "discover.status.manualStarted": {
+    "role": "Status",
+    "text": "Installation started",
+    "draft": true
+  },
+  "discover.format.featuredInstallCount.other": {
+    "role": "Subtitle",
+    "text": "{count} installs in the last 30 days",
+    "draft": true
+  },
+  "discover.format.rating": {
+    "role": "Status",
+    "text": "{value}",
+    "draft": true
+  },
+  "discover.format.ratingCount.other": {
+    "role": "Status",
+    "text": "{count} ratings",
+    "draft": true
+  },
+  "discover.format.featuredInstallCount.one": {
+    "role": "Subtitle",
+    "text": "{count} install in the last 30 days",
+    "draft": true
+  },
+  "discover.format.ratingCount.one": {
+    "role": "Status",
+    "text": "{count} rating",
     "draft": true
   }
 }

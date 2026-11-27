@@ -88,6 +88,7 @@ public sealed partial class DiscoverPackageScreenProvider : IPackageScreenProvid
         BuildFilters();
         _storefront.Apps.CollectionChanged += Apps_CollectionChanged;
         _storefront.PropertyChanged += Storefront_PropertyChanged;
+        CopyProvider.Changed += Copy_Changed;
         _preferences.PackageManagerEnabledChanged += PackageManagerEnabledChanged;
         _visuals.PackageIconsChanged += PackageIconsChanged;
         SyncRows();
@@ -113,9 +114,9 @@ public sealed partial class DiscoverPackageScreenProvider : IPackageScreenProvid
     public string ViewMode { get => _viewMode; set { if (_viewMode == value) return; _viewMode = NormalizeViewMode(value); OnPropertyChanged(nameof(ViewMode)); } }
     public string SortBy { get => _sortBy; set => SetSort(value); }
     public bool SortAscending { get => _sortAscending; set { if (_sortAscending == value) return; _sortAscending = value; ApplySort(); OnPropertyChanged(nameof(SortAscending)); } }
-    public bool IsLoading => _storefront.StatusText.StartsWith("Pesquisando", StringComparison.OrdinalIgnoreCase)
-        || _storefront.StatusText.StartsWith("Atualizando resultados", StringComparison.OrdinalIgnoreCase);
-    public string? ErrorText => null;
+    public bool IsLoading => _storefront.IsSearching;
+    public string? ErrorText => _storefront.HasSearchError ? TextDescription.EmptyState("discover.error").Subtitle : null;
+    public string? ErrorTitle => _storefront.HasSearchError ? TextDescription.EmptyState("discover.error").Title : null;
     public bool IsFilterOpen { get => _isFilterOpen; set { if (_isFilterOpen == value) return; _isFilterOpen = value; OnPropertyChanged(nameof(IsFilterOpen)); } }
     public bool HasActiveFilters => !_storefront.IncludeWinGet || !_storefront.IncludeMicrosoftStore || !_storefront.IncludeChocolatey
         || _category != "all" || _searchMode != "both";
@@ -128,9 +129,8 @@ public sealed partial class DiscoverPackageScreenProvider : IPackageScreenProvid
             return Rows.All(row => row.IsSelected) ? true : null;
         }
     }
-    public string EmptyTitle => _storefront.HasSearched ? TextDescription.EmptyState("discover.search").Title : TextDescription.EmptyState("discover").Title;
-    public string EmptyMessage => _storefront.HasSearched ? TextDescription.EmptyState("discover.search").Subtitle ?? string.Empty
-        : TextDescription.EmptyState("discover").Subtitle ?? string.Empty;
+    public string EmptyTitle => TextDescription.EmptyState(_storefront.HasSearchError ? "discover.error" : _storefront.HasSearched ? "discover.search" : "discover").Title;
+    public string EmptyMessage => TextDescription.EmptyState(_storefront.HasSearchError ? "discover.error" : _storefront.HasSearched ? "discover.search" : "discover").Subtitle ?? string.Empty;
     public IAsyncRelayCommand RefreshCommand { get; }
     public ICommand ToggleSelectAllCommand { get; }
     public ICommand SetSortCommand { get; }
@@ -189,7 +189,7 @@ public sealed partial class DiscoverPackageScreenProvider : IPackageScreenProvid
                     values: section.Modes.Select(mode => new PackageScreenFilterValue(mode, PackageScreenCatalog.Default.GetText($"search.mode.{mode}", mode))).ToArray(), command: SetFilterCommand));
             }
             else if (section.Id.Equals("categories", StringComparison.OrdinalIgnoreCase))
-                Filters.Add(new("category", "Categoria", "choice", selectedValue: _category, values: Categories, command: SetFilterCommand));
+        Filters.Add(new("category", CopyProvider.Get(new("discover.filter.category")), "choice", selectedValue: _category, values: Categories, command: SetFilterCommand));
         }
     }
 
@@ -234,9 +234,9 @@ public sealed partial class DiscoverPackageScreenProvider : IPackageScreenProvid
             try
             {
                 var result = await _backend.DownloadAsync(package.Id, package.Source, folder, CancellationToken.None, package.Version);
-                _storefront.StatusText = result.Success ? $"Instalador de {package.Name} baixado." : $"Não foi possível baixar {package.Name}.";
+                _storefront.SetCopyStatus(result.Success ? "discover.status.downloaded" : "error.download");
             }
-            catch (Exception exception) { _storefront.StatusText = $"Não foi possível baixar {package.Name}: {exception.Message}"; }
+            catch (Exception exception) { WinProvisionLog.Warning(exception, "DiscoverPackageScreenProvider.DownloadActionAsync"); _storefront.SetCopyStatus("error.download"); }
         }
     }
     private void AddToCollectionAction(PackageScreenRow? row)
@@ -246,15 +246,15 @@ public sealed partial class DiscoverPackageScreenProvider : IPackageScreenProvid
     }
     private void CopyId(PackageScreenRow? row)
     {
-        if (Resolve(row) is { } app) _storefront.StatusText = _clipboard.TrySetText(app.Id) ? $"ID '{app.Id}' copiado para a área de transferência." : "Não foi possível copiar o ID do pacote.";
+        if (Resolve(row) is { } app) _storefront.SetCopyStatus(_clipboard.TrySetText(app.Id) ? "discover.status.copied" : "discover.status.copyFailed");
     }
     private void CopyLink(PackageScreenRow? row)
     {
         if (Resolve(row) is not { } app) return;
         string? link = app.PackageUrl ?? app.Homepage;
-        _storefront.StatusText = Uri.TryCreate(link, UriKind.Absolute, out Uri? uri) && uri.Scheme is "https" or "http"
-            ? _clipboard.TrySetText(uri.AbsoluteUri) ? "Link do pacote copiado para a área de transferência." : "Não foi possível copiar o link do pacote."
-            : "Este pacote não possui um link público disponível.";
+        _storefront.SetCopyStatus(Uri.TryCreate(link, UriKind.Absolute, out Uri? uri) && uri.Scheme is "https" or "http"
+            ? _clipboard.TrySetText(uri.AbsoluteUri) ? "discover.status.linkCopied" : "discover.status.copyFailed"
+            : "discover.status.linkUnavailable");
     }
 
     private void SetFilter(object? value)
@@ -331,6 +331,8 @@ public sealed partial class DiscoverPackageScreenProvider : IPackageScreenProvid
         switch (e.PropertyName)
         {
             case nameof(StorefrontViewModel.StatusText): OnPropertyChanged(nameof(StatusText)); OnPropertyChanged(nameof(IsLoading)); break;
+            case nameof(StorefrontViewModel.IsSearching): OnPropertyChanged(nameof(IsLoading)); break;
+            case nameof(StorefrontViewModel.HasSearchError): OnPropertyChanged(nameof(ErrorText)); OnPropertyChanged(nameof(ErrorTitle)); OnPropertyChanged(nameof(EmptyTitle)); OnPropertyChanged(nameof(EmptyMessage)); break;
             case nameof(StorefrontViewModel.SearchText):
                 OnPropertyChanged(nameof(SearchText));
                 OnPropertyChanged(nameof(EmptyTitle));
@@ -354,6 +356,7 @@ public sealed partial class DiscoverPackageScreenProvider : IPackageScreenProvid
             if (action.Command is IRelayCommand command) command.NotifyCanExecuteChanged();
     }
     private void PackageManagerEnabledChanged(string id, bool enabled) => BuildFilters();
+    private void Copy_Changed(object? sender, EventArgs e) { BuildFilters(); SyncRows(); OnPropertyChanged(nameof(Subtitle)); }
     private void PackageIconsChanged(bool _) => SyncRows();
 
     private void SyncRows()
@@ -411,7 +414,7 @@ public sealed partial class DiscoverPackageScreenProvider : IPackageScreenProvid
         row.ShowPackageIcon = icon.IsVisible; row.IconUri = icon.SourceUrl;
         row.IsSelected = _storefront.IsSelected(app); row.IsWorking = app.IsInstalling;
         row.IsInstalled = app.IsInstalled; row.CanSelect = !app.IsSelf;
-        row.Status = CopyProvider.Get(new(app.IsInstalling ? "discover.status.installing" : app.IsInstalled ? "discover.status.installed" : app.IsInstalledUnconfirmed ? "discover.status.unconfirmed" : "discover.status.available"));
+        row.Status = CopyProvider.Get(new(app.IsInstalling ? "operation.install.running" : app.IsInstalled ? "discover.status.installed" : app.IsInstalledUnconfirmed ? "operation.unconfirmed" : "discover.status.available"));
         string sourceId = app.Source.ToLowerInvariant();
         PackageScreenIconSources sourceIcons = _sources.GetIconSources(sourceId);
         row.SourceIconUri = sourceIcons.Light; row.SourceIconUriDark = sourceIcons.Dark;
@@ -467,6 +470,7 @@ public sealed partial class DiscoverPackageScreenProvider : IPackageScreenProvid
         _disposed = true;
         _storefront.Apps.CollectionChanged -= Apps_CollectionChanged;
         _storefront.PropertyChanged -= Storefront_PropertyChanged;
+        CopyProvider.Changed -= Copy_Changed;
         _preferences.PackageManagerEnabledChanged -= PackageManagerEnabledChanged;
         _visuals.PackageIconsChanged -= PackageIconsChanged;
         foreach (AppEntry app in _subscribedApps) app.PropertyChanged -= App_PropertyChanged;
