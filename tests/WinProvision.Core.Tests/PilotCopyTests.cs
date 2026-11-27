@@ -108,7 +108,8 @@ public sealed class PilotCopyTests
             "ViewModels/AppDetailsViewModel.cs", "Controls/AppDetailsOverlay.xaml", "Controls/PackageScreen.xaml",
             "Controls/PackageScreen.xaml.cs", "Controls/PackageScreenRowView.cs", "ViewModels/InstalledPackageScreenProvider.cs",
             "ViewModels/UpdatesPackageScreenProvider.cs", "ViewModels/DiscoverPackageScreenProvider.cs",
-            "ViewModels/UpdatesViewModel.cs"
+            "ViewModels/UpdatesViewModel.cs", "ViewModels/InstalledPackagesViewModel.cs",
+            "Controls/UpdatesDialogs.xaml", "Controls/UpdatesDialogs.xaml.cs"
         ];
         string source = string.Join("\n", sources.Select(FileFromStore).Select(File.ReadAllText));
         HashSet<string> mapped = MappedKeys().Select(key => key.Value).ToHashSet(StringComparer.Ordinal);
@@ -152,6 +153,27 @@ public sealed class PilotCopyTests
             .Distinct(StringComparer.Ordinal);
         foreach (string key in copyKeysInUi)
             Assert.True(portuguese.ContainsKey(key) || portuguese.ContainsKey(key + ".one"), key);
+
+        foreach (string key in portuguese.Keys.Where(key =>
+                     key.StartsWith("installed.status.", StringComparison.Ordinal)
+                     || key.StartsWith("installed.confirm.", StringComparison.Ordinal)
+                     || key.StartsWith("installed.subtitle.", StringComparison.Ordinal)
+                     || key.StartsWith("installed.count.", StringComparison.Ordinal)
+                     || key.StartsWith("installed.export.", StringComparison.Ordinal)))
+        {
+            if (key is "installed.status.card" or "installed.status.loading" or "installed.status.managed" or "installed.status.removable")
+                continue;
+            string stem = key.EndsWith(".one", StringComparison.Ordinal) || key.EndsWith(".other", StringComparison.Ordinal)
+                ? key[..key.LastIndexOf('.')]
+                : key;
+            Assert.Contains($"\"{stem}\"", source, StringComparison.Ordinal);
+        }
+        foreach (string key in portuguese.Keys.Where(key => key.StartsWith("updates.dialog.", StringComparison.Ordinal)))
+        {
+            string suffix = key["updates.dialog.".Length..];
+            Assert.True(source.Contains(key, StringComparison.Ordinal)
+                || source.Contains($"\"{suffix}\"", StringComparison.Ordinal), key);
+        }
     }
 
     [Fact]
@@ -260,6 +282,26 @@ public sealed class PilotCopyTests
                     && attribute.Name.LocalName is "Text" or "Content" or "AutomationProperties.Name" or "ToolTipService.ToolTip")
                     Assert.StartsWith("{", attribute.Value);
         }
+        var updatesDialogs = XDocument.Load(FileFromStore("Controls/UpdatesDialogs.xaml"));
+        foreach (var element in updatesDialogs.Descendants())
+        {
+            if (element.Name.LocalName is "TextBlock" or "Button" or "ComboBoxItem")
+                Assert.DoesNotContain(element.Nodes().OfType<XText>(), node => !string.IsNullOrWhiteSpace(node.Value));
+            foreach (var attribute in element.Attributes())
+            {
+                bool textAttribute = attribute.Name.LocalName is "Text" or "Content" or "Header" or "PlaceholderText" or "ToolTip" or "Name";
+                bool xamlName = attribute.Name.LocalName == "Name"
+                    && attribute.Name.NamespaceName == "http://schemas.microsoft.com/winfx/2006/xaml";
+                if (textAttribute && !xamlName && !string.IsNullOrWhiteSpace(attribute.Value))
+                    Assert.StartsWith("{", attribute.Value);
+            }
+        }
+        string installed = File.ReadAllText(FileFromStore("ViewModels/InstalledPackagesViewModel.cs"));
+        Assert.DoesNotMatch("(?:Status|ErrorMessage)\\s*=\\s*\\$?\"", installed);
+        Assert.DoesNotMatch("ConfirmAsync\\s*\\(\\s*\"", installed);
+        string updatesDialogCode = File.ReadAllText(FileFromStore("Controls/UpdatesDialogs.xaml.cs"));
+        Assert.DoesNotContain("ManualWinGetOffers.Describe", updatesDialogCode, StringComparison.Ordinal);
+        Assert.DoesNotMatch("(?:Content|Text)\\s*=\\s*\"", updatesDialogCode);
         var packageDetails = XDocument.Load(FileFromStore("Controls/AppDetailsOverlay.xaml"));
         foreach (var element in packageDetails.Descendants())
         {

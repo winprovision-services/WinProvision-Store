@@ -20,8 +20,73 @@ public sealed partial class UpdatesDialogs : UserControl
         ViewModel = model; _manualWinGetCommand = manual;
         InitializeComponent(); DataContext = model;
         IgnoredUpdatesModalList.ItemsSource = model.IgnoredPackages;
-        Loaded += (_, _) => _loaded = true;
-        Unloaded += (_, _) => { _loaded = false; CloseModal(); };
+        Loaded += (_, _) => { _loaded = true; ViewModel.CopyProvider.Changed += CopyProvider_Changed; ApplyCopy(); };
+        Unloaded += (_, _) => { _loaded = false; ViewModel.CopyProvider.Changed -= CopyProvider_Changed; CloseModal(); };
+        ApplyCopy();
+    }
+
+    private string Text(string key) => ViewModel.Text($"updates.dialog.{key}");
+    private void CopyProvider_Changed(object? sender, EventArgs e)
+    {
+        void Refresh()
+        {
+            ApplyCopy();
+            if (ManualUpdateOverlay.Visibility == Visibility.Visible) BuildManualOffers();
+        }
+        if (DispatcherQueue.HasThreadAccess) Refresh();
+        else DispatcherQueue.TryEnqueue(Refresh);
+    }
+
+    private void ApplyCopy()
+    {
+        IgnoredUpdatesTitleText.Text = Text("ignored.title");
+        IgnoredUpdatesSubtitleText.Text = Text("ignored.subtitle");
+        IgnoredUpdatesEmptyModalText.Text = Text("ignored.empty");
+        RestoreAllIgnoredText.Text = Text("ignored.restoreAll");
+        CloseIgnoredFooterButton.Content = Text("close");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(CloseIgnoredButton, Text("close"));
+        ManualUpdateTitleText.Text = Text("manual.title");
+        ManualUpdateSubtitleText.Text = Text("manual.subtitle");
+        ManualPackageIdBox.PlaceholderText = Text("manual.packagePlaceholder");
+        CancelManualButton.Content = Text("cancel");
+        ManualExecuteButton.Content = Text("manual.execute");
+        UpdateOptionsTitleText.Text = Text("options.title");
+        AutomaticUpdatesTitleText.Text = Text("options.autoTitle");
+        AutomaticUpdatesDescriptionText.Text = Text("options.autoDescription");
+        ScheduleTitleText.Text = Text("options.schedule");
+        UpdateScheduleIntervalText.Text = Text("options.intervalDescription");
+        UpdateScheduleTimeBox.PlaceholderText = Text("options.timePlaceholder");
+        ToolTipService.SetToolTip(UpdateScheduleTimeBox, Text("options.timeHint"));
+        AutomationActionTitleText.Text = Text("options.actionTitle");
+        SelectAllDefaultTitleText.Text = Text("options.selectAllTitle");
+        SelectAllDefaultDescriptionText.Text = Text("options.selectAllDescription");
+        CloseOptionsButton.Content = Text("close");
+        ApplyOptionsButton.Content = Text("apply");
+        SetComboLabels(UpdateScheduleComboBox, new Dictionary<string, string>
+        {
+            ["AtLogon"] = Text("schedule.logon"), ["Interval"] = Text("schedule.interval"),
+            ["Daily"] = Text("schedule.daily"), ["Weekly"] = Text("schedule.weekly")
+        });
+        SetComboLabels(UpdateScheduleDayComboBox, new Dictionary<string, string>
+        {
+            ["Sunday"] = Text("day.sunday"), ["Monday"] = Text("day.monday"), ["Tuesday"] = Text("day.tuesday"),
+            ["Wednesday"] = Text("day.wednesday"), ["Thursday"] = Text("day.thursday"),
+            ["Friday"] = Text("day.friday"), ["Saturday"] = Text("day.saturday")
+        });
+        SetComboLabels(UpdateAutomationModeComboBox, new Dictionary<string, string>
+        {
+            ["InstallAutomatically"] = Text("mode.install"), ["NotifyOnly"] = Text("mode.notify")
+        });
+        SetComboLabels(UpdateAutomationScopeComboBox, new Dictionary<string, string>
+        {
+            ["AllSupportedPackages"] = Text("scope.all"), ["SelectedPackagesOnly"] = Text("scope.selected")
+        });
+    }
+
+    private static void SetComboLabels(ComboBox combo, IReadOnlyDictionary<string, string> labels)
+    {
+        foreach (ComboBoxItem item in combo.Items.OfType<ComboBoxItem>())
+            if (item.Tag is string key && labels.TryGetValue(key, out string? value)) item.Content = value;
     }
     internal void ShowModal(string modal)
     {
@@ -40,24 +105,7 @@ public sealed partial class UpdatesDialogs : UserControl
             ViewModel.SelectedPackage = ViewModel.Packages.FirstOrDefault(package => package.IsSelectedForUpdate)
                 ?? ViewModel.Packages.FirstOrDefault();
             ManualPackageIdBox.Text = ViewModel.SelectedPackage?.Id ?? string.Empty;
-            ManualOffersPanel.Children.Clear();
-            foreach (var offer in ViewModel.ManualOffers)
-            {
-                var row = new StackPanel { Spacing = 4 };
-                row.Children.Add(new TextBlock
-                {
-                    Text = ManualWinGetOffers.Describe(offer.Key, offer.Value),
-                    TextWrapping = TextWrapping.Wrap
-                });
-                var ignore = new Button { Content = "Ignorar esta versão" };
-                ignore.Click += (_, _) =>
-                {
-                    ViewModel.Ignore(new[] { offer.Key });
-                    ManualOffersPanel.Children.Remove(row);
-                };
-                row.Children.Add(ignore);
-                ManualOffersPanel.Children.Add(row);
-            }
+            BuildManualOffers();
             ManualUpdateOverlay.Visibility = Visibility.Visible;
             ManualPackageIdBox.Focus(FocusState.Programmatic);
         }
@@ -66,6 +114,24 @@ public sealed partial class UpdatesDialogs : UserControl
             LoadOptions();
             OptionsOverlay.Visibility = Visibility.Visible;
             UpdateScheduleComboBox.Focus(FocusState.Programmatic);
+        }
+    }
+
+    private void BuildManualOffers()
+    {
+        ManualOffersPanel.Children.Clear();
+        foreach (var offer in ViewModel.ManualOffers)
+        {
+            var row = new StackPanel { Spacing = 4 };
+            row.Children.Add(new TextBlock { Text = Text("manual.offerGeneric"), TextWrapping = TextWrapping.Wrap });
+            var ignore = new Button { Content = Text("ignored.ignoreVersion") };
+            ignore.Click += (_, _) =>
+            {
+                ViewModel.Ignore(new[] { offer.Key });
+                ManualOffersPanel.Children.Remove(row);
+            };
+            row.Children.Add(ignore);
+            ManualOffersPanel.Children.Add(row);
         }
     }
 
@@ -94,15 +160,15 @@ public sealed partial class UpdatesDialogs : UserControl
     {
         string command;
         try { command = ManualWinGetCommandService.BuildUpgradeCommand(ManualPackageIdBox.Text); }
-        catch (ArgumentException exception)
+        catch (ArgumentException)
         {
-            ViewModel.StatusText = exception.Message;
+            ViewModel.StatusText = Text("manual.invalidId");
             ManualPackageIdBox.Focus(FocusState.Programmatic);
             return;
         }
         CloseModal();
-        _manualWinGetCommand.TryOpenInTerminal(command, out string status);
-        ViewModel.StatusText = status;
+        bool launched = _manualWinGetCommand.TryOpenInTerminal(command, out _);
+        ViewModel.StatusText = Text(launched ? "manual.opened" : "manual.failed");
     }
 
     private void LoadOptions()

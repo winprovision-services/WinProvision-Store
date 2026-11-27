@@ -590,7 +590,13 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
         SelectAllText = AllSelected ? _copy.Get(new("updates.action.clearSelection")) : _copy.Get(new("updates.action.selectAll"));
         UpdateSubtitleAndCounters();
         if (!IsBusy) StatusText = HasError ? _copy.Get(new("updates.status.scanFailed")) : BuildUpdateScanStatus();
+        OnPropertyChanged(nameof(AutomationSelectionText));
+        OnPropertyChanged(nameof(RestoreIgnoredActionText));
     }
+
+    public ICopyProvider CopyProvider => _copy;
+    public string RestoreIgnoredActionText => _copy.Get(new("updates.dialog.restore"));
+    internal string Text(string key) => _copy.Get(new(key));
 
     private void OnPackageIconsChanged(bool enabled)
     {
@@ -750,7 +756,7 @@ public sealed partial class UpdatesViewModel : CommunityToolkit.Mvvm.ComponentMo
                     : _copy.Get(new("updates.status.optionsSaved"));
             return true;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             _applicationPreferences.SetUpdateAutomationOptions(oldMode, oldScope, oldSchedule, oldTime, oldDay);
             await _backgroundUpdateStartupService.ApplyConfiguredScheduleAsync();

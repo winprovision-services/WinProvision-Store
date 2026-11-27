@@ -548,5 +548,215 @@
     "role": "Status",
     "text": "{count} ignored",
     "draft": true
+  },
+  "updates.dialog.ignored.title": {
+    "role": "Title",
+    "text": "Ignored updates",
+    "draft": true
+  },
+  "updates.dialog.ignored.subtitle": {
+    "role": "Subtitle",
+    "text": "Versions that will not be updated.",
+    "draft": true
+  },
+  "updates.dialog.ignored.empty": {
+    "role": "Hint",
+    "text": "No ignored versions",
+    "draft": true
+  },
+  "updates.dialog.ignored.restoreAll": {
+    "role": "Action",
+    "text": "Restore all",
+    "draft": true
+  },
+  "updates.dialog.ignored.ignoreVersion": {
+    "role": "Action",
+    "text": "Ignore version",
+    "draft": true
+  },
+  "updates.dialog.restore": {
+    "role": "Action",
+    "text": "Restore",
+    "draft": true
+  },
+  "updates.dialog.close": {
+    "role": "Action",
+    "text": "Close",
+    "draft": true
+  },
+  "updates.dialog.cancel": {
+    "role": "Action",
+    "text": "Cancel",
+    "draft": true
+  },
+  "updates.dialog.apply": {
+    "role": "Action",
+    "text": "Apply",
+    "draft": true
+  },
+  "updates.dialog.manual.title": {
+    "role": "Title",
+    "text": "Manual update",
+    "draft": true
+  },
+  "updates.dialog.manual.subtitle": {
+    "role": "Subtitle",
+    "text": "Enter the package reference to update.",
+    "draft": true
+  },
+  "updates.dialog.manual.packagePlaceholder": {
+    "role": "Hint",
+    "text": "Package reference",
+    "draft": true
+  },
+  "updates.dialog.manual.execute": {
+    "role": "Action",
+    "text": "Run update",
+    "draft": true
+  },
+  "updates.dialog.manual.offerGeneric": {
+    "role": "Hint",
+    "text": "This update needs a manual check.",
+    "draft": true
+  },
+  "updates.dialog.manual.invalidId": {
+    "role": "Status",
+    "text": "Enter a valid reference",
+    "draft": true
+  },
+  "updates.dialog.manual.opened": {
+    "role": "Status",
+    "text": "Manual update opened",
+    "draft": true
+  },
+  "updates.dialog.manual.failed": {
+    "role": "Status",
+    "text": "Could not start",
+    "draft": true
+  },
+  "updates.dialog.options.title": {
+    "role": "Title",
+    "text": "Update options",
+    "draft": true
+  },
+  "updates.dialog.options.autoTitle": {
+    "role": "Title",
+    "text": "Automatic updates",
+    "draft": true
+  },
+  "updates.dialog.options.autoDescription": {
+    "role": "Subtitle",
+    "text": "Run the schedule without opening the app.",
+    "draft": true
+  },
+  "updates.dialog.options.schedule": {
+    "role": "Hint",
+    "text": "Schedule",
+    "draft": true
+  },
+  "updates.dialog.options.intervalDescription": {
+    "role": "Hint",
+    "text": "Set the interval in Settings.",
+    "draft": true
+  },
+  "updates.dialog.options.timePlaceholder": {
+    "role": "Hint",
+    "text": "HH:mm",
+    "draft": true
+  },
+  "updates.dialog.options.timeHint": {
+    "role": "Hint",
+    "text": "Local time in 24-hour format.",
+    "draft": true
+  },
+  "updates.dialog.options.actionTitle": {
+    "role": "Hint",
+    "text": "Action and apps",
+    "draft": true
+  },
+  "updates.dialog.options.selectAllTitle": {
+    "role": "Title",
+    "text": "Select all by default",
+    "draft": true
+  },
+  "updates.dialog.options.selectAllDescription": {
+    "role": "Subtitle",
+    "text": "Select found updates by default.",
+    "draft": true
+  },
+  "updates.dialog.schedule.logon": {
+    "role": "Hint",
+    "text": "When you sign in",
+    "draft": true
+  },
+  "updates.dialog.schedule.interval": {
+    "role": "Hint",
+    "text": "At a fixed interval",
+    "draft": true
+  },
+  "updates.dialog.schedule.daily": {
+    "role": "Hint",
+    "text": "Daily",
+    "draft": true
+  },
+  "updates.dialog.schedule.weekly": {
+    "role": "Hint",
+    "text": "Weekly",
+    "draft": true
+  },
+  "updates.dialog.day.sunday": {
+    "role": "Hint",
+    "text": "Sunday",
+    "draft": true
+  },
+  "updates.dialog.day.monday": {
+    "role": "Hint",
+    "text": "Monday",
+    "draft": true
+  },
+  "updates.dialog.day.tuesday": {
+    "role": "Hint",
+    "text": "Tuesday",
+    "draft": true
+  },
+  "updates.dialog.day.wednesday": {
+    "role": "Hint",
+    "text": "Wednesday",
+    "draft": true
+  },
+  "updates.dialog.day.thursday": {
+    "role": "Hint",
+    "text": "Thursday",
+    "draft": true
+  },
+  "updates.dialog.day.friday": {
+    "role": "Hint",
+    "text": "Friday",
+    "draft": true
+  },
+  "updates.dialog.day.saturday": {
+    "role": "Hint",
+    "text": "Saturday",
+    "draft": true
+  },
+  "updates.dialog.mode.install": {
+    "role": "Hint",
+    "text": "Install updates automatically",
+    "draft": true
+  },
+  "updates.dialog.mode.notify": {
+    "role": "Hint",
+    "text": "Check and notify",
+    "draft": true
+  },
+  "updates.dialog.scope.all": {
+    "role": "Hint",
+    "text": "All supported apps",
+    "draft": true
+  },
+  "updates.dialog.scope.selected": {
+    "role": "Hint",
+    "text": "Selected apps only",
+    "draft": true
   }
 }

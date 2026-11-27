@@ -27,16 +27,16 @@
                     </Grid.RowDefinitions>
                     <Grid Grid.Row="0" Margin="0,0,0,16">
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Gerenciar atualizações ignoradas" FontSize="16" FontWeight="SemiBold" />
-                            <TextBlock Text="Versões que você marcou para não atualizar:" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" Margin="0,2,0,0" />
+                            <TextBlock x:Name="IgnoredUpdatesTitleText" FontSize="16" FontWeight="SemiBold" />
+                            <TextBlock x:Name="IgnoredUpdatesSubtitleText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" Margin="0,2,0,0" />
                         </StackPanel>
-                        <Button Width="36" Height="36" Padding="0" HorizontalAlignment="Right" Click="CloseIgnoredOverlay_Click" Background="Transparent" BorderThickness="0" VerticalAlignment="Center" AutomationProperties.Name="Fechar diálogo">
+                        <Button x:Name="CloseIgnoredButton" Width="36" Height="36" Padding="0" HorizontalAlignment="Right" Click="CloseIgnoredOverlay_Click" Background="Transparent" BorderThickness="0" VerticalAlignment="Center">
                             <icons:AppIconElement Key="{icons:IconKey Key=ActionDismiss}" />
                         </Button>
                     </Grid>
                     <ScrollViewer Grid.Row="1" MaxHeight="320" VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <TextBlock x:Name="IgnoredUpdatesEmptyModalText" Visibility="{Binding HasIgnored, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Text="Nenhuma versão ignorada registrada." Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0,16,0,16" HorizontalAlignment="Center" />
+                            <TextBlock x:Name="IgnoredUpdatesEmptyModalText" Visibility="{Binding HasIgnored, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0,16,0,16" HorizontalAlignment="Center" />
                             <ItemsControl x:Name="IgnoredUpdatesModalList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -53,7 +53,7 @@
                                                 <Button Grid.Column="1" FontSize="16" Padding="8,4" Click="RestoreIgnoredUpdate_Click" HorizontalAlignment="Stretch" VerticalAlignment="Center">
                                                     <StackPanel Orientation="Horizontal">
                                                         <icons:AppIconElement Margin="0,0,6,0" Key="{icons:IconKey Key=ActionUndo}" />
-                                                        <TextBlock Text="Restaurar" VerticalAlignment="Center" />
+                                                        <TextBlock Text="{Binding ViewModel.RestoreIgnoredActionText, ElementName=DialogsRoot}" VerticalAlignment="Center" />
                                                     </StackPanel>
                                                 </Button>
                                             </Grid>
@@ -67,10 +67,10 @@
                         <Button x:Name="RestoreAllIgnoredButton" Margin="0,0,8,0" Click="RestoreAllIgnored_Click" HorizontalAlignment="Stretch" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal">
                                 <icons:AppIconElement Margin="0,0,6,0" Key="{icons:IconKey Key=ActionUndo}" />
-                                <TextBlock Text="Restaurar todas" VerticalAlignment="Center" />
+                                <TextBlock x:Name="RestoreAllIgnoredText" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <Button Content="Fechar" Click="CloseIgnoredOverlay_Click" Background="{ThemeResource AccentFillColorDefaultBrush}" BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                        <Button x:Name="CloseIgnoredFooterButton" Click="CloseIgnoredOverlay_Click" Background="{ThemeResource AccentFillColorDefaultBrush}" BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -79,15 +79,15 @@
         <Grid x:Name="ManualUpdateOverlay" Background="{ThemeResource StoreBrush_99000000}" Visibility="Collapsed" Tapped="DismissModalOverlay_Click" TabFocusNavigation="Cycle">
             <Border Width="480" Background="{ThemeResource DetailsBackgroundBrush}" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource StoreCardCornerRadius}" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center" Tapped="ModalCard_Click" MaxHeight="{Binding ActualHeight, ElementName=DialogsRoot}" MaxWidth="{Binding ActualWidth, ElementName=DialogsRoot}">
                 <StackPanel>
-                    <TextBlock Text="Atualização manual" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4" />
-                    <TextBlock Text="Informe o ID do pacote ou parâmetros do WinGet para atualizar manualmente:" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" Margin="0,0,0,16" TextWrapping="Wrap" />
+                    <TextBlock x:Name="ManualUpdateTitleText" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4" />
+                    <TextBlock x:Name="ManualUpdateSubtitleText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" Margin="0,0,0,16" TextWrapping="Wrap" />
                     <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
                         <StackPanel x:Name="ManualOffersPanel" Spacing="8" />
                     </ScrollViewer>
-                    <TextBox x:Name="ManualPackageIdBox" AutomationProperties.AutomationId="ManualPackageIdBox" PlaceholderText="Ex: Microsoft.VisualStudioCode" Height="36" Margin="0,0,0,16" />
+                    <TextBox x:Name="ManualPackageIdBox" AutomationProperties.AutomationId="ManualPackageIdBox" Height="36" Margin="0,0,0,16" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Content="Cancelar" Margin="0,0,8,0" Click="CloseManualOverlay_Click" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
-                        <Button x:Name="ManualExecuteButton" Content="Executar atualização" Click="ExecuteManualUpdate_Click" Background="{ThemeResource AccentFillColorDefaultBrush}" BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                        <Button x:Name="CancelManualButton" Margin="0,0,8,0" Click="CloseManualOverlay_Click" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                        <Button x:Name="ManualExecuteButton" Click="ExecuteManualUpdate_Click" Background="{ThemeResource AccentFillColorDefaultBrush}" BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -97,48 +97,41 @@
             <Border Width="500" Background="{ThemeResource DetailsBackgroundBrush}" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="{StaticResource StoreCardCornerRadius}" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center" Tapped="ModalCard_Click" MaxHeight="{Binding ActualHeight, ElementName=DialogsRoot}" MaxWidth="{Binding ActualWidth, ElementName=DialogsRoot}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
-                        <TextBlock Text="Opções de atualização" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14" />
+                        <TextBlock x:Name="UpdateOptionsTitleText" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14" />
                         <Border Background="{ThemeResource ControlFillColorSecondaryBrush}" CornerRadius="{StaticResource ControlCornerRadius}" Padding="14" Margin="0,0,0,12">
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="Atualizações automáticas" FontWeight="SemiBold" FontSize="13" />
-                                    <TextBlock Text="Executa a política e a agenda abaixo sem abrir a interface." Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="16" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="AutomaticUpdatesTitleText" FontWeight="SemiBold" FontSize="13" />
+                                    <TextBlock x:Name="AutomaticUpdatesDescriptionText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="16" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ToggleSwitch x:Name="AutoUpdateSwitch" AutomationProperties.AutomationId="AutoUpdateSwitch" IsEnabled="{Binding CanToggleAutoUpdate}" Grid.Column="1" VerticalAlignment="Center" IsOn="{Binding AutoUpdateEnabled, Mode=OneWay}" Toggled="AutoUpdateSwitch_Toggled" OnContent="" OffContent="" MinWidth="40" />
                             </Grid>
                         </Border>
                         <Border Background="{ThemeResource ControlFillColorSecondaryBrush}" CornerRadius="{StaticResource ControlCornerRadius}" Padding="14" Margin="0,0,0,12">
                             <StackPanel>
-                                <TextBlock Text="Agenda" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,6" />
+                                <TextBlock x:Name="ScheduleTitleText" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,6" />
                                 <ComboBox x:Name="UpdateScheduleComboBox" AutomationProperties.AutomationId="UpdateScheduleComboBox" Height="32" SelectedValuePath="Tag" SelectionChanged="UpdateScheduleComboBox_SelectionChanged" HorizontalAlignment="Stretch">
-                                    <ComboBoxItem Content="Ao entrar no Windows" Tag="AtLogon" />
-                                    <ComboBoxItem Content="Em um intervalo fixo (Configurações)" Tag="Interval" />
-                                    <ComboBoxItem Content="Diariamente" Tag="Daily" />
-                                    <ComboBoxItem Content="Semanalmente" Tag="Weekly" />
+                                    <ComboBoxItem Tag="AtLogon" /><ComboBoxItem Tag="Interval" /><ComboBoxItem Tag="Daily" /><ComboBoxItem Tag="Weekly" />
                                 </ComboBox>
-                                <TextBlock x:Name="UpdateScheduleIntervalText" Text="Intervalo definido em Configurações → Manutenção agendada." Visibility="Collapsed" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="UpdateScheduleIntervalText" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <controls:WrapPanel x:Name="UpdateScheduleDetailsPanel" Margin="0,8,0,0" VerticalAlignment="Center">
-                                    <TextBox x:Name="UpdateScheduleTimeBox" AutomationProperties.AutomationId="UpdateScheduleTimeBox" Width="96" Height="32" PlaceholderText="HH:mm" ToolTipService.ToolTip="Horário local, formato 24 horas" />
+                                    <TextBox x:Name="UpdateScheduleTimeBox" AutomationProperties.AutomationId="UpdateScheduleTimeBox" Width="96" Height="32" />
                                     <ComboBox x:Name="UpdateScheduleDayComboBox" AutomationProperties.AutomationId="UpdateScheduleDayComboBox" Width="150" Height="32" Margin="8,0,0,0" SelectedValuePath="Tag">
-                                        <ComboBoxItem Content="Domingo" Tag="Sunday" /><ComboBoxItem Content="Segunda-feira" Tag="Monday" />
-                                        <ComboBoxItem Content="Terça-feira" Tag="Tuesday" /><ComboBoxItem Content="Quarta-feira" Tag="Wednesday" />
-                                        <ComboBoxItem Content="Quinta-feira" Tag="Thursday" /><ComboBoxItem Content="Sexta-feira" Tag="Friday" />
-                                        <ComboBoxItem Content="Sábado" Tag="Saturday" />
+                                        <ComboBoxItem Tag="Sunday" /><ComboBoxItem Tag="Monday" /><ComboBoxItem Tag="Tuesday" /><ComboBoxItem Tag="Wednesday" />
+                                        <ComboBoxItem Tag="Thursday" /><ComboBoxItem Tag="Friday" /><ComboBoxItem Tag="Saturday" />
                                     </ComboBox>
                                 </controls:WrapPanel>
                             </StackPanel>
                         </Border>
                         <Border Background="{ThemeResource ControlFillColorSecondaryBrush}" CornerRadius="{StaticResource ControlCornerRadius}" Padding="14" Margin="0,0,0,12">
                             <StackPanel>
-                                <TextBlock Text="Ação e aplicativos" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,6" />
+                                <TextBlock x:Name="AutomationActionTitleText" FontWeight="SemiBold" FontSize="13" Margin="0,0,0,6" />
                                 <ComboBox x:Name="UpdateAutomationModeComboBox" AutomationProperties.AutomationId="UpdateAutomationModeComboBox" Height="32" SelectedValuePath="Tag" HorizontalAlignment="Stretch">
-                                    <ComboBoxItem Content="Instalar atualizações automaticamente" Tag="InstallAutomatically" />
-                                    <ComboBoxItem Content="Verificar e apenas avisar" Tag="NotifyOnly" />
+                                    <ComboBoxItem Tag="InstallAutomatically" /><ComboBoxItem Tag="NotifyOnly" />
                                 </ComboBox>
                                 <ComboBox x:Name="UpdateAutomationScopeComboBox" AutomationProperties.AutomationId="UpdateAutomationScopeComboBox" Height="32" Margin="0,8,0,0" SelectedValuePath="Tag" HorizontalAlignment="Stretch">
-                                    <ComboBoxItem Content="Todos os apps compatíveis" Tag="AllSupportedPackages" />
-                                    <ComboBoxItem Content="Somente apps selecionados" Tag="SelectedPackagesOnly" />
+                                    <ComboBoxItem Tag="AllSupportedPackages" /><ComboBoxItem Tag="SelectedPackagesOnly" />
                                 </ComboBox>
                                 <TextBlock x:Name="AutoUpdatePackageSelectionText" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
                             </StackPanel>
@@ -147,15 +140,15 @@
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="Marcar todos por padrão" FontWeight="SemiBold" FontSize="13" />
-                                    <TextBlock Text="Seleciona todas as atualizações encontradas automaticamente" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="16" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="SelectAllDefaultTitleText" FontWeight="SemiBold" FontSize="13" />
+                                    <TextBlock x:Name="SelectAllDefaultDescriptionText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="16" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <ToggleSwitch x:Name="SelectAllByDefaultSwitch" AutomationProperties.AutomationId="SelectAllByDefaultSwitch" Grid.Column="1" VerticalAlignment="Center" IsOn="True" Toggled="SelectAllByDefaultSwitch_Toggled" OnContent="" OffContent="" MinWidth="40" />
                             </Grid>
                         </Border>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Button Content="Fechar" Margin="0,0,8,0" Click="CloseOptionsOverlay_Click" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
-                            <Button Content="Aplicar" Click="ApplyAutomationOptions_Click" Background="{ThemeResource AccentFillColorDefaultBrush}" BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                            <Button x:Name="CloseOptionsButton" Margin="0,0,8,0" Click="CloseOptionsOverlay_Click" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                            <Button x:Name="ApplyOptionsButton" Click="ApplyAutomationOptions_Click" Background="{ThemeResource AccentFillColorDefaultBrush}" BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>

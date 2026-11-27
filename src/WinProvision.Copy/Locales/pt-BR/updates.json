@@ -438,5 +438,173 @@
   "updates.status.ignored.other": {
     "role": "Status",
     "text": "{count} ignoradas"
+  },
+  "updates.dialog.ignored.title": {
+    "role": "Title",
+    "text": "Atualizações ignoradas"
+  },
+  "updates.dialog.ignored.subtitle": {
+    "role": "Subtitle",
+    "text": "Versões que não serão atualizadas."
+  },
+  "updates.dialog.ignored.empty": {
+    "role": "Hint",
+    "text": "Nenhuma versão ignorada"
+  },
+  "updates.dialog.ignored.restoreAll": {
+    "role": "Action",
+    "text": "Restaurar todas"
+  },
+  "updates.dialog.ignored.ignoreVersion": {
+    "role": "Action",
+    "text": "Ignorar versão"
+  },
+  "updates.dialog.restore": {
+    "role": "Action",
+    "text": "Restaurar"
+  },
+  "updates.dialog.close": {
+    "role": "Action",
+    "text": "Fechar"
+  },
+  "updates.dialog.cancel": {
+    "role": "Action",
+    "text": "Cancelar"
+  },
+  "updates.dialog.apply": {
+    "role": "Action",
+    "text": "Aplicar"
+  },
+  "updates.dialog.manual.title": {
+    "role": "Title",
+    "text": "Atualização manual"
+  },
+  "updates.dialog.manual.subtitle": {
+    "role": "Subtitle",
+    "text": "Informar a referência do pacote para atualizar."
+  },
+  "updates.dialog.manual.packagePlaceholder": {
+    "role": "Hint",
+    "text": "Referência do pacote"
+  },
+  "updates.dialog.manual.execute": {
+    "role": "Action",
+    "text": "Executar atualização"
+  },
+  "updates.dialog.manual.offerGeneric": {
+    "role": "Hint",
+    "text": "Esta atualização exige uma verificação manual."
+  },
+  "updates.dialog.manual.invalidId": {
+    "role": "Status",
+    "text": "Informar uma referência válida"
+  },
+  "updates.dialog.manual.opened": {
+    "role": "Status",
+    "text": "Atualização manual aberta"
+  },
+  "updates.dialog.manual.failed": {
+    "role": "Status",
+    "text": "Não foi possível iniciar"
+  },
+  "updates.dialog.options.title": {
+    "role": "Title",
+    "text": "Opções de atualização"
+  },
+  "updates.dialog.options.autoTitle": {
+    "role": "Title",
+    "text": "Atualizações automáticas"
+  },
+  "updates.dialog.options.autoDescription": {
+    "role": "Subtitle",
+    "text": "Executar a agenda sem abrir o aplicativo."
+  },
+  "updates.dialog.options.schedule": {
+    "role": "Hint",
+    "text": "Agenda"
+  },
+  "updates.dialog.options.intervalDescription": {
+    "role": "Hint",
+    "text": "Definir intervalo nas Configurações."
+  },
+  "updates.dialog.options.timePlaceholder": {
+    "role": "Hint",
+    "text": "HH:mm"
+  },
+  "updates.dialog.options.timeHint": {
+    "role": "Hint",
+    "text": "Horário local no formato de 24 horas."
+  },
+  "updates.dialog.options.actionTitle": {
+    "role": "Hint",
+    "text": "Ação e aplicativos"
+  },
+  "updates.dialog.options.selectAllTitle": {
+    "role": "Title",
+    "text": "Marcar todos por padrão"
+  },
+  "updates.dialog.options.selectAllDescription": {
+    "role": "Subtitle",
+    "text": "Selecionar atualizações encontradas por padrão."
+  },
+  "updates.dialog.schedule.logon": {
+    "role": "Hint",
+    "text": "Ao entrar no Windows"
+  },
+  "updates.dialog.schedule.interval": {
+    "role": "Hint",
+    "text": "Em intervalo fixo"
+  },
+  "updates.dialog.schedule.daily": {
+    "role": "Hint",
+    "text": "Diariamente"
+  },
+  "updates.dialog.schedule.weekly": {
+    "role": "Hint",
+    "text": "Semanalmente"
+  },
+  "updates.dialog.day.sunday": {
+    "role": "Hint",
+    "text": "Domingo"
+  },
+  "updates.dialog.day.monday": {
+    "role": "Hint",
+    "text": "Segunda-feira"
+  },
+  "updates.dialog.day.tuesday": {
+    "role": "Hint",
+    "text": "Terça-feira"
+  },
+  "updates.dialog.day.wednesday": {
+    "role": "Hint",
+    "text": "Quarta-feira"
+  },
+  "updates.dialog.day.thursday": {
+    "role": "Hint",
+    "text": "Quinta-feira"
+  },
+  "updates.dialog.day.friday": {
+    "role": "Hint",
+    "text": "Sexta-feira"
+  },
+  "updates.dialog.day.saturday": {
+    "role": "Hint",
+    "text": "Sábado"
+  },
+  "updates.dialog.mode.install": {
+    "role": "Hint",
+    "text": "Instalar atualizações automaticamente"
+  },
+  "updates.dialog.mode.notify": {
+    "role": "Hint",
+    "text": "Verificar e avisar"
+  },
+  "updates.dialog.scope.all": {
+    "role": "Hint",
+    "text": "Todos os aplicativos compatíveis"
+  },
+  "updates.dialog.scope.selected": {
+    "role": "Hint",
+    "text": "Somente aplicativos selecionados"
   }
 }
