@@ -6,6 +6,8 @@ using CommunityToolkit.Mvvm.Input;
 using WinProvision.Core.Models;
 using WinProvision.Core.Models.Provisioning;
 using WinProvision.Core.Services;
+using WinProvision.Copy;
+using WinProvision.Copy.Composition;
 using WinProvision.Store.Services;
 
 namespace WinProvision.Store.ViewModels;
@@ -16,17 +18,20 @@ public sealed partial class ProvisioningViewModel : ObservableObject
     private readonly CollectionsViewModel _collections;
     private readonly IPresentationService _presentation;
     private readonly ProvisioningWallpaperCatalogService _wallpaperCatalog;
+    private readonly ICopyProvider _copy;
+    private readonly Describe _describe;
     private bool _wallpaperCatalogLoaded;
 
-    [ObservableProperty] public partial string ProfileName { get; set; } = "Perfil de provisionamento";
+    [ObservableProperty] public partial string ProfileName { get; set; } = string.Empty;
     [ObservableProperty] public partial string Creator { get; set; } = string.Empty;
     [ObservableProperty] public partial string MachineName { get; set; } = string.Empty;
-    [ObservableProperty] public partial string WallpaperFileName { get; private set; } = "Nenhuma imagem selecionada.";
+    [ObservableProperty] public partial string WallpaperFileName { get; private set; } = string.Empty;
     [ObservableProperty] public partial Microsoft.UI.Xaml.Media.ImageSource? WallpaperPreview { get; private set; }
     [ObservableProperty] public partial bool HasWallpaper { get; private set; }
     [ObservableProperty] public partial bool IsWallpaperPickerExpanded { get; set; }
     [ObservableProperty] public partial bool IsLoadingWallpaperCatalog { get; private set; }
-    [ObservableProperty] public partial string WallpaperCatalogStatusText { get; private set; } = "Expanda para carregar os wallpapers disponíveis.";
+    [ObservableProperty] public partial string WallpaperCatalogStatusText { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string WallpaperCatalogEmptySubtitle { get; private set; } = string.Empty;
     public ObservableCollection<ProvisioningWallpaperOption> WallpaperOptions { get; } = [];
     [ObservableProperty] public partial string AccentColor { get; set; } = "#0078D4";
     [ObservableProperty] public partial Color AccentColorValue { get; set; } = Color.FromArgb(255, 0, 120, 212);
@@ -42,7 +47,11 @@ public sealed partial class ProvisioningViewModel : ObservableObject
     [ObservableProperty] public partial Choice<bool?>? SelectedOpenExplorerToThisPc { get; set; }
     [ObservableProperty] public partial Choice<bool?>? SelectedEnableAutomaticTime { get; set; }
     [ObservableProperty] public partial Choice<bool?>? SelectedEnableAutomaticTimeZone { get; set; }
-    [ObservableProperty] public partial string StatusText { get; private set; } = "As configurações são opcionais e só serão aplicadas ao executar o provisionamento.";
+    [ObservableProperty] public partial string StatusText { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string PageTitle { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string SaveActionLabel { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string ImportActionLabel { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string ExportActionLabel { get; private set; } = string.Empty;
     [ObservableProperty] public partial PreviewSurface OpenPreviewSurface { get; private set; }
     public bool IsPreviewStartOpen => OpenPreviewSurface == PreviewSurface.Start;
     public bool IsPreviewSearchOpen => OpenPreviewSurface == PreviewSurface.Search;
@@ -78,11 +87,15 @@ public sealed partial class ProvisioningViewModel : ObservableObject
     public IRelayCommand PreviewWidgetsCommand { get; }
     public IRelayCommand ClosePreviewSurfaceCommand { get; }
 
-    public ProvisioningViewModel(CollectionsViewModel collections, IPresentationService presentation, ProvisioningWallpaperCatalogService wallpaperCatalog)
+    public ProvisioningViewModel(CollectionsViewModel collections, IPresentationService presentation, ProvisioningWallpaperCatalogService wallpaperCatalog, ICopyProvider copy, Describe describe)
     {
         _collections = collections;
         _presentation = presentation;
         _wallpaperCatalog = wallpaperCatalog;
+        _copy = copy;
+        _describe = describe;
+        _copy.Changed += CopyProvider_Changed;
+        UpdateCopy();
         WallpaperOptions.Add(new ProvisioningWallpaperOption("local", "Escolher imagem local", string.Empty, 0, null, true));
         SaveCommand = new RelayCommand(Save);
         ImportCommand = new AsyncRelayCommand(ImportAsync);
@@ -106,11 +119,29 @@ public sealed partial class ProvisioningViewModel : ObservableObject
         Load(_collections.CreateProvisioningProfile().Provisioning);
     }
 
+    private string Copy(string key, params CopyArgument[] arguments) => _copy.Get(new($"provisioning.{key}"), arguments);
+
+    private void CopyProvider_Changed(object? sender, EventArgs e) => UpdateCopy();
+
+    private void UpdateCopy()
+    {
+        PageTitle = Copy("title");
+        SaveActionLabel = Copy("action.save");
+        ImportActionLabel = Copy("action.import");
+        ExportActionLabel = Copy("action.export");
+        WallpaperCatalogStatusText = Copy("status.catalogPrompt");
+        WallpaperCatalogEmptySubtitle = string.Empty;
+        if (string.IsNullOrWhiteSpace(StatusText)) StatusText = Copy("status.ready");
+        if (string.IsNullOrWhiteSpace(ProfileName)) ProfileName = Copy("default.profileName");
+        if (string.IsNullOrWhiteSpace(WallpaperFileName)) WallpaperFileName = Copy("status.noImage");
+    }
+
     private async Task LoadWallpaperOptionsAsync(CancellationToken token)
     {
         if (_wallpaperCatalogLoaded || IsLoadingWallpaperCatalog) return;
         IsLoadingWallpaperCatalog = true;
-        WallpaperCatalogStatusText = "Carregando wallpapers...";
+        WallpaperCatalogStatusText = Copy("status.catalogLoading");
+        WallpaperCatalogEmptySubtitle = string.Empty;
         try
         {
             var entries = await _wallpaperCatalog.GetWallpapersAsync(token);
@@ -121,15 +152,21 @@ public sealed partial class ProvisioningViewModel : ObservableObject
                 WallpaperOptions.Add(new ProvisioningWallpaperOption(entry.Id, entry.FileName, entry.Url, entry.SizeBytes, entry.ETag));
             _wallpaperCatalogLoaded = true;
             SyncSelectedWallpaperOption();
-            WallpaperCatalogStatusText = entries.Count == 0
-                ? "Nenhum wallpaper está disponível no catálogo."
-                : $"{entries.Count} wallpapers disponíveis. Selecione uma imagem para incorporá-la ao perfil.";
+            if (entries.Count == 0)
+            {
+                EmptyStateDescription empty = _describe.EmptyState("provisioning.wallpapers");
+                WallpaperCatalogStatusText = empty.Title;
+                WallpaperCatalogEmptySubtitle = empty.Subtitle ?? string.Empty;
+            }
+            else
+                WallpaperCatalogStatusText = _copy.Plural(new("provisioning.status.wallpapers"), entries.Count);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "Provisioning.LoadWallpaperCatalog");
-            WallpaperCatalogStatusText = "Não foi possível carregar os wallpapers. Reabra esta seção para tentar novamente.";
+            WallpaperCatalogStatusText = Copy("status.catalogFailed");
+            WallpaperCatalogEmptySubtitle = string.Empty;
         }
         finally { IsLoadingWallpaperCatalog = false; }
     }
@@ -143,7 +180,7 @@ public sealed partial class ProvisioningViewModel : ObservableObject
     private async Task SelectCatalogWallpaperAsync(ProvisioningWallpaperOption? option, CancellationToken token)
     {
         if (option is null) return;
-        WallpaperCatalogStatusText = $"Baixando {option.FileName}...";
+        WallpaperCatalogStatusText = Copy("status.downloadingImage");
         try
         {
             var descriptor = new ProvisioningWallpaperDescriptor(option.Id, option.FileName, option.Url, option.SizeBytes, option.ETag);
@@ -159,14 +196,14 @@ public sealed partial class ProvisioningViewModel : ObservableObject
             WallpaperPreview = bitmap;
             HasWallpaper = true;
             SyncSelectedWallpaperOption();
-            StatusText = $"Imagem {WallpaperFileName} incorporada ao perfil.";
-            WallpaperCatalogStatusText = $"{option.FileName} selecionado.";
+            StatusText = Copy("status.imageAdded");
+            WallpaperCatalogStatusText = Copy("status.imageSelected");
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "Provisioning.SelectCatalogWallpaper");
-            WallpaperCatalogStatusText = $"Não foi possível carregar {option.FileName}. Tente novamente.";
+            WallpaperCatalogStatusText = Copy("status.imageFailed");
         }
     }
 
@@ -224,10 +261,10 @@ public sealed partial class ProvisioningViewModel : ObservableObject
     private void Load(ProvisioningManifest? manifest)
     {
         if (manifest is null) return;
-        ProfileName = manifest.Name ?? "Perfil de provisionamento";
+        ProfileName = manifest.Name ?? Copy("default.profileName");
         Creator = manifest.Creator ?? string.Empty;
         MachineName = manifest.MachineName ?? string.Empty;
-        WallpaperFileName = manifest.WallpaperFileName ?? "Nenhuma imagem selecionada.";
+        WallpaperFileName = manifest.WallpaperFileName ?? Copy("status.noImage");
         _wallpaperBase64 = manifest.WallpaperImageBase64;
         WallpaperPreview = !string.IsNullOrWhiteSpace(manifest.WallpaperImageBase64)
             ? DecodeWallpaper(manifest.WallpaperImageBase64) : null;
@@ -262,7 +299,7 @@ public sealed partial class ProvisioningViewModel : ObservableObject
             await LoadWallpaperFromFileAsync(path, token);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception exception) { WinProvisionLog.Warning(exception, "Provisioning.SelectWallpaper"); StatusText = "Não foi possível carregar essa imagem. Tente outro arquivo JPG ou PNG."; }
+        catch (Exception exception) { WinProvisionLog.Warning(exception, "Provisioning.SelectWallpaper"); StatusText = Copy("status.imageFailed"); }
     }
 
     internal async Task LoadWallpaperFromFileAsync(string path, CancellationToken token)
@@ -270,9 +307,9 @@ public sealed partial class ProvisioningViewModel : ObservableObject
         try
         {
             var info = new FileInfo(path);
-            if (info.Length > 25L * 1024 * 1024) { StatusText = "A imagem deve ter no máximo 25 MB."; return; }
+            if (info.Length > 25L * 1024 * 1024) { StatusText = Copy("status.imageTooLarge"); return; }
             string extension = Path.GetExtension(path).ToLowerInvariant();
-            if (extension is not (".jpg" or ".jpeg" or ".png")) { StatusText = "Escolha uma imagem JPG ou PNG."; return; }
+            if (extension is not (".jpg" or ".jpeg" or ".png")) { StatusText = Copy("status.imageFormat"); return; }
             byte[] bytes = await File.ReadAllBytesAsync(path, token);
             token.ThrowIfCancellationRequested();
             string base64 = Convert.ToBase64String(bytes);
@@ -283,10 +320,10 @@ public sealed partial class ProvisioningViewModel : ObservableObject
             WallpaperFileName = Path.GetFileName(path);
             WallpaperPreview = preview;
             HasWallpaper = true;
-            StatusText = $"Imagem {WallpaperFileName} incorporada ao perfil.";
+            StatusText = Copy("status.imageAdded");
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception exception) { WinProvisionLog.Warning(exception, "Provisioning.SelectWallpaper"); StatusText = "Não foi possível carregar essa imagem. Tente outro arquivo JPG ou PNG."; }
+        catch (Exception exception) { WinProvisionLog.Warning(exception, "Provisioning.SelectWallpaper"); StatusText = Copy("status.imageFailed"); }
     }
 
     private string? _wallpaperBase64;
@@ -317,10 +354,10 @@ public sealed partial class ProvisioningViewModel : ObservableObject
     private void ClearWallpaper()
     {
         _wallpaperBase64 = null;
-        WallpaperFileName = "Nenhuma imagem selecionada.";
+        WallpaperFileName = Copy("status.noImage");
         WallpaperPreview = null;
         HasWallpaper = false;
-        StatusText = "Papel de parede removido do perfil.";
+        StatusText = Copy("status.imageRemoved");
     }
 
     internal void SetWallpaperForValidation(string fileName, string base64, Microsoft.UI.Xaml.Media.ImageSource preview)
@@ -348,14 +385,14 @@ public sealed partial class ProvisioningViewModel : ObservableObject
 
     private void Save()
     {
-        if (string.IsNullOrWhiteSpace(ProfileName)) { StatusText = "Informe um nome para o perfil."; return; }
+        if (string.IsNullOrWhiteSpace(ProfileName)) { StatusText = Copy("status.nameRequired"); return; }
         if (SelectedAccentMode?.Value == AccentColorMode.Personalizado
             && (AccentColor.Length != 7 || AccentColor[0] != '#' || !uint.TryParse(AccentColor.AsSpan(1), System.Globalization.NumberStyles.HexNumber, null, out _)))
         { StatusText = "Use uma cor hexadecimal no formato #RRGGBB."; return; }
         if (MachineName.Length > 15 || MachineName.Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(MachineName, "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,13}[A-Za-z0-9])?$"))
         { StatusText = "O nome do computador deve ter até 15 letras, números ou hífens."; return; }
         _collections.SaveProvisioning(CreateManifest());
-        StatusText = "Perfil salvo. Importe-o na máquina de destino para executar o provisionamento.";
+        StatusText = Copy("status.saved");
     }
 
     private async Task ImportAsync(CancellationToken token)
@@ -371,10 +408,10 @@ public sealed partial class ProvisioningViewModel : ObservableObject
             if (manifest is null) throw new InvalidDataException("O JSON selecionado não contém configurações de provisionamento.");
             Load(manifest);
             _collections.SaveProvisioning(manifest);
-            StatusText = "Configurações importadas e salvas.";
+            StatusText = Copy("status.imported");
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception exception) { WinProvisionLog.Warning(exception, "Provisioning.Import"); StatusText = "Não foi possível importar esse perfil JSON."; }
+        catch (Exception exception) { WinProvisionLog.Warning(exception, "Provisioning.Import"); StatusText = Copy("status.importFailed"); }
     }
 
     private async Task ExportAsync(CancellationToken token)
@@ -386,10 +423,10 @@ public sealed partial class ProvisioningViewModel : ObservableObject
             token.ThrowIfCancellationRequested();
             var profile = new ProfileManifest { Name = ProfileName.Trim(), Apps = [], Provisioning = CreateManifest() };
             await File.WriteAllTextAsync(path, AotJson.Serialize(profile, WinProvisionJsonOptions.Profile), token);
-            StatusText = "Perfil de provisionamento exportado.";
+            StatusText = Copy("status.exported");
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception exception) { WinProvisionLog.Warning(exception, "Provisioning.Export"); StatusText = "Não foi possível exportar o perfil."; }
+        catch (Exception exception) { WinProvisionLog.Warning(exception, "Provisioning.Export"); StatusText = Copy("status.exportFailed"); }
     }
 
     public sealed record Choice<T>(string Label, T Value);

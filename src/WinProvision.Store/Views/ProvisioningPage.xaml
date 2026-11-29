@@ -31,16 +31,16 @@
         <icons:AppIconElement Key="{icons:IconKey Key=ActionSettings}" />
       </Border>
       <StackPanel Grid.Column="1" VerticalAlignment="Center">
-        <TextBlock Text="Provisionamento" Style="{StaticResource FluentPageTitleStyle}" />
+        <TextBlock Text="{Binding PageTitle}" Style="{StaticResource FluentPageTitleStyle}" />
         <TextBlock Text="Prepare configurações opcionais do Windows para importar e aplicar em outra máquina." Style="{StaticResource FluentPageSubtitleStyle}" TextWrapping="Wrap" Margin="0,4,0,0" />
       </StackPanel>
     </Grid>
     <Border Grid.Row="1" Style="{StaticResource PageToolbarContainerStyle}">
       <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
         <StackPanel Orientation="Horizontal" Spacing="6">
-          <Button x:Name="SaveProvisioningButton" Content="Salvar perfil" Command="{Binding SaveCommand}" Style="{StaticResource PagePrimaryActionButtonStyle}" />
-          <Button Content="Importar" Command="{Binding ImportCommand}" Style="{StaticResource PageToolbarButtonStyle}" />
-          <Button Content="Exportar" Command="{Binding ExportCommand}" Style="{StaticResource PageToolbarButtonStyle}" />
+          <Button x:Name="SaveProvisioningButton" Content="{Binding SaveActionLabel}" Command="{Binding SaveCommand}" Style="{StaticResource PagePrimaryActionButtonStyle}" />
+          <Button Content="{Binding ImportActionLabel}" Command="{Binding ImportCommand}" Style="{StaticResource PageToolbarButtonStyle}" />
+          <Button Content="{Binding ExportActionLabel}" Command="{Binding ExportCommand}" Style="{StaticResource PageToolbarButtonStyle}" />
         </StackPanel>
       </ScrollViewer>
     </Border>
@@ -77,6 +77,7 @@
                 <StackPanel Spacing="10">
                   <ProgressRing IsActive="{Binding IsLoadingWallpaperCatalog}" Width="20" Height="20" HorizontalAlignment="Left" />
                   <TextBlock Text="{Binding WallpaperCatalogStatusText}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding WallpaperCatalogEmptySubtitle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                   <ItemsControl x:Name="WallpaperGalleryItems" ItemsSource="{Binding WallpaperOptions}">
                     <ItemsControl.ItemsPanel>
                       <ItemsPanelTemplate><controls:WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
