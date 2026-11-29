@@ -395,6 +395,10 @@ public sealed class PilotCopyTests
         }
         string collectionsPageCode = File.ReadAllText(FileFromStore("Views/CollectionsPage.xaml.cs"));
         Assert.DoesNotMatch("(?:Content|Text|Title|PrimaryButtonText|CloseButtonText)\\s*=\\s*\"[^\"]*[À-ž]", collectionsPageCode);
+        string collectionsViewModel = File.ReadAllText(FileFromStore("ViewModels/CollectionsViewModel.cs"));
+        Assert.DoesNotMatch("(?:StatusText|OfflineStatusText|ErrorTitle|ErrorMessage)\\s*=\\s*\\$?\"[^\"]*\"", collectionsViewModel);
+        Assert.DoesNotMatch("ConfirmAsync\\s*\\(\\s*\"", collectionsViewModel);
+        Assert.DoesNotContain("OfflineStatusText = value.Message", collectionsViewModel, StringComparison.Ordinal);
 
         string viewModel = File.ReadAllText(FileFromStore("ViewModels/OperationsViewModel.cs"));
         Assert.DoesNotContain("RouteLabel", viewModel, StringComparison.Ordinal);

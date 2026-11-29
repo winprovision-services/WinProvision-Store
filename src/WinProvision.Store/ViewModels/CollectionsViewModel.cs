@@ -263,6 +263,19 @@ public sealed partial class CollectionsViewModel : PageViewModel
 
     private void CopyProvider_Changed(object? sender, EventArgs e) => UpdateStatus();
 
+    private string CopyText(string key, params CopyArgument[] arguments) => _copy.Get(new($"collections.{key}"), arguments);
+
+    private string CopyPlural(string key, decimal count, params CopyArgument[] arguments) =>
+        _copy.Plural(new($"collections.{key}"), count, arguments);
+
+    private void ReportCopyError(Exception exception, string context)
+    {
+        WinProvisionLog.Error(exception, context);
+        ErrorTitle = _copy.Get(new("collections.error.title"));
+        ErrorMessage = _copy.Get(new("collections.error.generic"));
+        HasError = true;
+    }
+
     partial void OnSelectedProfileChanged(CollectionProfile? value)
     {
         OnPropertyChanged(nameof(HasSelectedPackages));
@@ -342,15 +355,18 @@ public sealed partial class CollectionsViewModel : PageViewModel
                 var replacement = CreateItem(app, saved);
                 replacement.IsSelected = existing.IsSelected;
                 SelectedProfile.Items[SelectedProfile.Items.IndexOf(existing)] = replacement;
-                SetTransientStatus($"Configuração de {app.Name} atualizada em {SelectedProfile.Title}.");
+                SetTransientStatus(CopyText("status.itemUpdated", CopyArgument.Text("package", app.Name),
+                    CopyArgument.Text("profile", SelectedProfile.Title)));
                 return;
             }
-            SetTransientStatus($"{app.Name} já está em {SelectedProfile.Title}.");
+            SetTransientStatus(CopyText("status.alreadyAdded", CopyArgument.Text("package", app.Name),
+                CopyArgument.Text("profile", SelectedProfile.Title)));
             return;
         }
 
         SelectedProfile.Items.Add(CreateItem(app, reference));
-        SetTransientStatus($"{app.Name} adicionado à {SelectedProfile.Title}.");
+        SetTransientStatus(CopyText("status.itemAdded", CopyArgument.Text("package", app.Name),
+            CopyArgument.Text("profile", SelectedProfile.Title)));
     }
 
     private void SetTransientStatus(string message)
@@ -427,7 +443,7 @@ public sealed partial class CollectionsViewModel : PageViewModel
     {
         _backup.Provisioning = manifest;
         Save();
-        StatusText = "Configurações de provisionamento salvas no backup de coleções.";
+        StatusText = CopyText("status.provisioningSaved");
     }
 
     public int ImportJsonBackup(string json, string fallbackName)
@@ -454,13 +470,13 @@ public sealed partial class CollectionsViewModel : PageViewModel
             return;
         if (string.IsNullOrWhiteSpace(title))
         {
-            StatusText = "Informe um nome para a coleção.";
+            StatusText = CopyText("status.profileNameRequired");
             return;
         }
 
         profile.Title = title.Trim();
         Save();
-        StatusText = $"Coleção renomeada para {profile.Title}.";
+        StatusText = CopyText("status.profileRenamed", CopyArgument.Text("profile", profile.Title));
     }
 
     public void SetSort(string field, bool? ascending = null)
@@ -757,7 +773,7 @@ public sealed partial class CollectionsViewModel : PageViewModel
         PackageItemViewModel[] selected = profile.Items.Where(item => item.IsSelected && !item.IsWorking).ToArray();
         foreach (PackageItemViewModel item in selected)
             profile.Items.Remove(item);
-        StatusText = $"{selected.Length} aplicativo(s) removido(s) da coleção.";
+        StatusText = CopyPlural("status.itemsRemoved", selected.Length);
     }
 
     private void Remove(PackageItemViewModel item)
@@ -765,7 +781,7 @@ public sealed partial class CollectionsViewModel : PageViewModel
         if (SelectedProfile?.Items.Contains(item) == true && !item.IsWorking)
         {
             SelectedProfile.Items.Remove(item);
-            StatusText = $"{item.Name} removido da coleção.";
+            StatusText = CopyText("status.itemRemoved", CopyArgument.Text("package", item.Name));
         }
     }
 
@@ -775,15 +791,15 @@ public sealed partial class CollectionsViewModel : PageViewModel
     public async Task InstallSelectedWithOptionsAsync(PackageInstallOptions options, CancellationToken token = default)
     {
         PackageItemViewModel[] selected = SelectedProfile?.Items.Where(item => item.IsSelected).ToArray() ?? [];
-        string skippedSelf = selected.Any(item => item.App.IsSelf) ? " WinProvision Store ignorado: aplicativo em execução." : string.Empty;
+        string skippedSelf = selected.Any(item => item.App.IsSelf) ? " " + CopyText("status.currentAppSkipped") : string.Empty;
         PackageItemViewModel[] installable = selected.Where(item => item.SupportsInstall && !item.IsInstalled).ToArray();
         if (selected.Length == 0 || installable.Length == 0)
         {
             StatusText = selected.Length == 0
-                ? "Selecione aplicativos compatíveis para instalar."
+                ? CopyText("status.selectInstallable")
                 : selected.All(item => item.IsInstalled)
-                    ? "Os itens selecionados já estão instalados." + skippedSelf
-                    : "Os itens selecionados não têm uma configuração de instalação compatível.";
+                    ? CopyText("status.alreadyInstalled") + skippedSelf
+                    : CopyText("status.installUnavailable");
             return;
         }
 
@@ -826,11 +842,11 @@ public sealed partial class CollectionsViewModel : PageViewModel
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            StatusText = "Lote interrompido. Acompanhe a operação em andamento na fila.";
+            StatusText = _copy.Get(new("operation.canceled"));
         }
         catch (Exception exception)
         {
-            ReportError(exception);
+            ReportCopyError(exception, "Collections.InstallBatch");
         }
         finally
         {
@@ -839,14 +855,15 @@ public sealed partial class CollectionsViewModel : PageViewModel
 
         if (failures.Count > 0)
         {
-            ErrorTitle = "Alguns aplicativos não puderam ser instalados";
-            ErrorMessage = string.Join(Environment.NewLine, failures);
+            ErrorTitle = _copy.Get(new("operation.failed"));
+            ErrorMessage = CopyPlural("status.installFailures", failures.Count);
             HasError = true;
         }
         if (!token.IsCancellationRequested)
             StatusText = failures.Count == 0
-                ? $"{succeeded} aplicativo(s) enviado(s) à fila de operações."
-                : $"{succeeded} instalado(s); {failures.Count} falha(s).";
+                ? CopyPlural("status.installQueued", succeeded)
+                : CopyText("status.installPartial", CopyArgument.Number("completed", succeeded),
+                    CopyArgument.Number("failed", failures.Count));
         if (!token.IsCancellationRequested) StatusText += skippedSelf;
     }
 
@@ -881,11 +898,11 @@ public sealed partial class CollectionsViewModel : PageViewModel
         {
             item.IsInstalled = await InstallPackageOrOfficeAsync(item, requested, CancellationToken.None);
             if (item.IsInstalled)
-                StatusText = $"{item.Name} enviado à fila de operações.";
+                StatusText = CopyText("status.itemQueued", CopyArgument.Text("package", item.Name));
         }
         catch (Exception exception)
         {
-            ReportError(exception);
+            ReportCopyError(exception, "Collections.InstallItem");
         }
         finally
         {
@@ -904,21 +921,21 @@ public sealed partial class CollectionsViewModel : PageViewModel
                 throw new InvalidOperationException("O instalador do Office não foi configurado.");
             if (!TryBuildOfficeRequest(officeOptions, out OfficeInstallRequest? request, out string? error))
             {
-                StatusText = error ?? "A configuração do Office é inválida.";
+                StatusText = CopyText("status.officeOptionsInvalid");
                 return false;
             }
 
             OfficeInstallRequest validRequest = request!;
-            StatusText = $"Instalando {validRequest.Plan.DisplayName}…";
+            StatusText = _copy.Get(OperationCopy.Running(OperationKind.Install));
             bool success = await _officeInstaller.InstallAsync(validRequest, cancellationToken);
             if (!success)
-                StatusText = $"Falha ao instalar {validRequest.Plan.DisplayName}. Veja a fila de operações.";
+                StatusText = _copy.Get(new("operation.failed"));
             return success;
         }
 
         if (item.App.Source.Equals("office", StringComparison.OrdinalIgnoreCase))
         {
-            StatusText = "O item Office não contém opções de instalação.";
+            StatusText = CopyText("status.officeItemUnavailable");
             return false;
         }
 
@@ -928,8 +945,8 @@ public sealed partial class CollectionsViewModel : PageViewModel
             item.ImportedReference?.PinnedVersion);
         WingetExecutionResult result = await _backend.InstallAsync(item.App, effective);
         StatusText = result.Success
-            ? $"{item.Name} enviado à fila de operações."
-            : WingetErrorTranslator.ToMessage(result.FailureReason, "instalar", item.Name);
+            ? CopyText("status.itemQueued", CopyArgument.Text("package", item.Name))
+            : _copy.Get(OperationCopy.Failure(result.FailureReason));
         return result.Success;
     }
 
@@ -950,7 +967,7 @@ public sealed partial class CollectionsViewModel : PageViewModel
         }
         catch (Exception exception)
         {
-            ReportError(exception);
+            ReportCopyError(exception, "Collections.ShowDetails");
         }
     }
 
@@ -958,7 +975,7 @@ public sealed partial class CollectionsViewModel : PageViewModel
     {
         if (!item.SupportsDownload)
         {
-            StatusText = "O download está disponível para pacotes WinGet e Microsoft Store sem versão fixa.";
+            StatusText = CopyText("status.downloadUnavailable");
             return;
         }
         string? folder = await _presentation.PickFolderAsync();
@@ -973,7 +990,7 @@ public sealed partial class CollectionsViewModel : PageViewModel
             .Where(item => item.IsSelected && item.SupportsDownload).ToArray() ?? [];
         if (selected.Length == 0)
         {
-            StatusText = "Selecione pacotes WinGet ou Microsoft Store sem versão fixa para baixar.";
+            StatusText = CopyText("status.selectDownloadable");
             return;
         }
         string? folder = _operationPreferences.Load().DownloadDirectory ?? await _presentation.PickFolderAsync();
@@ -995,7 +1012,8 @@ public sealed partial class CollectionsViewModel : PageViewModel
             try
             {
                 token.ThrowIfCancellationRequested();
-                StatusText = $"Baixando instalador {index + 1} de {selected.Count}: {item.Name}…";
+                StatusText = CopyText("progress.downloading", CopyArgument.Number("current", index + 1),
+                    CopyArgument.Number("total", selected.Count));
                 try
                 {
                     WingetExecutionResult result = _engine is not null
@@ -1020,8 +1038,9 @@ public sealed partial class CollectionsViewModel : PageViewModel
         }));
 
         StatusText = failures.Count == 0
-            ? $"{downloaded} instalador(es) baixado(s) em {folder}."
-            : $"{downloaded} baixado(s); falha em {failures.Count}: {string.Join(", ", failures)}.";
+            ? CopyPlural("status.downloaded", downloaded)
+            : CopyText("status.downloadPartial", CopyArgument.Number("completed", downloaded),
+                CopyArgument.Number("failed", failures.Count));
     }
 
     public void CopyId(string id)
@@ -1029,7 +1048,7 @@ public sealed partial class CollectionsViewModel : PageViewModel
         if (string.IsNullOrWhiteSpace(id))
             return;
         bool copied = _clipboard?.TrySetText(id) == true;
-        StatusText = copied ? $"ID “{id}” copiado para a área de transferência." : "Não foi possível copiar o ID do aplicativo.";
+        StatusText = CopyText(copied ? "status.identifierCopied" : "status.copyFailed");
     }
 
     private async Task ImportAsync()
@@ -1045,11 +1064,11 @@ public sealed partial class CollectionsViewModel : PageViewModel
             foreach (ProfileManifest manifest in manifests)
                 SelectedProfile = AddProfile(manifest);
             Save();
-            StatusText = $"{manifests.Count} coleção(ões) importada(s).";
+            StatusText = CopyPlural("status.profilesImported", manifests.Count);
         }
         catch (Exception exception)
         {
-            ReportError(exception);
+            ReportCopyError(exception, "Collections.Import");
         }
     }
 
@@ -1068,11 +1087,11 @@ public sealed partial class CollectionsViewModel : PageViewModel
             if (path is null)
                 return;
             await AtomicFile.WriteAllTextAsync(path, ProfileDocumentService.Serialize(profile.Snapshot()));
-            StatusText = $"Coleção exportada para {Path.GetFileName(path)}.";
+            StatusText = CopyText("status.profileExported");
         }
         catch (Exception exception)
         {
-            ReportError(exception);
+            ReportCopyError(exception, "Collections.Export");
         }
     }
 
@@ -1090,15 +1109,14 @@ public sealed partial class CollectionsViewModel : PageViewModel
             {
                 IReadOnlyList<PowerShellScriptDiagnostic> diagnostics = await _scriptAnalyzer.AnalyzeAsync(script);
                 if (diagnostics.Count > 0)
-                    throw new InvalidDataException("O script não passou na validação:\n" +
-                        string.Join("\n", diagnostics.Take(8).Select(item => $"{item.RuleName}: {item.Message}")));
+                    throw new InvalidDataException("Collection script validation failed.");
             }
             await AtomicFile.WriteAllTextAsync(path, script, new UTF8Encoding(true));
-            StatusText = $"Script PowerShell salvo em {Path.GetFileName(path)}.";
+            StatusText = CopyText("status.instructionsExported");
         }
         catch (Exception exception)
         {
-            ReportError(exception);
+            ReportCopyError(exception, "Collections.ExportInstructions");
         }
     }
 
@@ -1108,7 +1126,7 @@ public sealed partial class CollectionsViewModel : PageViewModel
             || (!item.App.Source.Equals("chocolatey", StringComparison.OrdinalIgnoreCase)
                 && _installOptions?.Get(item.Id, item.App.Source) is { CustomArguments: not null and not "" })).ToArray();
         if (unsupported.Length > 0)
-            throw new InvalidOperationException("Itens incompatíveis com exportação de script: " + string.Join(", ", unsupported.Select(item => item.Name)));
+            throw new InvalidOperationException("Collection contains items that cannot be exported.");
         return new CollectionScriptService(_installOptions).Build(profile.Items.Select(item => item.App),
             app => profile.Items.First(item => ReferenceEquals(item.App, app)).ImportedReference?.PinnedVersion
                 ?? (app.Source.Equals("chocolatey", StringComparison.OrdinalIgnoreCase) ? app.Version : null));
@@ -1121,7 +1139,7 @@ public sealed partial class CollectionsViewModel : PageViewModel
         PackageItemViewModel[] selected = SelectedProfile?.Items.Where(item => item.IsSelected).ToArray() ?? [];
         if (selected.Length == 0)
         {
-            StatusText = "Selecione aplicativos para criar o ZIP.";
+            StatusText = CopyText("status.selectForExport");
             return;
         }
 
@@ -1134,7 +1152,7 @@ public sealed partial class CollectionsViewModel : PageViewModel
         HasError = false;
         OfflineProgress = 0;
         OfflineProgressIndeterminate = true;
-        OfflineStatusText = "Validando o script de instalação…";
+        OfflineStatusText = CopyText("progress.preparingExport");
         HasOfflineReport = false;
         OfflineReportItems.Clear();
         _lastOfflineResult = null;
@@ -1147,8 +1165,7 @@ public sealed partial class CollectionsViewModel : PageViewModel
             IReadOnlyList<PowerShellScriptDiagnostic> diagnostics =
                 _scriptAnalyzer is null ? [] : await _scriptAnalyzer.AnalyzeAsync(OfflineCollectionExportService.GetInstallationScript(), token);
             if (diagnostics.Count > 0)
-                throw new InvalidDataException("O script do ZIP não passou na validação:\n" +
-                    string.Join("\n", diagnostics.Take(8).Select(item => $"{item.RuleName}: {item.Message}")));
+                throw new InvalidDataException("Collection script validation failed.");
 
             OfflineCollectionRequest[] requests = selected.Select(item =>
                 new OfflineCollectionRequest(item.Id, item.Name, item.App.Source,
@@ -1162,7 +1179,7 @@ public sealed partial class CollectionsViewModel : PageViewModel
             _lastOfflineName = SelectedProfile.Title;
             var progress = new Progress<OfflineCollectionProgress>(value =>
             {
-                OfflineStatusText = value.Message;
+                OfflineStatusText = CopyText("progress.exporting");
                 OfflineProgressIndeterminate = value.Percentage is null;
                 if (value.Percentage is { } percentage)
                     OfflineProgress = percentage;
@@ -1172,13 +1189,12 @@ public sealed partial class CollectionsViewModel : PageViewModel
         }
         catch (OperationCanceledException exception) when (token.IsCancellationRequested || exception is OfficeElevationCanceledException)
         {
-            StatusText = "Exportação cancelada. Nenhum ZIP incompleto foi publicado.";
+            StatusText = CopyText("status.exportCanceled");
         }
         catch (Exception exception)
         {
-            ErrorTitle = "Não foi possível criar o ZIP da coleção";
-            ReportError(exception);
-            StatusText = "A exportação falhou. Confira os detalhes acima.";
+            ReportCopyError(exception, "Collections.OfflineExport");
+            StatusText = CopyText("status.exportFailed");
         }
         finally
         {
@@ -1195,12 +1211,12 @@ public sealed partial class CollectionsViewModel : PageViewModel
         IsExportingOffline = true;
         OfflineProgress = 0;
         OfflineProgressIndeterminate = true;
-        OfflineStatusText = "Tentando novamente apenas os itens que falharam…";
+        OfflineStatusText = CopyText("progress.retrying");
         try
         {
             var progress = new Progress<OfflineCollectionProgress>(value =>
             {
-                OfflineStatusText = value.Message;
+                OfflineStatusText = CopyText("progress.exporting");
                 OfflineProgressIndeterminate = value.Percentage is null;
                 if (value.Percentage is { } percentage)
                     OfflineProgress = percentage;
@@ -1212,13 +1228,12 @@ public sealed partial class CollectionsViewModel : PageViewModel
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            StatusText = "Retentativa cancelada; os itens já verificados foram preservados.";
+            StatusText = CopyText("status.retryCanceled");
         }
         catch (Exception exception)
         {
-            ErrorTitle = "Não foi possível repetir os itens que falharam";
-            ReportError(exception);
-            StatusText = "A retentativa falhou. Os itens já verificados no ZIP foram preservados.";
+            ReportCopyError(exception, "Collections.OfflineRetry");
+            StatusText = CopyText("status.retryFailed");
         }
         finally
         {
@@ -1234,15 +1249,22 @@ public sealed partial class CollectionsViewModel : PageViewModel
         HasOfflineZip = !string.IsNullOrWhiteSpace(result.FilePath);
         OfflineReportItems.Clear();
         foreach (OfflineCollectionReportItem item in result.ReportItems ?? [])
-            OfflineReportItems.Add(item);
+            OfflineReportItems.Add(item with
+            {
+                Status = item.Status == "Falhou" ? CopyText("report.failed")
+                    : item.Status == "Incluído com aviso" ? CopyText("report.includedWithWarning")
+                    : CopyText("report.included"),
+                Stage = string.Empty,
+                Reason = item.Status == "Falhou" ? CopyText("report.failureDetailsInTechnicalDetails") : string.Empty
+            });
 
         int total = OfflineReportItems.Count;
-        int failed = OfflineReportItems.Count(item => item.Status == "Falhou");
+        int failed = OfflineReportItems.Count(item => item.Status == CopyText("report.failed"));
         int included = total - failed;
-        int warnings = OfflineReportItems.Count(item => item.Status == "Incluído com aviso");
+        int warnings = OfflineReportItems.Count(item => item.Status == CopyText("report.includedWithWarning"));
         OfflineSummaryText = result.FilePath is null
-            ? $"Nenhum ZIP criado · 0 de {total} incluídos · {failed} falharam"
-            : $"{included} de {total} incluídos · {warnings} com aviso";
+            ? CopyText("report.noneCreated", CopyArgument.Number("total", total), CopyArgument.Number("failed", failed))
+            : CopyText("report.summary", CopyArgument.Number("included", included), CopyArgument.Number("total", total), CopyArgument.Number("warnings", warnings));
         HasOfflineReport = total > 0;
         CanRetryOfflineFailures = failed > 0;
         OpenOfflineZipFolderCommand.NotifyCanExecuteChanged();
@@ -1255,16 +1277,13 @@ public sealed partial class CollectionsViewModel : PageViewModel
     {
         if (_offlineZipPath is null || _desktop is null)
         {
-            ErrorTitle = "Pasta do ZIP indisponível";
-            ErrorMessage = "O serviço para abrir pastas não está disponível.";
-            HasError = true;
+            ErrorTitle = _copy.Get(new("collections.error.title")); ErrorMessage = _copy.Get(new("collections.error.generic")); HasError = true;
             return;
         }
         try { _desktop.OpenFolder(Path.GetDirectoryName(Path.GetFullPath(_offlineZipPath))!); }
         catch (Exception exception)
         {
-            ErrorTitle = "Não foi possível abrir a pasta do ZIP";
-            ReportError(exception);
+            ReportCopyError(exception, "Collections.OpenExportFolder");
         }
     }
 
@@ -1272,21 +1291,17 @@ public sealed partial class CollectionsViewModel : PageViewModel
     {
         if (_clipboard is null || OfflineReportItems.Count == 0)
         {
-            ErrorTitle = "Relatório indisponível";
-            ErrorMessage = "O relatório ou o serviço de área de transferência não está disponível.";
-            HasError = true;
+            ErrorTitle = _copy.Get(new("collections.error.title")); ErrorMessage = _copy.Get(new("collections.error.generic")); HasError = true;
             return;
         }
         string report = AotJson.Serialize(new OfflineCollectionReport(1, DateTimeOffset.UtcNow, OfflineReportItems.ToArray()),
             new JsonSerializerOptions { WriteIndented = true });
         if (!_clipboard.TrySetText(report))
         {
-            ErrorTitle = "Não foi possível copiar o relatório";
-            ErrorMessage = "O Windows não conseguiu acessar a área de transferência.";
-            HasError = true;
+            ErrorTitle = _copy.Get(new("collections.error.title")); ErrorMessage = _copy.Get(new("collections.error.generic")); HasError = true;
             return;
         }
-        StatusText = "Relatório copiado.";
+        StatusText = CopyText("status.reportCopied");
     }
 
     private Task DeleteAsync() => DeleteAsync(alreadyConfirmed: false);
@@ -1299,7 +1314,7 @@ public sealed partial class CollectionsViewModel : PageViewModel
             return;
         try
         {
-            if (!alreadyConfirmed && !await _presentation.ConfirmAsync("Excluir coleção", $"Excluir “{profile.Title}”? Os aplicativos instalados permanecerão no Windows.", "Excluir"))
+            if (!alreadyConfirmed && !await _presentation.ConfirmAsync(CopyText("dialog.delete.title"), CopyText("dialog.delete.message", CopyArgument.Text("profile", profile.Title)), CopyText("action.delete")))
                 return;
             int index = Profiles.IndexOf(profile);
             profile.PropertyChanged -= Profile_PropertyChanged;
@@ -1315,7 +1330,7 @@ public sealed partial class CollectionsViewModel : PageViewModel
         }
         catch (Exception exception)
         {
-            ReportError(exception);
+            ReportCopyError(exception, "Collections.DeleteProfile");
         }
     }
 
@@ -1325,14 +1340,14 @@ public sealed partial class CollectionsViewModel : PageViewModel
             return;
         try
         {
-            if (!await _presentation.ConfirmAsync("Limpar coleção?", $"Os {profile.Items.Count} aplicativos de “{profile.Title}” serão removidos.", "Limpar coleção"))
+            if (!await _presentation.ConfirmAsync(CopyText("dialog.clear.title"), CopyText("dialog.clear.message"), CopyText("action.clear")))
                 return;
             profile.Items.Clear();
-            StatusText = "Coleção limpa.";
+            StatusText = CopyText("status.collectionCleared");
         }
         catch (Exception exception)
         {
-            ReportError(exception);
+            ReportCopyError(exception, "Collections.ClearProfile");
         }
     }
 
@@ -1351,7 +1366,7 @@ public sealed partial class CollectionsViewModel : PageViewModel
         }
         catch (Exception exception)
         {
-            ReportError(exception);
+            ReportCopyError(exception, "Collections.Load");
         }
         finally
         {
@@ -1375,7 +1390,7 @@ public sealed partial class CollectionsViewModel : PageViewModel
         }
         catch (Exception exception)
         {
-            ReportError(exception);
+            ReportCopyError(exception, "Collections.Save");
         }
     }
 }

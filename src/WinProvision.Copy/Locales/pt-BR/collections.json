@@ -44,4 +44,52 @@
   ,"collections.action.exportScript": { "role": "MenuAction", "text": "Exportar instrução" }
   ,"collections.action.offlineExport": { "role": "MenuAction", "text": "Preparar pacote" }
   ,"collections.action.offlineCancel": { "role": "Action", "text": "Cancelar exportação" }
+  ,"collections.status.itemUpdated": { "role": "Status", "text": "Atualizado em {profile}" }
+  ,"collections.status.alreadyAdded": { "role": "Status", "text": "{package} já está em {profile}" }
+  ,"collections.status.itemAdded": { "role": "Status", "text": "{package} em {profile}" }
+  ,"collections.status.provisioningSaved": { "role": "Status", "text": "Configurações salvas" }
+  ,"collections.status.profileNameRequired": { "role": "Status", "text": "Informar um nome" }
+  ,"collections.status.profileRenamed": { "role": "Status", "text": "Coleção renomeada: {profile}" }
+  ,"collections.status.itemsRemoved.one": { "role": "Status", "text": "1 aplicativo removido" }
+  ,"collections.status.itemsRemoved.other": { "role": "Status", "text": "{count} aplicativos removidos" }
+  ,"collections.status.currentAppSkipped": { "role": "Status", "text": "WinProvision Store ignorado" }
+  ,"collections.status.selectInstallable": { "role": "Status", "text": "Selecionar aplicativos" }
+  ,"collections.status.alreadyInstalled": { "role": "Status", "text": "Itens já instalados" }
+  ,"collections.status.installUnavailable": { "role": "Status", "text": "Instalação indisponível" }
+  ,"collections.status.installFailures.one": { "role": "Status", "text": "1 instalação não concluída" }
+  ,"collections.status.installFailures.other": { "role": "Status", "text": "{count} falhas" }
+  ,"collections.status.installQueued.one": { "role": "Status", "text": "1 item enviado" }
+  ,"collections.status.installQueued.other": { "role": "Status", "text": "{count} itens enviados" }
+  ,"collections.status.installPartial": { "role": "Status", "text": "{completed}/{failed} falhas" }
+  ,"collections.status.itemQueued": { "role": "Status", "text": "{package} enviado" }
+  ,"collections.status.officeOptionsInvalid": { "role": "Status", "text": "Revisar as opções" }
+  ,"collections.status.officeItemUnavailable": { "role": "Status", "text": "Instalação indisponível" }
+  ,"collections.status.downloadUnavailable": { "role": "Status", "text": "Download indisponível" }
+  ,"collections.status.selectDownloadable": { "role": "Status", "text": "Selecionar itens para baixar" }
+  ,"collections.progress.downloading": { "role": "Status", "text": "Baixando {current}/{total}" }
+  ,"collections.status.downloaded.one": { "role": "Status", "text": "1 item baixado" }
+  ,"collections.status.downloaded.other": { "role": "Status", "text": "{count} itens baixados" }
+  ,"collections.status.downloadPartial": { "role": "Status", "text": "{completed}/{failed} falhas" }
+  ,"collections.status.identifierCopied": { "role": "Status", "text": "Identificador copiado" }
+  ,"collections.status.copyFailed": { "role": "Status", "text": "Não foi possível copiar" }
+  ,"collections.status.profilesImported.one": { "role": "Status", "text": "1 coleção importada" }
+  ,"collections.status.profilesImported.other": { "role": "Status", "text": "{count} coleções importadas" }
+  ,"collections.status.profileExported": { "role": "Status", "text": "Coleção exportada" }
+  ,"collections.status.instructionsExported": { "role": "Status", "text": "Instruções exportadas" }
+  ,"collections.status.selectForExport": { "role": "Status", "text": "Selecionar aplicativos" }
+  ,"collections.progress.preparingExport": { "role": "Status", "text": "Preparando pacote" }
+  ,"collections.progress.exporting": { "role": "Status", "text": "Preparando itens" }
+  ,"collections.status.exportCanceled": { "role": "Status", "text": "Exportação cancelada" }
+  ,"collections.status.exportFailed": { "role": "Status", "text": "Exportação não concluída" }
+  ,"collections.progress.retrying": { "role": "Status", "text": "Preparando nova tentativa" }
+  ,"collections.status.retryCanceled": { "role": "Status", "text": "Nova tentativa cancelada" }
+  ,"collections.status.retryFailed": { "role": "Status", "text": "Nova tentativa não concluída" }
+  ,"collections.report.failed": { "role": "Status", "text": "Falhou" }
+  ,"collections.report.includedWithWarning": { "role": "Status", "text": "Incluído com aviso" }
+  ,"collections.report.included": { "role": "Status", "text": "Incluído" }
+  ,"collections.report.failureDetailsInTechnicalDetails": { "role": "Status", "text": "Consultar detalhes técnicos" }
+  ,"collections.report.noneCreated": { "role": "Subtitle", "text": "Nenhum pacote · {failed}/{total} falhas" }
+  ,"collections.report.summary": { "role": "Subtitle", "text": "{included}/{total} prontos · {warnings} avisos" }
+  ,"collections.error.title": { "role": "Title", "text": "Ação não concluída" }
+  ,"collections.error.generic": { "role": "Subtitle", "text": "Tentar novamente mais tarde" }
 }
