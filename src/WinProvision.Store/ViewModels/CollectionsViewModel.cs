@@ -11,6 +11,8 @@ using WinProvision.Core.Services;
 using WinProvision.Core.Services.Office;
 using WinProvision.Core.Services.Profile;
 using WinProvision.Store.Services;
+using WinProvision.Copy;
+using WinProvision.Copy.Composition;
 
 namespace WinProvision.Store.ViewModels;
 
@@ -43,6 +45,8 @@ public sealed partial class CollectionProfile : ObservableObject
 [WinRT.GeneratedBindableCustomProperty]
 public sealed partial class CollectionsViewModel : PageViewModel
 {
+    private readonly ICopyProvider _copy;
+    private readonly Describe _describe;
     private readonly IPackageBackend _backend;
     private readonly IPresentationService _presentation;
     private readonly IClipboardService? _clipboard;
@@ -126,10 +130,10 @@ public sealed partial class CollectionsViewModel : PageViewModel
     public partial string EstimatedTimeText { get; set; } = "—";
 
     [ObservableProperty]
-    public partial string EmptyStateTitle { get; set; } = "Sua coleção está vazia";
+    public partial string EmptyStateTitle { get; set; } = "";
 
     [ObservableProperty]
-    public partial string EmptyStateMessage { get; set; } = "Adicione aplicativos pela página Descobrir ou importe uma coleção JSON.";
+    public partial string EmptyStateMessage { get; set; } = "";
 
     [ObservableProperty]
     public partial bool HasItems { get; set; }
@@ -210,7 +214,8 @@ public sealed partial class CollectionsViewModel : PageViewModel
         IOfficeCollectionInstaller? officeInstaller = null,
         IStoreCatalog? store = null, IUiDispatcher? dispatcher = null, WinProvision.PackageManagement.ApplicationEngine? engine = null,
         IServiceProvider? serviceProvider = null, OperationPreferencesService? operationPreferences = null,
-        IDesktopIntegrationService? desktop = null)
+        IDesktopIntegrationService? desktop = null,
+        ICopyProvider? copy = null)
     {
         _backend = backend;
         _engine = engine;
@@ -226,6 +231,9 @@ public sealed partial class CollectionsViewModel : PageViewModel
         _scriptAnalyzer = scriptAnalyzer;
         _officeInstaller = officeInstaller;
         _desktop = desktop;
+        _copy = copy ?? serviceProvider?.GetService<ICopyProvider>() ?? new CopyProvider();
+        _describe = new Describe(_copy);
+        _copy.Changed += CopyProvider_Changed;
         _path = storagePath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvisionStore.WinUI3", "collections.json");
 
         NewCommand = new RelayCommand(CreateProfile);
@@ -252,6 +260,8 @@ public sealed partial class CollectionsViewModel : PageViewModel
     public bool HasSelectedPackages => SelectedProfile?.Items.Any(item => item.IsSelected) == true;
     public bool HasSelectedOfflineExportablePackages => SelectedProfile?.Items.Any(item => item.IsSelected
         && !string.Equals(item.App.Source, "msstore", StringComparison.OrdinalIgnoreCase)) == true;
+
+    private void CopyProvider_Changed(object? sender, EventArgs e) => UpdateStatus();
 
     partial void OnSelectedProfileChanged(CollectionProfile? value)
     {
@@ -558,15 +568,16 @@ public sealed partial class CollectionsViewModel : PageViewModel
         CanRemove = selected > 0 && !IsBusy;
         CanEditProfile = SelectedProfile is { IsDefault: false };
         MasterSelection = visibleSelected == 0 ? false : visibleSelected == visible ? true : null;
-        SelectAllText = visible > 0 && Items.All(item => item.IsSelected) ? "Desmarcar todos" : "Selecionar todos";
-        SelectionSummaryText = $"{selected} selecionado(s) · {total} aplicativo(s)";
-        StatusText = SelectedProfile is null ? "Nenhuma coleção selecionada." : $"Coleção “{SelectedProfile.Title}” · {total} aplicativo(s)";
-        EmptyStateTitle = SearchText.Length > 0 || OnlySelected || !AllSources
-            ? "Nenhum aplicativo encontrado"
-            : "Sua coleção está vazia";
-        EmptyStateMessage = SearchText.Length > 0 || OnlySelected || !AllSources
-            ? "Ajuste os filtros ou limpe a pesquisa para ver os aplicativos desta coleção."
-            : "Adicione aplicativos pela página Descobrir, importe um perfil JSON ou crie uma nova coleção.";
+        SelectAllText = _copy.Get(new(visible > 0 && Items.All(item => item.IsSelected)
+            ? "collections.action.clearSelection" : "collections.action.selectAll"));
+        SelectionSummaryText = _copy.Get(new("collections.status.selection"),
+            CopyArgument.Number("selected", selected), CopyArgument.Number("total", total));
+        StatusText = SelectedProfile is null ? _copy.Get(new("collections.status.noneSelected"))
+            : _copy.Get(new("collections.status.profile"), CopyArgument.Text("profile", SelectedProfile.Title), CopyArgument.Number("count", total));
+        EmptyStateDescription emptyState = _describe.EmptyState(SearchText.Length > 0 || OnlySelected || !AllSources
+            ? "collections.search" : "collections");
+        EmptyStateTitle = emptyState.Title;
+        EmptyStateMessage = emptyState.Subtitle ?? string.Empty;
 
         UpdateEstimates();
         OnPropertyChanged(nameof(HasSelectedPackages));

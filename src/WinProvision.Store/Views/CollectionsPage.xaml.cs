@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using WinProvision.Store.ViewModels;
 using WinProvision.Store.Services;
 using WinProvision.Core.Models;
+using WinProvision.Copy;
 
 namespace WinProvision.Store.Views;
 
@@ -11,12 +12,14 @@ public sealed partial class CollectionsPage : Page
     public CollectionsViewModel ViewModel { get; }
     public CollectionsPackageScreenProvider ScreenProvider { get; }
     public AccountSyncViewModel Account { get; }
+    private readonly ICopyProvider _copy;
 
-    public CollectionsPage(CollectionsViewModel viewModel, PackageScreenProviderRegistry registry, AccountSyncViewModel account)
+    public CollectionsPage(CollectionsViewModel viewModel, PackageScreenProviderRegistry registry, AccountSyncViewModel account, ICopyProvider copy)
     {
         ViewModel = viewModel;
         ScreenProvider = (CollectionsPackageScreenProvider)registry.Resolve(PackageScreenCatalog.Default.Get("collections"));
         Account = account;
+        _copy = copy;
         InitializeComponent();
     }
 
@@ -50,11 +53,11 @@ public sealed partial class CollectionsPage : Page
                     break;
             }
         }
-        catch (Exception exception)
+        catch (Exception)
         {
-            ViewModel.StatusText = $"Não foi possível concluir a ação: {exception.Message}";
+            ViewModel.StatusText = _copy.Get(new("collections.status.actionFailed"));
             ViewModel.HasError = true;
-            ViewModel.ErrorMessage = exception.Message;
+            ViewModel.ErrorMessage = _copy.Get(new("collections.status.actionFailed"));
         }
     }
 
@@ -65,10 +68,10 @@ public sealed partial class CollectionsPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Renomear coleção",
+            Title = _copy.Get(new("collections.dialog.rename.title")),
             Content = editor,
-            PrimaryButtonText = "Salvar",
-            CloseButtonText = "Cancelar",
+            PrimaryButtonText = _copy.Get(new("collections.action.save")),
+            CloseButtonText = _copy.Get(new("collections.action.cancel")),
             DefaultButton = ContentDialogButton.Primary
         };
         editor.Loaded += (_, _) => { editor.Focus(Microsoft.UI.Xaml.FocusState.Programmatic); editor.SelectAll(); };
@@ -81,10 +84,10 @@ public sealed partial class CollectionsPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Excluir coleção",
-            Content = $"Deseja excluir a coleção “{profile.Title}”?",
-            PrimaryButtonText = "Excluir",
-            CloseButtonText = "Cancelar",
+            Title = _copy.Get(new("collections.dialog.delete.title")),
+            Content = _copy.Get(new("collections.dialog.delete.message"), CopyArgument.Text("profile", profile.Title)),
+            PrimaryButtonText = _copy.Get(new("collections.action.delete")),
+            CloseButtonText = _copy.Get(new("collections.action.cancel")),
             DefaultButton = ContentDialogButton.Close
         };
         if (await ContentDialogCoordinator.ShowAsync(dialog) == ContentDialogResult.Primary) await ViewModel.DeleteCommand.ExecuteAsync(null);
@@ -96,10 +99,10 @@ public sealed partial class CollectionsPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Limpar coleção",
-            Content = "Remover todos os aplicativos da coleção atual?",
-            PrimaryButtonText = "Limpar",
-            CloseButtonText = "Cancelar",
+            Title = _copy.Get(new("collections.dialog.clear.title")),
+            Content = _copy.Get(new("collections.dialog.clear.message")),
+            PrimaryButtonText = _copy.Get(new("collections.action.clear")),
+            CloseButtonText = _copy.Get(new("collections.action.cancel")),
             DefaultButton = ContentDialogButton.Close
         };
         if (await ContentDialogCoordinator.ShowAsync(dialog) == ContentDialogResult.Primary) await ViewModel.ClearCommand.ExecuteAsync(null);

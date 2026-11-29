@@ -1,0 +1,47 @@
+{
+  "empty.collections.title": { "role": "Title", "text": "Coleção vazia" },
+  "empty.collections.subtitle": { "role": "Subtitle", "text": "Adicionar aplicativos ou importar uma coleção" },
+  "collections.action.retryFailed": { "role": "Action", "text": "Tentar novamente" },
+  "collections.hint.retryUnavailable": { "role": "Hint", "text": "Aguardar a operação atual" },
+  "collections.action.openFolder": { "role": "Action", "text": "Abrir pasta" },
+  "collections.action.copyReport": { "role": "Action", "text": "Copiar relatório" },
+  "collections.dialog.rename.title": { "role": "Title", "text": "Renomear coleção" },
+  "collections.dialog.delete.title": { "role": "Title", "text": "Excluir coleção" },
+  "collections.dialog.delete.message": { "role": "Subtitle", "text": "Excluir {profile}? Os aplicativos instalados permanecem." },
+  "collections.dialog.clear.title": { "role": "Title", "text": "Limpar coleção" },
+  "collections.dialog.clear.message": { "role": "Subtitle", "text": "Remover todos os aplicativos da coleção atual?" },
+  "collections.action.save": { "role": "Action", "text": "Salvar" },
+  "collections.action.cancel": { "role": "Action", "text": "Cancelar" },
+  "collections.action.delete": { "role": "Action", "text": "Excluir" },
+  "collections.action.clear": { "role": "Action", "text": "Limpar" },
+  "collections.status.actionFailed": { "role": "Status", "text": "Ação não concluída" }
+  ,"collections.action.clearSelection": { "role": "Action", "text": "Desmarcar todos" }
+  ,"collections.action.selectAll": { "role": "Action", "text": "Selecionar todos" }
+  ,"collections.status.selection": { "role": "Status", "text": "{selected}/{total} marcados" }
+  ,"collections.status.noneSelected": { "role": "Status", "text": "Nenhuma coleção selecionada" }
+  ,"collections.status.profile": { "role": "Status", "text": "{profile} · {count} itens" }
+  ,"empty.collections.search.title": { "role": "Title", "text": "Nenhum aplicativo encontrado" }
+  ,"empty.collections.search.subtitle": { "role": "Subtitle", "text": "Ajustar os filtros para ver os aplicativos" }
+  ,"collections.subtitle.one": { "role": "Subtitle", "text": "1 aplicativo na coleção" }
+  ,"collections.subtitle.other": { "role": "Subtitle", "text": "{count} aplicativos na coleção" }
+  ,"collections.search.placeholder": { "role": "Hint", "text": "Pesquisar na coleção…" }
+  ,"collections.filter.profile": { "role": "Hint", "text": "Coleção" }
+  ,"collections.action.install": { "role": "Action", "text": "Instalar" }
+  ,"collections.action.installSelected": { "role": "Action", "text": "Instalar selecionados" }
+  ,"collections.action.installAdmin": { "role": "MenuAction", "text": "Instalar como admin" }
+  ,"collections.action.installInteractive": { "role": "MenuAction", "text": "Instalar com janela" }
+  ,"collections.action.installAll": { "role": "Action", "text": "Instalar todos" }
+  ,"collections.action.newCollection": { "role": "Action", "text": "Nova coleção" }
+  ,"collections.action.openCollection": { "role": "Action", "text": "Importar coleção" }
+  ,"collections.action.saveCollection": { "role": "Action", "text": "Exportar coleção" }
+  ,"collections.action.importCloud": { "role": "MenuAction", "text": "Importar da nuvem" }
+  ,"collections.action.renameCollection": { "role": "Action", "text": "Renomear coleção" }
+  ,"collections.action.deleteCollection": { "role": "Action", "text": "Excluir coleção" }
+  ,"collections.action.clearCollection": { "role": "Action", "text": "Limpar coleção" }
+  ,"collections.action.removeFromCollection": { "role": "MenuAction", "text": "Remover da coleção" }
+  ,"collections.action.details": { "role": "Action", "text": "Detalhes" }
+  ,"collections.action.download": { "role": "Action", "text": "Baixar" }
+  ,"collections.action.exportScript": { "role": "MenuAction", "text": "Exportar instrução" }
+  ,"collections.action.offlineExport": { "role": "MenuAction", "text": "Preparar pacote" }
+  ,"collections.action.offlineCancel": { "role": "Action", "text": "Cancelar exportação" }
+}

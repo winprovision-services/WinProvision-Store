@@ -7,6 +7,8 @@ using WinProvision.Core.Models;
 using WinProvision.Core.Models.Office;
 using WinProvision.Core.Services;
 using WinProvision.Store.Services;
+using WinProvision.Copy;
+using WinProvision.Copy.Composition;
 
 namespace WinProvision.Store.ViewModels;
 
@@ -14,6 +16,8 @@ namespace WinProvision.Store.ViewModels;
 [WinRT.GeneratedBindableCustomProperty]
 public sealed partial class CollectionsPackageScreenProvider : IPackageScreenProvider, IDisposable
 {
+    private ICopyProvider CopyProvider => ((IPackageScreenProvider)this).CopyProvider;
+    private Describe TextDescription => ((IPackageScreenProvider)this).TextDescription;
     private readonly CollectionsViewModel _viewModel;
     private readonly PackageScreenSourceRegistry _sources;
     private readonly ApplicationPreferencesService _preferences;
@@ -51,6 +55,7 @@ public sealed partial class CollectionsPackageScreenProvider : IPackageScreenPro
         BuildActions();
         BuildFilters();
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
+        CopyProvider.Changed += CopyProvider_Changed;
         _viewModel.Items.CollectionChanged += Items_CollectionChanged;
         _preferences.PackageManagerEnabledChanged += PackageManagerEnabledChanged;
         _visuals.PackageIconsChanged += PackageIconsChanged;
@@ -67,12 +72,11 @@ public sealed partial class CollectionsPackageScreenProvider : IPackageScreenPro
     /// <summary>Requests page-owned dialogs, navigation, and cloud account actions.</summary>
     public event Action<string>? PresentationActionRequested;
 
-    public string Subtitle => PackageScreenCatalog.Default.FormatSubtitle(Definition,
-        _viewModel.SelectedProfile?.Items.Count ?? 0, _viewModel.Items.Count, _viewModel.SelectedProfile?.Items.Count(item => item.IsSelected) ?? 0);
+    public string Subtitle => CopyProvider.Plural(new("collections.subtitle"), _viewModel.SelectedProfile?.Items.Count ?? 0);
     public string StatusText => _viewModel.IsExportingOffline ? _viewModel.OfflineStatusText
         : _viewModel.HasOfflineReport ? string.Empty : _viewModel.StatusText;
     public string SearchText { get => _viewModel.SearchText; set => _viewModel.SearchText = value; }
-    public string SearchPlaceholder => PackageScreenCatalog.Default.GetText("search.placeholder", "Pesquisar nome ou ID…");
+    public string SearchPlaceholder => CopyProvider.Get(new("collections.search.placeholder"));
     public string ViewMode { get => _viewModel.ViewMode; set => _viewModel.SetViewMode(value); }
     public string SortBy { get => _viewModel.SortField.ToLowerInvariant(); set => _viewModel.SetSort(ToSortField(value)); }
     public bool SortAscending { get => _viewModel.SortAscending; set => _viewModel.SetSort(_viewModel.SortField, value); }
@@ -80,19 +84,35 @@ public sealed partial class CollectionsPackageScreenProvider : IPackageScreenPro
     public double? Progress => _viewModel.IsExportingOffline && !_viewModel.OfflineProgressIndeterminate ? _viewModel.OfflineProgress : null;
     public string? ErrorText => _viewModel.HasError ? _viewModel.ErrorMessage : null;
     public string? ErrorTitle => _viewModel.ErrorTitle;
+    public string RetryOfflineFailuresText => CopyProvider.Get(new("collections.action.retryFailed"));
+    public string RetryOfflineUnavailableHint => CopyProvider.Get(new("collections.hint.retryUnavailable"));
+    public string OpenOfflineFolderText => CopyProvider.Get(new("collections.action.openFolder"));
+    public string CopyOfflineReportText => CopyProvider.Get(new("collections.action.copyReport"));
     public bool IsFilterOpen { get => _isFilterOpen; set { if (_isFilterOpen == value) return; _isFilterOpen = value; OnPropertyChanged(nameof(IsFilterOpen)); } }
     public bool HasActiveFilters => _viewModel.OnlySelected || !_viewModel.SourceWinget || !_viewModel.SourceMsStore
         || !_viewModel.SourceOffice || !_viewModel.SourceChocolatey || _viewModel.SearchMode != "both" || !string.IsNullOrWhiteSpace(_viewModel.SearchText);
     public int SelectedCount => Rows.Count(item => item.IsSelected);
     public bool? MasterSelection => SelectedCount == 0 ? false : SelectedCount == Rows.Count ? true : null;
-    public string EmptyTitle => _viewModel.HasNoResults ? "Nenhum aplicativo encontrado" : _viewModel.EmptyStateTitle;
-    public string EmptyMessage => _viewModel.EmptyStateMessage;
+    public string EmptyTitle => TextDescription.EmptyState(_viewModel.HasNoResults ? "collections.search" : "collections").Title;
+    public string EmptyMessage => TextDescription.EmptyState(_viewModel.HasNoResults ? "collections.search" : "collections").Subtitle ?? string.Empty;
     public IAsyncRelayCommand RefreshCommand { get; }
     public ICommand ToggleSelectAllCommand { get; }
     public ICommand SetSortCommand { get; }
     public ICommand SetViewModeCommand { get; }
     public ICommand SetFilterCommand { get; }
     public ICommand ToggleRowSelectionCommand { get; }
+
+    private void CopyProvider_Changed(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(RetryOfflineFailuresText));
+        OnPropertyChanged(nameof(RetryOfflineUnavailableHint));
+        OnPropertyChanged(nameof(OpenOfflineFolderText));
+        OnPropertyChanged(nameof(CopyOfflineReportText));
+        OnPropertyChanged(nameof(Subtitle));
+        OnPropertyChanged(nameof(SearchPlaceholder));
+        OnPropertyChanged(nameof(EmptyTitle));
+        OnPropertyChanged(nameof(EmptyMessage));
+    }
 
     private void BuildActions()
     {
@@ -151,7 +171,7 @@ public sealed partial class CollectionsPackageScreenProvider : IPackageScreenPro
             }
             else if (section.Id.Equals("profiles", StringComparison.OrdinalIgnoreCase))
             {
-                Filters.Add(new("profile", "Coleção", "choice", selectedValue: _viewModel.SelectedProfile?.Title,
+                Filters.Add(new("profile", CopyProvider.Get(new("collections.filter.profile")), "choice", selectedValue: _viewModel.SelectedProfile?.Title,
                     values: _viewModel.Profiles.Select(profile => new PackageScreenFilterValue(profile.Title, profile.Title)).ToArray(), command: SetFilterCommand));
             }
             else if (section.Id.Equals("search", StringComparison.OrdinalIgnoreCase))
@@ -379,6 +399,7 @@ public sealed partial class CollectionsPackageScreenProvider : IPackageScreenPro
     public ICommand? GetActionCommand(string actionId, PackageScreenRow? row = null) =>
         row is not null && _contextActions.TryGetValue(actionId, out PackageScreenAction? context) ? context.Command
         : _actions.TryGetValue(actionId, out PackageScreenAction? action) ? action.Command : null;
+    public string? GetActionTitle(string actionId) => CopyProvider.Get(new($"collections.action.{actionId}"));
     public object? GetActionParameter(string actionId, PackageScreenRow? row = null) => row;
     public int? GetConfirmationItemCount(string actionId, PackageScreenRow? row = null) =>
         actionId.Equals("installAll", StringComparison.OrdinalIgnoreCase)
@@ -393,6 +414,7 @@ public sealed partial class CollectionsPackageScreenProvider : IPackageScreenPro
     public void Dispose()
     {
         if (_disposed) return; _disposed = true;
+        CopyProvider.Changed -= CopyProvider_Changed;
         _viewModel.PropertyChanged -= ViewModel_PropertyChanged; _viewModel.Items.CollectionChanged -= Items_CollectionChanged;
         _preferences.PackageManagerEnabledChanged -= PackageManagerEnabledChanged;
         _visuals.PackageIconsChanged -= PackageIconsChanged;

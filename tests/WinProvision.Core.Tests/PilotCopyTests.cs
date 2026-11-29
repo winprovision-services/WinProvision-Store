@@ -112,7 +112,9 @@ public sealed class PilotCopyTests
             "Views/InstalledPackagesPage.xaml.cs", "Views/UpdatesPage.xaml.cs",
             "Controls/UpdatesDialogs.xaml", "Controls/UpdatesDialogs.xaml.cs",
             "Controls/DiscoverShowcase.xaml", "Controls/DiscoverShowcase.xaml.cs", "Views/HomePage.xaml.cs",
-            "ViewModels/StorefrontViewModel.cs", "Services/ManualInstallPresentationService.cs"
+            "ViewModels/StorefrontViewModel.cs", "Services/ManualInstallPresentationService.cs",
+            "Views/CollectionsPage.xaml", "Views/CollectionsPage.xaml.cs", "ViewModels/CollectionsViewModel.cs",
+            "ViewModels/CollectionsPackageScreenProvider.cs"
         ];
         string source = string.Join("\n", sources.Select(FileFromStore).Select(File.ReadAllText));
         HashSet<string> mapped = MappedKeys().Select(key => key.Value).ToHashSet(StringComparer.Ordinal);
@@ -165,8 +167,11 @@ public sealed class PilotCopyTests
             Assert.False(CopyRules.HasRestrictedTerm(entry.Role, entry.Text), key);
         }
 
-        var copyKeysInUi = Regex.Matches(source, "\"((?:operation|operations|notification|error|packages)\\.[a-zA-Z0-9.]+)\"")
+        var copyKeysInUi = Regex.Matches(source, "\"((?:operation|operations|notification|error|packages|collections)\\.[a-zA-Z0-9.]+)\"")
             .Select(match => match.Groups[1].Value)
+            .Where(key => !key.EndsWith(".", StringComparison.Ordinal))
+            .Where(key => key != "collections.json")
+            .Where(key => key != "collections.search")
             .Where(key => !key.StartsWith("operations.output.history"))
             .Distinct(StringComparer.Ordinal);
         foreach (string key in copyKeysInUi)
@@ -205,6 +210,7 @@ public sealed class PilotCopyTests
         Assert.Contains("history", titles);
         Assert.Contains("operations", titles);
         Assert.Contains("packages", titles);
+        Assert.Contains("collections", titles);
         Assert.Contains("discover.error", titles);
         foreach (string area in titles)
         {
@@ -357,8 +363,12 @@ public sealed class PilotCopyTests
         var discoverXaml = XDocument.Load(FileFromStore("Controls/DiscoverShowcase.xaml"));
         foreach (var element in discoverXaml.Descendants().Where(element => element.Name.LocalName is "TextBlock" or "Button" or "HyperlinkButton"))
         {
-            if (element.Attribute("Text") is { } textAttribute && textAttribute.Value != "★") Assert.StartsWith("{", textAttribute.Value);
-            if (element.Attribute("Content") is { } contentAttribute) Assert.StartsWith("{", contentAttribute.Value);
+            if (element.Attribute("Text") is { } textAttribute && textAttribute.Value != "★")
+                Assert.True(textAttribute.Value.StartsWith("{", StringComparison.Ordinal),
+                    $"Controls/DiscoverShowcase.xaml: literal visível detectado: \"{textAttribute.Value}\"");
+            if (element.Attribute("Content") is { } contentAttribute)
+                Assert.True(contentAttribute.Value.StartsWith("{", StringComparison.Ordinal),
+                    $"Controls/DiscoverShowcase.xaml: literal visível detectado: \"{contentAttribute.Value}\"");
         }
         var packageDetails = XDocument.Load(FileFromStore("Controls/AppDetailsOverlay.xaml"));
         foreach (var element in packageDetails.Descendants())
@@ -374,6 +384,17 @@ public sealed class PilotCopyTests
                     Assert.StartsWith("{", attribute.Value);
             }
         }
+        var collections = XDocument.Load(FileFromStore("Views/CollectionsPage.xaml"));
+        foreach (var element in collections.Descendants())
+        foreach (var attribute in element.Attributes())
+        {
+            bool textAttribute = attribute.Name.LocalName is "Text" or "Content" or "Header" or "Description" or "PlaceholderText" or "ToolTip";
+            if (textAttribute && !string.IsNullOrWhiteSpace(attribute.Value))
+                Assert.True(attribute.Value.StartsWith("{", StringComparison.Ordinal),
+                    $"Views/CollectionsPage.xaml: literal visível detectado: \"{attribute.Value}\"");
+        }
+        string collectionsPageCode = File.ReadAllText(FileFromStore("Views/CollectionsPage.xaml.cs"));
+        Assert.DoesNotMatch("(?:Content|Text|Title|PrimaryButtonText|CloseButtonText)\\s*=\\s*\"[^\"]*[À-ž]", collectionsPageCode);
 
         string viewModel = File.ReadAllText(FileFromStore("ViewModels/OperationsViewModel.cs"));
         Assert.DoesNotContain("RouteLabel", viewModel, StringComparison.Ordinal);
@@ -421,7 +442,7 @@ public sealed class PilotCopyTests
         foreach (WingetFailureReason reason in Enum.GetValues<WingetFailureReason>())
             yield return OperationCopy.Failure(reason);
         foreach (string language in new[] { "pt-BR", "en-US" })
-        foreach (string area in new[] { "installed", "updates", "discover" })
+        foreach (string area in new[] { "installed", "updates", "discover", "collections" })
         foreach (string key in ReadCatalog(language).Keys.Where(key => key.StartsWith(area + ".", StringComparison.Ordinal)
             || key.StartsWith("empty." + area + ".", StringComparison.Ordinal)))
             yield return new CopyKey(key);

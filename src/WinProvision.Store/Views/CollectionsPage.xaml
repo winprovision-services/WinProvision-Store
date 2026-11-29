@@ -41,14 +41,14 @@
                     <TextBlock Text="{x:Bind ViewModel.OfflineSummaryText, Mode=OneWay}"
                         FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                        <Button Content="Tentar novamente os que falharam"
+                        <Button Content="{x:Bind ScreenProvider.RetryOfflineFailuresText, Mode=OneWay}"
                             Command="{x:Bind ViewModel.RetryOfflineFailuresCommand}"
                             Visibility="{x:Bind ViewModel.CanRetryOfflineFailures, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
-                            ToolTipService.ToolTip="A retentativa fica indisponível enquanto outra operação está em andamento." />
-                        <Button Content="Abrir pasta do ZIP"
+                            ToolTipService.ToolTip="{x:Bind ScreenProvider.RetryOfflineUnavailableHint, Mode=OneWay}" />
+                        <Button Content="{x:Bind ScreenProvider.OpenOfflineFolderText, Mode=OneWay}"
                             Command="{x:Bind ViewModel.OpenOfflineZipFolderCommand}"
                             IsEnabled="{x:Bind ViewModel.HasOfflineZip, Mode=OneWay}" />
-                        <Button Content="Copiar relatório"
+                        <Button Content="{x:Bind ScreenProvider.CopyOfflineReportText, Mode=OneWay}"
                             Command="{x:Bind ViewModel.CopyOfflineReportCommand}" />
                     </StackPanel>
                 </Grid>
