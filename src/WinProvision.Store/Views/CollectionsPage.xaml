@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:WinProvision.Store.Controls"
+    xmlns:core="using:WinProvision.Core.Models"
     xmlns:services="using:WinProvision.Store.Services"
     x:Name="CollectionsRoot"
     Background="Transparent"
@@ -55,7 +56,7 @@
                 <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
                     <ItemsControl ItemsSource="{x:Bind ViewModel.OfflineReportItems, Mode=OneWay}">
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate>
+                            <DataTemplate x:DataType="core:OfflineCollectionReportItem">
                                 <Border Padding="8" Margin="0,0,0,4" CornerRadius="6"
                                     Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
                                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
@@ -66,18 +67,18 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                                                <TextBlock Text="{x:Bind Name, Mode=OneTime}" FontWeight="SemiBold"
                                                     TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding Version}"
-                                                    Visibility="{Binding Version, Converter={StaticResource NullToVisibilityConverter}}"
+                                                <TextBlock Text="{x:Bind Version, Mode=OneTime}"
+                                                    Visibility="{x:Bind Version, Mode=OneTime, Converter={StaticResource NullToVisibilityConverter}}"
                                                     Opacity="0.8" />
                                             </StackPanel>
-                                            <TextBlock Grid.Column="1" Text="{Binding Status}" FontWeight="SemiBold" />
+                                            <TextBlock Grid.Column="1" Text="{x:Bind Status, Mode=OneTime}" FontWeight="SemiBold" />
                                         </Grid>
-                                        <TextBlock Text="{Binding Stage}" FontSize="12" Opacity="0.8"
-                                            Visibility="{Binding Status, Converter={StaticResource OfflineReportStageVisibilityConverter}}" />
-                                        <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" FontSize="12"
-                                            Visibility="{Binding Reason, Converter={StaticResource NullToVisibilityConverter}}" />
+                                        <TextBlock Text="{x:Bind Stage, Mode=OneTime}" FontSize="12" Opacity="0.8"
+                                            Visibility="{x:Bind Status, Mode=OneTime, Converter={StaticResource OfflineReportStageVisibilityConverter}}" />
+                                        <TextBlock Text="{x:Bind Reason, Mode=OneTime}" TextWrapping="Wrap" FontSize="12"
+                                            Visibility="{x:Bind Reason, Mode=OneTime, Converter={StaticResource NullToVisibilityConverter}}" />
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>
