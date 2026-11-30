@@ -1,16 +1,54 @@
 {
-  "about.dialog.title": { "role": "Title", "text": "Sobre" },
-  "about.product.name": { "role": "Title", "text": "WinProvision Store" },
-  "about.version": { "role": "Status", "text": "Versão {version}" },
-  "about.tab.overview": { "role": "Title", "text": "Sobre" },
-  "about.tab.licenses": { "role": "Title", "text": "Licenças" },
-  "about.links.title": { "role": "Title", "text": "Links" },
-  "about.links.home": { "role": "Action", "text": "Página inicial" },
-  "about.links.repository": { "role": "Action", "text": "Repositório" },
-  "about.links.report": { "role": "Action", "text": "Relatar problema" },
-  "about.links.failure": { "role": "Status", "text": "Não foi possível abrir o link" },
-  "about.close": { "role": "Action", "text": "Fechar" },
-  "about.license.label": { "role": "Subtitle", "text": "Licença" },
-  "about.source.label": { "role": "Action", "text": "Fonte" },
-  "about.licenseTerms.label": { "role": "Action", "text": "Termos" }
+  "about.dialog.title": {
+    "role": "Title",
+    "text": "Sobre"
+  },
+  "about.product.name": {
+    "role": "Title",
+    "text": "WinProvision Store"
+  },
+  "about.version": {
+    "role": "Status",
+    "text": "Versão {version}"
+  },
+  "about.tab.overview": {
+    "role": "Title",
+    "text": "Sobre"
+  },
+  "about.tab.licenses": {
+    "role": "Title",
+    "text": "Licenças"
+  },
+  "about.links.title": {
+    "role": "Title",
+    "text": "Links"
+  },
+  "about.links.home": {
+    "role": "Action",
+    "text": "Página inicial"
+  },
+  "about.links.repository": {
+    "role": "Action",
+    "text": "Repositório"
+  },
+  "about.links.report": {
+    "role": "Action",
+    "text": "Relatar problema"
+  },
+  "about.links.failure": {
+    "role": "Status",
+    "text": "Não foi possível abrir o link"
+  },
+  "about.license.label": {
+    "role": "Subtitle",
+    "text": "Licença"
+  },
+  "about.source.label": {
+    "role": "Action",
+    "text": "Fonte"
+  },
+  "about.licenseTerms.label": {
+    "role": "Action",
+    "text": "Termos"
+  }
 }

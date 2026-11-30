@@ -174,11 +174,6 @@
     "role": "Action",
     "text": "Add"
   },
-  "managers.cancel": {
-    "draft": true,
-    "role": "Action",
-    "text": "Cancel"
-  },
   "managers.confirmAction": {
     "draft": true,
     "role": "DialogMessage",

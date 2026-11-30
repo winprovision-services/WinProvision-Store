@@ -1,9 +1,4 @@
 {
-  "packages.action.cancel": {
-    "role": "Action",
-    "text": "Cancelar",
-    "draft": true
-  },
   "packages.action.closeEsc": {
     "role": "Action",
     "text": "Fechar",

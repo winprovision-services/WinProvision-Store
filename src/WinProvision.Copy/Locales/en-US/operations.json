@@ -139,16 +139,6 @@
     "text": "More options",
     "draft": true
   },
-  "operations.button.cancel": {
-    "role": "Action",
-    "text": "Cancel",
-    "draft": true
-  },
-  "operations.button.close": {
-    "role": "Action",
-    "text": "Close",
-    "draft": true
-  },
   "operations.menu.header.retryFailed": {
     "role": "MenuAction",
     "text": "Retry failed",
@@ -219,14 +209,21 @@
     "text": "Copy",
     "draft": true
   },
-  "operations.output.close": {
+  "operations.action.install": {
     "role": "Action",
-    "text": "Close",
+    "text": "Install",
     "draft": true
   },
-  "operations.action.install": { "role": "Action", "text": "Install", "draft": true },
-  "operations.action.update": { "role": "Action", "text": "Update", "draft": true },
-  "operations.action.uninstall": { "role": "Action", "text": "Uninstall", "draft": true },
+  "operations.action.update": {
+    "role": "Action",
+    "text": "Update",
+    "draft": true
+  },
+  "operations.action.uninstall": {
+    "role": "Action",
+    "text": "Uninstall",
+    "draft": true
+  },
   "operation.language.portuguese": {
     "role": "Action",
     "text": "Português",
@@ -235,6 +232,16 @@
   "operation.language.english": {
     "role": "Action",
     "text": "English",
+    "draft": true
+  },
+  "operations.tooltip.packageOnly": {
+    "role": "Hint",
+    "text": "Available for packages only",
+    "draft": true
+  },
+  "operations.tooltip.installLocationMissing": {
+    "role": "Hint",
+    "text": "Install location unavailable",
     "draft": true
   }
 }

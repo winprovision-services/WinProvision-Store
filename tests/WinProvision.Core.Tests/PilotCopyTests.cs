@@ -123,10 +123,11 @@ public sealed class PilotCopyTests
             "Views/PackageManagersPage.xaml", "Views/PackageManagersPage.xaml.cs",
             "ViewModels/PackageManagersViewModel.cs", "ViewModels/PackageManagerRowViewModel.cs",
             "ViewModels/PackageManagerSettingsFieldViewModel.cs", "Services/PackageManagerSettingsAdapters.BuiltIn.cs",
+            "Services/OperationActionResolver.cs", "Services/PackageScreenActionExecutor.cs",
             "MainWindow.xaml", "MainWindow.xaml.cs", "Assets/main-shell.json", "Services/MainShellCatalog.cs",
             "Controls/NoticeBar.xaml", "Controls/NoticeBar.xaml.cs", "Services/NoticeCatalogService.cs",
             "ViewModels/NoticeOption.cs", "ViewModels/SettingsViewModel.Elevation.cs", "Assets/notices.json",
-            "Services/AboutContentCatalog.cs", "Views/AboutDialogRenderer.cs", "Assets/about-content.json"
+            "Services/AboutContentCatalog.cs", "Views/AboutDialogRenderer.cs", "Assets/about-content.json", "Services/PresentationService.cs"
         ];
         string source = string.Join("\n", sources.Select(FileFromStore).Select(File.ReadAllText));
         HashSet<string> mapped = MappedKeys().Select(key => key.Value).ToHashSet(StringComparer.Ordinal);
@@ -187,7 +188,7 @@ public sealed class PilotCopyTests
             Assert.False(CopyRules.HasRestrictedTerm(entry.Role, entry.Text), key);
         }
 
-        var copyKeysInUi = Regex.Matches(source, "\"((?:operation|operations|notification|notice|error|packages|collections|lan|shell|about)\\.[a-zA-Z0-9.]+)\"")
+        var copyKeysInUi = Regex.Matches(source, "\"((?:common|operation|operations|notification|notice|error|packages|collections|lan|shell|about)\\.[a-zA-Z0-9.]+)\"")
             .Select(match => match.Groups[1].Value)
             .Where(key => !key.EndsWith(".", StringComparison.Ordinal))
             .Where(key => key != "collections.json")
@@ -532,7 +533,7 @@ public sealed class PilotCopyTests
     {
         AssertXamlHasNoCopyLiterals("MainWindow.xaml", ["WinProvision Store", "WinProvision"]);
         AssertXamlHasNoCopyLiterals("Controls/NoticeBar.xaml", []);
-        foreach (string relative in new[] { "MainWindow.xaml.cs", "Views/AboutDialogRenderer.cs" })
+        foreach (string relative in new[] { "MainWindow.xaml.cs", "Views/AboutDialogRenderer.cs", "Services/PresentationService.cs" })
         {
             string source = File.ReadAllText(FileFromStore(relative));
             Match literal = Regex.Match(source, "(?:Title|Content|Text|Header|PlaceholderText|PrimaryButtonText|CloseButtonText)\\s*=\\s*\"[^\"]*[A-Za-zÀ-ÿ][^\"]*\"");

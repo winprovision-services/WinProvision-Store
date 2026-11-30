@@ -37,13 +37,13 @@ public sealed partial class InstalledPackagesPage : Page
             if (_ignoredUpdatesDialog is not null)
             {
                 _ignoredUpdatesDialog.Title = Text("updates.dialog.ignored.title");
-                _ignoredUpdatesDialog.CloseButtonText = Text("updates.dialog.close");
+                _ignoredUpdatesDialog.CloseButtonText = ViewModel.CopyProvider.Get(new("common.close"));
                 _ignoredUpdatesDialog.Content = CreateIgnoredUpdatesContent();
             }
             if (_uninstallOptionsDialog is not null)
             {
                 _uninstallOptionsDialog.Title = Text("installed.dialog.uninstallOptions.title");
-                _uninstallOptionsDialog.CloseButtonText = Text("updates.dialog.close");
+                _uninstallOptionsDialog.CloseButtonText = ViewModel.CopyProvider.Get(new("common.close"));
                 _uninstallOptionsDialog.Content = new TextBlock
                 {
                     Text = Text("installed.dialog.uninstallOptions.description"),
@@ -104,7 +104,7 @@ public sealed partial class InstalledPackagesPage : Page
             XamlRoot = XamlRoot,
             Title = Text("updates.dialog.ignored.title"),
             Content = CreateIgnoredUpdatesContent(),
-            CloseButtonText = Text("updates.dialog.close"),
+            CloseButtonText = ViewModel.CopyProvider.Get(new("common.close")),
             DefaultButton = ContentDialogButton.Close
         };
         try { await ContentDialogCoordinator.ShowAsync(_ignoredUpdatesDialog); }
@@ -181,7 +181,7 @@ public sealed partial class InstalledPackagesPage : Page
                 Text = Text("installed.dialog.uninstallOptions.description"),
                 TextWrapping = TextWrapping.Wrap
             },
-            CloseButtonText = Text("updates.dialog.close"),
+            CloseButtonText = ViewModel.CopyProvider.Get(new("common.close")),
             DefaultButton = ContentDialogButton.Close
         };
         _uninstallOptionsDialog = dialog;

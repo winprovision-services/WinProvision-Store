@@ -260,9 +260,9 @@ public sealed record OperationActionCatalog(IReadOnlyList<OperationActionDefinit
                 null, locked));
         string[] finished = ["Completed", "Failed", "Canceled", "Unconfirmed"];
         string[] all = ["Queued", "Running", "Completed", "Failed", "Canceled", "Unconfirmed"];
-        Add("cancel", "item", "cancelOperation", "operations.button.cancel", "dismiss", "primary", "primary", 0,
+        Add("cancel", "item", "cancelOperation", "common.cancel", "dismiss", "primary", "primary", 0,
             ["Queued", "Running"], [], [], "hide", true);
-        Add("close", "item", "removeOperation", "operations.button.close", "dismiss", "primary", "primary", 1,
+        Add("close", "item", "removeOperation", "common.close", "dismiss", "primary", "primary", 1,
             finished, [], [], "hide", true);
         Add("output", "item", "showOperationOutput", "operations.menu.item.output", "document", "menu", "operation", 0, all, [], [], "hide");
         Add("packageDetails", "item", "showPackageDetails", "operations.menu.item.packageDetails", "info", "menu", "operation", 10, all, [], ["hasPackage"], "disable");
@@ -299,7 +299,7 @@ public static class OperationActionRegistry
 {
     private static readonly HashSet<string> TextKeys = new(StringComparer.Ordinal)
     {
-        "operations.button.cancel", "operations.button.close", "operations.menu.item.output",
+        "operations.menu.item.output",
         "operations.menu.item.packageDetails", "operations.menu.item.installOptions", "operations.menu.item.installLocation",
         "operations.menu.item.retry", "operations.menu.item.replayElevated", "operations.menu.item.replayInteractive",
         "operations.menu.item.cancel", "operations.menu.item.remove", "operations.menu.header.retryFailed",

@@ -43,12 +43,12 @@ public sealed partial class UpdatesDialogs : UserControl
         IgnoredUpdatesSubtitleText.Text = Text("ignored.subtitle");
         IgnoredUpdatesEmptyModalText.Text = Text("ignored.empty");
         RestoreAllIgnoredText.Text = Text("ignored.restoreAll");
-        CloseIgnoredFooterButton.Content = Text("close");
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(CloseIgnoredButton, Text("close"));
+        CloseIgnoredFooterButton.Content = ViewModel.CopyProvider.Get(new("common.close"));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(CloseIgnoredButton, ViewModel.CopyProvider.Get(new("common.close")));
         ManualUpdateTitleText.Text = Text("manual.title");
         ManualUpdateSubtitleText.Text = Text("manual.subtitle");
         ManualPackageIdBox.PlaceholderText = Text("manual.packagePlaceholder");
-        CancelManualButton.Content = Text("cancel");
+        CancelManualButton.Content = ViewModel.CopyProvider.Get(new("common.cancel"));
         ManualExecuteButton.Content = Text("manual.execute");
         UpdateOptionsTitleText.Text = Text("options.title");
         AutomaticUpdatesTitleText.Text = Text("options.autoTitle");
@@ -60,7 +60,7 @@ public sealed partial class UpdatesDialogs : UserControl
         AutomationActionTitleText.Text = Text("options.actionTitle");
         SelectAllDefaultTitleText.Text = Text("options.selectAllTitle");
         SelectAllDefaultDescriptionText.Text = Text("options.selectAllDescription");
-        CloseOptionsButton.Content = Text("close");
+        CloseOptionsButton.Content = ViewModel.CopyProvider.Get(new("common.close"));
         ApplyOptionsButton.Content = Text("apply");
         SetComboLabels(UpdateScheduleComboBox, new Dictionary<string, string>
         {

@@ -463,14 +463,6 @@
     "role": "Action",
     "text": "Restaurar"
   },
-  "updates.dialog.close": {
-    "role": "Action",
-    "text": "Fechar"
-  },
-  "updates.dialog.cancel": {
-    "role": "Action",
-    "text": "Cancelar"
-  },
   "updates.status.optionUnavailable": {
     "role": "Status",
     "text": "Opção indisponível"

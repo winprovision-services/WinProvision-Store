@@ -101,7 +101,7 @@ internal static class AboutDialogRenderer
             Width = 32, Height = 32, MinWidth = 32, Padding = new Thickness(0), CornerRadius = new CornerRadius(8),
             Background = (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"]
         };
-        AutomationProperties.SetName(close, catalog.GetText("about.close"));
+        AutomationProperties.SetName(close, catalog.GetText("common.close"));
         Grid.SetColumn(close, 1);
         titleRow.Children.Add(close);
         AutomationProperties.SetName(titleRow, catalog.GetText("about.dialog.title"));

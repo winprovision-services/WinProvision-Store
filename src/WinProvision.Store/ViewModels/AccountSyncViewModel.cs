@@ -100,7 +100,7 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
     public bool ShowEmptyCloudFiles => IsConnected && !IsLoadingCloudFiles && CloudFiles.Count == 0;
     public string AuthorizeHint => Copy("hint.authorize");
     public string ConnectAction => Copy("action.connect");
-    public string CancelAction => Copy("action.cancel");
+    public string CancelAction => _copy.Get(new("common.cancel"));
     public string DisconnectAction => Copy("action.unlink");
     public string CopyCodeAction => Copy("action.copyCode");
     public string BackupAction => Copy("action.backup");

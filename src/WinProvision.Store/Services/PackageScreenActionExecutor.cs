@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Input;
 using System.Windows.Input;
+using WinProvision.Copy;
 using WinProvision.Core.Models;
 using WinProvision.Store.ViewModels;
 
@@ -36,7 +37,7 @@ public static class PackageScreenActionExecutor
                     PackageScreenCatalog.Default.GetText("actions.confirm.title", "Confirmar ação"),
                     message,
                     PackageScreenCatalog.Default.GetText("actions.confirm.continue", "Continuar"),
-                    PackageScreenCatalog.Default.GetText("actions.confirm.cancel", "Cancelar")))
+                    provider.CopyProvider.Get(new("common.cancel"))))
                 return;
         }
 

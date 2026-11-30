@@ -82,7 +82,7 @@ public sealed partial class PackageManagersPage : Page, ITitleBarSearchTarget
                     Title = _copy.Get(new("managers.confirmTitle"), CopyArgument.Text("action", action.Label)),
                     Content = _copy.Get(new("managers.confirmAction")),
                     PrimaryButtonText = action.Label,
-                    CloseButtonText = _copy.Get(new("managers.cancel")),
+                    CloseButtonText = _copy.Get(new("common.cancel")),
                     DefaultButton = ContentDialogButton.Close
                 };
                 if (await ContentDialogCoordinator.ShowAsync(confirmation) != ContentDialogResult.Primary) return;
@@ -114,7 +114,7 @@ public sealed partial class PackageManagersPage : Page, ITitleBarSearchTarget
             Title = _copy.Get(new("managers.addSourceDialog")),
             Content = content,
             PrimaryButtonText = _copy.Get(new("managers.add")),
-            CloseButtonText = _copy.Get(new("managers.cancel")),
+            CloseButtonText = _copy.Get(new("common.cancel")),
             DefaultButton = ContentDialogButton.Primary
         };
         if (await ContentDialogCoordinator.ShowAsync(dialog) != ContentDialogResult.Primary) return;

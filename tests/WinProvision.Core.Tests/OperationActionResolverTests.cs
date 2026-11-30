@@ -93,7 +93,7 @@ public sealed class OperationActionResolverTests
         Assert.Single(primary, action => action.Visible);
         GoldenAction button = Assert.Single(primary, action => action.Visible);
         Assert.Equal(expectedPrimary, button.Id);
-        Assert.Equal(expectedPrimary == "cancel" ? "operations.button.cancel" : "operations.button.close", button.TextKey);
+        Assert.Equal(expectedPrimary == "cancel" ? "common.cancel" : "common.close", button.TextKey);
         Assert.Equal(expectedPrimary == "cancel" ? "cancelOperation" : "removeOperation", button.CommandId);
         Assert.True(button.Locked);
         bool finished = context.State is OperationState.Completed or OperationState.Failed or OperationState.Canceled or OperationState.Unconfirmed;

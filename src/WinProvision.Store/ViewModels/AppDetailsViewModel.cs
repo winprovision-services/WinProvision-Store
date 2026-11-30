@@ -1047,7 +1047,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
                 InstalledPackagesService.IsOffice(app.Id, app.Name)
                     ? _copy.Get(new("packages.confirm.uninstall.office"), CopyArgument.Text("product", "Microsoft Office"))
                     : _copy.Get(new("packages.confirm.uninstall.message"), CopyArgument.Text("package", app.Name)),
-                _copy.Get(new("operations.action.uninstall")), _copy.Get(new("packages.action.cancel")));
+                _copy.Get(new("operations.action.uninstall")), _copy.Get(new("common.cancel")));
             if (!confirmResult || _app != app)
                 return;
 

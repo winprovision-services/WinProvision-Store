@@ -58,7 +58,8 @@ internal sealed class AboutContentCatalog
         ["about.dialog.title"] = "Sobre", ["about.tab.overview"] = "Sobre", ["about.tab.licenses"] = "Licenças",
         ["about.product.name"] = "WinProvision Store", ["about.version"] = "Versão {version}",
         ["about.links.title"] = "Links", ["about.links.home"] = "Página inicial", ["about.links.repository"] = "Repositório",
-        ["about.links.report"] = "Relatar problema", ["about.links.failure"] = "Não foi possível abrir o link", ["about.close"] = "Fechar",
+        ["about.links.report"] = "Relatar problema", ["about.links.failure"] = "Não foi possível abrir o link",
+        ["common.close"] = "Fechar",
         ["about.license.label"] = "Licença", ["about.source.label"] = "Fonte", ["about.licenseTerms.label"] = "Termos"
     };
 

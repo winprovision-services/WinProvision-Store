@@ -73,7 +73,7 @@
       "whenUnavailable": "hide",
       "scope": "item",
       "enabledWhen": [],
-      "textKey": "operations.button.cancel",
+      "textKey": "common.cancel",
       "visibleWhen": [],
       "locked": true,
       "states": [
@@ -91,7 +91,7 @@
       "whenUnavailable": "hide",
       "scope": "item",
       "enabledWhen": [],
-      "textKey": "operations.button.close",
+      "textKey": "common.close",
       "visibleWhen": [],
       "locked": true,
       "states": [

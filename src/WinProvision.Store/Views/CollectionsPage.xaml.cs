@@ -71,7 +71,7 @@ public sealed partial class CollectionsPage : Page
             Title = _copy.Get(new("collections.dialog.rename.title")),
             Content = editor,
             PrimaryButtonText = _copy.Get(new("collections.action.save")),
-            CloseButtonText = _copy.Get(new("collections.action.cancel")),
+            CloseButtonText = _copy.Get(new("common.cancel")),
             DefaultButton = ContentDialogButton.Primary
         };
         editor.Loaded += (_, _) => { editor.Focus(Microsoft.UI.Xaml.FocusState.Programmatic); editor.SelectAll(); };
@@ -87,7 +87,7 @@ public sealed partial class CollectionsPage : Page
             Title = _copy.Get(new("collections.dialog.delete.title")),
             Content = _copy.Get(new("collections.dialog.delete.message"), CopyArgument.Text("profile", profile.Title)),
             PrimaryButtonText = _copy.Get(new("collections.action.delete")),
-            CloseButtonText = _copy.Get(new("collections.action.cancel")),
+            CloseButtonText = _copy.Get(new("common.cancel")),
             DefaultButton = ContentDialogButton.Close
         };
         if (await ContentDialogCoordinator.ShowAsync(dialog) == ContentDialogResult.Primary) await ViewModel.DeleteCommand.ExecuteAsync(null);
@@ -102,7 +102,7 @@ public sealed partial class CollectionsPage : Page
             Title = _copy.Get(new("collections.dialog.clear.title")),
             Content = _copy.Get(new("collections.dialog.clear.message")),
             PrimaryButtonText = _copy.Get(new("collections.action.clear")),
-            CloseButtonText = _copy.Get(new("collections.action.cancel")),
+            CloseButtonText = _copy.Get(new("common.cancel")),
             DefaultButton = ContentDialogButton.Close
         };
         if (await ContentDialogCoordinator.ShowAsync(dialog) == ContentDialogResult.Primary) await ViewModel.ClearCommand.ExecuteAsync(null);

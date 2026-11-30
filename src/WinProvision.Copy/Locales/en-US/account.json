@@ -44,11 +44,6 @@
     "role": "Action",
     "text": "Connect"
   },
-  "account.action.cancel": {
-    "draft": true,
-    "role": "Action",
-    "text": "Cancel"
-  },
   "account.action.unlink": {
     "draft": true,
     "role": "Action",

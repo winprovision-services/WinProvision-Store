@@ -579,16 +579,6 @@
     "text": "Restore",
     "draft": true
   },
-  "updates.dialog.close": {
-    "role": "Action",
-    "text": "Close",
-    "draft": true
-  },
-  "updates.dialog.cancel": {
-    "role": "Action",
-    "text": "Cancel",
-    "draft": true
-  },
   "updates.status.optionUnavailable": {
     "role": "Status",
     "text": "Option unavailable",

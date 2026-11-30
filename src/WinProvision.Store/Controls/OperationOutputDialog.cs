@@ -48,7 +48,7 @@ internal static class OperationOutputDialog
             Title = title,
             Content = panel,
             PrimaryButtonText = texts.Get(new("operations.output.copy")),
-            CloseButtonText = texts.Get(new("operations.output.close")),
+            CloseButtonText = texts.Get(new("common.close")),
             DefaultButton = ContentDialogButton.Close
         };
         if (await ContentDialogCoordinator.ShowAsync(dialog) == ContentDialogResult.Primary)

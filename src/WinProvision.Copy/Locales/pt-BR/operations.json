@@ -111,14 +111,6 @@
     "role": "Hint",
     "text": "Mais opções"
   },
-  "operations.button.cancel": {
-    "role": "Action",
-    "text": "Cancelar"
-  },
-  "operations.button.close": {
-    "role": "Action",
-    "text": "Fechar"
-  },
   "operations.menu.header.retryFailed": {
     "role": "MenuAction",
     "text": "Repetir falhas"
@@ -183,13 +175,18 @@
     "role": "Action",
     "text": "Copiar"
   },
-  "operations.output.close": {
+  "operations.action.install": {
     "role": "Action",
-    "text": "Fechar"
+    "text": "Instalar"
   },
-  "operations.action.install": { "role": "Action", "text": "Instalar" },
-  "operations.action.update": { "role": "Action", "text": "Atualizar" },
-  "operations.action.uninstall": { "role": "Action", "text": "Desinstalar" },
+  "operations.action.update": {
+    "role": "Action",
+    "text": "Atualizar"
+  },
+  "operations.action.uninstall": {
+    "role": "Action",
+    "text": "Desinstalar"
+  },
   "operation.language.portuguese": {
     "role": "Action",
     "text": "Português"
@@ -197,5 +194,13 @@
   "operation.language.english": {
     "role": "Action",
     "text": "English"
+  },
+  "operations.tooltip.packageOnly": {
+    "text": "Disponível apenas para pacotes",
+    "role": "Hint"
+  },
+  "operations.tooltip.installLocationMissing": {
+    "text": "Local de instalação indisponível",
+    "role": "Hint"
   }
 }

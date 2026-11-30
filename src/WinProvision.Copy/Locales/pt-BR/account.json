@@ -35,10 +35,6 @@
     "role": "Action",
     "text": "Conectar"
   },
-  "account.action.cancel": {
-    "role": "Action",
-    "text": "Cancelar"
-  },
   "account.action.unlink": {
     "role": "Action",
     "text": "Desvincular"

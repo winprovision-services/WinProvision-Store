@@ -139,10 +139,6 @@
     "role": "Action",
     "text": "Adicionar"
   },
-  "managers.cancel": {
-    "role": "Action",
-    "text": "Cancelar"
-  },
   "managers.confirmAction": {
     "role": "DialogMessage",
     "text": "Esta ação pode alterar as configurações do gerenciador."

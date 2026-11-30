@@ -1,0 +1,57 @@
+{
+  "common.close": {
+    "text": "Close",
+    "draft": true,
+    "role": "Action"
+  },
+  "common.cancel": {
+    "role": "Action",
+    "text": "Cancel",
+    "draft": true
+  },
+  "common.confirm": {
+    "role": "Action",
+    "text": "Confirm",
+    "draft": true
+  },
+  "common.import": {
+    "role": "Action",
+    "text": "Import",
+    "draft": true
+  },
+  "common.uninstall": {
+    "role": "Action",
+    "text": "Uninstall",
+    "draft": true
+  },
+  "common.removeStoreEdition": {
+    "role": "Subtitle",
+    "text": "Also remove Microsoft Store editions",
+    "draft": true
+  },
+  "common.fileType.csv": {
+    "role": "Title",
+    "text": "CSV file",
+    "draft": true
+  },
+  "common.fileType.powershell": {
+    "role": "Title",
+    "text": "PowerShell script",
+    "draft": true
+  },
+  "common.fileType.zip": {
+    "role": "Title",
+    "text": "ZIP file",
+    "draft": true
+  },
+  "common.fileType.text": {
+    "role": "Title",
+    "text": "Text file",
+    "draft": true
+  },
+  "common.fileType.profile": {
+    "role": "Title",
+    "text": "JSON profile",
+    "draft": true
+  }
+}

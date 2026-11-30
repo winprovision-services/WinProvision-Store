@@ -64,7 +64,7 @@ public sealed class OperationStatePresentationTests
             Assert.Equal(item.GetProperty("messageAlpha").GetDouble(), actual.MessageAlpha);
             Assert.Equal(item.GetProperty("messageFontFamily").GetString(), catalog.Theme.MessageFontFamily);
             Assert.Equal(item.GetProperty("primaryButton").GetString(),
-                state is OperationState.Queued or OperationState.Running ? "operations.button.cancel" : "operations.button.close");
+                state is OperationState.Queued or OperationState.Running ? "common.cancel" : "common.close");
             Assert.Equal(0d, item.GetProperty("trackAlpha").GetDouble());
             Assert.Equal(item.GetProperty("trackAlpha").GetDouble(), BrushAlpha(item.GetProperty("theme").GetString()!, actual.TrackColorToken), 5);
             Assert.Equal(1d, item.GetProperty("fillAlpha").GetDouble());

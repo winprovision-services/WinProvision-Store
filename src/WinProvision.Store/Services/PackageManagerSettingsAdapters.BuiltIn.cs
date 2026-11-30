@@ -309,7 +309,7 @@ public sealed class ChocolateyPackageManagerSettingsAdapter : PackageManagerSett
         bool confirmed = await _presentation.ConfirmAsync(
             _copy.Get(new("managers.confirmInstallChocolatey.title")),
             _copy.Get(new("managers.confirmInstallChocolatey.message")),
-            _copy.Get(new("managers.install")), _copy.Get(new("managers.cancel")));
+            _copy.Get(new("managers.install")), _copy.Get(new("common.cancel")));
         if (!confirmed) throw new OperationCanceledException("Instalação do Chocolatey cancelada.", cancellationToken);
 
         progress?.Report("Baixando o instalador oficial do Chocolatey…");

@@ -1,16 +1,67 @@
 {
-  "about.dialog.title": { "role": "Title", "text": "About" , "draft": true},
-  "about.product.name": { "role": "Title", "text": "WinProvision Store", "draft": true},
-  "about.version": { "role": "Status", "text": "Version {version}", "draft": true},
-  "about.tab.overview": { "role": "Title", "text": "About", "draft": true},
-  "about.tab.licenses": { "role": "Title", "text": "Licenses", "draft": true},
-  "about.links.title": { "role": "Title", "text": "Links", "draft": true},
-  "about.links.home": { "role": "Action", "text": "Home page", "draft": true},
-  "about.links.repository": { "role": "Action", "text": "Repository", "draft": true},
-  "about.links.report": { "role": "Action", "text": "Report issue", "draft": true},
-  "about.links.failure": { "role": "Status", "text": "Could not open the link", "draft": true},
-  "about.close": { "role": "Action", "text": "Close", "draft": true},
-  "about.license.label": { "role": "Subtitle", "text": "License", "draft": true},
-  "about.source.label": { "role": "Action", "text": "Source", "draft": true},
-  "about.licenseTerms.label": { "role": "Action", "text": "Terms", "draft": true}
+  "about.dialog.title": {
+    "role": "Title",
+    "text": "About",
+    "draft": true
+  },
+  "about.product.name": {
+    "role": "Title",
+    "text": "WinProvision Store",
+    "draft": true
+  },
+  "about.version": {
+    "role": "Status",
+    "text": "Version {version}",
+    "draft": true
+  },
+  "about.tab.overview": {
+    "role": "Title",
+    "text": "About",
+    "draft": true
+  },
+  "about.tab.licenses": {
+    "role": "Title",
+    "text": "Licenses",
+    "draft": true
+  },
+  "about.links.title": {
+    "role": "Title",
+    "text": "Links",
+    "draft": true
+  },
+  "about.links.home": {
+    "role": "Action",
+    "text": "Home page",
+    "draft": true
+  },
+  "about.links.repository": {
+    "role": "Action",
+    "text": "Repository",
+    "draft": true
+  },
+  "about.links.report": {
+    "role": "Action",
+    "text": "Report issue",
+    "draft": true
+  },
+  "about.links.failure": {
+    "role": "Status",
+    "text": "Could not open the link",
+    "draft": true
+  },
+  "about.license.label": {
+    "role": "Subtitle",
+    "text": "License",
+    "draft": true
+  },
+  "about.source.label": {
+    "role": "Action",
+    "text": "Source",
+    "draft": true
+  },
+  "about.licenseTerms.label": {
+    "role": "Action",
+    "text": "Terms",
+    "draft": true
+  }
 }

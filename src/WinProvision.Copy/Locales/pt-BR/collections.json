@@ -1,95 +1,370 @@
 {
-  "empty.collections.title": { "role": "Title", "text": "Coleção vazia" },
-  "empty.collections.subtitle": { "role": "Subtitle", "text": "Adicionar aplicativos ou importar uma coleção" },
-  "collections.action.retryFailed": { "role": "Action", "text": "Tentar novamente" },
-  "collections.hint.retryUnavailable": { "role": "Hint", "text": "Aguardar a operação atual" },
-  "collections.action.openFolder": { "role": "Action", "text": "Abrir pasta" },
-  "collections.action.copyReport": { "role": "Action", "text": "Copiar relatório" },
-  "collections.dialog.rename.title": { "role": "Title", "text": "Renomear coleção" },
-  "collections.dialog.delete.title": { "role": "Title", "text": "Excluir coleção" },
-  "collections.dialog.delete.message": { "role": "Subtitle", "text": "Excluir {profile}? Os aplicativos instalados permanecem." },
-  "collections.dialog.clear.title": { "role": "Title", "text": "Limpar coleção" },
-  "collections.dialog.clear.message": { "role": "Subtitle", "text": "Remover todos os aplicativos da coleção atual?" },
-  "collections.action.save": { "role": "Action", "text": "Salvar" },
-  "collections.action.cancel": { "role": "Action", "text": "Cancelar" },
-  "collections.action.delete": { "role": "Action", "text": "Excluir" },
-  "collections.action.clear": { "role": "Action", "text": "Limpar" },
-  "collections.status.actionFailed": { "role": "Status", "text": "Ação não concluída" }
-  ,"collections.action.clearSelection": { "role": "Action", "text": "Desmarcar todos" }
-  ,"collections.action.selectAll": { "role": "Action", "text": "Selecionar todos" }
-  ,"collections.status.selection": { "role": "Status", "text": "{selected}/{total} marcados" }
-  ,"collections.status.noneSelected": { "role": "Status", "text": "Nenhuma coleção selecionada" }
-  ,"collections.status.profile": { "role": "Status", "text": "{profile} · {count} itens" }
-  ,"empty.collections.search.title": { "role": "Title", "text": "Nenhum aplicativo encontrado" }
-  ,"empty.collections.search.subtitle": { "role": "Subtitle", "text": "Ajustar os filtros para ver os aplicativos" }
-  ,"collections.subtitle.one": { "role": "Subtitle", "text": "1 aplicativo na coleção" }
-  ,"collections.subtitle.other": { "role": "Subtitle", "text": "{count} aplicativos na coleção" }
-  ,"collections.search.placeholder": { "role": "Hint", "text": "Pesquisar na coleção…" }
-  ,"collections.filter.profile": { "role": "Hint", "text": "Coleção" }
-  ,"collections.action.install": { "role": "Action", "text": "Instalar" }
-  ,"collections.action.installSelected": { "role": "Action", "text": "Instalar selecionados" }
-  ,"collections.action.installAdmin": { "role": "MenuAction", "text": "Instalar como admin" }
-  ,"collections.action.installInteractive": { "role": "MenuAction", "text": "Instalar com janela" }
-  ,"collections.action.installAll": { "role": "Action", "text": "Instalar todos" }
-  ,"collections.action.newCollection": { "role": "Action", "text": "Nova coleção" }
-  ,"collections.action.openCollection": { "role": "Action", "text": "Importar coleção" }
-  ,"collections.action.saveCollection": { "role": "Action", "text": "Exportar coleção" }
-  ,"collections.action.importCloud": { "role": "MenuAction", "text": "Importar da nuvem" }
-  ,"collections.action.renameCollection": { "role": "Action", "text": "Renomear coleção" }
-  ,"collections.action.deleteCollection": { "role": "Action", "text": "Excluir coleção" }
-  ,"collections.action.clearCollection": { "role": "Action", "text": "Limpar coleção" }
-  ,"collections.action.removeFromCollection": { "role": "MenuAction", "text": "Remover da coleção" }
-  ,"collections.action.details": { "role": "Action", "text": "Detalhes" }
-  ,"collections.action.download": { "role": "Action", "text": "Baixar" }
-  ,"collections.action.exportScript": { "role": "MenuAction", "text": "Exportar instrução" }
-  ,"collections.action.offlineExport": { "role": "MenuAction", "text": "Preparar pacote" }
-  ,"collections.action.offlineCancel": { "role": "Action", "text": "Cancelar exportação" }
-  ,"collections.status.itemUpdated": { "role": "Status", "text": "Atualizado em {profile}" }
-  ,"collections.status.alreadyAdded": { "role": "Status", "text": "{package} já está em {profile}" }
-  ,"collections.status.itemAdded": { "role": "Status", "text": "{package} em {profile}" }
-  ,"collections.status.provisioningSaved": { "role": "Status", "text": "Configurações salvas" }
-  ,"collections.status.profileNameRequired": { "role": "Status", "text": "Informar um nome" }
-  ,"collections.status.profileRenamed": { "role": "Status", "text": "Coleção renomeada: {profile}" }
-  ,"collections.status.itemsRemoved.one": { "role": "Status", "text": "1 aplicativo removido" }
-  ,"collections.status.itemsRemoved.other": { "role": "Status", "text": "{count} aplicativos removidos" }
-  ,"collections.status.currentAppSkipped": { "role": "Status", "text": "WinProvision Store ignorado" }
-  ,"collections.status.selectInstallable": { "role": "Status", "text": "Selecionar aplicativos" }
-  ,"collections.status.alreadyInstalled": { "role": "Status", "text": "Itens já instalados" }
-  ,"collections.status.installUnavailable": { "role": "Status", "text": "Instalação indisponível" }
-  ,"collections.status.installFailures.one": { "role": "Status", "text": "1 instalação não concluída" }
-  ,"collections.status.installFailures.other": { "role": "Status", "text": "{count} falhas" }
-  ,"collections.status.installQueued.one": { "role": "Status", "text": "1 item enviado" }
-  ,"collections.status.installQueued.other": { "role": "Status", "text": "{count} itens enviados" }
-  ,"collections.status.installPartial": { "role": "Status", "text": "{completed}/{failed} falhas" }
-  ,"collections.status.itemQueued": { "role": "Status", "text": "{package} enviado" }
-  ,"collections.status.officeOptionsInvalid": { "role": "Status", "text": "Revisar as opções" }
-  ,"collections.status.officeItemUnavailable": { "role": "Status", "text": "Instalação indisponível" }
-  ,"collections.status.downloadUnavailable": { "role": "Status", "text": "Download indisponível" }
-  ,"collections.status.selectDownloadable": { "role": "Status", "text": "Selecionar itens para baixar" }
-  ,"collections.progress.downloading": { "role": "Status", "text": "Baixando {current}/{total}" }
-  ,"collections.status.downloaded.one": { "role": "Status", "text": "1 item baixado" }
-  ,"collections.status.downloaded.other": { "role": "Status", "text": "{count} itens baixados" }
-  ,"collections.status.downloadPartial": { "role": "Status", "text": "{completed}/{failed} falhas" }
-  ,"collections.status.identifierCopied": { "role": "Status", "text": "Identificador copiado" }
-  ,"collections.status.copyFailed": { "role": "Status", "text": "Não foi possível copiar" }
-  ,"collections.status.profilesImported.one": { "role": "Status", "text": "1 coleção importada" }
-  ,"collections.status.profilesImported.other": { "role": "Status", "text": "{count} coleções importadas" }
-  ,"collections.status.profileExported": { "role": "Status", "text": "Coleção exportada" }
-  ,"collections.status.instructionsExported": { "role": "Status", "text": "Instruções exportadas" }
-  ,"collections.status.selectForExport": { "role": "Status", "text": "Selecionar aplicativos" }
-  ,"collections.progress.preparingExport": { "role": "Status", "text": "Preparando pacote" }
-  ,"collections.progress.exporting": { "role": "Status", "text": "Preparando itens" }
-  ,"collections.status.exportCanceled": { "role": "Status", "text": "Exportação cancelada" }
-  ,"collections.status.exportFailed": { "role": "Status", "text": "Exportação não concluída" }
-  ,"collections.progress.retrying": { "role": "Status", "text": "Preparando nova tentativa" }
-  ,"collections.status.retryCanceled": { "role": "Status", "text": "Nova tentativa cancelada" }
-  ,"collections.status.retryFailed": { "role": "Status", "text": "Nova tentativa não concluída" }
-  ,"collections.report.failed": { "role": "Status", "text": "Falhou" }
-  ,"collections.report.includedWithWarning": { "role": "Status", "text": "Incluído com aviso" }
-  ,"collections.report.included": { "role": "Status", "text": "Incluído" }
-  ,"collections.report.failureDetailsInTechnicalDetails": { "role": "Status", "text": "Consultar detalhes técnicos" }
-  ,"collections.report.noneCreated": { "role": "Subtitle", "text": "Nenhum pacote · {failed}/{total} falhas" }
-  ,"collections.report.summary": { "role": "Subtitle", "text": "{included}/{total} prontos · {warnings} avisos" }
-  ,"collections.error.title": { "role": "Title", "text": "Ação não concluída" }
-  ,"collections.error.generic": { "role": "Subtitle", "text": "Tentar novamente mais tarde" }
+  "empty.collections.title": {
+    "role": "Title",
+    "text": "Coleção vazia"
+  },
+  "empty.collections.subtitle": {
+    "role": "Subtitle",
+    "text": "Adicionar aplicativos ou importar uma coleção"
+  },
+  "collections.action.retryFailed": {
+    "role": "Action",
+    "text": "Tentar novamente"
+  },
+  "collections.hint.retryUnavailable": {
+    "role": "Hint",
+    "text": "Aguardar a operação atual"
+  },
+  "collections.action.openFolder": {
+    "role": "Action",
+    "text": "Abrir pasta"
+  },
+  "collections.action.copyReport": {
+    "role": "Action",
+    "text": "Copiar relatório"
+  },
+  "collections.dialog.rename.title": {
+    "role": "Title",
+    "text": "Renomear coleção"
+  },
+  "collections.dialog.delete.title": {
+    "role": "Title",
+    "text": "Excluir coleção"
+  },
+  "collections.dialog.delete.message": {
+    "role": "Subtitle",
+    "text": "Excluir {profile}? Os aplicativos instalados permanecem."
+  },
+  "collections.dialog.clear.title": {
+    "role": "Title",
+    "text": "Limpar coleção"
+  },
+  "collections.dialog.clear.message": {
+    "role": "Subtitle",
+    "text": "Remover todos os aplicativos da coleção atual?"
+  },
+  "collections.action.save": {
+    "role": "Action",
+    "text": "Salvar"
+  },
+  "collections.action.delete": {
+    "role": "Action",
+    "text": "Excluir"
+  },
+  "collections.action.clear": {
+    "role": "Action",
+    "text": "Limpar"
+  },
+  "collections.status.actionFailed": {
+    "role": "Status",
+    "text": "Ação não concluída"
+  },
+  "collections.action.clearSelection": {
+    "role": "Action",
+    "text": "Desmarcar todos"
+  },
+  "collections.action.selectAll": {
+    "role": "Action",
+    "text": "Selecionar todos"
+  },
+  "collections.status.selection": {
+    "role": "Status",
+    "text": "{selected}/{total} marcados"
+  },
+  "collections.status.noneSelected": {
+    "role": "Status",
+    "text": "Nenhuma coleção selecionada"
+  },
+  "collections.status.profile": {
+    "role": "Status",
+    "text": "{profile} · {count} itens"
+  },
+  "empty.collections.search.title": {
+    "role": "Title",
+    "text": "Nenhum aplicativo encontrado"
+  },
+  "empty.collections.search.subtitle": {
+    "role": "Subtitle",
+    "text": "Ajustar os filtros para ver os aplicativos"
+  },
+  "collections.subtitle.one": {
+    "role": "Subtitle",
+    "text": "1 aplicativo na coleção"
+  },
+  "collections.subtitle.other": {
+    "role": "Subtitle",
+    "text": "{count} aplicativos na coleção"
+  },
+  "collections.search.placeholder": {
+    "role": "Hint",
+    "text": "Pesquisar na coleção…"
+  },
+  "collections.filter.profile": {
+    "role": "Hint",
+    "text": "Coleção"
+  },
+  "collections.action.install": {
+    "role": "Action",
+    "text": "Instalar"
+  },
+  "collections.action.installSelected": {
+    "role": "Action",
+    "text": "Instalar selecionados"
+  },
+  "collections.action.installAdmin": {
+    "role": "MenuAction",
+    "text": "Instalar como admin"
+  },
+  "collections.action.installInteractive": {
+    "role": "MenuAction",
+    "text": "Instalar com janela"
+  },
+  "collections.action.installAll": {
+    "role": "Action",
+    "text": "Instalar todos"
+  },
+  "collections.action.newCollection": {
+    "role": "Action",
+    "text": "Nova coleção"
+  },
+  "collections.action.openCollection": {
+    "role": "Action",
+    "text": "Importar coleção"
+  },
+  "collections.action.saveCollection": {
+    "role": "Action",
+    "text": "Exportar coleção"
+  },
+  "collections.action.importCloud": {
+    "role": "MenuAction",
+    "text": "Importar da nuvem"
+  },
+  "collections.action.renameCollection": {
+    "role": "Action",
+    "text": "Renomear coleção"
+  },
+  "collections.action.deleteCollection": {
+    "role": "Action",
+    "text": "Excluir coleção"
+  },
+  "collections.action.clearCollection": {
+    "role": "Action",
+    "text": "Limpar coleção"
+  },
+  "collections.action.removeFromCollection": {
+    "role": "MenuAction",
+    "text": "Remover da coleção"
+  },
+  "collections.action.details": {
+    "role": "Action",
+    "text": "Detalhes"
+  },
+  "collections.action.download": {
+    "role": "Action",
+    "text": "Baixar"
+  },
+  "collections.action.exportScript": {
+    "role": "MenuAction",
+    "text": "Exportar instrução"
+  },
+  "collections.action.offlineExport": {
+    "role": "MenuAction",
+    "text": "Preparar pacote"
+  },
+  "collections.action.offlineCancel": {
+    "role": "Action",
+    "text": "Cancelar exportação"
+  },
+  "collections.status.itemUpdated": {
+    "role": "Status",
+    "text": "Atualizado em {profile}"
+  },
+  "collections.status.alreadyAdded": {
+    "role": "Status",
+    "text": "{package} já está em {profile}"
+  },
+  "collections.status.itemAdded": {
+    "role": "Status",
+    "text": "{package} em {profile}"
+  },
+  "collections.status.provisioningSaved": {
+    "role": "Status",
+    "text": "Configurações salvas"
+  },
+  "collections.status.profileNameRequired": {
+    "role": "Status",
+    "text": "Informar um nome"
+  },
+  "collections.status.profileRenamed": {
+    "role": "Status",
+    "text": "Coleção renomeada: {profile}"
+  },
+  "collections.status.itemsRemoved.one": {
+    "role": "Status",
+    "text": "1 aplicativo removido"
+  },
+  "collections.status.itemsRemoved.other": {
+    "role": "Status",
+    "text": "{count} aplicativos removidos"
+  },
+  "collections.status.currentAppSkipped": {
+    "role": "Status",
+    "text": "WinProvision Store ignorado"
+  },
+  "collections.status.selectInstallable": {
+    "role": "Status",
+    "text": "Selecionar aplicativos"
+  },
+  "collections.status.alreadyInstalled": {
+    "role": "Status",
+    "text": "Itens já instalados"
+  },
+  "collections.status.installUnavailable": {
+    "role": "Status",
+    "text": "Instalação indisponível"
+  },
+  "collections.status.installFailures.one": {
+    "role": "Status",
+    "text": "1 instalação não concluída"
+  },
+  "collections.status.installFailures.other": {
+    "role": "Status",
+    "text": "{count} falhas"
+  },
+  "collections.status.installQueued.one": {
+    "role": "Status",
+    "text": "1 item enviado"
+  },
+  "collections.status.installQueued.other": {
+    "role": "Status",
+    "text": "{count} itens enviados"
+  },
+  "collections.status.installPartial": {
+    "role": "Status",
+    "text": "{completed}/{failed} falhas"
+  },
+  "collections.status.itemQueued": {
+    "role": "Status",
+    "text": "{package} enviado"
+  },
+  "collections.status.officeOptionsInvalid": {
+    "role": "Status",
+    "text": "Revisar as opções"
+  },
+  "collections.status.officeItemUnavailable": {
+    "role": "Status",
+    "text": "Instalação indisponível"
+  },
+  "collections.status.downloadUnavailable": {
+    "role": "Status",
+    "text": "Download indisponível"
+  },
+  "collections.status.selectDownloadable": {
+    "role": "Status",
+    "text": "Selecionar itens para baixar"
+  },
+  "collections.progress.downloading": {
+    "role": "Status",
+    "text": "Baixando {current}/{total}"
+  },
+  "collections.status.downloaded.one": {
+    "role": "Status",
+    "text": "1 item baixado"
+  },
+  "collections.status.downloaded.other": {
+    "role": "Status",
+    "text": "{count} itens baixados"
+  },
+  "collections.status.downloadPartial": {
+    "role": "Status",
+    "text": "{completed}/{failed} falhas"
+  },
+  "collections.status.identifierCopied": {
+    "role": "Status",
+    "text": "Identificador copiado"
+  },
+  "collections.status.copyFailed": {
+    "role": "Status",
+    "text": "Não foi possível copiar"
+  },
+  "collections.status.profilesImported.one": {
+    "role": "Status",
+    "text": "1 coleção importada"
+  },
+  "collections.status.profilesImported.other": {
+    "role": "Status",
+    "text": "{count} coleções importadas"
+  },
+  "collections.status.profileExported": {
+    "role": "Status",
+    "text": "Coleção exportada"
+  },
+  "collections.status.instructionsExported": {
+    "role": "Status",
+    "text": "Instruções exportadas"
+  },
+  "collections.status.selectForExport": {
+    "role": "Status",
+    "text": "Selecionar aplicativos"
+  },
+  "collections.progress.preparingExport": {
+    "role": "Status",
+    "text": "Preparando pacote"
+  },
+  "collections.progress.exporting": {
+    "role": "Status",
+    "text": "Preparando itens"
+  },
+  "collections.status.exportCanceled": {
+    "role": "Status",
+    "text": "Exportação cancelada"
+  },
+  "collections.status.exportFailed": {
+    "role": "Status",
+    "text": "Exportação não concluída"
+  },
+  "collections.progress.retrying": {
+    "role": "Status",
+    "text": "Preparando nova tentativa"
+  },
+  "collections.status.retryCanceled": {
+    "role": "Status",
+    "text": "Nova tentativa cancelada"
+  },
+  "collections.status.retryFailed": {
+    "role": "Status",
+    "text": "Nova tentativa não concluída"
+  },
+  "collections.report.failed": {
+    "role": "Status",
+    "text": "Falhou"
+  },
+  "collections.report.includedWithWarning": {
+    "role": "Status",
+    "text": "Incluído com aviso"
+  },
+  "collections.report.included": {
+    "role": "Status",
+    "text": "Incluído"
+  },
+  "collections.report.failureDetailsInTechnicalDetails": {
+    "role": "Status",
+    "text": "Consultar detalhes técnicos"
+  },
+  "collections.report.noneCreated": {
+    "role": "Subtitle",
+    "text": "Nenhum pacote · {failed}/{total} falhas"
+  },
+  "collections.report.summary": {
+    "role": "Subtitle",
+    "text": "{included}/{total} prontos · {warnings} avisos"
+  },
+  "collections.error.title": {
+    "role": "Title",
+    "text": "Ação não concluída"
+  },
+  "collections.error.generic": {
+    "role": "Subtitle",
+    "text": "Tentar novamente mais tarde"
+  }
 }

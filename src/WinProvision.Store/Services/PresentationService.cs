@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.Storage.Pickers;
+using WinProvision.Copy;
 using WinProvision.Core.Models;
 namespace WinProvision.Store.Services;
 public sealed record OfficeRemovalConfirmation(bool CleanStoreEdition);
@@ -11,15 +12,17 @@ public interface IPresentationService
     Task<string?> PickImageAsync();
     Task<string?> PickSaveAsync(string name, string? extension = null);
     Task<string?> PickFolderAsync();
-    Task<bool> ConfirmAsync(string title, string message, string primaryButtonText = "Confirmar", string closeButtonText = "Cancelar");
-    async Task<OfficeRemovalConfirmation?> ConfirmOfficeRemovalAsync(string title, string message, string primaryButtonText = "Desinstalar", bool showStoreOption = true) =>
+    Task<bool> ConfirmAsync(string title, string message, string? primaryButtonText = null, string? closeButtonText = null);
+    async Task<OfficeRemovalConfirmation?> ConfirmOfficeRemovalAsync(string title, string message, string? primaryButtonText = null, bool showStoreOption = true) =>
         await ConfirmAsync(title, message, primaryButtonText) ? new OfficeRemovalConfirmation(showStoreOption) : null;
-    Task<int?> ChooseAsync(string title, IReadOnlyList<string> options, string primaryButtonText = "Importar");
+    Task<int?> ChooseAsync(string title, IReadOnlyList<string> options, string? primaryButtonText = null);
     Task ShowDetailsAsync(AppEntry app, string? currentVersion = null, string? availableVersion = null, bool showOptions = false);
     void ShowAppUpdates();
 }
 public sealed partial class PresentationService : IPresentationService
 {
+    private readonly ICopyProvider _copy;
+    public PresentationService(ICopyProvider copy) => _copy = copy;
     public XamlRoot? Root { get; set; }
     public nint WindowHandle { get; set; }
     public Func<AppEntry, string?, string?, bool, Task>? DetailsPresenter { get; set; }
@@ -60,31 +63,31 @@ public sealed partial class PresentationService : IPresentationService
             extension = ".json";
         if (!extension.StartsWith(".", StringComparison.Ordinal))
             extension = "." + extension;
-        string description = extension.ToLowerInvariant() switch
+        string key = extension.ToLowerInvariant() switch
         {
-            ".csv" => "Arquivo CSV",
-            ".ps1" => "Script PowerShell",
-            ".zip" => "Arquivo ZIP",
-            ".txt" => "Arquivo de texto",
-            _ => "Perfil JSON"
+            ".csv" => "common.fileType.csv",
+            ".ps1" => "common.fileType.powershell",
+            ".zip" => "common.fileType.zip",
+            ".txt" => "common.fileType.text",
+            _ => "common.fileType.profile"
         };
-        picker.FileTypeChoices.Add(description, [extension]);
+        picker.FileTypeChoices.Add(_copy.Get(new(key)), [extension]);
         return (await picker.PickSaveFileAsync())?.Path;
     }
-    public async Task<bool> ConfirmAsync(string title, string message, string primaryButtonText = "Confirmar", string closeButtonText = "Cancelar")
+    public async Task<bool> ConfirmAsync(string title, string message, string? primaryButtonText = null, string? closeButtonText = null)
     {
         if (Root is null)
             throw new InvalidOperationException("A confirmação exige um XamlRoot ativo.");
         await _dialogs.WaitAsync();
         try
         {
-            var dialog = new ContentDialog { XamlRoot = Root, Title = title, Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, PrimaryButtonText = primaryButtonText, CloseButtonText = closeButtonText, DefaultButton = ContentDialogButton.Close };
+            var dialog = new ContentDialog { XamlRoot = Root, Title = title, Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap }, PrimaryButtonText = primaryButtonText ?? _copy.Get(new("common.confirm")), CloseButtonText = closeButtonText ?? _copy.Get(new("common.cancel")), DefaultButton = ContentDialogButton.Close };
             _activeDialog = dialog;
             return await ContentDialogCoordinator.ShowAsync(dialog) == ContentDialogResult.Primary;
         }
         finally { _activeDialog = null; _dialogs.Release(); }
     }
-    public async Task<OfficeRemovalConfirmation?> ConfirmOfficeRemovalAsync(string title, string message, string primaryButtonText = "Desinstalar", bool showStoreOption = true)
+    public async Task<OfficeRemovalConfirmation?> ConfirmOfficeRemovalAsync(string title, string message, string? primaryButtonText = null, bool showStoreOption = true)
     {
         if (Root is null) throw new InvalidOperationException("A confirmação exige um XamlRoot ativo.");
         await _dialogs.WaitAsync();
@@ -92,7 +95,7 @@ public sealed partial class PresentationService : IPresentationService
         {
             var cleanStoreOption = new CheckBox
             {
-                Content = "Remover também edições da Microsoft Store",
+                Content = _copy.Get(new("common.removeStoreEdition")),
                 IsChecked = true,
                 Visibility = showStoreOption ? Visibility.Visible : Visibility.Collapsed,
                 Margin = new Thickness(0, 12, 0, 0)
@@ -105,8 +108,8 @@ public sealed partial class PresentationService : IPresentationService
                 XamlRoot = Root,
                 Title = title,
                 Content = content,
-                PrimaryButtonText = primaryButtonText,
-                CloseButtonText = "Cancelar",
+                PrimaryButtonText = primaryButtonText ?? _copy.Get(new("common.uninstall")),
+                CloseButtonText = _copy.Get(new("common.cancel")),
                 DefaultButton = ContentDialogButton.Close
             };
             _activeDialog = dialog;
@@ -116,7 +119,7 @@ public sealed partial class PresentationService : IPresentationService
         }
         finally { _activeDialog = null; _dialogs.Release(); }
     }
-    public async Task<int?> ChooseAsync(string title, IReadOnlyList<string> options, string primaryButtonText = "Importar")
+    public async Task<int?> ChooseAsync(string title, IReadOnlyList<string> options, string? primaryButtonText = null)
     {
         if (options.Count == 0) return null;
         await _dialogs.WaitAsync();
@@ -124,7 +127,7 @@ public sealed partial class PresentationService : IPresentationService
         {
             var list = new ListView { ItemsSource = options, SelectionMode = ListViewSelectionMode.Single, MaxHeight = 360, SelectedIndex = 0 };
             var dialog = new ContentDialog { XamlRoot = Root, Title = title, Content = list,
-                PrimaryButtonText = primaryButtonText, CloseButtonText = "Cancelar", DefaultButton = ContentDialogButton.Close };
+                PrimaryButtonText = primaryButtonText ?? _copy.Get(new("common.import")), CloseButtonText = _copy.Get(new("common.cancel")), DefaultButton = ContentDialogButton.Close };
             _activeDialog = dialog;
             return await ContentDialogCoordinator.ShowAsync(dialog) == ContentDialogResult.Primary ? list.SelectedIndex : null;
         }
