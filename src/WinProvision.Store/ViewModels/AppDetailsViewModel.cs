@@ -364,7 +364,7 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
             ClearStatus();
             _installLocation = null;
             _forcePerUserInstall = false;
-            SelectedLocationText = "Local padrão do sistema";
+            SelectedLocationText = _copy.Get(new("packages.location.default"));
             InstallAllUsersCheckBoxIsChecked = false;
             InteractiveInstallCheckBoxIsChecked = false;
             RequiresElevationCheckBoxIsChecked = false;
@@ -549,7 +549,9 @@ public sealed partial class AppDetailsViewModel : ObservableObject, IDisposable
     {
         PackageManager = snapshot.Manager;
         PackageDetails = snapshot.Package;
-        PackageManagerText = $"{snapshot.Manager.DisplayName}: {snapshot.Package.Source}";
+        PackageManagerText = _copy.Get(new("packages.sourceDescription"),
+            CopyArgument.Text("manager", snapshot.Manager.DisplayName),
+            CopyArgument.Text("source", snapshot.Package.Source));
         AppNameText = snapshot.Package.Name;
         PackageSourceText = snapshot.Manager.DisplayName;
         PackageIdText = snapshot.Package.PackageId;

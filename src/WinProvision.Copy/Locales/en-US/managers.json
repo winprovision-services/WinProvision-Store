@@ -618,5 +618,10 @@
     "role": "Title",
     "draft": true,
     "text": "Show installation options"
+  },
+  "managers.source.urlPlaceholder": {
+    "text": "https://endereco-da-fonte",
+    "role": "Hint",
+    "draft": true
   }
 }

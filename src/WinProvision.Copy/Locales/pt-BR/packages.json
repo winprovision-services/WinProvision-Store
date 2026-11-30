@@ -518,5 +518,13 @@
   "empty.packages.subtitle": {
     "role": "Subtitle",
     "text": "Contribuir com uma captura para este pacote."
+  },
+  "packages.location.default": {
+    "role": "Hint",
+    "text": "Local padrão do sistema"
+  },
+  "packages.sourceDescription": {
+    "role": "Subtitle",
+    "text": "{manager}: {source}"
   }
 }

@@ -275,11 +275,15 @@ public sealed class PilotCopyTests
         var catalog = ReadCatalog("pt-BR");
         foreach (string key in catalog.Keys.Where(key => key.StartsWith("packages.", StringComparison.Ordinal)))
         {
+            if (key is "packages.location.default" or "packages.sourceDescription") continue;
             CopyArgument[] arguments = Placeholders(catalog[key].Text)
                 .Select(name => CopyArgument.Text(name.Trim('{', '}'), "valor"))
                 .ToArray();
             Assert.Equal(portuguese.Get(new(key), arguments), english.Get(new(key), arguments));
         }
+        Assert.Equal("System default location", english.Get(new("packages.location.default")));
+        Assert.Equal("Manager: source", english.Get(new("packages.sourceDescription"),
+            CopyArgument.Text("manager", "Manager"), CopyArgument.Text("source", "source")));
     }
 
     [Fact]
@@ -550,6 +554,33 @@ public sealed class PilotCopyTests
         Assert.DoesNotContain("warning", about, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public void MigratedCSharpPresentationSinksDoNotRenderCopyLiterals()
+    {
+        AssertXamlHasNoCopyLiterals("Controls/DiscoverShowcase.xaml", ["★"]);
+        AssertNoMatch("Views/PackageManagersPage.xaml.cs", @"PlaceholderText\s*=\s*\$?@?""[^""]+""");
+        AssertNoMatch("ViewModels/AppDetailsViewModel.cs", @"SelectedLocationText\s*=\s*\$?@?""[^""]+""");
+        AssertNoMatch("ViewModels/StorefrontViewModel.cs", @"Title\s*=\s*""Navegadores""");
+        AssertNoMatch("Controls/PackageScreenRowView.cs", @"AutomationProperties\.SetName\([^,]+,\s*\$?@?""[^""]+""");
+
+        foreach (string relative in new[]
+        {
+            "Views/PackageManagersPage.xaml.cs",
+            "ViewModels/AppDetailsViewModel.cs",
+            "Controls/PackageScreenRowView.cs",
+            "Controls/UpdatesDialogs.xaml.cs",
+            "Views/CollectionsPage.xaml.cs"
+        })
+        {
+            string source = File.ReadAllText(FileFromStore(relative));
+            Match literal = Regex.Match(source,
+                @"(?:Text|Content|Header|Title|PlaceholderText|ToolTip|PrimaryButtonText|SecondaryButtonText|CloseButtonText|Message|ErrorMessage|StatusText)\s*=\s*\$?@?""[^""]*[A-Za-zÀ-ÿ][^""]*""");
+            Assert.False(literal.Success, $"{relative}: literal visível detectado: {literal.Value}");
+            literal = Regex.Match(source, @"(?:AutomationProperties\.SetName|ToolTipService\.SetToolTip)\([^,]+,\s*""[^""]+""");
+            Assert.False(literal.Success, $"{relative}: literal visível detectado: {literal.Value}");
+        }
+    }
+
     private static void AssertXamlHasNoCopyLiterals(string relative, string[] allowed)
     {
         var document = XDocument.Load(FileFromStore(relative));
@@ -558,7 +589,7 @@ public sealed class PilotCopyTests
         foreach (var attribute in element.Attributes())
         {
             bool visible = attribute.Name.LocalName is "Text" or "Content" or "Header" or "Title"
-                or "PlaceholderText" or "ToolTip";
+                or "PlaceholderText" or "ToolTip" or "ToolTipService.ToolTip" or "AutomationProperties.Name" or "Message";
             if (!visible || string.IsNullOrWhiteSpace(attribute.Value) || attribute.Value.StartsWith("{", StringComparison.Ordinal))
                 continue;
             Assert.True(exceptions.Contains(attribute.Value), $"{relative}: {attribute.Value}");
@@ -587,7 +618,7 @@ public sealed class PilotCopyTests
     private static void AssertNoMatch(string path, string pattern)
     {
         Match? match = Regex.Match(File.ReadAllText(FileFromStore(path)), pattern);
-        Assert.False(match.Success, $"{path}: literal visível detectado: \"{match.Groups[1].Value}\"");
+        Assert.False(match.Success, $"{path}: literal visível detectado: \"{match.Value}\"");
     }
 
     private static string[] Placeholders(string text) =>

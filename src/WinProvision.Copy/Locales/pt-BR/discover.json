@@ -493,5 +493,9 @@
     "role": "Status",
     "text": "{count} avaliação",
     "draft": false
+  },
+  "discover.category.browsers": {
+    "role": "Title",
+    "text": "Navegadores"
   }
 }

@@ -1271,7 +1271,7 @@ public sealed partial class FeaturedCategoryShelf
             }
         }
 
-        var browserShelf = new FeaturedCategoryShelf { Title = "Navegadores" };
+        var browserShelf = new FeaturedCategoryShelf { Title = _copy.Get(new("discover.category.browsers")) };
         foreach (AppEntry app in _allApps
                      .Where(app => MatchesCategory(app, "browsers"))
                      .OrderBy(app => GetFeaturedBrowserPriority(app.Id))

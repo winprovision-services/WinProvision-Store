@@ -53,5 +53,10 @@
     "role": "Title",
     "text": "JSON profile",
     "draft": true
+  },
+  "common.packageRow.status": {
+    "role": "Status",
+    "text": "{name}, {status}",
+    "draft": true
   }
 }

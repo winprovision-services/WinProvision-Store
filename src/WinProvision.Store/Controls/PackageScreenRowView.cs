@@ -29,6 +29,7 @@ public sealed partial class PackageScreenRowView : UserControl
     public IPackageScreenProvider? Provider { get => (IPackageScreenProvider?)GetValue(ProviderProperty); set => SetValue(ProviderProperty, value); }
 
     private PackageScreenRow? _observed;
+    private WinProvision.Copy.ICopyProvider? _observedCopy;
     private Border? _surface;
     private CheckBox? _check;
     private Image? _image;
@@ -52,7 +53,14 @@ public sealed partial class PackageScreenRowView : UserControl
     private static void LayoutChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e) => ((PackageScreenRowView)sender).Render();
     private void ContextChanged(FrameworkElement sender, DataContextChangedEventArgs e) { Observe(); ResolveOwner(); Render(); }
     private void OnLoaded(object sender, RoutedEventArgs e) { Observe(); ResolveOwner(); Render(); }
-    private void OnUnloaded(object sender, RoutedEventArgs e) { if (_observed is not null) _observed.PropertyChanged -= RowChanged; _observed = null; }
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (_observed is not null) _observed.PropertyChanged -= RowChanged;
+        if (_observedCopy is not null) _observedCopy.Changed -= CopyChanged;
+        _observed = null;
+        _observedCopy = null;
+    }
+    private void CopyChanged(object? sender, EventArgs e) => DispatcherQueue.TryEnqueue(UpdateSelectionAccessibleName);
     private void Observe()
     {
         if (_observed is not null) _observed.PropertyChanged -= RowChanged;
@@ -67,6 +75,12 @@ public sealed partial class PackageScreenRowView : UserControl
         {
             Definition = owner.Definition;
             Provider = owner.Provider;
+            if (!ReferenceEquals(_observedCopy, Provider?.CopyProvider))
+            {
+                if (_observedCopy is not null) _observedCopy.Changed -= CopyChanged;
+                _observedCopy = Provider?.CopyProvider;
+                if (IsLoaded && _observedCopy is not null) _observedCopy.Changed += CopyChanged;
+            }
         }
     }
     private void RowChanged(object? sender, PropertyChangedEventArgs e)
@@ -75,6 +89,17 @@ public sealed partial class PackageScreenRowView : UserControl
             Render();
         else
             UpdateValues();
+    }
+
+    private void UpdateSelectionAccessibleName()
+    {
+        if (_check is null || _observed is not { } row) return;
+        string name = string.IsNullOrWhiteSpace(row.Status)
+            ? row.Name
+            : Provider?.CopyProvider.Get(new("common.packageRow.status"),
+                WinProvision.Copy.CopyArgument.Text("name", row.Name),
+                WinProvision.Copy.CopyArgument.Text("status", row.Status)) ?? row.Name;
+        AutomationProperties.SetName(_check, name);
     }
 
     private void Render()
@@ -268,6 +293,7 @@ public sealed partial class PackageScreenRowView : UserControl
     private void UpdateValues()
     {
         if (DataContext is not PackageScreenRow row || _surface is null) return;
+        UpdateSelectionAccessibleName();
         _updating = true;
         try
         {
@@ -285,7 +311,7 @@ public sealed partial class PackageScreenRowView : UserControl
                 _check.Visibility = Definition?.Selection == "none" ? Visibility.Collapsed : Visibility.Visible;
                 _check.IsChecked = row.IsSelected;
                 _check.IsEnabled = row.CanSelect && !row.IsWorking;
-                AutomationProperties.SetName(_check, string.IsNullOrWhiteSpace(row.Status) ? row.Name : $"{row.Name}, {row.Status}");
+                UpdateSelectionAccessibleName();
                 ToolTipService.SetToolTip(_check, row.SelectionHelpText);
             }
             string? sourceIconUri = ActualTheme == ElementTheme.Dark

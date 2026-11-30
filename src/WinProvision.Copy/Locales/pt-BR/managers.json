@@ -494,5 +494,9 @@
   "managers.field.chocolatey.interactive.label": {
     "text": "Mostrar opções",
     "role": "Title"
+  },
+  "managers.source.urlPlaceholder": {
+    "text": "https://endereco-da-fonte",
+    "role": "Hint"
   }
 }

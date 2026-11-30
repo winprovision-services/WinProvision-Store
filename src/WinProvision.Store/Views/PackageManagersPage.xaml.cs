@@ -106,7 +106,7 @@ public sealed partial class PackageManagersPage : Page, ITitleBarSearchTarget
     private async void AddSource_Click(object sender, RoutedEventArgs e)
     {
         var name = new TextBox { PlaceholderText = _copy.Get(new("managers.sourceNameHint")) };
-        var url = new TextBox { PlaceholderText = "https://endereco-da-fonte", Margin = new Thickness(0, 8, 0, 0) };
+        var url = new TextBox { PlaceholderText = _copy.Get(new("managers.source.urlPlaceholder")), Margin = new Thickness(0, 8, 0, 0) };
         var content = new StackPanel { Spacing = 8, Children = { name, url } };
         var dialog = new ContentDialog
         {

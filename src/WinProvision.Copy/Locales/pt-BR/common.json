@@ -42,5 +42,9 @@
   "common.fileType.profile": {
     "role": "Title",
     "text": "Perfil JSON"
+  },
+  "common.packageRow.status": {
+    "role": "Status",
+    "text": "{name}, {status}"
   }
 }

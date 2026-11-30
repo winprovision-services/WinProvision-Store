@@ -648,5 +648,15 @@
     "role": "Subtitle",
     "text": "Contribuir com uma captura para este pacote.",
     "draft": true
+  },
+  "packages.location.default": {
+    "role": "Hint",
+    "text": "System default location",
+    "draft": true
+  },
+  "packages.sourceDescription": {
+    "role": "Subtitle",
+    "text": "{manager}: {source}",
+    "draft": true
   }
 }

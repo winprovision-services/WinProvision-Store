@@ -578,5 +578,10 @@
     "role": "Status",
     "text": "{count} rating",
     "draft": true
+  },
+  "discover.category.browsers": {
+    "role": "Title",
+    "text": "Browsers",
+    "draft": true
   }
 }
