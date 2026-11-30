@@ -60,18 +60,88 @@ public sealed partial class ProvisioningViewModel : ObservableObject
     public bool IsPreviewWidgetsOpen => OpenPreviewSurface == PreviewSurface.Widgets;
     public bool IsCustomAccentSelected => SelectedAccentMode?.Value == AccentColorMode.Personalizado;
 
-    public List<Choice<SystemThemeMode?>> ThemeOptions { get; } =
-    [new("Não alterar", null), new("Claro", SystemThemeMode.Claro), new("Escuro", SystemThemeMode.Escuro)];
-    public List<Choice<AccentColorMode?>> AccentOptions { get; } =
-    [new("Não alterar", null), new("Automática", AccentColorMode.Automatico), new("Personalizada", AccentColorMode.Personalizado)];
-    public List<Choice<TaskbarAlignmentMode?>> AlignmentOptions { get; } =
-    [new("Não alterar", null), new("Esquerda", TaskbarAlignmentMode.Esquerda), new("Centro", TaskbarAlignmentMode.Centro)];
-    public List<Choice<TaskbarSearchBoxMode?>> SearchOptions { get; } =
-    [new("Não alterar", null), new("Oculta", TaskbarSearchBoxMode.Oculta), new("Apenas ícone", TaskbarSearchBoxMode.ApenasIcone), new("Caixa completa", TaskbarSearchBoxMode.CaixaCompleta)];
-    public List<Choice<PowerPlanMode?>> PowerOptions { get; } =
-    [new("Não alterar", null), new("Economia", PowerPlanMode.Economia), new("Equilibrado", PowerPlanMode.Equilibrado), new("Alto desempenho", PowerPlanMode.AltoDesempenho)];
-    public List<Choice<bool?>> BooleanOptions { get; } =
-    [new("Não alterar", null), new("Sim", true), new("Não", false)];
+    public List<Choice<SystemThemeMode?>> ThemeOptions { get; private set; } = [];
+    public List<Choice<AccentColorMode?>> AccentOptions { get; private set; } = [];
+    public List<Choice<TaskbarAlignmentMode?>> AlignmentOptions { get; private set; } = [];
+    public List<Choice<TaskbarSearchBoxMode?>> SearchOptions { get; private set; } = [];
+    public List<Choice<PowerPlanMode?>> PowerOptions { get; private set; } = [];
+    public List<Choice<bool?>> BooleanOptions { get; private set; } = [];
+
+    public string PageSubtitle => Copy("ui.subtitle");
+    public string ProfileSection => Copy("ui.profile");
+    public string IdentificationHeader => Copy("ui.identification");
+    public string ProfileNameLabel => Copy("ui.profileName");
+    public string ProfileNamePlaceholder => Copy("ui.profileNamePlaceholder");
+    public string CreatorLabel => Copy("ui.creator");
+    public string OptionalPlaceholder => Copy("ui.optional");
+    public string DeviceNameLabel => Copy("ui.deviceName");
+    public string DeviceNamePlaceholder => Copy("ui.deviceNamePlaceholder");
+    public string CustomizationSection => Copy("ui.customization");
+    public string AppearanceHeader => Copy("ui.appearance");
+    public string SystemThemeLabel => Copy("ui.systemTheme");
+    public string AppsThemeLabel => Copy("ui.appsTheme");
+    public string AccentColorLabel => Copy("ui.accentColor");
+    public string CustomAccentLabel => Copy("ui.customAccent");
+    public string TaskbarAlignmentLabel => Copy("ui.taskbarAlignment");
+    public string TaskbarSearchLabel => Copy("ui.taskbarSearch");
+    public string TaskbarAutoHideLabel => Copy("ui.taskbarAutoHide");
+    public string WallpaperLabel => Copy("ui.wallpaper");
+    public string ImagesAvailableLabel => Copy("ui.imagesAvailable");
+    public string ChooseLocalImageLabel => Copy("ui.chooseLocalImage");
+    public string SystemExplorerHeader => Copy("ui.systemExplorer");
+    public string PowerPlanLabel => Copy("ui.powerPlan");
+    public string FileExtensionsLabel => Copy("ui.fileExtensions");
+    public string HiddenFilesLabel => Copy("ui.hiddenFiles");
+    public string OpenThisPcLabel => Copy("ui.openThisPc");
+    public string DesktopPreviewLabel => Copy("ui.desktopPreview");
+    public string PreviewComputer => Copy("preview.computer");
+    public string PreviewRecycleBin => Copy("preview.recycleBin");
+    public string PreviewFiles => Copy("preview.files");
+    public string PreviewSearchStart => Copy("preview.searchStart");
+    public string PreviewPinned => Copy("preview.pinned");
+    public string PreviewAllApps => Copy("preview.allApps");
+    public string PreviewEmail => Copy("preview.email");
+    public string PreviewPhotos => Copy("preview.photos");
+    public string PreviewSettingsShort => Copy("preview.settingsShort");
+    public string PreviewExplorer => Copy("preview.explorer");
+    public string PreviewCalendar => Copy("preview.calendar");
+    public string PreviewSecurity => Copy("preview.security");
+    public string PreviewRecommended => Copy("preview.recommended");
+    public string PreviewMore => Copy("preview.more");
+    public string PreviewRecentDocument => Copy("preview.recentDocument");
+    public string PreviewRecent => Copy("preview.recent");
+    public string PreviewFileExplorer => Copy("preview.fileExplorer");
+    public string PreviewApplication => Copy("preview.application");
+    public string PreviewDownloads => Copy("preview.downloads");
+    public string PreviewRecentSheet => Copy("preview.recentSheet");
+    public string PreviewUser => Copy("preview.user");
+    public string PreviewSearchPlaceholder => Copy("preview.searchPlaceholder");
+    public string PreviewSearchTabs => Copy("preview.searchTabs");
+    public string PreviewTopApps => Copy("preview.topApps");
+    public string PreviewQuickSettings => Copy("preview.quickSettings");
+    public string PreviewConnectivity => Copy("preview.connectivity");
+    public string PreviewBrightness => Copy("preview.brightness");
+    public string PreviewVolume => Copy("preview.volume");
+    public string PreviewPower => Copy("preview.power");
+    public string PreviewNotifications => Copy("preview.notifications");
+    public string PreviewNoNotifications => Copy("preview.noNotifications");
+    public string PreviewCalendarDate => Copy("preview.calendarDate");
+    public string PreviewWeekdays => Copy("preview.weekdays");
+    public string PreviewWeather => Copy("preview.weather");
+    public string PreviewCity => Copy("preview.city");
+    public string PreviewAgenda => Copy("preview.agenda");
+    public string PreviewNoEvents => Copy("preview.noEvents");
+    public string PreviewNews => Copy("preview.news");
+    public string PreviewSearchButton => Copy("preview.searchButton");
+    public string PreviewTaskView => Copy("preview.taskView");
+    public string PreviewHiddenTaskbar => Copy("preview.hiddenTaskbar");
+    public string PreviewSystemTray => Copy("preview.systemTray");
+    public string PreviewSearch => Copy("preview.search");
+    public string PreviewOpenStart => Copy("preview.openStart");
+    public string PreviewOpenSearch => Copy("preview.openSearch");
+    public string PreviewOpenHiddenIcons => Copy("preview.openHiddenIcons");
+    public string PreviewOpenNotifications => Copy("preview.openNotifications");
+    public string PreviewWidgets => Copy("preview.widgets");
 
     public IRelayCommand SaveCommand { get; }
     public IAsyncRelayCommand ImportCommand { get; }
@@ -96,7 +166,7 @@ public sealed partial class ProvisioningViewModel : ObservableObject
         _describe = describe;
         _copy.Changed += CopyProvider_Changed;
         UpdateCopy();
-        WallpaperOptions.Add(new ProvisioningWallpaperOption("local", "Escolher imagem local", string.Empty, 0, null, true));
+        WallpaperOptions.Add(new ProvisioningWallpaperOption("local", Copy("ui.chooseLocalImage"), string.Empty, 0, null, true));
         SaveCommand = new RelayCommand(Save);
         ImportCommand = new AsyncRelayCommand(ImportAsync);
         ExportCommand = new AsyncRelayCommand(ExportAsync);
@@ -134,6 +204,52 @@ public sealed partial class ProvisioningViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(StatusText)) StatusText = Copy("status.ready");
         if (string.IsNullOrWhiteSpace(ProfileName)) ProfileName = Copy("default.profileName");
         if (string.IsNullOrWhiteSpace(WallpaperFileName)) WallpaperFileName = Copy("status.noImage");
+        foreach (ProvisioningWallpaperOption option in WallpaperOptions.Where(item => item.IsLocalChoice))
+            option.UpdateLocalChoiceLabel(Copy("ui.chooseLocalImage"));
+        UpdateChoiceOptions();
+        foreach (string property in new[] { nameof(PageSubtitle), nameof(ProfileSection), nameof(IdentificationHeader), nameof(ProfileNameLabel), nameof(ProfileNamePlaceholder), nameof(CreatorLabel), nameof(OptionalPlaceholder), nameof(DeviceNameLabel), nameof(DeviceNamePlaceholder), nameof(CustomizationSection), nameof(AppearanceHeader), nameof(SystemThemeLabel), nameof(AppsThemeLabel), nameof(AccentColorLabel), nameof(CustomAccentLabel), nameof(TaskbarAlignmentLabel), nameof(TaskbarSearchLabel), nameof(TaskbarAutoHideLabel), nameof(WallpaperLabel), nameof(ImagesAvailableLabel), nameof(ChooseLocalImageLabel), nameof(SystemExplorerHeader), nameof(PowerPlanLabel), nameof(FileExtensionsLabel), nameof(HiddenFilesLabel), nameof(OpenThisPcLabel), nameof(DesktopPreviewLabel), nameof(PreviewComputer), nameof(PreviewRecycleBin), nameof(PreviewFiles), nameof(PreviewSearchStart), nameof(PreviewPinned), nameof(PreviewAllApps), nameof(PreviewEmail), nameof(PreviewPhotos), nameof(PreviewSettingsShort), nameof(PreviewExplorer), nameof(PreviewCalendar), nameof(PreviewSecurity), nameof(PreviewRecommended), nameof(PreviewMore), nameof(PreviewRecentDocument), nameof(PreviewRecent), nameof(PreviewFileExplorer), nameof(PreviewApplication), nameof(PreviewDownloads), nameof(PreviewRecentSheet), nameof(PreviewUser), nameof(PreviewSearchPlaceholder), nameof(PreviewSearchTabs), nameof(PreviewTopApps), nameof(PreviewQuickSettings), nameof(PreviewConnectivity), nameof(PreviewBrightness), nameof(PreviewVolume), nameof(PreviewPower), nameof(PreviewNotifications), nameof(PreviewNoNotifications), nameof(PreviewCalendarDate), nameof(PreviewWeekdays), nameof(PreviewWeather), nameof(PreviewCity), nameof(PreviewAgenda), nameof(PreviewNoEvents), nameof(PreviewNews), nameof(PreviewSearchButton), nameof(PreviewTaskView), nameof(PreviewHiddenTaskbar), nameof(PreviewSystemTray), nameof(PreviewSearch), nameof(PreviewOpenStart), nameof(PreviewOpenSearch), nameof(PreviewOpenHiddenIcons), nameof(PreviewOpenNotifications), nameof(PreviewWidgets) })
+            OnPropertyChanged(property);
+        OnPropertyChanged(nameof(ThemeOptions)); OnPropertyChanged(nameof(AccentOptions));
+        OnPropertyChanged(nameof(AlignmentOptions)); OnPropertyChanged(nameof(SearchOptions));
+        OnPropertyChanged(nameof(PowerOptions)); OnPropertyChanged(nameof(BooleanOptions));
+    }
+
+    private void UpdateChoiceOptions()
+    {
+        var system = SelectedSystemTheme?.Value;
+        var apps = SelectedAppsTheme?.Value;
+        var accent = SelectedAccentMode?.Value;
+        var alignment = SelectedTaskbarAlignment?.Value;
+        var search = SelectedTaskbarSearch?.Value;
+        var power = SelectedPowerPlan?.Value;
+        var autoHide = SelectedTaskbarAutoHide?.Value;
+        var extensions = SelectedShowFileExtensions?.Value;
+        var hidden = SelectedShowHiddenFiles?.Value;
+        var thisPc = SelectedOpenExplorerToThisPc?.Value;
+        var automaticTime = SelectedEnableAutomaticTime?.Value;
+        var automaticZone = SelectedEnableAutomaticTimeZone?.Value;
+        string choice(string key) => Copy($"ui.choice.{key}");
+        ThemeOptions = [new(choice("noChange"), null), new(choice("light"), SystemThemeMode.Claro), new(choice("dark"), SystemThemeMode.Escuro)];
+        AccentOptions = [new(choice("noChange"), null), new(choice("automatic"), AccentColorMode.Automatico), new(choice("custom"), AccentColorMode.Personalizado)];
+        AlignmentOptions = [new(choice("noChange"), null), new(choice("left"), TaskbarAlignmentMode.Esquerda), new(choice("center"), TaskbarAlignmentMode.Centro)];
+        SearchOptions = [new(choice("noChange"), null), new(choice("hidden"), TaskbarSearchBoxMode.Oculta), new(choice("iconOnly"), TaskbarSearchBoxMode.ApenasIcone), new(choice("fullBox"), TaskbarSearchBoxMode.CaixaCompleta)];
+        PowerOptions = [new(choice("noChange"), null), new(choice("saveEnergy"), PowerPlanMode.Economia), new(choice("balanced"), PowerPlanMode.Equilibrado), new(choice("highPerformance"), PowerPlanMode.AltoDesempenho)];
+        BooleanOptions = [new(choice("noChange"), null), new(choice("yes"), true), new(choice("no"), false)];
+        SelectedSystemTheme = ThemeOptions.FirstOrDefault(option => EqualityComparer<SystemThemeMode?>.Default.Equals(option.Value, system)) ?? ThemeOptions[0];
+        SelectedAppsTheme = ThemeOptions.FirstOrDefault(option => EqualityComparer<SystemThemeMode?>.Default.Equals(option.Value, apps)) ?? ThemeOptions[0];
+        SelectedAccentMode = AccentOptions.FirstOrDefault(option => EqualityComparer<AccentColorMode?>.Default.Equals(option.Value, accent)) ?? AccentOptions[0];
+        SelectedTaskbarAlignment = AlignmentOptions.FirstOrDefault(option => EqualityComparer<TaskbarAlignmentMode?>.Default.Equals(option.Value, alignment)) ?? AlignmentOptions[0];
+        SelectedTaskbarSearch = SearchOptions.FirstOrDefault(option => EqualityComparer<TaskbarSearchBoxMode?>.Default.Equals(option.Value, search)) ?? SearchOptions[0];
+        SelectedPowerPlan = PowerOptions.FirstOrDefault(option => EqualityComparer<PowerPlanMode?>.Default.Equals(option.Value, power)) ?? PowerOptions[0];
+        SelectedTaskbarAutoHide = BooleanOptions.FirstOrDefault(option => option.Value == autoHide) ?? BooleanOptions[0];
+        SelectedShowFileExtensions = BooleanOptions.FirstOrDefault(option => option.Value == extensions) ?? BooleanOptions[0];
+        SelectedShowHiddenFiles = BooleanOptions.FirstOrDefault(option => option.Value == hidden) ?? BooleanOptions[0];
+        SelectedOpenExplorerToThisPc = BooleanOptions.FirstOrDefault(option => option.Value == thisPc) ?? BooleanOptions[0];
+        SelectedEnableAutomaticTime = BooleanOptions.FirstOrDefault(option => option.Value == automaticTime) ?? BooleanOptions[0];
+        SelectedEnableAutomaticTimeZone = BooleanOptions.FirstOrDefault(option => option.Value == automaticZone) ?? BooleanOptions[0];
+        OnPropertyChanged(nameof(ThemeOptions)); OnPropertyChanged(nameof(AccentOptions));
+        OnPropertyChanged(nameof(AlignmentOptions)); OnPropertyChanged(nameof(SearchOptions));
+        OnPropertyChanged(nameof(PowerOptions)); OnPropertyChanged(nameof(BooleanOptions));
     }
 
     private async Task LoadWallpaperOptionsAsync(CancellationToken token)
@@ -147,7 +263,7 @@ public sealed partial class ProvisioningViewModel : ObservableObject
             var entries = await _wallpaperCatalog.GetWallpapersAsync(token);
             token.ThrowIfCancellationRequested();
             WallpaperOptions.Clear();
-            WallpaperOptions.Add(new ProvisioningWallpaperOption("local", "Escolher imagem local", string.Empty, 0, null, true));
+            WallpaperOptions.Add(new ProvisioningWallpaperOption("local", Copy("ui.chooseLocalImage"), string.Empty, 0, null, true));
             foreach (var entry in entries)
                 WallpaperOptions.Add(new ProvisioningWallpaperOption(entry.Id, entry.FileName, entry.Url, entry.SizeBytes, entry.ETag));
             _wallpaperCatalogLoaded = true;
@@ -388,9 +504,9 @@ public sealed partial class ProvisioningViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(ProfileName)) { StatusText = Copy("status.nameRequired"); return; }
         if (SelectedAccentMode?.Value == AccentColorMode.Personalizado
             && (AccentColor.Length != 7 || AccentColor[0] != '#' || !uint.TryParse(AccentColor.AsSpan(1), System.Globalization.NumberStyles.HexNumber, null, out _)))
-        { StatusText = "Use uma cor hexadecimal no formato #RRGGBB."; return; }
+        { StatusText = Copy("status.invalidAccent"); return; }
         if (MachineName.Length > 15 || MachineName.Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(MachineName, "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,13}[A-Za-z0-9])?$"))
-        { StatusText = "O nome do computador deve ter até 15 letras, números ou hífens."; return; }
+        { StatusText = Copy("status.invalidMachineName"); return; }
         _collections.SaveProvisioning(CreateManifest());
         StatusText = Copy("status.saved");
     }

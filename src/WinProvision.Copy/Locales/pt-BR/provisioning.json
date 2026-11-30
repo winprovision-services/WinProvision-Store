@@ -1,29 +1,478 @@
 {
-  "provisioning.title": { "role": "Title", "text": "Provisionamento" },
-  "provisioning.action.save": { "role": "Action", "text": "Salvar perfil" },
-  "provisioning.action.import": { "role": "Action", "text": "Importar" },
-  "provisioning.action.export": { "role": "Action", "text": "Exportar" },
-  "provisioning.default.profileName": { "role": "Subtitle", "text": "Perfil de provisionamento" },
-  "provisioning.status.ready": { "role": "Subtitle", "text": "Configurações opcionais para aplicar em outra máquina." },
-  "provisioning.status.noImage": { "role": "Status", "text": "Nenhuma imagem selecionada" },
-  "provisioning.status.catalogPrompt": { "role": "Status", "text": "Expandir para carregar imagens" },
-  "provisioning.status.catalogLoading": { "role": "Status", "text": "Carregando imagens" },
-  "empty.provisioning.wallpapers.title": { "role": "Title", "text": "Nenhuma imagem disponível" },
-  "empty.provisioning.wallpapers.subtitle": { "role": "Subtitle", "text": "Escolher uma imagem ou tentar novamente depois" },
-  "provisioning.status.wallpapers.one": { "role": "Status", "text": "1 imagem disponível" },
-  "provisioning.status.wallpapers.other": { "role": "Status", "text": "{count} imagens disponíveis" },
-  "provisioning.status.catalogFailed": { "role": "Status", "text": "Falha ao carregar imagens" },
-  "provisioning.status.downloadingImage": { "role": "Status", "text": "Baixando imagem" },
-  "provisioning.status.imageAdded": { "role": "Status", "text": "Imagem adicionada ao perfil" },
-  "provisioning.status.imageSelected": { "role": "Status", "text": "Imagem selecionada" },
-  "provisioning.status.imageFailed": { "role": "Status", "text": "Falha ao carregar imagem" },
-  "provisioning.status.imageTooLarge": { "role": "Status", "text": "A imagem deve ter até 25 MB" },
-  "provisioning.status.imageFormat": { "role": "Status", "text": "Escolher imagem JPG ou PNG" },
-  "provisioning.status.imageRemoved": { "role": "Status", "text": "Imagem removida do perfil" },
-  "provisioning.status.nameRequired": { "role": "Status", "text": "Informar um nome para o perfil" },
-  "provisioning.status.saved": { "role": "Subtitle", "text": "Perfil salvo para importar e aplicar." },
-  "provisioning.status.imported": { "role": "Status", "text": "Configurações importadas" },
-  "provisioning.status.importFailed": { "role": "Status", "text": "Falha ao importar perfil" },
-  "provisioning.status.exported": { "role": "Status", "text": "Perfil exportado" },
-  "provisioning.status.exportFailed": { "role": "Status", "text": "Falha ao exportar perfil" }
+  "provisioning.title": {
+    "role": "Title",
+    "text": "Provisionamento"
+  },
+  "provisioning.action.save": {
+    "role": "Action",
+    "text": "Salvar perfil"
+  },
+  "provisioning.action.import": {
+    "role": "Action",
+    "text": "Importar"
+  },
+  "provisioning.action.export": {
+    "role": "Action",
+    "text": "Exportar"
+  },
+  "provisioning.default.profileName": {
+    "role": "Subtitle",
+    "text": "Perfil de provisionamento"
+  },
+  "provisioning.status.ready": {
+    "role": "Subtitle",
+    "text": "Configurações opcionais para aplicar em outra máquina."
+  },
+  "provisioning.status.noImage": {
+    "role": "Status",
+    "text": "Nenhuma imagem selecionada"
+  },
+  "provisioning.status.catalogPrompt": {
+    "role": "Status",
+    "text": "Expandir para carregar imagens"
+  },
+  "provisioning.status.catalogLoading": {
+    "role": "Status",
+    "text": "Carregando imagens"
+  },
+  "empty.provisioning.wallpapers.title": {
+    "role": "Title",
+    "text": "Nenhuma imagem disponível"
+  },
+  "empty.provisioning.wallpapers.subtitle": {
+    "role": "Subtitle",
+    "text": "Escolher uma imagem ou tentar novamente depois"
+  },
+  "provisioning.status.wallpapers.one": {
+    "role": "Status",
+    "text": "1 imagem disponível"
+  },
+  "provisioning.status.wallpapers.other": {
+    "role": "Status",
+    "text": "{count} imagens disponíveis"
+  },
+  "provisioning.status.catalogFailed": {
+    "role": "Status",
+    "text": "Falha ao carregar imagens"
+  },
+  "provisioning.status.downloadingImage": {
+    "role": "Status",
+    "text": "Baixando imagem"
+  },
+  "provisioning.status.imageAdded": {
+    "role": "Status",
+    "text": "Imagem adicionada ao perfil"
+  },
+  "provisioning.status.imageSelected": {
+    "role": "Status",
+    "text": "Imagem selecionada"
+  },
+  "provisioning.status.imageFailed": {
+    "role": "Status",
+    "text": "Falha ao carregar imagem"
+  },
+  "provisioning.status.imageTooLarge": {
+    "role": "Status",
+    "text": "A imagem deve ter até 25 MB"
+  },
+  "provisioning.status.imageFormat": {
+    "role": "Status",
+    "text": "Escolher imagem JPG ou PNG"
+  },
+  "provisioning.status.imageRemoved": {
+    "role": "Status",
+    "text": "Imagem removida do perfil"
+  },
+  "provisioning.status.nameRequired": {
+    "role": "Status",
+    "text": "Informar um nome para o perfil"
+  },
+  "provisioning.status.saved": {
+    "role": "Subtitle",
+    "text": "Perfil salvo para importar e aplicar."
+  },
+  "provisioning.status.imported": {
+    "role": "Status",
+    "text": "Configurações importadas"
+  },
+  "provisioning.status.importFailed": {
+    "role": "Status",
+    "text": "Falha ao importar perfil"
+  },
+  "provisioning.status.exported": {
+    "role": "Status",
+    "text": "Perfil exportado"
+  },
+  "provisioning.status.exportFailed": {
+    "role": "Status",
+    "text": "Falha ao exportar perfil"
+  },
+  "provisioning.status.invalidAccent": {
+    "role": "Status",
+    "text": "Cor inválida"
+  },
+  "provisioning.status.invalidMachineName": {
+    "role": "Status",
+    "text": "Nome do dispositivo inválido"
+  },
+  "provisioning.ui.customAccent": {
+    "role": "Subtitle",
+    "text": "Cor personalizada"
+  },
+  "provisioning.ui.creator": {
+    "role": "Subtitle",
+    "text": "Responsável ou organização"
+  },
+  "provisioning.ui.powerPlan": {
+    "role": "Subtitle",
+    "text": "Plano de energia"
+  },
+  "provisioning.ui.optional": {
+    "role": "Hint",
+    "text": "Opcional"
+  },
+  "provisioning.ui.deviceName": {
+    "role": "Subtitle",
+    "text": "Nome do dispositivo"
+  },
+  "provisioning.ui.subtitle": {
+    "role": "Subtitle",
+    "text": "Configurações opcionais para aplicar em outra máquina"
+  },
+  "provisioning.ui.fileExtensions": {
+    "role": "Subtitle",
+    "text": "Mostrar extensões de arquivo"
+  },
+  "provisioning.ui.wallpaper": {
+    "role": "Subtitle",
+    "text": "Papel de parede"
+  },
+  "provisioning.ui.taskbarSearch": {
+    "role": "Subtitle",
+    "text": "Pesquisa na barra de tarefas"
+  },
+  "provisioning.ui.customization": {
+    "role": "Title",
+    "text": "Personalização"
+  },
+  "provisioning.ui.accentColor": {
+    "role": "Subtitle",
+    "text": "Cor de destaque"
+  },
+  "provisioning.ui.systemTheme": {
+    "role": "Subtitle",
+    "text": "Tema do Windows"
+  },
+  "provisioning.ui.desktopPreview": {
+    "role": "Subtitle",
+    "text": "Prévia da área de trabalho"
+  },
+  "provisioning.ui.imagesAvailable": {
+    "role": "Subtitle",
+    "text": "Imagens disponíveis"
+  },
+  "provisioning.ui.appsTheme": {
+    "role": "Subtitle",
+    "text": "Tema dos aplicativos"
+  },
+  "provisioning.ui.profile": {
+    "role": "Title",
+    "text": "Perfil"
+  },
+  "provisioning.ui.profileName": {
+    "role": "Subtitle",
+    "text": "Nome do perfil"
+  },
+  "provisioning.ui.hiddenFiles": {
+    "role": "Subtitle",
+    "text": "Mostrar arquivos ocultos"
+  },
+  "provisioning.ui.deviceNamePlaceholder": {
+    "role": "Hint",
+    "text": "Exemplo: PC-Casa"
+  },
+  "provisioning.ui.taskbarAutoHide": {
+    "role": "Subtitle",
+    "text": "Ocultar barra automaticamente"
+  },
+  "provisioning.ui.profileNamePlaceholder": {
+    "role": "Hint",
+    "text": "Nome do perfil"
+  },
+  "provisioning.ui.identification": {
+    "role": "MenuAction",
+    "text": "Identificação"
+  },
+  "provisioning.ui.openThisPc": {
+    "role": "Subtitle",
+    "text": "Abrir Explorador em Este Computador"
+  },
+  "provisioning.ui.chooseLocalImage": {
+    "role": "Action",
+    "text": "Escolher imagem"
+  },
+  "provisioning.ui.systemExplorer": {
+    "role": "MenuAction",
+    "text": "Sistema e arquivos"
+  },
+  "provisioning.ui.taskbarAlignment": {
+    "role": "Subtitle",
+    "text": "Alinhamento da barra de tarefas"
+  },
+  "provisioning.ui.appearance": {
+    "role": "MenuAction",
+    "text": "Aparência"
+  },
+  "provisioning.ui.choice.no": {
+    "role": "Subtitle",
+    "text": "Não"
+  },
+  "provisioning.ui.choice.highPerformance": {
+    "role": "Subtitle",
+    "text": "Alto desempenho"
+  },
+  "provisioning.ui.choice.light": {
+    "role": "Subtitle",
+    "text": "Claro"
+  },
+  "provisioning.ui.choice.left": {
+    "role": "Subtitle",
+    "text": "Esquerda"
+  },
+  "provisioning.ui.choice.automatic": {
+    "role": "Subtitle",
+    "text": "Automática"
+  },
+  "provisioning.ui.choice.fullBox": {
+    "role": "Subtitle",
+    "text": "Caixa completa"
+  },
+  "provisioning.ui.choice.iconOnly": {
+    "role": "Subtitle",
+    "text": "Apenas ícone"
+  },
+  "provisioning.ui.choice.dark": {
+    "role": "Subtitle",
+    "text": "Escuro"
+  },
+  "provisioning.ui.choice.noChange": {
+    "role": "Subtitle",
+    "text": "Não alterar"
+  },
+  "provisioning.ui.choice.balanced": {
+    "role": "Subtitle",
+    "text": "Equilibrado"
+  },
+  "provisioning.ui.choice.hidden": {
+    "role": "Subtitle",
+    "text": "Oculta"
+  },
+  "provisioning.ui.choice.yes": {
+    "role": "Subtitle",
+    "text": "Sim"
+  },
+  "provisioning.ui.choice.custom": {
+    "role": "Subtitle",
+    "text": "Personalizada"
+  },
+  "provisioning.ui.choice.center": {
+    "role": "Subtitle",
+    "text": "Centro"
+  },
+  "provisioning.ui.choice.saveEnergy": {
+    "role": "Subtitle",
+    "text": "Economia"
+  },
+  "provisioning.preview.photos": {
+    "role": "Subtitle",
+    "text": "Fotos"
+  },
+  "provisioning.preview.notifications": {
+    "role": "Subtitle",
+    "text": "Central de notificações"
+  },
+  "provisioning.preview.noNotifications": {
+    "role": "Subtitle",
+    "text": "Nenhuma notificação nova"
+  },
+  "provisioning.preview.agenda": {
+    "role": "Subtitle",
+    "text": "Agenda"
+  },
+  "provisioning.preview.searchButton": {
+    "role": "Subtitle",
+    "text": "Abrir pesquisa"
+  },
+  "provisioning.preview.user": {
+    "role": "Subtitle",
+    "text": "Usuário"
+  },
+  "provisioning.preview.searchStart": {
+    "role": "Subtitle",
+    "text": "⌕  Digite aqui para pesquisar"
+  },
+  "provisioning.preview.topApps": {
+    "role": "Subtitle",
+    "text": "Principais aplicativos"
+  },
+  "provisioning.preview.recommended": {
+    "role": "Subtitle",
+    "text": "Recomendado"
+  },
+  "provisioning.preview.fileExplorer": {
+    "role": "Subtitle",
+    "text": "Explorador de Arquivos"
+  },
+  "provisioning.preview.noEvents": {
+    "role": "Subtitle",
+    "text": "Nenhum evento para hoje"
+  },
+  "provisioning.preview.calendar": {
+    "role": "Subtitle",
+    "text": "Calendário"
+  },
+  "provisioning.preview.explorer": {
+    "role": "Subtitle",
+    "text": "Explorador"
+  },
+  "provisioning.preview.recent": {
+    "role": "Subtitle",
+    "text": "Recente"
+  },
+  "provisioning.preview.more": {
+    "role": "Subtitle",
+    "text": "Mais  ›"
+  },
+  "provisioning.preview.weather": {
+    "role": "Subtitle",
+    "text": "23° · Ensolarado"
+  },
+  "provisioning.preview.news": {
+    "role": "Subtitle",
+    "text": "Notícias e interesses"
+  },
+  "provisioning.preview.quickSettings": {
+    "role": "Subtitle",
+    "text": "Configurações rápidas"
+  },
+  "provisioning.preview.recentDocument": {
+    "role": "Subtitle",
+    "text": "Documento recente"
+  },
+  "provisioning.preview.recentSheet": {
+    "role": "Subtitle",
+    "text": "Planilha recente"
+  },
+  "provisioning.preview.pinned": {
+    "role": "Subtitle",
+    "text": "Fixado"
+  },
+  "provisioning.preview.brightness": {
+    "role": "Subtitle",
+    "text": "Brilho"
+  },
+  "provisioning.preview.application": {
+    "role": "Subtitle",
+    "text": "Aplicativo"
+  },
+  "provisioning.preview.weekdays": {
+    "role": "Subtitle",
+    "text": "D · S · T · Q · Q · S · S"
+  },
+  "provisioning.preview.connectivity": {
+    "role": "Subtitle",
+    "text": "Wi-Fi · Bluetooth · Avião"
+  },
+  "provisioning.preview.recycleBin": {
+    "role": "Subtitle",
+    "text": "Lixeira"
+  },
+  "provisioning.preview.settingsShort": {
+    "role": "Subtitle",
+    "text": "Config."
+  },
+  "provisioning.preview.searchPlaceholder": {
+    "role": "Subtitle",
+    "text": "Pesquisar aplicativos, configurações e documentos"
+  },
+  "provisioning.preview.computer": {
+    "role": "Subtitle",
+    "text": "Este Computador"
+  },
+  "provisioning.preview.calendarDate": {
+    "role": "Subtitle",
+    "text": "quinta-feira, 22 de outubro"
+  },
+  "provisioning.preview.systemTray": {
+    "role": "Subtitle",
+    "text": "Rede, som, bateria e horário"
+  },
+  "provisioning.preview.downloads": {
+    "role": "Subtitle",
+    "text": "Downloads"
+  },
+  "provisioning.preview.volume": {
+    "role": "Subtitle",
+    "text": "Volume"
+  },
+  "provisioning.preview.searchTabs": {
+    "role": "Subtitle",
+    "text": "Principal · Aplicativos · Documentos · Web"
+  },
+  "provisioning.preview.hiddenTaskbar": {
+    "role": "Subtitle",
+    "text": "Prévia da barra de tarefas oculta"
+  },
+  "provisioning.preview.power": {
+    "role": "Subtitle",
+    "text": "Energia"
+  },
+  "provisioning.preview.allApps": {
+    "role": "Subtitle",
+    "text": "Todos os aplicativos  ›"
+  },
+  "provisioning.preview.taskView": {
+    "role": "Subtitle",
+    "text": "Abrir visão de tarefas"
+  },
+  "provisioning.preview.files": {
+    "role": "Subtitle",
+    "text": "Arquivos"
+  },
+  "provisioning.preview.email": {
+    "role": "Subtitle",
+    "text": "E-mail"
+  },
+  "provisioning.preview.city": {
+    "role": "Subtitle",
+    "text": "São Paulo"
+  },
+  "provisioning.preview.security": {
+    "role": "Subtitle",
+    "text": "Segurança"
+  },
+  "provisioning.preview.openSearch": {
+    "role": "Subtitle",
+    "text": "Abrir pesquisa"
+  },
+  "provisioning.preview.search": {
+    "role": "Subtitle",
+    "text": "Pesquisar"
+  },
+  "provisioning.preview.openHiddenIcons": {
+    "role": "Subtitle",
+    "text": "Abrir ícones ocultos"
+  },
+  "provisioning.preview.widgets": {
+    "role": "Subtitle",
+    "text": "Widgets"
+  },
+  "provisioning.preview.openNotifications": {
+    "role": "Subtitle",
+    "text": "Abrir central de notificações"
+  },
+  "provisioning.preview.openStart": {
+    "role": "Subtitle",
+    "text": "Abrir menu Iniciar"
+  }
 }

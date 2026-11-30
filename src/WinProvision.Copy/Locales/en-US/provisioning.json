@@ -1,29 +1,597 @@
 {
-  "provisioning.title": { "role": "Title", "text": "Provisioning", "draft": true },
-  "provisioning.action.save": { "role": "Action", "text": "Save profile", "draft": true },
-  "provisioning.action.import": { "role": "Action", "text": "Import", "draft": true },
-  "provisioning.action.export": { "role": "Action", "text": "Export", "draft": true },
-  "provisioning.default.profileName": { "role": "Subtitle", "text": "Provisioning profile", "draft": true },
-  "provisioning.status.ready": { "role": "Subtitle", "text": "Optional settings to apply on another computer.", "draft": true },
-  "provisioning.status.noImage": { "role": "Status", "text": "No image selected", "draft": true },
-  "provisioning.status.catalogPrompt": { "role": "Status", "text": "Expand to load images", "draft": true },
-  "provisioning.status.catalogLoading": { "role": "Status", "text": "Loading images", "draft": true },
-  "empty.provisioning.wallpapers.title": { "role": "Title", "text": "No images available", "draft": true },
-  "empty.provisioning.wallpapers.subtitle": { "role": "Subtitle", "text": "Choose an image or try again later", "draft": true },
-  "provisioning.status.wallpapers.one": { "role": "Status", "text": "1 image available", "draft": true },
-  "provisioning.status.wallpapers.other": { "role": "Status", "text": "{count} images available", "draft": true },
-  "provisioning.status.catalogFailed": { "role": "Status", "text": "Image load failed", "draft": true },
-  "provisioning.status.downloadingImage": { "role": "Status", "text": "Downloading image", "draft": true },
-  "provisioning.status.imageAdded": { "role": "Status", "text": "Image added to the profile", "draft": true },
-  "provisioning.status.imageSelected": { "role": "Status", "text": "Image selected", "draft": true },
-  "provisioning.status.imageFailed": { "role": "Status", "text": "Image load failed", "draft": true },
-  "provisioning.status.imageTooLarge": { "role": "Status", "text": "Image must be 25 MB or smaller", "draft": true },
-  "provisioning.status.imageFormat": { "role": "Status", "text": "Choose a JPG or PNG image", "draft": true },
-  "provisioning.status.imageRemoved": { "role": "Status", "text": "Image removed from the profile", "draft": true },
-  "provisioning.status.nameRequired": { "role": "Status", "text": "Enter a profile name", "draft": true },
-  "provisioning.status.saved": { "role": "Subtitle", "text": "Profile saved to import and apply.", "draft": true },
-  "provisioning.status.imported": { "role": "Status", "text": "Settings imported", "draft": true },
-  "provisioning.status.importFailed": { "role": "Status", "text": "Profile import failed", "draft": true },
-  "provisioning.status.exported": { "role": "Status", "text": "Profile exported", "draft": true },
-  "provisioning.status.exportFailed": { "role": "Status", "text": "Profile export failed", "draft": true }
+  "provisioning.title": {
+    "role": "Title",
+    "text": "Provisioning",
+    "draft": true
+  },
+  "provisioning.action.save": {
+    "role": "Action",
+    "text": "Save profile",
+    "draft": true
+  },
+  "provisioning.action.import": {
+    "role": "Action",
+    "text": "Import",
+    "draft": true
+  },
+  "provisioning.action.export": {
+    "role": "Action",
+    "text": "Export",
+    "draft": true
+  },
+  "provisioning.default.profileName": {
+    "role": "Subtitle",
+    "text": "Provisioning profile",
+    "draft": true
+  },
+  "provisioning.status.ready": {
+    "role": "Subtitle",
+    "text": "Optional settings to apply on another computer.",
+    "draft": true
+  },
+  "provisioning.status.noImage": {
+    "role": "Status",
+    "text": "No image selected",
+    "draft": true
+  },
+  "provisioning.status.catalogPrompt": {
+    "role": "Status",
+    "text": "Expand to load images",
+    "draft": true
+  },
+  "provisioning.status.catalogLoading": {
+    "role": "Status",
+    "text": "Loading images",
+    "draft": true
+  },
+  "empty.provisioning.wallpapers.title": {
+    "role": "Title",
+    "text": "No images available",
+    "draft": true
+  },
+  "empty.provisioning.wallpapers.subtitle": {
+    "role": "Subtitle",
+    "text": "Choose an image or try again later",
+    "draft": true
+  },
+  "provisioning.status.wallpapers.one": {
+    "role": "Status",
+    "text": "1 image available",
+    "draft": true
+  },
+  "provisioning.status.wallpapers.other": {
+    "role": "Status",
+    "text": "{count} images available",
+    "draft": true
+  },
+  "provisioning.status.catalogFailed": {
+    "role": "Status",
+    "text": "Image load failed",
+    "draft": true
+  },
+  "provisioning.status.downloadingImage": {
+    "role": "Status",
+    "text": "Downloading image",
+    "draft": true
+  },
+  "provisioning.status.imageAdded": {
+    "role": "Status",
+    "text": "Image added to the profile",
+    "draft": true
+  },
+  "provisioning.status.imageSelected": {
+    "role": "Status",
+    "text": "Image selected",
+    "draft": true
+  },
+  "provisioning.status.imageFailed": {
+    "role": "Status",
+    "text": "Image load failed",
+    "draft": true
+  },
+  "provisioning.status.imageTooLarge": {
+    "role": "Status",
+    "text": "Image must be 25 MB or smaller",
+    "draft": true
+  },
+  "provisioning.status.imageFormat": {
+    "role": "Status",
+    "text": "Choose a JPG or PNG image",
+    "draft": true
+  },
+  "provisioning.status.imageRemoved": {
+    "role": "Status",
+    "text": "Image removed from the profile",
+    "draft": true
+  },
+  "provisioning.status.nameRequired": {
+    "role": "Status",
+    "text": "Enter a profile name",
+    "draft": true
+  },
+  "provisioning.status.saved": {
+    "role": "Subtitle",
+    "text": "Profile saved to import and apply.",
+    "draft": true
+  },
+  "provisioning.status.imported": {
+    "role": "Status",
+    "text": "Settings imported",
+    "draft": true
+  },
+  "provisioning.status.importFailed": {
+    "role": "Status",
+    "text": "Profile import failed",
+    "draft": true
+  },
+  "provisioning.status.exported": {
+    "role": "Status",
+    "text": "Profile exported",
+    "draft": true
+  },
+  "provisioning.status.exportFailed": {
+    "role": "Status",
+    "text": "Profile export failed",
+    "draft": true
+  },
+  "provisioning.status.invalidAccent": {
+    "role": "Status",
+    "text": "Invalid color",
+    "draft": true
+  },
+  "provisioning.status.invalidMachineName": {
+    "role": "Status",
+    "text": "Invalid device name",
+    "draft": true
+  },
+  "provisioning.ui.customAccent": {
+    "role": "Subtitle",
+    "text": "Custom color",
+    "draft": true
+  },
+  "provisioning.ui.creator": {
+    "role": "Subtitle",
+    "text": "Owner or organization",
+    "draft": true
+  },
+  "provisioning.ui.powerPlan": {
+    "role": "Subtitle",
+    "text": "Power plan",
+    "draft": true
+  },
+  "provisioning.ui.optional": {
+    "role": "Hint",
+    "text": "Optional",
+    "draft": true
+  },
+  "provisioning.ui.deviceName": {
+    "role": "Subtitle",
+    "text": "Device name",
+    "draft": true
+  },
+  "provisioning.ui.subtitle": {
+    "role": "Subtitle",
+    "text": "Optional settings to apply on another computer",
+    "draft": true
+  },
+  "provisioning.ui.fileExtensions": {
+    "role": "Subtitle",
+    "text": "Show file extensions",
+    "draft": true
+  },
+  "provisioning.ui.wallpaper": {
+    "role": "Subtitle",
+    "text": "Wallpaper",
+    "draft": true
+  },
+  "provisioning.ui.taskbarSearch": {
+    "role": "Subtitle",
+    "text": "Taskbar search",
+    "draft": true
+  },
+  "provisioning.ui.customization": {
+    "role": "Title",
+    "text": "Customization",
+    "draft": true
+  },
+  "provisioning.ui.accentColor": {
+    "role": "Subtitle",
+    "text": "Accent color",
+    "draft": true
+  },
+  "provisioning.ui.systemTheme": {
+    "role": "Subtitle",
+    "text": "Windows theme",
+    "draft": true
+  },
+  "provisioning.ui.desktopPreview": {
+    "role": "Subtitle",
+    "text": "Desktop preview",
+    "draft": true
+  },
+  "provisioning.ui.imagesAvailable": {
+    "role": "Subtitle",
+    "text": "Available images",
+    "draft": true
+  },
+  "provisioning.ui.appsTheme": {
+    "role": "Subtitle",
+    "text": "App theme",
+    "draft": true
+  },
+  "provisioning.ui.profile": {
+    "role": "Title",
+    "text": "Profile",
+    "draft": true
+  },
+  "provisioning.ui.profileName": {
+    "role": "Subtitle",
+    "text": "Profile name",
+    "draft": true
+  },
+  "provisioning.ui.hiddenFiles": {
+    "role": "Subtitle",
+    "text": "Show hidden files",
+    "draft": true
+  },
+  "provisioning.ui.deviceNamePlaceholder": {
+    "role": "Hint",
+    "text": "Example: Home-PC",
+    "draft": true
+  },
+  "provisioning.ui.taskbarAutoHide": {
+    "role": "Subtitle",
+    "text": "Automatically hide taskbar",
+    "draft": true
+  },
+  "provisioning.ui.profileNamePlaceholder": {
+    "role": "Hint",
+    "text": "Profile name",
+    "draft": true
+  },
+  "provisioning.ui.identification": {
+    "role": "MenuAction",
+    "text": "Identification",
+    "draft": true
+  },
+  "provisioning.ui.openThisPc": {
+    "role": "Subtitle",
+    "text": "Open Explorer to This PC",
+    "draft": true
+  },
+  "provisioning.ui.chooseLocalImage": {
+    "role": "Action",
+    "text": "Choose image",
+    "draft": true
+  },
+  "provisioning.ui.systemExplorer": {
+    "role": "MenuAction",
+    "text": "System and files",
+    "draft": true
+  },
+  "provisioning.ui.taskbarAlignment": {
+    "role": "Subtitle",
+    "text": "Taskbar alignment",
+    "draft": true
+  },
+  "provisioning.ui.appearance": {
+    "role": "MenuAction",
+    "text": "Appearance",
+    "draft": true
+  },
+  "provisioning.ui.choice.no": {
+    "role": "Subtitle",
+    "text": "No",
+    "draft": true
+  },
+  "provisioning.ui.choice.highPerformance": {
+    "role": "Subtitle",
+    "text": "High performance",
+    "draft": true
+  },
+  "provisioning.ui.choice.light": {
+    "role": "Subtitle",
+    "text": "Light",
+    "draft": true
+  },
+  "provisioning.ui.choice.left": {
+    "role": "Subtitle",
+    "text": "Left",
+    "draft": true
+  },
+  "provisioning.ui.choice.automatic": {
+    "role": "Subtitle",
+    "text": "Automatic",
+    "draft": true
+  },
+  "provisioning.ui.choice.fullBox": {
+    "role": "Subtitle",
+    "text": "Full box",
+    "draft": true
+  },
+  "provisioning.ui.choice.iconOnly": {
+    "role": "Subtitle",
+    "text": "Icon only",
+    "draft": true
+  },
+  "provisioning.ui.choice.dark": {
+    "role": "Subtitle",
+    "text": "Dark",
+    "draft": true
+  },
+  "provisioning.ui.choice.noChange": {
+    "role": "Subtitle",
+    "text": "Keep current",
+    "draft": true
+  },
+  "provisioning.ui.choice.balanced": {
+    "role": "Subtitle",
+    "text": "Balanced",
+    "draft": true
+  },
+  "provisioning.ui.choice.hidden": {
+    "role": "Subtitle",
+    "text": "Hidden",
+    "draft": true
+  },
+  "provisioning.ui.choice.yes": {
+    "role": "Subtitle",
+    "text": "Yes",
+    "draft": true
+  },
+  "provisioning.ui.choice.custom": {
+    "role": "Subtitle",
+    "text": "Custom",
+    "draft": true
+  },
+  "provisioning.ui.choice.center": {
+    "role": "Subtitle",
+    "text": "Center",
+    "draft": true
+  },
+  "provisioning.ui.choice.saveEnergy": {
+    "role": "Subtitle",
+    "text": "Energy saver",
+    "draft": true
+  },
+  "provisioning.preview.photos": {
+    "role": "Subtitle",
+    "text": "Photos",
+    "draft": true
+  },
+  "provisioning.preview.notifications": {
+    "role": "Subtitle",
+    "text": "Notification center",
+    "draft": true
+  },
+  "provisioning.preview.noNotifications": {
+    "role": "Subtitle",
+    "text": "No new notifications",
+    "draft": true
+  },
+  "provisioning.preview.agenda": {
+    "role": "Subtitle",
+    "text": "Calendar",
+    "draft": true
+  },
+  "provisioning.preview.searchButton": {
+    "role": "Subtitle",
+    "text": "Open search",
+    "draft": true
+  },
+  "provisioning.preview.user": {
+    "role": "Subtitle",
+    "text": "User",
+    "draft": true
+  },
+  "provisioning.preview.searchStart": {
+    "role": "Subtitle",
+    "text": "⌕  Type here to search",
+    "draft": true
+  },
+  "provisioning.preview.topApps": {
+    "role": "Subtitle",
+    "text": "Top apps",
+    "draft": true
+  },
+  "provisioning.preview.recommended": {
+    "role": "Subtitle",
+    "text": "Recommended",
+    "draft": true
+  },
+  "provisioning.preview.fileExplorer": {
+    "role": "Subtitle",
+    "text": "File Explorer",
+    "draft": true
+  },
+  "provisioning.preview.noEvents": {
+    "role": "Subtitle",
+    "text": "No events today",
+    "draft": true
+  },
+  "provisioning.preview.calendar": {
+    "role": "Subtitle",
+    "text": "Calendar",
+    "draft": true
+  },
+  "provisioning.preview.explorer": {
+    "role": "Subtitle",
+    "text": "File Explorer",
+    "draft": true
+  },
+  "provisioning.preview.recent": {
+    "role": "Subtitle",
+    "text": "Recent",
+    "draft": true
+  },
+  "provisioning.preview.more": {
+    "role": "Subtitle",
+    "text": "More  ›",
+    "draft": true
+  },
+  "provisioning.preview.weather": {
+    "role": "Subtitle",
+    "text": "73° · Sunny",
+    "draft": true
+  },
+  "provisioning.preview.news": {
+    "role": "Subtitle",
+    "text": "News and interests",
+    "draft": true
+  },
+  "provisioning.preview.quickSettings": {
+    "role": "Subtitle",
+    "text": "Quick settings",
+    "draft": true
+  },
+  "provisioning.preview.recentDocument": {
+    "role": "Subtitle",
+    "text": "Recent document",
+    "draft": true
+  },
+  "provisioning.preview.recentSheet": {
+    "role": "Subtitle",
+    "text": "Recent spreadsheet",
+    "draft": true
+  },
+  "provisioning.preview.pinned": {
+    "role": "Subtitle",
+    "text": "Pinned",
+    "draft": true
+  },
+  "provisioning.preview.brightness": {
+    "role": "Subtitle",
+    "text": "Brightness",
+    "draft": true
+  },
+  "provisioning.preview.application": {
+    "role": "Subtitle",
+    "text": "App",
+    "draft": true
+  },
+  "provisioning.preview.weekdays": {
+    "role": "Subtitle",
+    "text": "S · M · T · W · T · F · S",
+    "draft": true
+  },
+  "provisioning.preview.connectivity": {
+    "role": "Subtitle",
+    "text": "Wi-Fi · Bluetooth · Airplane",
+    "draft": true
+  },
+  "provisioning.preview.recycleBin": {
+    "role": "Subtitle",
+    "text": "Recycle Bin",
+    "draft": true
+  },
+  "provisioning.preview.settingsShort": {
+    "role": "Subtitle",
+    "text": "Settings",
+    "draft": true
+  },
+  "provisioning.preview.searchPlaceholder": {
+    "role": "Subtitle",
+    "text": "Search apps, settings, and documents",
+    "draft": true
+  },
+  "provisioning.preview.computer": {
+    "role": "Subtitle",
+    "text": "This PC",
+    "draft": true
+  },
+  "provisioning.preview.calendarDate": {
+    "role": "Subtitle",
+    "text": "Thursday, October 22",
+    "draft": true
+  },
+  "provisioning.preview.systemTray": {
+    "role": "Subtitle",
+    "text": "Network, sound, battery, and time",
+    "draft": true
+  },
+  "provisioning.preview.downloads": {
+    "role": "Subtitle",
+    "text": "Downloads",
+    "draft": true
+  },
+  "provisioning.preview.volume": {
+    "role": "Subtitle",
+    "text": "Volume",
+    "draft": true
+  },
+  "provisioning.preview.searchTabs": {
+    "role": "Subtitle",
+    "text": "Top · Apps · Documents · Web",
+    "draft": true
+  },
+  "provisioning.preview.hiddenTaskbar": {
+    "role": "Subtitle",
+    "text": "Hidden taskbar preview",
+    "draft": true
+  },
+  "provisioning.preview.power": {
+    "role": "Subtitle",
+    "text": "Power",
+    "draft": true
+  },
+  "provisioning.preview.allApps": {
+    "role": "Subtitle",
+    "text": "All apps  ›",
+    "draft": true
+  },
+  "provisioning.preview.taskView": {
+    "role": "Subtitle",
+    "text": "Open task view",
+    "draft": true
+  },
+  "provisioning.preview.files": {
+    "role": "Subtitle",
+    "text": "Files",
+    "draft": true
+  },
+  "provisioning.preview.email": {
+    "role": "Subtitle",
+    "text": "Email",
+    "draft": true
+  },
+  "provisioning.preview.city": {
+    "role": "Subtitle",
+    "text": "Sao Paulo",
+    "draft": true
+  },
+  "provisioning.preview.security": {
+    "role": "Subtitle",
+    "text": "Security",
+    "draft": true
+  },
+  "provisioning.preview.openSearch": {
+    "role": "Subtitle",
+    "text": "Open search",
+    "draft": true
+  },
+  "provisioning.preview.search": {
+    "role": "Subtitle",
+    "text": "Search",
+    "draft": true
+  },
+  "provisioning.preview.openHiddenIcons": {
+    "role": "Subtitle",
+    "text": "Open hidden icons",
+    "draft": true
+  },
+  "provisioning.preview.widgets": {
+    "role": "Subtitle",
+    "text": "Widgets",
+    "draft": true
+  },
+  "provisioning.preview.openNotifications": {
+    "role": "Subtitle",
+    "text": "Open notification center",
+    "draft": true
+  },
+  "provisioning.preview.openStart": {
+    "role": "Subtitle",
+    "text": "Open Start menu",
+    "draft": true
+  }
 }
