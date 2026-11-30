@@ -66,7 +66,6 @@ public sealed partial class MainWindow : Window
         _services = services;
         InitializeComponent();
         _copyProvider = services.GetRequiredService<ICopyProvider>();
-        _copyProvider.Changed += (_, _) => RefreshActiveSearchPresentation();
 #if DEBUG
         Icons.IconThemeProbe.Attach(Root);
 #endif
@@ -74,6 +73,12 @@ public sealed partial class MainWindow : Window
         _shellCommands = new MainShellCommandRegistry();
         RegisterShellCommands();
         ConfigureNavigation();
+        _copyProvider.Changed += CopyProvider_Changed;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(RootNavigation, ShellText("shell.accessibility.navigation"));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(CompactTitleBarSearchButton, ShellText("shell.accessibility.search"));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(OperationsSplitter, ShellText("shell.accessibility.resizeOperations"));
+        if (Root.FindName("StartupSplashStatusText") is TextBlock splashStatus)
+            splashStatus.Text = ShellText("shell.loading");
         RootNavigation.BackRequested += RootNavigation_BackRequested;
         _applicationPreferences = services.GetRequiredService<ApplicationPreferencesService>();
         _operationsPanelCatalog = services.GetRequiredService<IOperationsPanelCatalog>();
@@ -241,7 +246,7 @@ public sealed partial class MainWindow : Window
     {
         long firstScreenStartedAt = DebugPerformanceTelemetry.Start();
         var presentation = _services.GetRequiredService<PresentationService>();
-        AppTitleBar.Title = PackageScreenCatalog.Default.GetText(_shell.Title, _shell.Title);
+        AppTitleBar.Title = _shell.Title;
         presentation.Root = Root.XamlRoot;
         presentation.WindowHandle = WinRT.Interop.WindowNative.GetWindowHandle(this);
         _nonClientPointerSource = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
@@ -299,7 +304,7 @@ public sealed partial class MainWindow : Window
         FlyoutBase.SetAttachedFlyout(MoreFlyoutNavigationItem, (FlyoutBase)RootNavigation.Resources["MoreFlyoutResource"]);
         foreach (MainShellNavigationItem definition in _shell.Items)
         {
-            string label = PackageScreenCatalog.Default.GetText(definition.Label, definition.Label);
+            string label = ShellText(definition.Label);
             string iconKey = PackageScreenCatalog.Default.ResolveIcon(definition.Icon);
             if (string.IsNullOrWhiteSpace(iconKey))
                 continue;
@@ -324,11 +329,48 @@ public sealed partial class MainWindow : Window
                 Icon = CreateNavigationIcon(iconKey)
             };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(item, $"Navigate{ToAutomationSuffix(definition)}");
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(item, label);
             SetNavigationToolTip(item, label);
             if (definition.Placement == "top")
                 RootNavigation.MenuItems.Add(item);
             else
                 RootNavigation.FooterMenuItems.Add(item);
+        }
+    }
+
+    private string ShellText(string key) => key == "shell.menu.version"
+        ? _copyProvider.Get(new(key), CopyArgument.Text("version", AppUpdateService.GetCurrentVersion().ToString(3)))
+        : _copyProvider.Get(new(key));
+
+    private void CopyProvider_Changed(object? sender, EventArgs args)
+    {
+        RefreshShellText();
+        if (PageHost.Content is SettingsPage settingsPage)
+            settingsPage.ViewModel.RefreshNoticeOptions();
+        RefreshActiveSearchPresentation();
+    }
+
+    private void RefreshShellText()
+    {
+        foreach (MainShellNavigationItem definition in _shell.Items)
+        {
+            string label = ShellText(definition.Label);
+            if (definition.Kind == "flyout")
+            {
+                MoreFlyoutNavigationItem.Content = label;
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(MoreFlyoutNavigationItem, label);
+                SetNavigationToolTip(MoreFlyoutNavigationItem, label);
+                BuildMoreFlyout(definition.Children ?? []);
+                continue;
+            }
+
+            string route = GetNavigationRoute(definition);
+            NavigationViewItem? item = RootNavigation.MenuItems.Concat(RootNavigation.FooterMenuItems)
+                .OfType<NavigationViewItem>().FirstOrDefault(candidate => Equals(candidate.Tag, route));
+            if (item is null) continue;
+            item.Content = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(item, label);
+            SetNavigationToolTip(item, label);
         }
     }
 
@@ -352,8 +394,11 @@ public sealed partial class MainWindow : Window
     {
         foreach (NavigationViewItem item in RootNavigation.MenuItems.Concat(RootNavigation.FooterMenuItems).OfType<NavigationViewItem>())
         {
-            string label = item.Tag is MainShellNavigationItem definition
-                ? PackageScreenCatalog.Default.GetText(definition.Label, definition.Label)
+            string label = item.Tag is string route
+                ? _shell.Items.FirstOrDefault(definition => definition.Kind != "flyout"
+                    && GetNavigationRoute(definition).Equals(route, StringComparison.OrdinalIgnoreCase)) is { } definition
+                        ? ShellText(definition.Label)
+                        : item.Content?.ToString() ?? string.Empty
                 : item.Content?.ToString() ?? string.Empty;
             SetNavigationToolTip(item, label);
         }
@@ -368,17 +413,17 @@ public sealed partial class MainWindow : Window
             if (definition.Type == "separator")
             {
                 element = new NavigationViewItemSeparator { Margin = new Thickness(8, 4, 8, 4) };
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(element, "Separador");
             }
             else if (definition.Type == "info")
             {
+                string itemLabel = ShellText(definition.Label);
                 var infoRow = new Grid { MinHeight = 36, Padding = new Thickness(8, 4, 8, 4), ColumnSpacing = 12 };
                 infoRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
                 infoRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 infoRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 if (definition.Icon is not null)
                     infoRow.Children.Add(AppIconFactory.Create(PackageScreenCatalog.Default.ResolveIcon(definition.Icon)));
-                var infoLabel = new TextBlock { Text = definition.Label, Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"], TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+                var infoLabel = new TextBlock { Text = itemLabel, Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"], TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
                 Grid.SetColumn(infoLabel, 1);
                 infoRow.Children.Add(infoLabel);
                 if (!string.IsNullOrWhiteSpace(definition.Shortcut))
@@ -388,10 +433,11 @@ public sealed partial class MainWindow : Window
                     infoRow.Children.Add(infoShortcut);
                 }
                 element = infoRow;
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(element, definition.Label);
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(element, itemLabel);
             }
             else
             {
+                string itemLabel = ShellText(definition.Label);
                 var row = new Grid { MinHeight = 40, Padding = new Thickness(8, 4, 8, 4), ColumnSpacing = 12 };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -401,7 +447,7 @@ public sealed partial class MainWindow : Window
                     string iconKey = PackageScreenCatalog.Default.ResolveIcon(definition.Icon);
                     if (!string.IsNullOrWhiteSpace(iconKey)) row.Children.Add(AppIconFactory.Create(iconKey));
                 }
-                var label = new TextBlock { Text = definition.Label, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+                var label = new TextBlock { Text = itemLabel, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
                 Grid.SetColumn(label, 1); row.Children.Add(label);
                 if (!string.IsNullOrWhiteSpace(definition.Shortcut))
                 {
@@ -409,7 +455,7 @@ public sealed partial class MainWindow : Window
                     Grid.SetColumn(shortcut, 2); row.Children.Add(shortcut);
                 }
                 var button = new Button { Content = row, HorizontalContentAlignment = HorizontalAlignment.Stretch, HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(4), Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)), BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(6), Tag = definition };
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, definition.Label);
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, itemLabel);
                 if (!IsMenuItemVisible(definition)) { button.Visibility = Visibility.Collapsed; }
                 else if (definition.Type == "command" && (definition.CommandId is null || !_shellCommands.TryGet(definition.CommandId, out _)))
                 {
@@ -421,7 +467,7 @@ public sealed partial class MainWindow : Window
                     if (definition.Type == "command") button.IsEnabled = _shellCommands.IsEnabled(definition.CommandId!);
                     button.Click += MoreFlyoutItem_Click;
                 }
-                ToolTipService.SetToolTip(button, definition.Label);
+                ToolTipService.SetToolTip(button, itemLabel);
                 element = button;
             }
             MoreFlyoutItems.Children.Add(element);
@@ -485,7 +531,8 @@ public sealed partial class MainWindow : Window
     private Task OpenAboutDialogAsync() => AboutDialogRenderer.ShowAsync(
         Root,
         Root.XamlRoot,
-        AboutContentCatalog.LoadEmbedded(message => WinProvisionLog.Warning(new InvalidDataException(message), "AboutContentCatalog.Load")),
+        AboutContentCatalog.LoadEmbedded(_copyProvider,
+            message => WinProvisionLog.Warning(new InvalidDataException(message), "AboutContentCatalog.Load")),
         AboutValueProviderRegistry.CreateDefault(),
         uri => _services.GetRequiredService<IDesktopIntegrationService>().OpenUriAsync(uri),
         () => MoreFlyoutNavigationItem.Focus(FocusState.Keyboard));
@@ -497,10 +544,10 @@ public sealed partial class MainWindow : Window
             var dialog = new ContentDialog
             {
                 XamlRoot = Root.XamlRoot,
-                Title = "Sair do WinProvision Store",
-                Content = PendingExitMessage,
-                PrimaryButtonText = "Sair",
-                CloseButtonText = "Continuar usando",
+                Title = ShellText("shell.exit.title"),
+                Content = ShellText("shell.exit.pending"),
+                PrimaryButtonText = ShellText("shell.exit.action"),
+                CloseButtonText = ShellText("shell.exit.cancel"),
                 DefaultButton = ContentDialogButton.Close
             };
             if (await ContentDialogCoordinator.ShowAsync(dialog) != ContentDialogResult.Primary) return;
@@ -509,7 +556,6 @@ public sealed partial class MainWindow : Window
     }
 
     internal static bool ShouldConfirmExit(bool hasPendingOperations) => hasPendingOperations;
-    internal const string PendingExitMessage = "Há operações em andamento. Sair interromperá as operações ainda não concluídas.";
 
     private bool IsMenuItemVisible(MainShellMenuItem item)
     {
@@ -772,12 +818,12 @@ public sealed partial class MainWindow : Window
     private void RefreshActiveSearchPresentation()
     {
         TitleBarSearchBox.Text = _activeSearchTarget?.SearchText ?? string.Empty;
-        string placeholderKey = _activeSearchDefinition?.Placeholder ?? "search.placeholder";
+        string placeholderKey = _activeSearchDefinition?.Placeholder ?? "shell.search.placeholder";
         TitleBarSearchBox.PlaceholderText = _currentNavigationTag == "operation-history"
             ? _copyProvider.Get(new("history.search.placeholder"))
             : _activeSearchTarget is Controls.PackageScreen packageScreen && !string.IsNullOrWhiteSpace(packageScreen.SearchPlaceholder)
                 ? packageScreen.SearchPlaceholder
-                : PackageScreenCatalog.Default.GetText(placeholderKey, placeholderKey);
+                : ShellText(placeholderKey);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(TitleBarSearchBox, TitleBarSearchBox.PlaceholderText);
         UpdateTitleBarSearchLayout();
     }

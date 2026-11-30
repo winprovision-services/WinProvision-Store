@@ -7,12 +7,12 @@
     <Border.Shadow><ThemeShadow/></Border.Shadow>
     <Grid ColumnSpacing="0">
      <Grid.ColumnDefinitions><ColumnDefinition Width="5"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-     <Border Grid.Column="0" Background="{Binding AccentBrush}"/>
-     <icons:AppIconElement Grid.Column="1" Margin="12,12,6,0" VerticalAlignment="Top" Key="{Binding IconKey}" />
+     <Border Grid.Column="0" Background="{x:Bind AccentBrush, Mode=OneTime}"/>
+     <icons:AppIconElement Grid.Column="1" Margin="12,12,6,0" VerticalAlignment="Top" Key="{x:Bind IconKey, Mode=OneTime}" />
      <StackPanel Grid.Column="2" Spacing="2" Margin="4,10,4,10" VerticalAlignment="Center">
       <TextBlock Text="{x:Bind Title, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap"/>
       <TextBlock Text="{x:Bind Message, Mode=OneWay}" FontSize="12" Opacity="0.88" TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis"/>
-      <TextBlock Text="{Binding PendingSummary}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+      <TextBlock Text="{x:Bind PendingSummary, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
      </StackPanel>
      <Button Grid.Column="3" Tag="{Binding}" Click="ToastDismiss_Click" AutomationProperties.Name="{x:Bind CloseLabel, Mode=OneTime}" VerticalAlignment="Top" Margin="2,4,4,0" Padding="6" Background="Transparent" BorderThickness="0" CornerRadius="4">
       <icons:AppIconElement Key="{icons:IconKey Key=ActionDismiss}" />
@@ -44,7 +44,7 @@
        </Grid>
       </ContentControl>
       <Button x:Name="CompactTitleBarSearchButton" HorizontalAlignment="Center" VerticalAlignment="Center"
-              Visibility="Collapsed" AutomationProperties.Name="Abrir pesquisa" KeyboardAcceleratorPlacementMode="Hidden">
+              Visibility="Collapsed" KeyboardAcceleratorPlacementMode="Hidden">
        <icons:AppIconElement Key="{icons:IconKey Key=ActionSearch}" />
        <Button.Flyout>
         <Flyout x:Name="CompactTitleBarSearchFlyout" Placement="Bottom"
@@ -58,7 +58,7 @@
      </Grid>
     </TitleBar.Content>
    </TitleBar>
-   <NavigationView x:Name="RootNavigation" AutomationProperties.Name="Navegação principal" AutomationProperties.AutomationId="RootNavigation" Grid.Row="1" PaneDisplayMode="Left" IsPaneOpen="True" CompactPaneLength="64" IsPaneToggleButtonVisible="False" IsBackButtonVisible="Collapsed" IsSettingsVisible="False" Background="Transparent" BorderThickness="0" BorderBrush="Transparent" SelectionChanged="Navigation_SelectionChanged">
+   <NavigationView x:Name="RootNavigation" AutomationProperties.AutomationId="RootNavigation" Grid.Row="1" PaneDisplayMode="Left" IsPaneOpen="True" CompactPaneLength="64" IsPaneToggleButtonVisible="False" IsBackButtonVisible="Collapsed" IsSettingsVisible="False" Background="Transparent" BorderThickness="0" BorderBrush="Transparent" SelectionChanged="Navigation_SelectionChanged">
     <NavigationView.Resources>
      <ResourceDictionary>
       <StaticResource x:Key="NavigationViewItemOnLeftIconBoxHeight" ResourceKey="ShellIconSize"/>
@@ -78,11 +78,11 @@
      <Border x:Name="OperationsSplitter" Grid.Row="1" Height="12" Background="Transparent" Visibility="Collapsed"
              PointerEntered="OperationsSplitter_PointerEntered" PointerExited="OperationsSplitter_PointerExited"
              PointerPressed="OperationsSplitter_PointerPressed" PointerMoved="OperationsSplitter_PointerMoved" PointerReleased="OperationsSplitter_PointerReleased"
-             AutomationProperties.Name="Redimensionar painel de operações"/>
+             />
      <controls:OperationsQueuePanel controls:FluentMotion.Kind="Panel" x:Name="QueuePanel" Grid.Row="2" HorizontalAlignment="Stretch" Visibility="Collapsed"/>
     </Grid>
     <NavigationView.FooterMenuItems>
-     <NavigationViewItem x:Name="MoreFlyoutNavigationItem" Content="Mais" AutomationProperties.Name="Mais" AutomationProperties.AutomationId="MoreFlyoutNavigationItem" Tapped="MoreFlyoutNavigationItem_Tapped" KeyDown="MoreFlyoutNavigationItem_KeyDown">
+     <NavigationViewItem x:Name="MoreFlyoutNavigationItem" AutomationProperties.AutomationId="MoreFlyoutNavigationItem" Tapped="MoreFlyoutNavigationItem_Tapped" KeyDown="MoreFlyoutNavigationItem_KeyDown">
       <NavigationViewItem.Icon><icons:AppIcon Key="{icons:IconKey Key=ActionMore}" /></NavigationViewItem.Icon>
      </NavigationViewItem>
     </NavigationView.FooterMenuItems>
@@ -101,7 +101,7 @@
     <Image x:Name="StartupSplashIcon" Source="{StaticResource AppIconImage}" Width="160" Height="170" Canvas.Left="400" Canvas.Top="128" Stretch="Uniform"/>
     <TextBlock Text="WinProvision" Width="960" Canvas.Top="288" Foreground="White" FontFamily="{StaticResource StoreDisplayFontFamily}" FontSize="32" FontWeight="SemiBold" TextAlignment="Center"/>
     <ProgressRing IsActive="True" Width="40" Height="40" Canvas.Left="460" Canvas.Top="342" Foreground="#FF00A2ED"/>
-    <TextBlock Text="Carregando o catálogo..." Width="960" Canvas.Top="394" Foreground="#FFD3D9F2" FontFamily="{StaticResource StoreFontFamily}" FontSize="13" TextAlignment="Center"/>
+    <TextBlock x:Name="StartupSplashStatusText" Width="960" Canvas.Top="394" Foreground="#FFD3D9F2" FontFamily="{StaticResource StoreFontFamily}" FontSize="13" TextAlignment="Center"/>
    </Canvas></Viewbox></Border>
   </Grid>
  </Grid>

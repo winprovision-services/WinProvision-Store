@@ -30,5 +30,15 @@
   "notification.close": {
     "role": "Action",
     "text": "Fechar notificação"
-  }
+  },
+  "notice.action.open": { "role": "Action", "text": "Abrir" },
+  "notice.elevator.title": { "role": "Title", "text": "Preferências de segurança" },
+  "notice.elevator.message": { "role": "Subtitle", "text": "Alterar preferências de segurança com cautela." },
+  "notice.elevator.secondary": { "role": "Subtitle", "text": "Não protege contra processos maliciosos na mesma conta." },
+  "notice.riskChanged.title": { "role": "Title", "text": "Preferências fora do padrão" },
+  "notice.riskChanged.message": { "role": "Subtitle", "text": "Preferências de risco diferem do padrão." },
+  "notice.lanNetwork.title": { "role": "Title", "text": "Uso do servidor LAN" },
+  "notice.lanNetwork.message": { "role": "Subtitle", "text": "A conexão não é protegida. Use uma rede confiável." },
+  "notice.lanCredentials.title": { "role": "Title", "text": "Código de conexão" },
+  "notice.lanCredentials.message": { "role": "Subtitle", "text": "Trate o código de conexão como uma senha." }
 }

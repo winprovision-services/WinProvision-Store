@@ -182,7 +182,7 @@ internal static class AboutDialogRenderer
 
         private FrameworkElement? RenderValueLine(AboutDialogBlock block, Func<string?, string> text) =>
             block.ProviderId is not null && providers.TryResolve(block.ProviderId, out string value)
-                ? new TextBlock { Text = text(block.TextKey).Replace("{value}", value, StringComparison.Ordinal), TextWrapping = TextWrapping.Wrap }
+                ? new TextBlock { Text = block.TextKey is null ? string.Empty : catalog.GetVersionText(block.TextKey, value), TextWrapping = TextWrapping.Wrap }
                 : null;
 
         private static FrameworkElement RenderNotice(AboutDialogBlock block, Func<string?, string> text)
@@ -231,14 +231,10 @@ internal static class AboutDialogRenderer
                 else if (!string.IsNullOrWhiteSpace(item.Name))
                 {
                     var details = new StackPanel { Spacing = 6, MaxWidth = 480 };
-                    AddDetail("Para que o app usa", item.Purpose);
-                    AddDetail("Licença", item.License);
-                    if (!string.IsNullOrWhiteSpace(item.Warning))
-                        details.Children.Add(new TextBlock { Text = item.Warning, TextWrapping = TextWrapping.Wrap,
-                            Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] });
+                    AddDetail(catalog.GetText("about.license.label"), item.License);
                     var links = new WrapPanel { Orientation = Orientation.Horizontal };
-                    AddLink("Fonte", item.SourceUrl);
-                    AddLink("Licença / termos", item.LicenseUrl);
+                    AddLink(catalog.GetText("about.source.label"), item.SourceUrl);
+                    AddLink(catalog.GetText("about.licenseTerms.label"), item.LicenseUrl);
                     if (links.Children.Count > 0) details.Children.Add(links);
                     var expander = new Expander
                     {

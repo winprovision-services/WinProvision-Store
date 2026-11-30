@@ -125,9 +125,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         _appLogSettings = appLogSettings ?? AppLogRuntime.Settings;
         _appLog = appLog ?? AppLogRuntime.Log;
         _elevationPreferences = elevationPreferences ?? new ElevationPreferencesService();
-        _noticeCatalog = noticeCatalog ?? new NoticeCatalogService();
         _noticeDismissals = noticeDismissals ?? new NoticeDismissalStore();
         _copy = copy ?? App.CurrentApp.Services.GetRequiredService<ICopyProvider>();
+        _noticeCatalog = noticeCatalog ?? new NoticeCatalogService(_copy);
         _describe = new Describe(_copy);
         _settingsClipboard = clipboard;
         ConfigureLanProvisioning(lanProvisioning, clipboard, dispatcher);

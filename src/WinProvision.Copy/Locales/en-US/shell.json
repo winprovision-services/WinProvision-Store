@@ -1,0 +1,21 @@
+{
+  "shell.navigation.collections": { "role": "Title", "text": "Collections", "draft": true },
+  "shell.navigation.settings": { "role": "Title", "text": "Settings", "draft": true },
+  "shell.more": { "role": "MenuAction", "text": "More", "draft": true },
+  "shell.menu.logs": { "role": "MenuAction", "text": "Open folder", "draft": true },
+  "shell.menu.version": { "role": "Status", "text": "Version {version}", "draft": true },
+  "shell.menu.releaseNotes": { "role": "MenuAction", "text": "Release notes", "draft": true },
+  "shell.menu.checkUpdates": { "role": "MenuAction", "text": "Check for updates", "draft": true },
+  "shell.menu.exit": { "role": "MenuAction", "text": "Exit", "draft": true },
+  "shell.search.settings": { "role": "Hint", "text": "Search settings", "draft": true },
+  "shell.search.managers": { "role": "Hint", "text": "Search package managers", "draft": true },
+  "shell.search.placeholder": { "role": "Hint", "text": "Search", "draft": true },
+  "shell.accessibility.search": { "role": "Action", "text": "Open search", "draft": true },
+  "shell.accessibility.navigation": { "role": "Title", "text": "Main navigation", "draft": true },
+  "shell.accessibility.resizeOperations": { "role": "Action", "text": "Resize", "draft": true },
+  "shell.loading": { "role": "Status", "text": "Loading catalog", "draft": true },
+  "shell.exit.title": { "role": "Title", "text": "Exit WinProvision Store", "draft": true },
+  "shell.exit.pending": { "role": "DialogMessage", "text": "Operations are in progress. Exiting will stop those that have not finished.", "draft": true },
+  "shell.exit.action": { "role": "Action", "text": "Exit", "draft": true },
+  "shell.exit.cancel": { "role": "Action", "text": "Keep app", "draft": true }
+}

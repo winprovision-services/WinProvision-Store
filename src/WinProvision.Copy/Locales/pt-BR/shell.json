@@ -1,0 +1,21 @@
+{
+  "shell.navigation.collections": { "role": "Title", "text": "Coleções" },
+  "shell.navigation.settings": { "role": "Title", "text": "Configurações" },
+  "shell.more": { "role": "MenuAction", "text": "Mais" },
+  "shell.menu.logs": { "role": "MenuAction", "text": "Abrir pasta" },
+  "shell.menu.version": { "role": "Status", "text": "Versão {version}" },
+  "shell.menu.releaseNotes": { "role": "MenuAction", "text": "Notas da versão" },
+  "shell.menu.checkUpdates": { "role": "MenuAction", "text": "Verificar atualizações" },
+  "shell.menu.exit": { "role": "MenuAction", "text": "Sair" },
+  "shell.search.settings": { "role": "Hint", "text": "Pesquisar configurações" },
+  "shell.search.managers": { "role": "Hint", "text": "Pesquisar gerenciadores" },
+  "shell.search.placeholder": { "role": "Hint", "text": "Pesquisar" },
+  "shell.accessibility.search": { "role": "Action", "text": "Abrir pesquisa" },
+  "shell.accessibility.navigation": { "role": "Title", "text": "Navegação principal" },
+  "shell.accessibility.resizeOperations": { "role": "Action", "text": "Redimensionar" },
+  "shell.loading": { "role": "Status", "text": "Carregando o catálogo" },
+  "shell.exit.title": { "role": "Title", "text": "Sair do WinProvision Store" },
+  "shell.exit.pending": { "role": "DialogMessage", "text": "Há operações em andamento. Sair interrompe as que ainda não foram concluídas." },
+  "shell.exit.action": { "role": "Action", "text": "Sair" },
+  "shell.exit.cancel": { "role": "Action", "text": "Continuar usando" }
+}

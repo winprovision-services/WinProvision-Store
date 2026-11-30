@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Reflection;
 using WinProvision.Core.Services;
+using WinProvision.Copy;
 
 namespace WinProvision.Store.Services;
 
@@ -40,7 +41,7 @@ internal sealed class AboutValueProviderRegistry
 internal sealed class AboutContentCatalog
 {
     private const string CatalogResourceName = "WinProvision.Store.Assets.about-content.json";
-    private const string TextResourceName = "WinProvision.Store.Assets.Localization.about.pt-BR.json";
+    private readonly ICopyProvider? _copy;
     private const int SupportedSchemaVersion = 1;
     private static readonly HashSet<string> AllowedHosts = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -49,37 +50,41 @@ internal sealed class AboutContentCatalog
     };
 
     private const string DefaultJson = """
-        {"schemaVersion":1,"tabs":[{"id":"overview","label":"about.tab.overview","blocks":[{"type":"heading","text":"about.product.name"},{"type":"subtitle","text":"about.product.subtitle"},{"type":"paragraph","text":"about.product.description"},{"type":"valueLine","text":"about.version.line","providerId":"app-version"},{"type":"notice","severity":"warning","title":"about.legal.title","text":"about.legal.text","icon":"infoCircle"},{"type":"heading","text":"about.links.heading"},{"type":"links","items":[{"label":"about.links.home","destination":"https://winprovision-services.github.io/WinProvision-Store/"},{"label":"about.links.repository","destination":"https://github.com/winprovision-services/WinProvision-Store"},{"label":"about.links.report","destination":"https://github.com/winprovision-services/WinProvision-Store/issues"}]}]}]}
+        {"schemaVersion":1,"tabs":[{"id":"overview","label":"about.tab.overview","blocks":[{"type":"heading","text":"about.product.name"},{"type":"valueLine","text":"about.version","providerId":"app-version"},{"type":"heading","text":"about.links.title"},{"type":"links","items":[{"label":"about.links.home","destination":"https://winprovision-services.github.io/WinProvision-Store/"},{"label":"about.links.repository","destination":"https://github.com/winprovision-services/WinProvision-Store"},{"label":"about.links.report","destination":"https://github.com/winprovision-services/WinProvision-Store/issues"}]}]}]}
         """;
 
     private static readonly IReadOnlyDictionary<string, string> DefaultTexts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
-        ["about.dialog.title"] = "Sobre o WinProvision Store", ["about.tab.overview"] = "Sobre",
-        ["about.product.name"] = "WinProvision Store", ["about.product.subtitle"] = "Gerencie e provisione aplicativos no Windows com WinGet",
-        ["about.product.description"] = "Pesquise aplicativos, confira versões e gerencie instalações e atualizações do WinGet em um só lugar.",
-        ["about.version.line"] = "Você instalou a versão {value} do WinProvision Store", ["about.legal.title"] = "Aviso legal",
-        ["about.legal.text"] = "O WinProvision Store não é afiliado, associado, autorizado, endossado ou patrocinado pela Microsoft Corporation nem pelo projeto WinGet. Microsoft e WinGet são marcas de seus respectivos titulares.",
-        ["about.links.heading"] = "Links úteis", ["about.links.home"] = "Página inicial", ["about.links.repository"] = "Repositório",
-        ["about.links.report"] = "Relatar problema ou solicitar recurso", ["about.close"] = "Fechar"
+        ["about.dialog.title"] = "Sobre", ["about.tab.overview"] = "Sobre", ["about.tab.licenses"] = "Licenças",
+        ["about.product.name"] = "WinProvision Store", ["about.version"] = "Versão {version}",
+        ["about.links.title"] = "Links", ["about.links.home"] = "Página inicial", ["about.links.repository"] = "Repositório",
+        ["about.links.report"] = "Relatar problema", ["about.links.failure"] = "Não foi possível abrir o link", ["about.close"] = "Fechar",
+        ["about.license.label"] = "Licença", ["about.source.label"] = "Fonte", ["about.licenseTerms.label"] = "Termos"
     };
 
-    private AboutContentCatalog(IReadOnlyList<AboutDialogTab> tabs, IReadOnlyDictionary<string, string> texts)
-    { Tabs = tabs; Texts = texts; }
+    private AboutContentCatalog(IReadOnlyList<AboutDialogTab> tabs, IReadOnlyDictionary<string, string> texts, ICopyProvider? copy)
+    { Tabs = tabs; Texts = texts; _copy = copy; }
 
     public IReadOnlyList<AboutDialogTab> Tabs { get; }
     public IReadOnlyDictionary<string, string> Texts { get; }
-    public string GetText(string key) => Texts.TryGetValue(key, out string? text) ? text : DefaultTexts.GetValueOrDefault(key, key);
+    public string GetText(string key) => _copy is not null
+        ? _copy.Get(new(key))
+        : Texts.TryGetValue(key, out string? text) ? text : DefaultTexts.GetValueOrDefault(key, key);
 
-    public static AboutContentCatalog LoadEmbedded(Action<string>? log = null)
+    public string GetVersionText(string key, string version) => _copy is not null
+        ? _copy.Get(new(key), CopyArgument.Text("version", version))
+        : GetText(key).Replace("{version}", version, StringComparison.Ordinal)
+            .Replace("{value}", version, StringComparison.Ordinal);
+
+    public static AboutContentCatalog LoadEmbedded(ICopyProvider? copy = null, Action<string>? log = null)
     {
         Assembly assembly = typeof(AboutContentCatalog).Assembly;
         string json = ReadEmbedded(assembly, CatalogResourceName, DefaultJson, log);
-        string text = ReadEmbedded(assembly, TextResourceName, "{}", log);
-        return Load(json, text, AboutValueProviderRegistry.CreateDefault(), log);
+        return Load(json, "{}", AboutValueProviderRegistry.CreateDefault(), log, copy);
     }
 
     internal static AboutContentCatalog Load(string json, string textJson,
-        AboutValueProviderRegistry providers, Action<string>? log = null)
+        AboutValueProviderRegistry providers, Action<string>? log = null, ICopyProvider? copy = null)
     {
         IReadOnlyList<AboutDialogTab> tabs;
         try { tabs = ParseTabs(json, providers, log); }
@@ -104,7 +109,7 @@ internal sealed class AboutContentCatalog
                         texts[property.Name] = property.Value.GetString() ?? string.Empty;
         }
         catch (JsonException exception) { Warn(log, $"Recursos Sobre inválidos; usando textos pt-BR embutidos. {exception.Message}"); }
-        return new(tabs, texts);
+        return new(tabs, texts, copy);
     }
 
     internal static bool TryValidateDestination(string destination, out Uri? uri)

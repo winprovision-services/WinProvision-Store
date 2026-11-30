@@ -1,24 +1,22 @@
-using System.Text.Json;
 using WinProvision.Core.Services;
+using WinProvision.Copy;
 
 namespace WinProvision.Store.Services;
 
 public sealed class NoticeCatalogService
 {
     private const string CatalogResourceName = "WinProvision.Store.Assets.notices.json";
-    private const string TextResourceName = "WinProvision.Store.Assets.Localization.notices.pt-BR.json";
+    private readonly ICopyProvider _copy;
 
-    public NoticeCatalogService()
+    public NoticeCatalogService(ICopyProvider? copy = null)
     {
+        _copy = copy ?? new CopyProvider();
         Catalog = LoadCatalog();
-        Text = LoadText();
     }
 
     public NoticeCatalog Catalog { get; }
-    public IReadOnlyDictionary<string, string> Text { get; }
 
-    public string ResolveText(string key) =>
-        Text.TryGetValue(key, out string? value) ? value : key;
+    public string ResolveText(string key) => _copy.Get(new(key));
 
     private static NoticeCatalog LoadCatalog()
     {
@@ -34,22 +32,6 @@ public sealed class NoticeCatalogService
         {
             CoreLog.Warning(exception, "NoticeCatalog.LoadEmbedded");
             return NoticeCatalog.Default;
-        }
-    }
-
-    private static IReadOnlyDictionary<string, string> LoadText()
-    {
-        try
-        {
-            using Stream stream = typeof(NoticeCatalogService).Assembly.GetManifestResourceStream(TextResourceName)
-                ?? throw new FileNotFoundException("Recursos de localização de avisos embedded não encontrados.");
-            return JsonSerializer.Deserialize(stream, UiJsonContext.Default.ElevationSettingsText)
-                ?? new Dictionary<string, string>();
-        }
-        catch (Exception exception) when (exception is IOException or JsonException or NotSupportedException)
-        {
-            CoreLog.Warning(exception, "NoticeCatalog.LoadText");
-            return new Dictionary<string, string>();
         }
     }
 }

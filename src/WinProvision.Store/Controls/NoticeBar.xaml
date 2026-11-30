@@ -16,19 +16,19 @@
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <icons:AppIconElement VerticalAlignment="Top" Key="{Binding IconKey}" />
+      <icons:AppIconElement VerticalAlignment="Top" Key="{x:Bind NoticeIconKey, Mode=OneTime}" />
       <StackPanel Grid.Column="1" Spacing="4">
-        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
-        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
-        <TextBlock Text="{Binding Secondary}" Visibility="{Binding HasSecondary, Converter={StaticResource BoolToVisibilityConverter}}"
+        <TextBlock Text="{x:Bind NoticeTitle, Mode=OneTime}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="{x:Bind NoticeMessage, Mode=OneTime}" TextWrapping="Wrap" />
+        <TextBlock Text="{x:Bind NoticeSecondary, Mode=OneTime}" Visibility="{x:Bind HasSecondary, Mode=OneTime, Converter={StaticResource BoolToVisibilityConverter}}"
                    FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-        <Button Content="Abrir" Visibility="{Binding HasAction, Converter={StaticResource BoolToVisibilityConverter}}"
+        <Button Content="{x:Bind ActionText, Mode=OneTime}" Visibility="{x:Bind HasAction, Mode=OneTime, Converter={StaticResource BoolToVisibilityConverter}}"
                 Click="ActionButton_Click" HorizontalAlignment="Left" />
       </StackPanel>
-      <Button Grid.Column="2" Content="×" Padding="8,2" MinWidth="32" MinHeight="32"
-              Visibility="{Binding IsDismissible, Converter={StaticResource BoolToVisibilityConverter}}"
-              Command="{Binding DismissCommand}" AutomationProperties.Name="Dispensar aviso"
-              VerticalAlignment="Top" />
+      <Button Grid.Column="2" Padding="8,2" MinWidth="32" MinHeight="32"
+              Visibility="{x:Bind IsDismissible, Mode=OneTime, Converter={StaticResource BoolToVisibilityConverter}}"
+              Command="{x:Bind DismissCommand, Mode=OneTime}" AutomationProperties.Name="{x:Bind DismissText, Mode=OneTime}"
+              VerticalAlignment="Top"><icons:AppIconElement Key="{icons:IconKey Key=ActionDismiss}" /></Button>
     </Grid>
   </Border>
 </UserControl>

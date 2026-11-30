@@ -176,7 +176,9 @@ public sealed partial class SettingsViewModel
                 _noticeCatalog.ResolveText(definition.TitleKey),
                 _noticeCatalog.ResolveText(definition.MessageKey),
                 definition.SecondaryKey is null ? null : _noticeCatalog.ResolveText(definition.SecondaryKey),
-                DismissNotice));
+                DismissNotice,
+                _noticeCatalog.ResolveText("notice.action.open"),
+                _copy.Get(new("notification.close"))));
         }
     }
 

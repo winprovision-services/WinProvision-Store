@@ -2539,7 +2539,7 @@ internal static partial class SmokeTest
         Check(invalidJson.Items.Any(item => item.Kind == "flyout") && invalidJsonWarnings.Count == 1,
             "Menu: JSON inválido registra aviso e usa o descritor padrão com Mais");
         Check(!MainWindow.ShouldConfirmExit(false) && MainWindow.ShouldConfirmExit(true)
-            && MainWindow.PendingExitMessage.Contains("interromperá", StringComparison.Ordinal),
+            && new WinProvision.Copy.CopyProvider().Get(new("shell.exit.pending")).Contains("interrompe", StringComparison.Ordinal),
             "Menu: saída sem operação segue direto e saída com operação confirma o que será interrompido");
 
         MainShellDefinition embedded = MainShellDefinition.LoadEmbedded();
@@ -2599,7 +2599,7 @@ internal static partial class SmokeTest
             && AboutContentCatalog.TryValidateDestination("https://github.com/winprovision-services/WinProvision-Store/issues", out _),
             "Sobre: links aceitam somente HTTP(S) nos domínios permitidos");
 
-        AboutContentCatalog embedded = AboutContentCatalog.LoadEmbedded();
+        AboutContentCatalog embedded = AboutContentCatalog.LoadEmbedded(new WinProvision.Copy.CopyProvider());
         AboutDialogTab? thirdParty = embedded.Tabs.SingleOrDefault(tab => tab.Id == "third-party");
         AboutDialogBlock? thirdPartyList = thirdParty?.Blocks.SingleOrDefault(block => block.Type == "list");
         StackPanel? thirdPartyVisual = thirdParty is null ? null : AboutDialogRenderer.RenderTabForSmoke(thirdParty, embedded,
@@ -2607,7 +2607,7 @@ internal static partial class SmokeTest
         bool allThirdPartyLinksValid = thirdPartyList?.Items?.All(item =>
             AboutContentCatalog.TryValidateDestination(item.SourceUrl ?? string.Empty, out _)
             && AboutContentCatalog.TryValidateDestination(item.LicenseUrl ?? string.Empty, out _)) == true;
-        Check(thirdParty is { Footer.Length: > 0 } && thirdPartyList?.Items?.Count == 7
+        Check(thirdParty is { Footer: null } && thirdPartyList?.Items?.Count == 7
             && thirdPartyVisual?.Children.SingleOrDefault() is StackPanel { Children.Count: 7 }
             && ((StackPanel)thirdPartyVisual.Children[0]).Children.All(element => element is Expander { MaxWidth: <= 480 })
             && allThirdPartyLinksValid,

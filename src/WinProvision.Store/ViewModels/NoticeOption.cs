@@ -12,6 +12,8 @@ public sealed partial class NoticeOption
     public string Title { get; }
     public string Message { get; }
     public string? Secondary { get; }
+    public string ActionText { get; }
+    public string DismissText { get; }
     public string IconKey => Definition.Severity.ToLowerInvariant() switch
     {
         "info" => WinProvision.Store.Icons.IconKeys.ActionInfo,
@@ -31,12 +33,16 @@ public sealed partial class NoticeOption
         string title,
         string message,
         string? secondary,
-        Action<NoticeOption> dismiss)
+        Action<NoticeOption> dismiss,
+        string actionText = "",
+        string dismissText = "")
     {
         Definition = definition;
         Title = title;
         Message = message;
         Secondary = secondary;
+        ActionText = actionText;
+        DismissText = dismissText;
         _dismiss = dismiss;
         DismissCommand = new RelayCommand(() => _dismiss(this), () => IsDismissible);
     }

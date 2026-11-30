@@ -52,7 +52,7 @@ internal sealed record MainShellDefinition(
         using Stream stream = typeof(MainShellDefinition).Assembly.GetManifestResourceStream(ResourceName)
             ?? throw new FileNotFoundException($"Descritor da janela não encontrado: {ResourceName}");
         using var reader = new StreamReader(stream);
-        return Load(ResolveRuntimeText(reader.ReadToEnd()), log);
+        return Load(reader.ReadToEnd(), log);
     }
 
     internal static MainShellDefinition Load(
@@ -67,7 +67,7 @@ internal sealed record MainShellDefinition(
         catch (JsonException exception)
         {
             Warn(log, $"JSON inválido no descritor da janela; usando padrão embutido. {exception.Message}");
-            return Load(ResolveRuntimeText(DefaultJson), log, screenExists, pageExists, resolveIcon);
+            return Load(DefaultJson, log, screenExists, pageExists, resolveIcon);
         }
         using (document)
         {
@@ -75,7 +75,7 @@ internal sealed record MainShellDefinition(
         if (!TryReadInt(root, "schemaVersion", out int schemaVersion) || schemaVersion != SupportedSchemaVersion)
         {
             Warn(log, $"Versão do descritor da janela não suportada; esperado schemaVersion {SupportedSchemaVersion}.");
-            return Load(ResolveRuntimeText(DefaultJson), log, screenExists, pageExists, resolveIcon);
+            return Load(DefaultJson, log, screenExists, pageExists, resolveIcon);
         }
 
         string title = ReadString(root, "title") ?? "WinProvision Store";
@@ -293,36 +293,33 @@ internal sealed record MainShellDefinition(
         return new(key, value, risk, differs, minimum, valueText, values);
     }
 
-    private static string ResolveRuntimeText(string json) => json.Replace(
-        "{version}", AppUpdateService.GetCurrentVersion().ToString(3), StringComparison.Ordinal);
-
     private const string DefaultJson = """
     {
       "schemaVersion": 1,
       "id": "main-shell",
-      "title": "shell.title",
-      "search": { "placement": "titlebar", "minWidth": 320, "maxWidth": 480, "shortcut": "Ctrl+F", "pages": { "operation-history": { "enabled": true, "placeholder": "Pesquisar histórico de operações", "trigger": "live", "debounceMs": 0, "minLength": 0, "keepQuery": false } } },
+      "title": "WinProvision Store",
+      "search": { "placement": "titlebar", "minWidth": 320, "maxWidth": 480, "shortcut": "Ctrl+F", "pages": { "operation-history": { "enabled": true, "placeholder": "history.search.placeholder", "trigger": "live", "debounceMs": 0, "minLength": 0, "keepQuery": false } } },
       "navigation": {
         "pane": { "openLength": 300, "startsOpen": true },
         "items": [
-          { "id": "discover", "label": "shell.navigation.discover", "icon": "discover", "target": { "type": "screen", "id": "discover" }, "placement": "top" },
-          { "id": "updates", "label": "shell.navigation.updates", "icon": "updates", "target": { "type": "screen", "id": "updates" }, "placement": "top" },
-          { "id": "installed", "label": "shell.navigation.installed", "icon": "installed", "target": { "type": "screen", "id": "installed" }, "placement": "top" },
+          { "id": "discover", "label": "discover.title", "icon": "discover", "target": { "type": "screen", "id": "discover" }, "placement": "top" },
+          { "id": "updates", "label": "updates.title", "icon": "updates", "target": { "type": "screen", "id": "updates" }, "placement": "top" },
+          { "id": "installed", "label": "installed.title", "icon": "installed", "target": { "type": "screen", "id": "installed" }, "placement": "top" },
           { "id": "collections", "label": "shell.navigation.collections", "icon": "collections", "target": { "type": "screen", "id": "collections" }, "placement": "top" },
-          { "id": "office", "label": "shell.navigation.office", "icon": "office", "iconUriLight": "ms-appx:///Assets/Icons/microsoft-office.svg", "iconUriDark": "ms-appx:///Assets/Icons/microsoft-office.svg", "target": { "type": "page", "id": "office" }, "placement": "top" },
+          { "id": "office", "label": "office.page.title", "icon": "office", "iconUriLight": "ms-appx:///Assets/Icons/microsoft-office.svg", "iconUriDark": "ms-appx:///Assets/Icons/microsoft-office.svg", "target": { "type": "page", "id": "office" }, "placement": "top" },
           { "id": "settings", "label": "shell.navigation.settings", "icon": "settings", "target": { "type": "page", "id": "settings" }, "placement": "bottom" },
-          { "id": "package-managers", "label": "shell.navigation.packageManagers", "icon": "installed", "target": { "type": "page", "id": "package-managers" }, "placement": "bottom" },
-          { "id": "more-menu", "kind": "flyout", "label": "Mais", "icon": "details", "placement": "bottom", "items": [
-            { "type": "command", "id": "logs-folder", "label": "Abrir pasta de logs", "icon": "openFolder", "commandId": "open-logs" },
-            { "type": "navigation", "id": "history", "label": "Histórico de operações", "icon": "history", "target": { "type": "page", "id": "operation-history" } },
+          { "id": "package-managers", "label": "managers.title", "icon": "installed", "target": { "type": "page", "id": "package-managers" }, "placement": "bottom" },
+          { "id": "more-menu", "kind": "flyout", "label": "shell.more", "icon": "details", "placement": "bottom", "items": [
+            { "type": "command", "id": "logs-folder", "label": "shell.menu.logs", "icon": "openFolder", "commandId": "open-logs" },
+            { "type": "navigation", "id": "history", "label": "history.tab.history", "icon": "history", "target": { "type": "page", "id": "operation-history" } },
             { "type": "separator", "id": "separator-updates" },
-            { "type": "info", "id": "version", "label": "WinProvision Store · Versão {version}" },
-            { "type": "command", "id": "release-notes", "label": "Notas de lançamento", "icon": "megaphone", "commandId": "open-release" },
-            { "type": "command", "id": "check-updates", "label": "Verificar atualizações", "icon": "update", "commandId": "check-updates" },
+            { "type": "info", "id": "version", "label": "shell.menu.version" },
+            { "type": "command", "id": "release-notes", "label": "shell.menu.releaseNotes", "icon": "megaphone", "commandId": "open-release" },
+            { "type": "command", "id": "check-updates", "label": "shell.menu.checkUpdates", "icon": "update", "commandId": "check-updates" },
             { "type": "separator", "id": "separator-exit" },
-            { "type": "command", "id": "about", "label": "Sobre", "icon": "infoCircle", "commandId": "open-about" },
+            { "type": "command", "id": "about", "label": "about.dialog.title", "icon": "infoCircle", "commandId": "open-about" },
             { "type": "separator", "id": "separator-before-exit" },
-            { "type": "command", "id": "exit", "label": "Sair do WinProvision Store", "icon": "dismissCircle", "commandId": "exit" }
+            { "type": "command", "id": "exit", "label": "shell.menu.exit", "icon": "dismissCircle", "commandId": "exit" }
           ] }
         ]
       }

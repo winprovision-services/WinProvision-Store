@@ -38,5 +38,15 @@
     "role": "Action",
     "text": "Close notification",
     "draft": true
-  }
+  },
+  "notice.action.open": { "role": "Action", "text": "Open", "draft": true },
+  "notice.elevator.title": { "role": "Title", "text": "Security preferences", "draft": true },
+  "notice.elevator.message": { "role": "Subtitle", "text": "Change security preferences with care.", "draft": true },
+  "notice.elevator.secondary": { "role": "Subtitle", "text": "Does not protect from malicious processes here.", "draft": true },
+  "notice.riskChanged.title": { "role": "Title", "text": "Risk preferences changed", "draft": true },
+  "notice.riskChanged.message": { "role": "Subtitle", "text": "Risk preferences changed.", "draft": true },
+  "notice.lanNetwork.title": { "role": "Title", "text": "LAN server use", "draft": true },
+  "notice.lanNetwork.message": { "role": "Subtitle", "text": "The connection is not protected. Use a trusted network.", "draft": true },
+  "notice.lanCredentials.title": { "role": "Title", "text": "Connection code", "draft": true },
+  "notice.lanCredentials.message": { "role": "Subtitle", "text": "Treat the connection code like a password.", "draft": true }
 }

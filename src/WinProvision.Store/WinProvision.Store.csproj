@@ -65,8 +65,6 @@
     <EmbeddedResource Include="Assets\main-shell.json" LogicalName="WinProvision.Store.Assets.main-shell.json" />
     <Content Remove="Assets\about-content.json" />
     <EmbeddedResource Include="Assets\about-content.json" LogicalName="WinProvision.Store.Assets.about-content.json" WithCulture="false" />
-    <Content Remove="Assets\Localization\about.pt-BR.json" />
-    <EmbeddedResource Include="Assets\Localization\about.pt-BR.json" LogicalName="WinProvision.Store.Assets.Localization.about.pt-BR.json" WithCulture="false" />
     <Content Remove="Assets\window-backdrops.json" />
     <EmbeddedResource Include="Assets\window-backdrops.json" LogicalName="WinProvision.Store.Assets.window-backdrops.json" />
     <Content Remove="Assets\package-visual-preferences.json" />
@@ -83,8 +81,6 @@
     <EmbeddedResource Include="Assets\notices.json" LogicalName="WinProvision.Store.Assets.notices.json" WithCulture="false" />
     <Content Remove="Assets\Localization\elevation-settings.pt-BR.json" />
     <EmbeddedResource Include="Assets\Localization\elevation-settings.pt-BR.json" LogicalName="WinProvision.Store.Assets.Localization.elevation-settings.pt-BR.json" WithCulture="false" />
-    <Content Remove="Assets\Localization\notices.pt-BR.json" />
-    <EmbeddedResource Include="Assets\Localization\notices.pt-BR.json" LogicalName="WinProvision.Store.Assets.Localization.notices.pt-BR.json" WithCulture="false" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools.WinUIAnalyzer" Version="0.7.1">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>

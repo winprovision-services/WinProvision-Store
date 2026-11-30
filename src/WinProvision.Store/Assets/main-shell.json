@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "main-shell",
-  "title": "shell.title",
+  "title": "WinProvision Store",
   "search": {
     "placement": "titlebar",
     "minWidth": 320,
@@ -10,7 +10,7 @@
     "pages": {
       "settings": {
         "enabled": true,
-        "placeholder": "search.settings",
+        "placeholder": "shell.search.settings",
         "trigger": "live",
         "debounceMs": 0,
         "minLength": 0,
@@ -18,7 +18,7 @@
       },
       "package-managers": {
         "enabled": true,
-        "placeholder": "search.packageManagers",
+        "placeholder": "shell.search.managers",
         "trigger": "live",
         "debounceMs": 0,
         "minLength": 0,
@@ -26,7 +26,7 @@
       },
       "operation-history": {
         "enabled": true,
-        "placeholder": "Pesquisar histórico de operações",
+        "placeholder": "history.search.placeholder",
         "trigger": "live",
         "debounceMs": 0,
         "minLength": 0,
@@ -42,7 +42,7 @@
     "items": [
       {
         "id": "discover",
-        "label": "shell.navigation.discover",
+        "label": "discover.title",
         "icon": "action.search",
         "target": {
           "type": "screen",
@@ -53,7 +53,7 @@
       },
       {
         "id": "updates",
-        "label": "shell.navigation.updates",
+        "label": "updates.title",
         "icon": "action.sync",
         "target": {
           "type": "screen",
@@ -64,7 +64,7 @@
       },
       {
         "id": "installed",
-        "label": "shell.navigation.installed",
+        "label": "installed.title",
         "icon": "action.box",
         "target": {
           "type": "screen",
@@ -86,7 +86,7 @@
       },
       {
         "id": "office",
-        "label": "shell.navigation.office",
+        "label": "office.page.title",
         "icon": "action.office-apps",
         "target": {
           "type": "page",
@@ -108,7 +108,7 @@
       },
       {
         "id": "package-managers",
-        "label": "shell.navigation.packageManagers",
+        "label": "managers.title",
         "icon": "action.archive-multiple",
         "target": {
           "type": "page",
@@ -120,21 +120,21 @@
       {
         "id": "more-menu",
         "kind": "flyout",
-        "label": "Mais",
+        "label": "shell.more",
         "icon": "action.more",
         "placement": "bottom",
         "items": [
           {
             "type": "command",
             "id": "logs-folder",
-            "label": "Abrir pasta de logs",
+            "label": "shell.menu.logs",
             "icon": "action.open-folder",
             "commandId": "open-logs"
           },
           {
             "type": "navigation",
             "id": "history",
-            "label": "Histórico de operações",
+            "label": "history.tab.history",
             "icon": "action.history",
             "target": {
               "type": "page",
@@ -148,19 +148,19 @@
           {
             "type": "info",
             "id": "version",
-            "label": "WinProvision Store · Versão {version}"
+            "label": "shell.menu.version"
           },
           {
             "type": "command",
             "id": "release-notes",
-            "label": "Notas de lançamento",
+            "label": "shell.menu.releaseNotes",
             "icon": "action.info",
             "commandId": "open-release"
           },
           {
             "type": "command",
             "id": "check-updates",
-            "label": "Verificar atualizações",
+            "label": "shell.menu.checkUpdates",
             "icon": "action.sync",
             "commandId": "check-updates"
           },
@@ -171,7 +171,7 @@
           {
             "type": "command",
             "id": "about",
-            "label": "Sobre",
+            "label": "about.dialog.title",
             "icon": "action.info",
             "commandId": "open-about"
           },
@@ -182,7 +182,7 @@
           {
             "type": "command",
             "id": "exit",
-            "label": "Sair do WinProvision Store",
+            "label": "shell.menu.exit",
             "icon": "action.dismiss",
             "commandId": "exit"
           }
