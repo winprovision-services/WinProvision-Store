@@ -19,13 +19,13 @@
           <icons:AppIconElement Key="{icons:IconKey Key=ActionPerson}" />
         </Border>
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-          <TextBlock Text="Conta &amp; Sincronização" Style="{StaticResource FluentPageTitleStyle}" x:Name="AccountPageTitle" />
-          <TextBlock Text="Gerencie sua conta GitHub e seus backups." Style="{StaticResource FluentPageSubtitleStyle}" Margin="0,4,0,0" x:Name="AccountPageSubtitle" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding PageTitle}" Style="{StaticResource FluentPageTitleStyle}" x:Name="AccountPageTitle" />
+          <TextBlock Text="{Binding PageSubtitle}" Style="{StaticResource FluentPageSubtitleStyle}" Margin="0,4,0,0" x:Name="AccountPageSubtitle" TextWrapping="Wrap" />
         </StackPanel>
       </Grid>
       <ScrollViewer x:Name="AccountContentScrollViewer" Grid.Row="1" MaxWidth="{StaticResource AccountFormMaxWidth}" HorizontalAlignment="Stretch" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
-          <Border Style="{StaticResource StoreCardSurfaceStyle}" x:Name="AccountCard" AutomationProperties.Name="Conta GitHub">
+          <Border Style="{StaticResource StoreCardSurfaceStyle}" x:Name="AccountCard" AutomationProperties.Name="{Binding AccountAutomationName}">
             <StackPanel>
               <Grid Margin="0,0,0,16">
                 <Grid.ColumnDefinitions>
@@ -37,27 +37,27 @@
                   <icons:AppIconElement HorizontalAlignment="Center" VerticalAlignment="Center" Key="{icons:IconKey Key=ActionPerson}" />
                 </Border>
                 <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                  <TextBlock Text="Conta GitHub" FontSize="16" FontWeight="SemiBold" />
-                  <TextBlock Text="Use sua conta para sincronizar o perfil e acessar o backup na nuvem." Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0" />
+                  <TextBlock Text="{Binding AccountTitle}" FontSize="16" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding AccountDescription}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0" />
                 </StackPanel>
               </Grid>
               <StackPanel x:Name="GitHubDisconnectedPanel" Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}">
                 <StackPanel x:Name="OAuthInitialPanel" Visibility="{Binding IsWaitingForAuthorization, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}">
-                  <TextBlock Text="Sua conta ainda não está conectada." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                  <TextBlock Text="{Binding NotConnectedText}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
                   <Button x:Name="ConnectButton" AutomationProperties.AutomationId="ConnectButton" HorizontalAlignment="Left" IsEnabled="{Binding CanStartAuthentication}" Style="{StaticResource PagePrimaryActionButtonStyle}" Command="{Binding ConnectCommand}">
                     <StackPanel Orientation="Horizontal">
                       <icons:AppIconElement Margin="0,0,8,0" Key="{icons:IconKey Key=ActionLink}" />
-                      <TextBlock Text="Conectar ao GitHub" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding ConnectButtonText}" VerticalAlignment="Center" />
                     </StackPanel>
                   </Button>
                 </StackPanel>
                 <StackPanel x:Name="OAuthWaitingPanel" Visibility="{Binding IsWaitingForAuthorization, Converter={StaticResource BoolToVisibilityConverter}}">
-                  <TextBlock Text="Abra o endereço abaixo e informe o código para autorizar o acesso." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                  <TextBlock Text="{Binding AuthorizeHint}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,8" />
                   <HyperlinkButton x:Name="OAuthVerificationLink" AutomationProperties.AutomationId="OAuthVerificationLink" Content="github.com/login/device" Tag="https://github.com/login/device" HorizontalAlignment="Left" Margin="0,0,0,12" Click="VerificationLink_Click" />
                   <Border CornerRadius="{StaticResource ControlCornerRadius}" Background="{ThemeResource LayerFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Padding="12" Margin="0,0,0,10" HorizontalAlignment="Left">
                     <StackPanel Orientation="Horizontal">
                       <TextBlock x:Name="OAuthUserCodeText" Text="{Binding UserCode}" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{ThemeResource SystemAccentColorPrimaryBrush}" Margin="0,0,12,0" />
-                      <Button Style="{StaticResource StoreActionButtonStyle}" MinHeight="32" Padding="10,0" Click="CopyOAuthCodeButton_Click" ToolTipService.ToolTip="Copiar código" x:Name="CopyOAuthCodeButton" AutomationProperties.AutomationId="CopyOAuthCodeButton" AutomationProperties.Name="Copiar código de autorização">
+                      <Button Style="{StaticResource StoreActionButtonStyle}" MinHeight="32" Padding="10,0" Click="CopyOAuthCodeButton_Click" ToolTipService.ToolTip="{Binding CopyCodeTooltip}" x:Name="CopyOAuthCodeButton" AutomationProperties.AutomationId="CopyOAuthCodeButton" AutomationProperties.Name="{Binding CopyCodeAction}">
                         <icons:AppIconElement Key="{icons:IconKey Key=ActionClipboard}" />
                       </Button>
                     </StackPanel>
@@ -66,7 +66,7 @@
                   <Button x:Name="CancelOAuthButton" AutomationProperties.AutomationId="CancelOAuthButton" HorizontalAlignment="Left" Style="{StaticResource StoreActionButtonStyle}" Command="{Binding CancelAuthenticationCommand}">
                     <StackPanel Orientation="Horizontal">
                       <icons:AppIconElement Margin="0,0,8,0" Key="{icons:IconKey Key=ActionDismiss}" />
-                      <TextBlock Text="Cancelar" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding CancelAction}" VerticalAlignment="Center" />
                     </StackPanel>
                   </Button>
                 </StackPanel>
@@ -87,12 +87,12 @@
                   </Border>
                   <StackPanel Grid.Column="2" VerticalAlignment="Center">
                     <TextBlock x:Name="ConnectedLoginText" Text="{Binding ConnectedLogin}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="Conta GitHub conectada" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" Margin="0,3,0,0" />
+                    <TextBlock Text="{Binding ConnectedText}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" Margin="0,3,0,0" />
                   </StackPanel>
-                  <Button x:Name="DisconnectButton" AutomationProperties.AutomationId="DisconnectButton" Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource StoreActionButtonStyle}" Command="{Binding DisconnectCommand}" ToolTipService.ToolTip="Desvincular conta">
+                  <Button x:Name="DisconnectButton" AutomationProperties.AutomationId="DisconnectButton" Grid.Column="3" VerticalAlignment="Center" Style="{StaticResource StoreActionButtonStyle}" Command="{Binding DisconnectCommand}" ToolTipService.ToolTip="{Binding DisconnectAction}">
                     <StackPanel Orientation="Horizontal">
                       <icons:AppIconElement Margin="0,0,8,0" Key="{icons:IconKey Key=ActionDismiss}" />
-                      <TextBlock Text="Desvincular" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding DisconnectAction}" VerticalAlignment="Center" />
                     </StackPanel>
                   </Button>
                 </Grid>
@@ -108,19 +108,19 @@
                   </Grid.ColumnDefinitions>
                   <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <icons:AppIconElement Margin="0,0,8,0" Key="{icons:IconKey Key=ActionSync}" />
-                    <TextBlock Text="Backup" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <TextBlock x:Name="SyncActiveText" Text="Manual ●" Margin="8,0,0,0" Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
+                    <TextBlock Text="{Binding BackupLabel}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock x:Name="SyncActiveText" Text="{Binding ManualSyncLabel}" Margin="8,0,0,0" Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
                   </StackPanel>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" x:Name="LastSyncPanel">
                     <icons:AppIconElement Margin="0,0,8,0" Key="{icons:IconKey Key=ActionHistory}" />
-                    <TextBlock Text="Última sincronização:" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Text="{Binding LastSyncLabel}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <TextBlock x:Name="LastSyncText" Text="{Binding LastSyncText}" Margin="6,0,0,0" />
                   </StackPanel>
                 </Grid>
               </StackPanel>
             </StackPanel>
           </Border>
-          <Border Style="{StaticResource StoreCardSurfaceStyle}" x:Name="BackupCard" AutomationProperties.Name="Backup e restauração">
+          <Border Style="{StaticResource StoreCardSurfaceStyle}" x:Name="BackupCard" AutomationProperties.Name="{Binding BackupSectionTitle}">
             <StackPanel>
               <Grid Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
@@ -132,31 +132,32 @@
                   <icons:AppIconElement HorizontalAlignment="Center" VerticalAlignment="Center" Key="{icons:IconKey Key=ActionCloud}" />
                 </Border>
                 <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                  <TextBlock Text="Backup e restauração" FontSize="16" FontWeight="SemiBold" />
-                  <TextBlock Text="Faça backup da coleção selecionada. Para importar ou exportar JSON e importar da nuvem, use Coleções." Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0" />
+                  <TextBlock Text="{Binding BackupSectionTitle}" FontSize="16" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding BackupSectionDescription}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0" />
                 </StackPanel>
               </Grid>
               <controls:WrapPanel Margin="52,0,0,0" x:Name="AccountActionsPanel">
                 <Button x:Name="BackupButton" AutomationProperties.AutomationId="BackupButton" IsEnabled="{Binding CanSaveBackup}" Style="{StaticResource StoreActionButtonStyle}" Margin="0,0,8,8" Command="{Binding SaveBackupCommand}">
                   <StackPanel Orientation="Horizontal">
                     <icons:AppIconElement Margin="0,0,8,0" Key="{icons:IconKey Key=ActionCloud}" />
-                    <TextBlock Text="Fazer backup" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding BackupAction}" VerticalAlignment="Center" />
                   </StackPanel>
                 </Button>
               </controls:WrapPanel>
             </StackPanel>
           </Border>
-          <Border Style="{StaticResource StoreCardSurfaceStyle}" x:Name="CloudFilesCard" Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibilityConverter}}" AutomationProperties.Name="Arquivos JSON na nuvem">
+          <Border Style="{StaticResource StoreCardSurfaceStyle}" x:Name="CloudFilesCard" Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibilityConverter}}" AutomationProperties.Name="{Binding CloudSectionAutomationName}">
             <StackPanel Spacing="10">
               <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel>
-                  <TextBlock Text="Backups no GitHub" FontSize="16" FontWeight="SemiBold" />
-                  <TextBlock Text="Expanda um backup para ver seus aplicativos. Selecione um arquivo para importar ou excluir." Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding CloudTitle}" FontSize="16" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding CloudSectionDescription}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="13" TextWrapping="Wrap" />
                 </StackPanel>
-                <Button Grid.Column="1" Content="Atualizar" Command="{Binding RefreshCloudFilesCommand}" IsEnabled="{Binding CanRefreshCloudFiles}" Style="{StaticResource StoreActionButtonStyle}" AutomationProperties.AutomationId="RefreshCloudFilesButton" />
+                <Button Grid.Column="1" Content="{Binding RefreshAction}" Command="{Binding RefreshCloudFilesCommand}" IsEnabled="{Binding CanRefreshCloudFiles}" Style="{StaticResource StoreActionButtonStyle}" AutomationProperties.AutomationId="RefreshCloudFilesButton" />
               </Grid>
-              <ListView x:Name="CloudFilesList" ItemsSource="{x:Bind ViewModel.CloudFiles, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.SelectedCloudFile, Mode=TwoWay}" MaxHeight="420" SelectionMode="Single" AutomationProperties.AutomationId="CloudFilesList">
+              <StackPanel Visibility="{Binding ShowEmptyCloudFiles, Converter={StaticResource BoolToVisibilityConverter}}" Spacing="4"><TextBlock Text="{Binding EmptyCloudFilesTitle}" FontWeight="SemiBold" /><TextBlock Text="{Binding EmptyCloudFilesSubtitle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" /></StackPanel>
+              <ListView x:Name="CloudFilesList" ItemsSource="{Binding CloudFiles}" SelectedItem="{x:Bind ViewModel.SelectedCloudFile, Mode=TwoWay}" MaxHeight="420" SelectionMode="Single" AutomationProperties.AutomationId="CloudFilesList">
                 <ListView.ItemsPanel>
                   <ItemsPanelTemplate>
                     <StackPanel />
@@ -200,9 +201,9 @@
                 </ListView.ItemTemplate>
               </ListView>
               <controls:WrapPanel>
-                <Button Content="Importar selecionado" Command="{Binding RestoreSelectedCloudFileCommand}" IsEnabled="{Binding CanRestoreSelectedCloudFile}" Style="{StaticResource StoreActionButtonStyle}" Margin="0,0,8,8" AutomationProperties.AutomationId="ImportSelectedCloudFileButton" />
-                <Button Content="Excluir selecionado" Command="{Binding DeleteSelectedCloudFileCommand}" IsEnabled="{Binding CanDeleteSelectedCloudFile}" Style="{StaticResource StoreActionButtonStyle}" Margin="0,0,8,8" AutomationProperties.AutomationId="DeleteSelectedCloudFileButton" />
-                <Button Content="Excluir todos os Gists do app" Command="{Binding DeleteAllAppGistsCommand}" IsEnabled="{Binding CanRefreshCloudFiles}" Style="{StaticResource StoreActionButtonStyle}" Margin="0,0,8,8" AutomationProperties.AutomationId="DeleteAllAppGistsButton" />
+                <Button Content="{Binding ImportSelectedAction}" Command="{Binding RestoreSelectedCloudFileCommand}" IsEnabled="{Binding CanRestoreSelectedCloudFile}" Style="{StaticResource StoreActionButtonStyle}" Margin="0,0,8,8" AutomationProperties.AutomationId="ImportSelectedCloudFileButton" />
+                <Button Content="{Binding DeleteSelectedAction}" Command="{Binding DeleteSelectedCloudFileCommand}" IsEnabled="{Binding CanDeleteSelectedCloudFile}" Style="{StaticResource StoreActionButtonStyle}" Margin="0,0,8,8" AutomationProperties.AutomationId="DeleteSelectedCloudFileButton" />
+                <Button Content="{Binding DeleteAllAction}" Command="{Binding DeleteAllAppGistsCommand}" IsEnabled="{Binding CanRefreshCloudFiles}" Style="{StaticResource StoreActionButtonStyle}" Margin="0,0,8,8" AutomationProperties.AutomationId="DeleteAllAppGistsButton" />
               </controls:WrapPanel>
             </StackPanel>
           </Border>

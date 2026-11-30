@@ -73,9 +73,7 @@ public sealed partial class AccountSyncPage : Page
     {
         if (string.IsNullOrWhiteSpace(ViewModel.UserCode))
             return;
-        ViewModel.StatusText = _clipboard.TrySetText(ViewModel.UserCode)
-            ? "Código de autorização copiado."
-            : "Não foi possível copiar o código de autorização.";
+        ViewModel.SetUiStatus(_clipboard.TrySetText(ViewModel.UserCode) ? "status.copySucceeded" : "status.copyFailed");
     }
 
     private async Task OpenVerificationUriAsync(Uri uri)
@@ -83,12 +81,12 @@ public sealed partial class AccountSyncPage : Page
         try
         {
             if (!await Launcher.LaunchUriAsync(uri))
-                ViewModel.StatusText = "Não foi possível abrir o navegador. Acesse github.com/login/device manualmente.";
+                ViewModel.SetUiStatus("status.browserFailed");
         }
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "AccountSyncPage.OpenVerificationUri");
-            ViewModel.StatusText = "Não foi possível abrir o navegador. Acesse github.com/login/device manualmente.";
+            ViewModel.SetUiStatus("status.browserFailed");
         }
     }
 }

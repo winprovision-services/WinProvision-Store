@@ -118,7 +118,8 @@ public sealed class PilotCopyTests
             "ViewModels/SettingsViewModel.cs", "ViewModels/SettingsViewModel.Lan.cs", "Views/SettingsPage.xaml",
             "Views/OfficePage.xaml", "Views/OfficePreferencesPage.xaml", "Views/OfficePreferencesPage.xaml.cs",
             "ViewModels/OfficeViewModel.cs", "ViewModels/OfficePackageScreenProvider.cs", "Services/OfficePageCatalogService.cs",
-            "Assets/office-page.json"
+            "Assets/office-page.json", "Views/AccountSyncPage.xaml", "Views/AccountSyncPage.xaml.cs",
+            "ViewModels/AccountSyncViewModel.cs", "ViewModels/CloudBackupFileRow.cs"
         ];
         string source = string.Join("\n", sources.Select(FileFromStore).Select(File.ReadAllText));
         HashSet<string> mapped = MappedKeys().Select(key => key.Value).ToHashSet(StringComparer.Ordinal);
@@ -169,7 +170,11 @@ public sealed class PilotCopyTests
                 || key.StartsWith("office.", StringComparison.Ordinal) && source.Contains(key["office.".Length..], StringComparison.Ordinal)
                 || key.StartsWith("installed.", StringComparison.Ordinal)
                 || key.StartsWith("updates.", StringComparison.Ordinal)
-                || key.StartsWith("discover.", StringComparison.Ordinal), key);
+                || key.StartsWith("discover.", StringComparison.Ordinal)
+                || key.StartsWith("account.", StringComparison.Ordinal) && source.Contains(
+                    (key.EndsWith(".one", StringComparison.Ordinal) || key.EndsWith(".other", StringComparison.Ordinal)
+                        ? key["account.".Length..key.LastIndexOf('.')]
+                        : key["account.".Length..]), StringComparison.Ordinal), key);
             Assert.True(CopyRules.Fits(entry.Role, entry.Text), key);
             Assert.False(CopyRules.HasRestrictedTerm(entry.Role, entry.Text), key);
         }
@@ -218,6 +223,7 @@ public sealed class PilotCopyTests
             .Where(key => key.StartsWith("empty.", StringComparison.Ordinal) && key.EndsWith(".title", StringComparison.Ordinal))
             .Select(key => key[6..^6]).Distinct(StringComparer.Ordinal).ToArray();
         Assert.Contains("history", titles);
+        Assert.Contains("account.backups", titles);
         Assert.Contains("operations", titles);
         Assert.Contains("packages", titles);
         Assert.Contains("collections", titles);
@@ -459,6 +465,27 @@ public sealed class PilotCopyTests
         Assert.DoesNotContain("RouteLabel", viewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("!string.IsNullOrWhiteSpace(LiveLine)", viewModel, StringComparison.Ordinal);
         Assert.DoesNotMatch("=>\\s*\"[^\"]*[À-ž][^\"]*\"", viewModel);
+    }
+
+    [Fact]
+    public void AccountPageDoesNotRenderCopyLiteralsOrCloudIdentifiers()
+    {
+        var account = XDocument.Load(FileFromStore("Views/AccountSyncPage.xaml"));
+        foreach (var element in account.Descendants())
+        foreach (var attribute in element.Attributes())
+        {
+            bool textAttribute = attribute.Name.LocalName is "Text" or "Content" or "AutomationProperties.Name" or "ToolTipService.ToolTip";
+            if (textAttribute && attribute.Value != "github.com/login/device" && !string.IsNullOrWhiteSpace(attribute.Value))
+                Assert.True(attribute.Value.StartsWith("{", StringComparison.Ordinal),
+                    $"Views/AccountSyncPage.xaml: literal visível detectado: \"{attribute.Value}\"");
+        }
+        string viewModel = File.ReadAllText(FileFromStore("ViewModels/AccountSyncViewModel.cs"));
+        Assert.DoesNotContain("exception.Message", viewModel, StringComparison.Ordinal);
+        Assert.DoesNotContain("result.ErrorMessage", viewModel, StringComparison.Ordinal);
+        Assert.DoesNotContain("Gist {", viewModel, StringComparison.Ordinal);
+        string rows = File.ReadAllText(FileFromStore("ViewModels/CloudBackupFileRow.cs"));
+        Assert.DoesNotContain("file.GistId}", rows, StringComparison.Ordinal);
+        Assert.DoesNotContain("app.Id", rows, StringComparison.Ordinal);
     }
 
     private static string FileFromStore(string path) => Path.Combine(Root, "src", "WinProvision.Store", path);

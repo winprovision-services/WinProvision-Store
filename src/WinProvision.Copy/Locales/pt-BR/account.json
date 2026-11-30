@@ -1,0 +1,416 @@
+{
+  "account.page.title": {
+    "role": "Title",
+    "text": "Conta e sincronização"
+  },
+  "account.page.subtitle": {
+    "role": "Subtitle",
+    "text": "Conectar conta e gerenciar backups."
+  },
+  "account.header.title": {
+    "role": "Title",
+    "text": "Conta GitHub"
+  },
+  "account.header.description": {
+    "role": "Subtitle",
+    "text": "Sincronizar coleções e acessar backups na nuvem."
+  },
+  "account.header.name": {
+    "role": "Title",
+    "text": "Conta GitHub"
+  },
+  "account.state.connected": {
+    "role": "Status",
+    "text": "Conta conectada"
+  },
+  "account.status.notConnected": {
+    "role": "Status",
+    "text": "Conectar para sincronizar"
+  },
+  "account.hint.authorize": {
+    "role": "Hint",
+    "text": "Abrir o endereço e informar o código."
+  },
+  "account.action.connect": {
+    "role": "Action",
+    "text": "Conectar"
+  },
+  "account.action.cancel": {
+    "role": "Action",
+    "text": "Cancelar"
+  },
+  "account.action.unlink": {
+    "role": "Action",
+    "text": "Desvincular"
+  },
+  "account.action.copyCode": {
+    "role": "Action",
+    "text": "Copiar código"
+  },
+  "account.action.backup": {
+    "role": "Action",
+    "text": "Fazer backup"
+  },
+  "account.action.refresh": {
+    "role": "Action",
+    "text": "Atualizar"
+  },
+  "account.action.importSelected": {
+    "role": "Action",
+    "text": "Importar"
+  },
+  "account.action.deleteSelected": {
+    "role": "Action",
+    "text": "Excluir"
+  },
+  "account.action.deleteAll": {
+    "role": "MenuAction",
+    "text": "Excluir todos"
+  },
+  "account.section.backup": {
+    "role": "Title",
+    "text": "Backup e restauração"
+  },
+  "account.section.backupDescription": {
+    "role": "Subtitle",
+    "text": "Salvar a coleção selecionada e sincronizar backups."
+  },
+  "account.section.cloudFiles": {
+    "role": "Title",
+    "text": "Backups na nuvem"
+  },
+  "account.section.cloudFilesDescription": {
+    "role": "Subtitle",
+    "text": "Expandir o backup e selecionar itens."
+  },
+  "account.section.cloudFilesAutomation": {
+    "role": "Title",
+    "text": "Backups na nuvem"
+  },
+  "account.status.backupLabel": {
+    "role": "Status",
+    "text": "Backup"
+  },
+  "account.status.manualSync": {
+    "role": "Status",
+    "text": "Manual"
+  },
+  "account.status.lastSync": {
+    "role": "Status",
+    "text": "Última sincronização: {date}"
+  },
+  "account.status.lastBackup": {
+    "role": "Status",
+    "text": "Último backup: {date}"
+  },
+  "account.status.noBackup": {
+    "role": "Status",
+    "text": "Nenhum backup realizado"
+  },
+  "account.status.connecting": {
+    "role": "Status",
+    "text": "Conectando…"
+  },
+  "account.status.connectionStartFailed": {
+    "role": "Status",
+    "text": "Falha ao iniciar conexão"
+  },
+  "account.status.loginStartFailed": {
+    "role": "Status",
+    "text": "Falha ao iniciar acesso"
+  },
+  "account.status.waitingForBrowser": {
+    "role": "Status",
+    "text": "Aguardando confirmação…"
+  },
+  "account.status.confirmCode": {
+    "role": "Status",
+    "text": "Confirmar o código de acesso"
+  },
+  "account.status.copySucceeded": {
+    "role": "Status",
+    "text": "Código copiado"
+  },
+  "account.status.copyFailed": {
+    "role": "Status",
+    "text": "Falha ao copiar código"
+  },
+  "account.status.authorized": {
+    "role": "Status",
+    "text": "Acesso autorizado"
+  },
+  "account.status.linked": {
+    "role": "Status",
+    "text": "Conta conectada: {login}"
+  },
+  "account.status.codeExpired": {
+    "role": "Status",
+    "text": "Código expirado"
+  },
+  "account.status.loginCanceled": {
+    "role": "Status",
+    "text": "Acesso cancelado"
+  },
+  "account.status.loginFailed": {
+    "role": "Status",
+    "text": "Falha ao concluir acesso"
+  },
+  "account.status.loginExpired": {
+    "role": "Status",
+    "text": "Acesso expirado"
+  },
+  "account.status.loginCanceledShort": {
+    "role": "Status",
+    "text": "Acesso cancelado"
+  },
+  "account.status.browserFailed": {
+    "role": "Status",
+    "text": "Falha ao abrir navegador"
+  },
+  "account.status.disconnected": {
+    "role": "Status",
+    "text": "Conta desvinculada"
+  },
+  "account.status.noDataToBackup": {
+    "role": "Status",
+    "text": "Nenhum dado para salvar"
+  },
+  "account.status.savingBackup": {
+    "role": "Status",
+    "text": "Salvando backup…"
+  },
+  "account.status.backupRunning": {
+    "role": "Status",
+    "text": "Backup em andamento"
+  },
+  "account.status.backupSynced": {
+    "role": "Status",
+    "text": "Backup sincronizado"
+  },
+  "account.status.backupLocalSaved": {
+    "role": "Status",
+    "text": "Backup local salvo"
+  },
+  "account.status.backupCloudFailed": {
+    "role": "Status",
+    "text": "Backup local; sem nuvem"
+  },
+  "account.status.backupCanceled": {
+    "role": "Status",
+    "text": "Backup cancelado"
+  },
+  "account.status.backupFailed": {
+    "role": "Status",
+    "text": "Falha ao salvar backup"
+  },
+  "account.status.loadingFiles": {
+    "role": "Status",
+    "text": "Consultando backups…"
+  },
+  "account.status.noCompatibleFiles": {
+    "role": "Status",
+    "text": "Nenhum backup compatível"
+  },
+  "account.status.chooseFile": {
+    "role": "Title",
+    "text": "Escolher backup"
+  },
+  "account.status.fileOption": {
+    "role": "DialogMessage",
+    "text": "{file} — {description} — {collections} — {apps}"
+  },
+  "account.status.downloadingFile": {
+    "role": "Status",
+    "text": "Baixando {file}…"
+  },
+  "account.status.restoreCanceled": {
+    "role": "Status",
+    "text": "Restauração cancelada"
+  },
+  "account.status.cloudFilesEmpty": {
+    "role": "Status",
+    "text": "Nenhum backup na nuvem"
+  },
+  "account.status.cloudFilesFound.one": {
+    "role": "Status",
+    "text": "{count} backup encontrado"
+  },
+  "account.status.cloudFilesFound.other": {
+    "role": "Status",
+    "text": "{count} backups encontrados"
+  },
+  "account.status.importFailed": {
+    "role": "Status",
+    "text": "Falha ao importar arquivo"
+  },
+  "account.status.importCanceled": {
+    "role": "Status",
+    "text": "Importação cancelada"
+  },
+  "account.status.imported.one": {
+    "role": "Status",
+    "text": "{count} coleção importada"
+  },
+  "account.status.imported.other": {
+    "role": "Status",
+    "text": "{count} coleções importadas"
+  },
+  "account.status.fileImported": {
+    "role": "Status",
+    "text": "Backup importado: {file}"
+  },
+  "account.status.deleteFailed": {
+    "role": "Status",
+    "text": "Falha ao excluir backup"
+  },
+  "account.status.deleteCanceled": {
+    "role": "Status",
+    "text": "Exclusão cancelada"
+  },
+  "account.status.fileDeleted": {
+    "role": "Status",
+    "text": "Backup excluído: {file}"
+  },
+  "account.status.deleteAllFailed": {
+    "role": "Status",
+    "text": "Falha ao excluir backups"
+  },
+  "account.status.filesRemain.one": {
+    "role": "Status",
+    "text": "{count} arquivo ainda listado"
+  },
+  "account.status.filesRemain.other": {
+    "role": "Status",
+    "text": "{count} arquivos restantes"
+  },
+  "account.status.deleted.one": {
+    "role": "Status",
+    "text": "{count} backup excluído",
+    "draft": false
+  },
+  "account.status.deleted.other": {
+    "role": "Status",
+    "text": "{count} backups excluídos",
+    "draft": false
+  },
+  "account.status.selectFile": {
+    "role": "Status",
+    "text": "Selecionar para importar"
+  },
+  "account.status.exportEmpty": {
+    "role": "Status",
+    "text": "Nenhum dado para exportar"
+  },
+  "account.status.exported": {
+    "role": "Status",
+    "text": "Perfil exportado: {file}"
+  },
+  "account.status.exportCanceled": {
+    "role": "Status",
+    "text": "Exportação cancelada"
+  },
+  "account.status.exportFailed": {
+    "role": "Status",
+    "text": "Falha ao exportar perfil"
+  },
+  "account.confirm.deleteFile.title": {
+    "role": "Title",
+    "text": "Excluir backup?"
+  },
+  "account.confirm.deleteFile.message": {
+    "role": "DialogMessage",
+    "text": "Excluir {file} da nuvem? As coleções salvas neste computador continuarão disponíveis.",
+    "draft": false
+  },
+  "account.confirm.deleteAll.title": {
+    "role": "Title",
+    "text": "Excluir todos os backups?"
+  },
+  "account.confirm.deleteAll.message": {
+    "role": "DialogMessage",
+    "text": "Excluir todos os backups do WinProvision desta conta? As cópias locais serão mantidas."
+  },
+  "empty.account.backups.title": {
+    "role": "Title",
+    "text": "Nenhum backup",
+    "draft": false
+  },
+  "empty.account.backups.subtitle": {
+    "role": "Subtitle",
+    "text": "Salvar um backup para vê-lo aqui.",
+    "draft": false
+  },
+  "account.file.primary": {
+    "role": "Status",
+    "text": "Backup principal"
+  },
+  "account.file.thisDevice": {
+    "role": "Status",
+    "text": "Este computador"
+  },
+  "account.file.otherDevice": {
+    "role": "Status",
+    "text": "Outro computador"
+  },
+  "account.file.additional": {
+    "role": "Status",
+    "text": "Backup adicional"
+  },
+  "account.file.incompatible": {
+    "role": "Subtitle",
+    "text": "Backup indisponível ou incompatível"
+  },
+  "account.file.invalidDetails": {
+    "role": "Subtitle",
+    "text": "Este backup não pode ser importado."
+  },
+  "account.file.unknownDate": {
+    "role": "Status",
+    "text": "Data desconhecida"
+  },
+  "account.file.summary": {
+    "role": "Subtitle",
+    "text": "{collections} · {apps} · {date}"
+  },
+  "account.file.collectionCount.one": {
+    "role": "Status",
+    "text": "{count} coleção"
+  },
+  "account.file.collectionCount.other": {
+    "role": "Status",
+    "text": "{count} coleções"
+  },
+  "account.file.appCount.one": {
+    "role": "Status",
+    "text": "{count} aplicativo"
+  },
+  "account.file.appCount.other": {
+    "role": "Status",
+    "text": "{count} aplicativos"
+  },
+  "account.status.neverSynced": {
+    "role": "Status",
+    "text": "—",
+    "draft": false
+  },
+  "account.status.fileImported.other": {
+    "role": "Status",
+    "text": "Backup importado: {file}",
+    "draft": false
+  },
+  "account.file.date": {
+    "role": "Status",
+    "text": "{date}",
+    "draft": false
+  },
+  "account.status.fileImported.one": {
+    "role": "Status",
+    "text": "Backup importado: {file}",
+    "draft": false
+  },
+  "account.status.lastSyncLabel": {
+    "role": "Status",
+    "text": "Última sincronização:",
+    "draft": false
+  }
+}

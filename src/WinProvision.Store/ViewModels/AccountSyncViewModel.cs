@@ -7,6 +7,8 @@ using CommunityToolkit.Mvvm.Input;
 using WinProvision.Core.Models;
 using WinProvision.Core.Services;
 using WinProvision.Core.Services.Backup;
+using WinProvision.Copy;
+using WinProvision.Copy.Composition;
 using WinProvision.Store.Services;
 
 namespace WinProvision.Store.ViewModels;
@@ -22,8 +24,13 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
     private readonly CollectionsViewModel _collections;
     private readonly IPresentationService _presentation;
     private readonly IUiDispatcher _dispatcher;
+    private readonly ICopyProvider _copy;
+    private readonly Describe _describe;
     private bool _disposed;
     private int _cloudRefreshGeneration;
+    private string? _lastStatusKey;
+    private CopyArgument[] _lastStatusArguments = [];
+    private string? _lastOAuthKey;
 
     [ObservableProperty]
     public partial bool IsConnected { get; private set; }
@@ -38,7 +45,7 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
     public partial string LastSyncText { get; private set; } = "—";
 
     [ObservableProperty]
-    public partial string LocalBackupStatus { get; private set; } = "Nenhum backup realizado ainda.";
+    public partial string LocalBackupStatus { get; private set; } = string.Empty;
 
     [ObservableProperty]
     public partial bool IsAuthenticating { get; private set; }
@@ -77,19 +84,101 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
     public bool CanExportProfile => !IsBusy;
     public event EventHandler<Uri>? VerificationUriRequested;
 
+    public string PageTitle => Copy("page.title");
+    public string PageSubtitle => Copy("page.subtitle");
+    public string AccountTitle => Copy("header.title");
+    public string AccountDescription => Copy("header.description");
+    public string AccountAutomationName => Copy("header.name");
+    public string NotConnectedText => Copy("status.notConnected");
+    public string ConnectedText => Copy("state.connected");
+    public string ConnectButtonText => Copy("action.connect");
+    public string CopyCodeTooltip => Copy("action.copyCode");
+    public string LastSyncLabel => Copy("status.lastSyncLabel");
+    public string CloudTitle => Copy("section.cloudFiles");
+    public string EmptyCloudFilesTitle => _describe.EmptyState("account.backups").Title;
+    public string EmptyCloudFilesSubtitle => _describe.EmptyState("account.backups").Subtitle ?? string.Empty;
+    public bool ShowEmptyCloudFiles => IsConnected && !IsLoadingCloudFiles && CloudFiles.Count == 0;
+    public string AuthorizeHint => Copy("hint.authorize");
+    public string ConnectAction => Copy("action.connect");
+    public string CancelAction => Copy("action.cancel");
+    public string DisconnectAction => Copy("action.unlink");
+    public string CopyCodeAction => Copy("action.copyCode");
+    public string BackupAction => Copy("action.backup");
+    public string RefreshAction => Copy("action.refresh");
+    public string ImportSelectedAction => Copy("action.importSelected");
+    public string DeleteSelectedAction => Copy("action.deleteSelected");
+    public string DeleteAllAction => Copy("action.deleteAll");
+    public string BackupSectionTitle => Copy("section.backup");
+    public string BackupSectionDescription => Copy("section.backupDescription");
+    public string CloudSectionTitle => Copy("section.cloudFiles");
+    public string CloudSectionDescription => Copy("section.cloudFilesDescription");
+    public string CloudSectionAutomationName => Copy("section.cloudFilesAutomation");
+    public string BackupLabel => Copy("status.backupLabel");
+    public string ManualSyncLabel => Copy("status.manualSync");
+    public string EmptyBackupsTitle => _describe.EmptyState("account.backups").Title;
+    public string EmptyBackupsSubtitle => _describe.EmptyState("account.backups").Subtitle ?? string.Empty;
+    public bool HasCloudFileRows => CloudFiles.Count > 0;
+
+    private string Copy(string key, params CopyArgument[] arguments) => _copy.Get(new($"account.{key}"), arguments);
+    public string GetCopy(string key) => Copy(key);
+    public void SetUiStatus(string key) => SetStatus(key.StartsWith("status.", StringComparison.Ordinal) ? key : $"status.{key}");
+    private void SetStatus(string key, params CopyArgument[] arguments)
+    {
+        _lastStatusKey = $"account.{key}";
+        _lastStatusArguments = arguments;
+        StatusText = Copy(key, arguments);
+    }
+
+    private void SetSharedStatus(CopyKey key)
+    {
+        _lastStatusKey = key.Value;
+        _lastStatusArguments = [];
+        StatusText = _copy.Get(key);
+    }
+
+    private void SetOAuthStatus(string key)
+    {
+        _lastOAuthKey = key;
+        OAuthStatus = Copy(key);
+    }
+
+    private void Copy_Changed(object? sender, EventArgs e)
+    {
+        foreach (string property in new[]
+        {
+            nameof(PageTitle), nameof(PageSubtitle), nameof(AccountTitle), nameof(AccountDescription), nameof(AccountAutomationName),
+            nameof(NotConnectedText), nameof(AuthorizeHint), nameof(ConnectAction), nameof(CancelAction), nameof(DisconnectAction),
+            nameof(CopyCodeAction), nameof(BackupAction), nameof(RefreshAction), nameof(ImportSelectedAction), nameof(DeleteSelectedAction),
+            nameof(DeleteAllAction), nameof(BackupSectionTitle), nameof(BackupSectionDescription), nameof(CloudSectionTitle),
+            nameof(CloudSectionDescription), nameof(CloudSectionAutomationName), nameof(BackupLabel), nameof(ManualSyncLabel),
+            nameof(EmptyBackupsTitle), nameof(EmptyBackupsSubtitle), nameof(ConnectedText), nameof(ConnectButtonText), nameof(CopyCodeTooltip),
+            nameof(LastSyncLabel), nameof(CloudTitle), nameof(EmptyCloudFilesTitle), nameof(EmptyCloudFilesSubtitle), nameof(ShowEmptyCloudFiles),
+            nameof(LocalBackupStatus), nameof(LastSyncText), nameof(StatusText)
+        }) OnPropertyChanged(property);
+        Refresh();
+        if (_lastStatusKey is not null) StatusText = _copy.Get(new(_lastStatusKey), _lastStatusArguments);
+        if (_lastOAuthKey is not null) OAuthStatus = Copy(_lastOAuthKey);
+        foreach (CloudBackupFileRow file in CloudFiles) file.RefreshCopy();
+    }
+
     public AccountSyncViewModel(
         IAccountBackupService backup,
         WinUiBackupSyncService syncService,
         CollectionsViewModel collections,
         IPresentationService presentation,
         IUiDispatcher dispatcher,
-        ApplicationPreferencesService preferences)
+        ApplicationPreferencesService preferences,
+        ICopyProvider copy,
+        Describe describe)
     {
         _backup = backup;
         _syncService = syncService;
         _collections = collections;
         _presentation = presentation;
         _dispatcher = dispatcher;
+        _copy = copy;
+        _describe = describe;
+        _copy.Changed += Copy_Changed;
         Refresh();
     }
 
@@ -124,6 +213,7 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
 
     private void NotifyCloudCommands()
     {
+        OnPropertyChanged(nameof(ShowEmptyCloudFiles));
         OnPropertyChanged(nameof(CanRefreshCloudFiles));
         OnPropertyChanged(nameof(CanRestoreSelectedCloudFile));
         OnPropertyChanged(nameof(CanDeleteSelectedCloudFile));
@@ -136,22 +226,23 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
     public void Refresh()
     {
         IsConnected = _backup.IsConnected;
+        OnPropertyChanged(nameof(ShowEmptyCloudFiles));
         ConnectedLogin = IsConnected && !string.IsNullOrWhiteSpace(_backup.ConnectedLogin)
             ? $"@{_backup.ConnectedLogin}"
             : "";
         AvatarUrl = IsConnected ? _backup.AvatarUrl : null;
         LastSyncText = _backup.LastSyncUtc is { } syncedUtc
-            ? syncedUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
-            : "—";
+            ? Copy("status.lastSync", CopyArgument.Date("date", new DateTimeOffset(syncedUtc.ToLocalTime())))
+            : Copy("status.neverSynced");
         LocalBackupStatus = _backup.LastBackupUtc is { } backupUtc
-            ? $"Último backup: {backupUtc.ToLocalTime():dd/MM/yyyy HH:mm}"
-            : "Nenhum backup realizado ainda.";
+            ? Copy("status.lastBackup", CopyArgument.Date("date", new DateTimeOffset(backupUtc.ToLocalTime())))
+            : Copy("status.noBackup");
     }
 
     private async Task ConnectAsync(CancellationToken cancellationToken)
     {
         IsAuthenticating = true;
-        StatusText = "Conectando ao GitHub...";
+        SetStatus("status.connecting");
 
         try
         {
@@ -170,21 +261,21 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
             using HttpResponseMessage deviceResponse = await http.SendAsync(deviceRequest, cancellationToken);
             if (!deviceResponse.IsSuccessStatusCode)
             {
-                StatusText = "Não foi possível iniciar a conexão com o GitHub. Verifique sua internet e tente novamente.";
+                SetStatus("status.connectionStartFailed");
                 return;
             }
 
             DeviceCodeResponse? deviceData = await deviceResponse.Content.ReadFromJsonAsync(WinProvision.Core.Services.AotJson.TypeInfo<DeviceCodeResponse>(new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)), cancellationToken: cancellationToken);
             if (string.IsNullOrWhiteSpace(deviceData?.DeviceCode) || string.IsNullOrWhiteSpace(deviceData.UserCode))
             {
-                StatusText = "O GitHub não iniciou o login. Tente novamente.";
+                SetStatus("status.loginStartFailed");
                 return;
             }
 
             UserCode = deviceData.UserCode;
             IsWaitingForAuthorization = true;
-            OAuthStatus = "Aguardando confirmação no navegador...";
-            StatusText = "Confirme o código de acesso no GitHub.";
+            SetOAuthStatus("status.waitingForBrowser");
+            SetStatus("status.confirmCode");
 
             Uri verificationUri = Uri.TryCreate(deviceData.VerificationUri, UriKind.Absolute, out Uri? returnedUri)
                 && returnedUri.Scheme == Uri.UriSchemeHttps
@@ -214,16 +305,16 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
                 TokenResponse? tokenData = await pollResponse.Content.ReadFromJsonAsync(WinProvision.Core.Services.AotJson.TypeInfo<TokenResponse>(new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)), cancellationToken: cancellationToken);
                 if (!string.IsNullOrWhiteSpace(tokenData?.AccessToken))
                 {
-                    OAuthStatus = "Autorizado. Conectando...";
+                    SetOAuthStatus("status.authorized");
                     CloudConnectResult result = await _backup.ConnectAsync(tokenData.AccessToken, cancellationToken, tokenData.RefreshToken);
                     if (!result.Success)
                     {
-                        StatusText = result.ErrorMessage ?? "Não foi possível conectar a conta GitHub.";
+                        SetStatus("status.loginFailed");
                         return;
                     }
 
                     Refresh();
-                    StatusText = $"Conta vinculada como {ConnectedLogin}.";
+                    SetStatus("status.linked", CopyArgument.Text("login", ConnectedLogin));
                     await RefreshCloudFilesAsync(cancellationToken);
                     return;
                 }
@@ -236,27 +327,27 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
                         intervalSeconds += 5;
                         continue;
                     case "expired_token":
-                        StatusText = "O código expirou. Inicie o login novamente.";
+                        SetStatus("status.codeExpired");
                         return;
                     case "access_denied":
-                        StatusText = "Login cancelado no GitHub.";
+                        SetStatus("status.loginCanceled");
                         return;
                     case { Length: > 0 }:
-                        StatusText = "Não foi possível concluir o login. Tente novamente.";
+                        SetStatus("status.loginFailed");
                         return;
                 }
             }
 
-            StatusText = "O login expirou. Inicie a conexão novamente.";
+            SetStatus("status.loginExpired");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            StatusText = "Login cancelado.";
+            SetStatus("status.loginCanceledShort");
         }
         catch (Exception exception)
         {
             WinProvisionLog.Error(exception, "AccountSyncViewModel.Connect");
-            StatusText = "Não foi possível conectar sua conta. Verifique a conexão e tente novamente.";
+            SetSharedStatus(OperationCopy.NetworkFailure());
         }
         finally
         {
@@ -277,7 +368,7 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
         CloudFiles.Clear();
         SelectedCloudFile = null;
         Refresh();
-        StatusText = "Conta desconectada. O backup local continua disponível.";
+        SetStatus("status.disconnected");
     }
 
     private async Task SaveBackupAsync(CancellationToken cancellationToken)
@@ -285,44 +376,32 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
         ProfileBackupSet snapshot = _collections.CreateSelectedBackupSnapshot();
         if (snapshot.Tabs.Count == 0 && snapshot.Provisioning is null)
         {
-            StatusText = "Não há dados de coleção para salvar no backup.";
+            SetStatus("status.noDataToBackup");
             return;
         }
 
         IsBusy = true;
-        StatusText = "Salvando backup...";
+        SetStatus("status.savingBackup");
         try
         {
             WinUiBackupSyncResult result = await _syncService.RunSyncAsync(snapshot, cancellationToken);
             Refresh();
-            StatusText = result.AlreadyRunning
-                ? "Backup em andamento. Aguarde a conclusão."
-                : !result.LocalSucceeded
-                    ? $"Não foi possível salvar o backup local. {result.ErrorMessage}"
-                    : result.CloudSucceeded
-                        ? "Backup salvo no computador e na nuvem."
-                        : result.CloudAttempted
-                            ? $"Backup salvo no computador, mas não na nuvem. {result.ErrorMessage}"
-                            : _backup.IsConnected
-                                ? "Backup salvo no computador."
-                                : "Backup salvo no computador. Conecte o GitHub para sincronizar.";
+            SetStatus(result.AlreadyRunning ? "status.backupRunning"
+                : !result.LocalSucceeded ? "status.backupFailed"
+                : result.CloudSucceeded ? "status.backupSynced"
+                : result.CloudAttempted ? "status.backupCloudFailed"
+                : "status.backupLocalSaved");
             if (result.CloudAttempted)
-            {
-                string backupStatus = StatusText;
-                if (await RefreshCloudFilesCoreAsync(cancellationToken, announce: false))
-                    StatusText = backupStatus;
-                else
-                    StatusText = $"{backupStatus} {StatusText}";
-            }
+                await RefreshCloudFilesCoreAsync(cancellationToken, announce: false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            StatusText = "Backup cancelado.";
+            SetStatus("status.backupCanceled");
         }
         catch (Exception exception)
         {
             WinProvisionLog.Error(exception, "AccountSyncViewModel.SaveBackup");
-            StatusText = "Não foi possível salvar o backup. Verifique o espaço disponível e tente novamente.";
+            SetSharedStatus(OperationCopy.Failure(WingetFailureReason.Unknown));
         }
         finally
         {
@@ -334,7 +413,7 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
     private async Task RestoreFromCloudAsync(CancellationToken cancellationToken)
     {
         IsBusy = true;
-        StatusText = "Consultando arquivos JSON na nuvem...";
+        SetStatus("status.loadingFiles");
         _collections.StatusText = StatusText;
         try
         {
@@ -342,38 +421,38 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
             CloudBackupFile[] importable = files.Where(file => file.CanImport).ToArray();
             if (importable.Length == 0)
             {
-                StatusText = "Não há arquivos JSON compatíveis para importar nos Gists do aplicativo.";
+                SetStatus("status.noCompatibleFiles");
                 return;
             }
-            int? selectedIndex = await _presentation.ChooseAsync("Escolha o JSON para importar",
-                importable.Select(file => $"{file.FileName} — Gist {file.GistId} — {file.Description} — {file.CollectionCount} coleção(ões), {file.AppCount} aplicativo(s)").ToArray());
+            int? selectedIndex = await _presentation.ChooseAsync(Copy("status.chooseFile"),
+                importable.Select(file => Copy("status.fileOption", CopyArgument.Text("file", file.FileName), CopyArgument.Text("description", file.Description), CopyArgument.Text("collections", _copy.Plural(new("account.file.collectionCount"), file.CollectionCount)), CopyArgument.Text("apps", _copy.Plural(new("account.file.appCount"), file.AppCount)))).ToArray());
             if (selectedIndex is null || selectedIndex < 0 || selectedIndex >= importable.Length)
             {
-                StatusText = "Importação cancelada.";
+                SetStatus("status.importCanceled");
                 return;
             }
             CloudBackupFile selectedFile = importable[selectedIndex.Value];
-            StatusText = $"Baixando {selectedFile.FileName}...";
+            SetStatus("status.downloadingFile", CopyArgument.Text("file", selectedFile.FileName));
             CloudBackupDownloadResult result = await _backup.DownloadCloudFileAsync(selectedFile.FileName, cancellationToken, selectedFile.GistId);
             if (!result.Success || result.BackupSet is null)
             {
-                StatusText = result.ErrorMessage ?? "Ainda não existe um backup de perfil na nuvem.";
+                SetSharedStatus(OperationCopy.NetworkFailure());
                 return;
             }
 
             int imported = _collections.ImportJsonBackup(
                 WinProvision.Core.Services.AotJson.Serialize(result.BackupSet, WinProvisionJsonOptions.Profile),
                 selectedFile.FileName);
-            StatusText = $"{selectedFile.FileName} importado: {imported} coleção(ões) adicionada(s).";
+            SetStatus(imported == 1 ? "status.fileImported.one" : "status.fileImported.other", CopyArgument.Number("count", imported), CopyArgument.Text("file", selectedFile.FileName));
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            StatusText = "Restauração cancelada.";
+            SetStatus("status.restoreCanceled");
         }
         catch (Exception exception)
         {
             WinProvisionLog.Error(exception, "AccountSyncViewModel.RestoreFromCloud");
-            StatusText = $"Não foi possível restaurar o backup da nuvem. {exception.Message}";
+            SetSharedStatus(OperationCopy.NetworkFailure());
         }
         finally
         {
@@ -399,13 +478,13 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
             string? selectedGist = SelectedCloudFile?.GistId;
             CloudFiles.Clear();
             foreach (var file in files)
-                CloudFiles.Add(new CloudBackupFileRow(file));
+                CloudFiles.Add(new CloudBackupFileRow(file, _copy));
             SelectedCloudFile = CloudFiles.FirstOrDefault(file => file.FileName == selectedName && file.GistId == selectedGist)
                 ?? CloudFiles.FirstOrDefault(file => file.IsPrimary && file.CanImport)
                 ?? CloudFiles.FirstOrDefault(file => file.CanImport);
             if (announce)
-                StatusText = files.Count == 0 ? "Ainda não há arquivos JSON nos Gists do aplicativo." :
-                    $"{files.Count} arquivo(s) JSON encontrado(s) nos Gists do aplicativo.";
+                if (files.Count == 0) SetStatus("status.cloudFilesEmpty");
+                else SetStatus(files.Count == 1 ? "status.cloudFilesFound.one" : "status.cloudFilesFound.other", CopyArgument.Number("count", files.Count));
             return true;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
@@ -415,7 +494,7 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
             if (generation != _cloudRefreshGeneration) return false;
             CloudFiles.Clear();
             SelectedCloudFile = null;
-            StatusText = $"Não foi possível listar os arquivos do Gist. {exception.Message}";
+            SetSharedStatus(OperationCopy.NetworkFailure());
             return false;
         }
         finally { if (generation == _cloudRefreshGeneration) { IsLoadingCloudFiles = false; Refresh(); } }
@@ -430,17 +509,17 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
             var result = await _backup.DownloadCloudFileAsync(selected.FileName, cancellationToken, selected.GistId);
             if (!result.Success || result.BackupSet is null)
             {
-                StatusText = result.ErrorMessage ?? "O JSON selecionado não pôde ser importado.";
+                SetSharedStatus(OperationCopy.NetworkFailure());
                 return;
             }
             int imported = _collections.ImportJsonBackup(AotJson.Serialize(result.BackupSet, WinProvisionJsonOptions.Profile), selected.FileName);
-            StatusText = $"{imported} coleção(ões) importada(s) de {selected.FileName}.";
+            SetStatus(imported == 1 ? "status.imported.one" : "status.imported.other", CopyArgument.Number("count", imported));
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { StatusText = "Importação cancelada."; }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { SetStatus("status.importCanceled"); }
         catch (Exception exception)
         {
             WinProvisionLog.Error(exception, "AccountSyncViewModel.RestoreSelectedCloudFile");
-            StatusText = $"Não foi possível importar o JSON. {exception.Message}";
+            SetStatus("status.importFailed");
         }
         finally { IsBusy = false; Refresh(); }
     }
@@ -448,9 +527,8 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
     private async Task DeleteSelectedCloudFileAsync(CancellationToken cancellationToken)
     {
         if (SelectedCloudFile is not { } selected) return;
-        bool confirmed = await _presentation.ConfirmAsync("Excluir JSON do Gist",
-            $"Excluir '{selected.FileName}' do Gist {selected.GistId}? Esta ação não apaga as coleções deste computador. Se for o backup principal, o próximo backup poderá criá-lo novamente.",
-            "Excluir arquivo");
+        bool confirmed = await _presentation.ConfirmAsync(Copy("confirm.deleteFile.title"),
+            Copy("confirm.deleteFile.message", CopyArgument.Text("file", selected.FileName)), Copy("action.deleteSelected"));
         if (!confirmed) return;
         IsBusy = true;
         try
@@ -458,50 +536,47 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
             var result = await _backup.DeleteCloudFileAsync(selected.FileName, cancellationToken, selected.GistId);
             if (!result.Success)
             {
-                StatusText = result.Error ?? "O GitHub não confirmou a exclusão.";
+                SetSharedStatus(OperationCopy.NetworkFailure());
                 return;
             }
             CloudFiles.Remove(selected);
             SelectedCloudFile = CloudFiles.FirstOrDefault(file => file.CanImport);
-            StatusText = $"{selected.FileName} excluído do Gist.";
+            SetStatus("status.fileDeleted", CopyArgument.Text("file", selected.FileName));
             Refresh();
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { StatusText = "Exclusão cancelada."; }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { SetStatus("status.deleteCanceled"); }
         catch (Exception exception)
         {
             WinProvisionLog.Error(exception, "AccountSyncViewModel.DeleteSelectedCloudFile");
-            StatusText = $"Não foi possível excluir o JSON. {exception.Message}";
+            SetStatus("status.deleteFailed");
         }
         finally { IsBusy = false; Refresh(); }
     }
 
     private async Task DeleteAllAppGistsAsync(CancellationToken cancellationToken)
     {
-        bool confirmed = await _presentation.ConfirmAsync("Excluir todos os Gists do WinProvision",
-            "Excluir permanentemente todos os Gists de backup e bootstrap criados pelo WinProvision nesta conta GitHub? Os backups locais e as coleções deste computador serão preservados.",
-            "Excluir todos");
+        bool confirmed = await _presentation.ConfirmAsync(Copy("confirm.deleteAll.title"), Copy("confirm.deleteAll.message"), Copy("action.deleteAll"));
         if (!confirmed) return;
         IsBusy = true;
         try
         {
             var result = await _backup.DeleteAllAppGistsAsync(cancellationToken);
-            StatusText = result.Error is null
-                ? $"{result.DeletedCount} Gist(s) do WinProvision excluído(s)."
-                : result.TotalCount == 0 ? result.Error
-                : $"{result.DeletedCount} de {result.TotalCount} Gist(s) excluído(s). {result.Error}";
-            string deletionStatus = StatusText;
-            if (await RefreshCloudFilesCoreAsync(cancellationToken, announce: false))
-                StatusText = result.Error is null && CloudFiles.Count > 0
-                    ? $"{deletionStatus} O GitHub ainda lista {CloudFiles.Count} arquivo(s); confira os itens restantes."
-                    : deletionStatus;
+            if (result.Error is null)
+                SetStatus(result.DeletedCount == 1 ? "status.deleted.one" : "status.deleted.other",
+                    CopyArgument.Number("count", result.DeletedCount));
             else
-                StatusText = $"{deletionStatus} {StatusText}";
+                SetStatus("status.deleteFailed");
+            if (await RefreshCloudFilesCoreAsync(cancellationToken, announce: false))
+            {
+                if (result.Error is null && CloudFiles.Count > 0)
+                    SetStatus("status.filesRemain.other", CopyArgument.Number("count", CloudFiles.Count));
+            }
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { StatusText = "Exclusão cancelada. Atualize a lista para conferir os Gists restantes."; }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { SetStatus("status.deleteCanceled"); }
         catch (Exception exception)
         {
             WinProvisionLog.Error(exception, "AccountSyncViewModel.DeleteAllAppGists");
-            StatusText = $"Não foi possível excluir todos os Gists. {exception.Message}";
+            SetStatus("status.deleteAllFailed");
         }
         finally { IsBusy = false; }
     }
@@ -509,7 +584,7 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
     private async Task ImportJsonAsync(CancellationToken cancellationToken)
     {
         IsBusy = true;
-        StatusText = "Selecione um arquivo JSON para importar.";
+        SetStatus("status.selectFile");
         try
         {
             string? path = await _presentation.PickOpenAsync();
@@ -518,16 +593,16 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
 
             string json = await File.ReadAllTextAsync(path, cancellationToken);
             int imported = _collections.ImportJsonBackup(json, Path.GetFileNameWithoutExtension(path));
-            StatusText = $"{imported} coleção(ões) importada(s) de {Path.GetFileName(path)}.";
+            SetStatus(imported == 1 ? "status.imported.one" : "status.imported.other", CopyArgument.Number("count", imported));
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            StatusText = "Importação cancelada.";
+            SetStatus("status.importCanceled");
         }
         catch (Exception exception)
         {
             WinProvisionLog.Error(exception, "AccountSyncViewModel.ImportJson");
-            StatusText = $"Não foi possível importar o arquivo JSON. {exception.Message}";
+            SetStatus("status.importFailed");
         }
         finally
         {
@@ -541,7 +616,7 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
         ProfileBackupSet snapshot = _collections.CreateBackupSnapshot();
         if (snapshot.Tabs.Count == 0 && snapshot.Provisioning is null)
         {
-            StatusText = "Não há dados de coleção para exportar.";
+            SetStatus("status.exportEmpty");
             return;
         }
 
@@ -554,16 +629,16 @@ public sealed partial class AccountSyncViewModel : ObservableObject, IDisposable
 
             string json = WinProvision.Core.Services.AotJson.Serialize(snapshot, WinProvisionJsonOptions.Profile);
             await AtomicFile.WriteAllTextAsync(path, json, cancellationToken);
-            StatusText = $"Perfil completo exportado para {Path.GetFileName(path)}.";
+            SetStatus("status.exported", CopyArgument.Text("file", Path.GetFileName(path)));
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            StatusText = "Exportação cancelada.";
+            SetStatus("status.exportCanceled");
         }
         catch (Exception exception)
         {
             WinProvisionLog.Error(exception, "AccountSyncViewModel.ExportJson");
-            StatusText = $"Não foi possível exportar o perfil. {exception.Message}";
+            SetStatus("status.exportFailed");
         }
         finally
         {

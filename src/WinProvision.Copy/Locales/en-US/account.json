@@ -1,0 +1,507 @@
+{
+  "account.page.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Account and sync"
+  },
+  "account.page.subtitle": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Connect an account and manage backups."
+  },
+  "account.header.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "GitHub account"
+  },
+  "account.header.description": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Sync collections and access cloud backups."
+  },
+  "account.header.name": {
+    "draft": true,
+    "role": "Title",
+    "text": "GitHub account"
+  },
+  "account.state.connected": {
+    "draft": true,
+    "role": "Status",
+    "text": "Account connected"
+  },
+  "account.status.notConnected": {
+    "draft": true,
+    "role": "Status",
+    "text": "Connect to sync"
+  },
+  "account.hint.authorize": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Open the address and enter the code."
+  },
+  "account.action.connect": {
+    "draft": true,
+    "role": "Action",
+    "text": "Connect"
+  },
+  "account.action.cancel": {
+    "draft": true,
+    "role": "Action",
+    "text": "Cancel"
+  },
+  "account.action.unlink": {
+    "draft": true,
+    "role": "Action",
+    "text": "Disconnect"
+  },
+  "account.action.copyCode": {
+    "draft": true,
+    "role": "Action",
+    "text": "Copy code"
+  },
+  "account.action.backup": {
+    "draft": true,
+    "role": "Action",
+    "text": "Back up"
+  },
+  "account.action.refresh": {
+    "draft": true,
+    "role": "Action",
+    "text": "Refresh"
+  },
+  "account.action.importSelected": {
+    "draft": true,
+    "role": "Action",
+    "text": "Import"
+  },
+  "account.action.deleteSelected": {
+    "draft": true,
+    "role": "Action",
+    "text": "Delete"
+  },
+  "account.action.deleteAll": {
+    "draft": true,
+    "role": "MenuAction",
+    "text": "Delete all"
+  },
+  "account.section.backup": {
+    "draft": true,
+    "role": "Title",
+    "text": "Backup and restore"
+  },
+  "account.section.backupDescription": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Save the selected collection and sync backups."
+  },
+  "account.section.cloudFiles": {
+    "draft": true,
+    "role": "Title",
+    "text": "Cloud backups"
+  },
+  "account.section.cloudFilesDescription": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Expand the backup and select items."
+  },
+  "account.section.cloudFilesAutomation": {
+    "draft": true,
+    "role": "Title",
+    "text": "Cloud backups"
+  },
+  "account.status.backupLabel": {
+    "draft": true,
+    "role": "Status",
+    "text": "Backup"
+  },
+  "account.status.manualSync": {
+    "draft": true,
+    "role": "Status",
+    "text": "Manual"
+  },
+  "account.status.lastSync": {
+    "draft": true,
+    "role": "Status",
+    "text": "Last sync: {date}"
+  },
+  "account.status.lastBackup": {
+    "draft": true,
+    "role": "Status",
+    "text": "Last backup: {date}"
+  },
+  "account.status.noBackup": {
+    "draft": true,
+    "role": "Status",
+    "text": "No backup created"
+  },
+  "account.status.connecting": {
+    "draft": true,
+    "role": "Status",
+    "text": "Connecting…"
+  },
+  "account.status.connectionStartFailed": {
+    "draft": true,
+    "role": "Status",
+    "text": "Could not start connection"
+  },
+  "account.status.loginStartFailed": {
+    "draft": true,
+    "role": "Status",
+    "text": "Could not start sign-in"
+  },
+  "account.status.waitingForBrowser": {
+    "draft": true,
+    "role": "Status",
+    "text": "Waiting for confirmation…"
+  },
+  "account.status.confirmCode": {
+    "draft": true,
+    "role": "Status",
+    "text": "Confirm the access code"
+  },
+  "account.status.copySucceeded": {
+    "draft": true,
+    "role": "Status",
+    "text": "Code copied"
+  },
+  "account.status.copyFailed": {
+    "draft": true,
+    "role": "Status",
+    "text": "Could not copy code"
+  },
+  "account.status.authorized": {
+    "draft": true,
+    "role": "Status",
+    "text": "Access authorized"
+  },
+  "account.status.linked": {
+    "draft": true,
+    "role": "Status",
+    "text": "Account connected: {login}"
+  },
+  "account.status.codeExpired": {
+    "draft": true,
+    "role": "Status",
+    "text": "Code expired"
+  },
+  "account.status.loginCanceled": {
+    "draft": true,
+    "role": "Status",
+    "text": "Sign-in canceled"
+  },
+  "account.status.loginFailed": {
+    "draft": true,
+    "role": "Status",
+    "text": "Could not complete sign-in"
+  },
+  "account.status.loginExpired": {
+    "draft": true,
+    "role": "Status",
+    "text": "Sign-in expired"
+  },
+  "account.status.loginCanceledShort": {
+    "draft": true,
+    "role": "Status",
+    "text": "Sign-in canceled"
+  },
+  "account.status.browserFailed": {
+    "draft": true,
+    "role": "Status",
+    "text": "Could not open browser"
+  },
+  "account.status.disconnected": {
+    "draft": true,
+    "role": "Status",
+    "text": "Account disconnected"
+  },
+  "account.status.noDataToBackup": {
+    "draft": true,
+    "role": "Status",
+    "text": "No data to save"
+  },
+  "account.status.savingBackup": {
+    "draft": true,
+    "role": "Status",
+    "text": "Saving backup…"
+  },
+  "account.status.backupRunning": {
+    "draft": true,
+    "role": "Status",
+    "text": "Backup in progress"
+  },
+  "account.status.backupSynced": {
+    "draft": true,
+    "role": "Status",
+    "text": "Backup synced"
+  },
+  "account.status.backupLocalSaved": {
+    "draft": true,
+    "role": "Status",
+    "text": "Local backup saved"
+  },
+  "account.status.backupCloudFailed": {
+    "draft": true,
+    "role": "Status",
+    "text": "Local backup; no cloud"
+  },
+  "account.status.backupCanceled": {
+    "draft": true,
+    "role": "Status",
+    "text": "Backup canceled"
+  },
+  "account.status.backupFailed": {
+    "draft": true,
+    "role": "Status",
+    "text": "Could not save backup"
+  },
+  "account.status.loadingFiles": {
+    "draft": true,
+    "role": "Status",
+    "text": "Checking backups…"
+  },
+  "account.status.noCompatibleFiles": {
+    "draft": true,
+    "role": "Status",
+    "text": "No compatible backups"
+  },
+  "account.status.chooseFile": {
+    "draft": true,
+    "role": "Title",
+    "text": "Choose a backup"
+  },
+  "account.status.fileOption": {
+    "draft": true,
+    "role": "DialogMessage",
+    "text": "{file} — {description} — {collections} — {apps}"
+  },
+  "account.status.downloadingFile": {
+    "draft": true,
+    "role": "Status",
+    "text": "Downloading {file}…"
+  },
+  "account.status.restoreCanceled": {
+    "draft": true,
+    "role": "Status",
+    "text": "Restore canceled"
+  },
+  "account.status.cloudFilesEmpty": {
+    "draft": true,
+    "role": "Status",
+    "text": "No cloud backups"
+  },
+  "account.status.cloudFilesFound.one": {
+    "draft": true,
+    "role": "Status",
+    "text": "{count} backup found"
+  },
+  "account.status.cloudFilesFound.other": {
+    "draft": true,
+    "role": "Status",
+    "text": "{count} backups found"
+  },
+  "account.status.importFailed": {
+    "draft": true,
+    "role": "Status",
+    "text": "Could not import file"
+  },
+  "account.status.importCanceled": {
+    "draft": true,
+    "role": "Status",
+    "text": "Import canceled"
+  },
+  "account.status.imported.one": {
+    "draft": true,
+    "role": "Status",
+    "text": "{count} collection imported"
+  },
+  "account.status.imported.other": {
+    "draft": true,
+    "role": "Status",
+    "text": "{count} collections imported"
+  },
+  "account.status.fileImported": {
+    "draft": true,
+    "role": "Status",
+    "text": "Backup imported: {file}"
+  },
+  "account.status.deleteFailed": {
+    "draft": true,
+    "role": "Status",
+    "text": "Could not delete backup"
+  },
+  "account.status.deleteCanceled": {
+    "draft": true,
+    "role": "Status",
+    "text": "Deletion canceled"
+  },
+  "account.status.fileDeleted": {
+    "draft": true,
+    "role": "Status",
+    "text": "Backup deleted: {file}"
+  },
+  "account.status.deleteAllFailed": {
+    "draft": true,
+    "role": "Status",
+    "text": "Could not delete backups"
+  },
+  "account.status.filesRemain.one": {
+    "draft": true,
+    "role": "Status",
+    "text": "{count} file still listed"
+  },
+  "account.status.filesRemain.other": {
+    "draft": true,
+    "role": "Status",
+    "text": "{count} files remain"
+  },
+  "account.status.deleted.one": {
+    "role": "Status",
+    "text": "{count} backup deleted",
+    "draft": true
+  },
+  "account.status.deleted.other": {
+    "role": "Status",
+    "text": "{count} backups deleted",
+    "draft": true
+  },
+  "account.status.selectFile": {
+    "draft": true,
+    "role": "Status",
+    "text": "Select to import"
+  },
+  "account.status.exportEmpty": {
+    "draft": true,
+    "role": "Status",
+    "text": "No data to export"
+  },
+  "account.status.exported": {
+    "draft": true,
+    "role": "Status",
+    "text": "Profile exported: {file}"
+  },
+  "account.status.exportCanceled": {
+    "draft": true,
+    "role": "Status",
+    "text": "Export canceled"
+  },
+  "account.status.exportFailed": {
+    "draft": true,
+    "role": "Status",
+    "text": "Could not export profile"
+  },
+  "account.confirm.deleteFile.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Delete backup?"
+  },
+  "account.confirm.deleteFile.message": {
+    "role": "DialogMessage",
+    "text": "Delete {file} from the cloud? Collections saved on this computer will remain available.",
+    "draft": true
+  },
+  "account.confirm.deleteAll.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Delete all backups?"
+  },
+  "account.confirm.deleteAll.message": {
+    "draft": true,
+    "role": "DialogMessage",
+    "text": "Delete all WinProvision backups from this account? Local copies will be kept."
+  },
+  "empty.account.backups.title": {
+    "role": "Title",
+    "text": "No backups",
+    "draft": true
+  },
+  "empty.account.backups.subtitle": {
+    "role": "Subtitle",
+    "text": "Save a backup to see it here.",
+    "draft": true
+  },
+  "account.file.primary": {
+    "draft": true,
+    "role": "Status",
+    "text": "Primary backup"
+  },
+  "account.file.thisDevice": {
+    "draft": true,
+    "role": "Status",
+    "text": "This computer"
+  },
+  "account.file.otherDevice": {
+    "draft": true,
+    "role": "Status",
+    "text": "Another computer"
+  },
+  "account.file.additional": {
+    "draft": true,
+    "role": "Status",
+    "text": "Additional backup"
+  },
+  "account.file.incompatible": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Backup unavailable or incompatible"
+  },
+  "account.file.invalidDetails": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "This backup cannot be imported."
+  },
+  "account.file.unknownDate": {
+    "draft": true,
+    "role": "Status",
+    "text": "Unknown date"
+  },
+  "account.file.summary": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "{collections} · {apps} · {date}"
+  },
+  "account.file.collectionCount.one": {
+    "draft": true,
+    "role": "Status",
+    "text": "{count} collection"
+  },
+  "account.file.collectionCount.other": {
+    "draft": true,
+    "role": "Status",
+    "text": "{count} collections"
+  },
+  "account.file.appCount.one": {
+    "draft": true,
+    "role": "Status",
+    "text": "{count} app"
+  },
+  "account.file.appCount.other": {
+    "draft": true,
+    "role": "Status",
+    "text": "{count} apps"
+  },
+  "account.status.neverSynced": {
+    "role": "Status",
+    "text": "—",
+    "draft": true
+  },
+  "account.status.fileImported.other": {
+    "role": "Status",
+    "text": "Backup imported: {file}",
+    "draft": true
+  },
+  "account.file.date": {
+    "role": "Status",
+    "text": "{date}",
+    "draft": true
+  },
+  "account.status.fileImported.one": {
+    "role": "Status",
+    "text": "Backup imported: {file}",
+    "draft": true
+  },
+  "account.status.lastSyncLabel": {
+    "role": "Status",
+    "text": "Last sync:",
+    "draft": true
+  }
+}
