@@ -63,5 +63,10 @@
     "role": "Title",
     "text": "Catalog unavailable",
     "draft": true
+  },
+  "error.network": {
+    "text": "Network unavailable",
+    "draft": true,
+    "role": "Title"
   }
 }

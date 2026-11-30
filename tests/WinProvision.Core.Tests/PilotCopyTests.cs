@@ -114,7 +114,8 @@ public sealed class PilotCopyTests
             "Controls/DiscoverShowcase.xaml", "Controls/DiscoverShowcase.xaml.cs", "Views/HomePage.xaml.cs",
             "ViewModels/StorefrontViewModel.cs", "Services/ManualInstallPresentationService.cs",
             "Views/CollectionsPage.xaml", "Views/CollectionsPage.xaml.cs", "ViewModels/CollectionsViewModel.cs",
-            "ViewModels/CollectionsPackageScreenProvider.cs", "Views/ProvisioningPage.xaml", "ViewModels/ProvisioningViewModel.cs"
+            "ViewModels/CollectionsPackageScreenProvider.cs", "Views/ProvisioningPage.xaml", "ViewModels/ProvisioningViewModel.cs",
+            "ViewModels/SettingsViewModel.cs", "ViewModels/SettingsViewModel.Lan.cs", "Views/SettingsPage.xaml"
         ];
         string source = string.Join("\n", sources.Select(FileFromStore).Select(File.ReadAllText));
         HashSet<string> mapped = MappedKeys().Select(key => key.Value).ToHashSet(StringComparer.Ordinal);
@@ -167,11 +168,12 @@ public sealed class PilotCopyTests
             Assert.False(CopyRules.HasRestrictedTerm(entry.Role, entry.Text), key);
         }
 
-        var copyKeysInUi = Regex.Matches(source, "\"((?:operation|operations|notification|error|packages|collections)\\.[a-zA-Z0-9.]+)\"")
+        var copyKeysInUi = Regex.Matches(source, "\"((?:operation|operations|notification|error|packages|collections|lan)\\.[a-zA-Z0-9.]+)\"")
             .Select(match => match.Groups[1].Value)
             .Where(key => !key.EndsWith(".", StringComparison.Ordinal))
             .Where(key => key != "collections.json")
             .Where(key => key != "collections.search")
+            .Where(key => key != "lan.installers")
             .Where(key => !key.StartsWith("operations.output.history"))
             .Distinct(StringComparer.Ordinal);
         foreach (string key in copyKeysInUi)
@@ -212,6 +214,7 @@ public sealed class PilotCopyTests
         Assert.Contains("packages", titles);
         Assert.Contains("collections", titles);
         Assert.Contains("discover.error", titles);
+        Assert.Contains("lan.installers", titles);
         foreach (string area in titles)
         {
             EmptyStateDescription portuguese = describe.EmptyState(area);
@@ -399,18 +402,22 @@ public sealed class PilotCopyTests
         Assert.DoesNotMatch("(?:StatusText|OfflineStatusText|ErrorTitle|ErrorMessage)\\s*=\\s*\\$?\"[^\"]*\"", collectionsViewModel);
         Assert.DoesNotMatch("ConfirmAsync\\s*\\(\\s*\"", collectionsViewModel);
         Assert.DoesNotContain("OfflineStatusText = value.Message", collectionsViewModel, StringComparison.Ordinal);
+        string lanViewModel = File.ReadAllText(FileFromStore("ViewModels/SettingsViewModel.Lan.cs"));
+        Assert.DoesNotContain("exception.Message", lanViewModel, StringComparison.Ordinal);
+        Assert.DoesNotContain("result.Message", lanViewModel, StringComparison.Ordinal);
+        Assert.DoesNotContain("item.Stage", lanViewModel, StringComparison.Ordinal);
+        Assert.DoesNotContain("item.Message", lanViewModel, StringComparison.Ordinal);
+        string settingsXaml = File.ReadAllText(FileFromStore("Views/SettingsPage.xaml"));
+        Assert.DoesNotContain("Text=\"Hash ✓\"", settingsXaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Text=\"Hash —\"", settingsXaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Text=\"{Binding SignatureStatus}\"", settingsXaml, StringComparison.Ordinal);
         string provisioningXaml = File.ReadAllText(FileFromStore("Views/ProvisioningPage.xaml"));
         Assert.Contains("Text=\"{Binding PageTitle}\"", provisioningXaml, StringComparison.Ordinal);
         Assert.Contains("Content=\"{Binding SaveActionLabel}\"", provisioningXaml, StringComparison.Ordinal);
         Assert.Contains("Content=\"{Binding ImportActionLabel}\"", provisioningXaml, StringComparison.Ordinal);
         Assert.Contains("Content=\"{Binding ExportActionLabel}\"", provisioningXaml, StringComparison.Ordinal);
         string provisioningViewModel = File.ReadAllText(FileFromStore("ViewModels/ProvisioningViewModel.cs"));
-        string provisioningWithoutPendingTerms = provisioningViewModel
-            // Exceção temporária: manter o formato hexadecimal pendente da decisão da Fase 7.
-            .Replace("StatusText = \"Use uma cor hexadecimal no formato #RRGGBB.\"", "StatusText = PendingTechnicalTermHex")
-            // Exceção temporária: manter a regra de nome do computador pendente da decisão da Fase 7.
-            .Replace("StatusText = \"O nome do computador deve ter até 15 letras, números ou hífens.\"", "StatusText = PendingTechnicalTermMachineName");
-        Assert.DoesNotMatch("(?:StatusText|WallpaperCatalogStatusText)\\s*=\\s*\\$?\"[^\"]*[À-ž]", provisioningWithoutPendingTerms);
+        Assert.DoesNotMatch("(?:StatusText|WallpaperCatalogStatusText)\\s*=\\s*\\$?\"[^\"]*[À-ž]", provisioningViewModel);
 
         string viewModel = File.ReadAllText(FileFromStore("ViewModels/OperationsViewModel.cs"));
         Assert.DoesNotContain("RouteLabel", viewModel, StringComparison.Ordinal);
@@ -457,8 +464,9 @@ public sealed class PilotCopyTests
         }
         foreach (WingetFailureReason reason in Enum.GetValues<WingetFailureReason>())
             yield return OperationCopy.Failure(reason);
+        yield return OperationCopy.NetworkFailure();
         foreach (string language in new[] { "pt-BR", "en-US" })
-        foreach (string area in new[] { "installed", "updates", "discover", "collections", "provisioning" })
+        foreach (string area in new[] { "installed", "updates", "discover", "collections", "provisioning", "lan" })
         foreach (string key in ReadCatalog(language).Keys.Where(key => key.StartsWith(area + ".", StringComparison.Ordinal)
             || key.StartsWith("empty." + area + ".", StringComparison.Ordinal)))
             yield return new CopyKey(key);

@@ -1,0 +1,557 @@
+{
+  "empty.lan.installers.title": {
+    "role": "Title",
+    "text": "No items available",
+    "draft": true
+  },
+  "empty.lan.installers.subtitle": {
+    "role": "Subtitle",
+    "text": "Connect to a server to load items",
+    "draft": true
+  },
+  "lan.server.stopped": {
+    "role": "Status",
+    "text": "Server stopped",
+    "draft": true
+  },
+  "lan.server.stopFailed": {
+    "role": "Status",
+    "text": "Server stop failed",
+    "draft": true
+  },
+  "lan.server.portInvalid": {
+    "role": "Status",
+    "text": "Invalid port (1–65,535)",
+    "draft": true
+  },
+  "lan.server.folderRequired": {
+    "role": "Status",
+    "text": "Choose an available folder",
+    "draft": true
+  },
+  "lan.server.folderFailed": {
+    "role": "Status",
+    "text": "Folder selection failed",
+    "draft": true
+  },
+  "lan.server.tokenCreated": {
+    "role": "Status",
+    "text": "Access code created",
+    "draft": true
+  },
+  "lan.server.tokenFailed": {
+    "role": "Status",
+    "text": "Could not create code",
+    "draft": true
+  },
+  "lan.server.tokenCopied": {
+    "role": "Status",
+    "text": "Access code copied",
+    "draft": true
+  },
+  "lan.server.copyFailed": {
+    "role": "Status",
+    "text": "Could not copy",
+    "draft": true
+  },
+  "lan.server.addressCopyFailed": {
+    "role": "Status",
+    "text": "Address copy failed",
+    "draft": true
+  },
+  "lan.server.started.one": {
+    "role": "Status",
+    "text": "Server active · {count} item",
+    "draft": true
+  },
+  "lan.server.started.other": {
+    "role": "Status",
+    "text": "Server active · {count} items",
+    "draft": true
+  },
+  "lan.server.invalidPort": {
+    "role": "Status",
+    "text": "Port unavailable",
+    "draft": true
+  },
+  "lan.client.disconnected": {
+    "role": "Status",
+    "text": "Disconnected",
+    "draft": true
+  },
+  "lan.client.connecting": {
+    "role": "Status",
+    "text": "Connecting",
+    "draft": true
+  },
+  "lan.client.connectionRequired": {
+    "role": "Status",
+    "text": "Enter address and code",
+    "draft": true
+  },
+  "lan.client.connectionVerified": {
+    "role": "Status",
+    "text": "Connection verified",
+    "draft": true
+  },
+  "lan.client.connectionInvalid": {
+    "role": "Status",
+    "text": "The connection code is invalid",
+    "draft": true
+  },
+  "lan.client.connectionFilled": {
+    "role": "Status",
+    "text": "Invitation ready · connect",
+    "draft": true
+  },
+  "lan.client.connected.one": {
+    "role": "Status",
+    "text": "Connected · 1 item",
+    "draft": true
+  },
+  "lan.client.connected.other": {
+    "role": "Status",
+    "text": "Connected · {count} items",
+    "draft": true
+  },
+  "lan.client.syncing": {
+    "role": "Status",
+    "text": "Syncing items",
+    "draft": true
+  },
+  "lan.client.syncProgress": {
+    "role": "Status",
+    "text": "Syncing · {percent}%",
+    "draft": true
+  },
+  "lan.client.synced.one": {
+    "role": "Status",
+    "text": "Available 1/{total}",
+    "draft": true
+  },
+  "lan.client.synced.other": {
+    "role": "Status",
+    "text": "Available {count}/{total}",
+    "draft": true
+  },
+  "lan.client.selectItems": {
+    "role": "Hint",
+    "text": "Select items to continue",
+    "draft": true
+  },
+  "lan.client.installing.one": {
+    "role": "Status",
+    "text": "Installing 1 item",
+    "draft": true
+  },
+  "lan.client.installing.other": {
+    "role": "Status",
+    "text": "Installing {count} items",
+    "draft": true
+  },
+  "lan.client.installCanceled": {
+    "role": "Status",
+    "text": "Installation canceled",
+    "draft": true
+  },
+  "lan.client.installBlocked": {
+    "role": "Status",
+    "text": "Blocked · view details",
+    "draft": true
+  },
+  "lan.client.installReady": {
+    "role": "Status",
+    "text": "Ready to install",
+    "draft": true
+  },
+  "lan.client.installFailed": {
+    "role": "Status",
+    "text": "Item installation failed",
+    "draft": true
+  },
+  "lan.confirm.title": {
+    "role": "Title",
+    "text": "Install items",
+    "draft": true
+  },
+  "lan.action.start": {
+    "role": "Action",
+    "text": "Start",
+    "draft": true
+  },
+  "lan.action.stop": {
+    "role": "Action",
+    "text": "Stop",
+    "draft": true
+  },
+  "lan.action.chooseFolder": {
+    "role": "Action",
+    "text": "Choose folder",
+    "draft": true
+  },
+  "lan.action.copy": {
+    "role": "Action",
+    "text": "Copy",
+    "draft": true
+  },
+  "lan.action.copyCode": {
+    "role": "Action",
+    "text": "Copy code",
+    "draft": true
+  },
+  "lan.action.pasteCode": {
+    "role": "Action",
+    "text": "Paste code",
+    "draft": true
+  },
+  "lan.action.connect": {
+    "role": "Action",
+    "text": "Connect",
+    "draft": true
+  },
+  "lan.action.sync": {
+    "role": "Action",
+    "text": "Sync",
+    "draft": true
+  },
+  "lan.action.installSelected.one": {
+    "role": "Action",
+    "text": "Install ({count})",
+    "draft": true
+  },
+  "lan.action.installSelected.other": {
+    "role": "Action",
+    "text": "Install ({count})",
+    "draft": true
+  },
+  "lan.action.selectAll": {
+    "role": "Action",
+    "text": "Select all",
+    "draft": true
+  },
+  "lan.field.accessCode": {
+    "role": "Subtitle",
+    "text": "Access code",
+    "draft": true
+  },
+  "lan.field.serverAddress": {
+    "role": "Subtitle",
+    "text": "Server address",
+    "draft": true
+  },
+  "lan.field.port": {
+    "role": "Subtitle",
+    "text": "Port",
+    "draft": true
+  },
+  "lan.field.installerFolder": {
+    "role": "Subtitle",
+    "text": "Items folder",
+    "draft": true
+  },
+  "lan.details.title": {
+    "role": "Title",
+    "text": "Technical details",
+    "draft": true
+  },
+  "lan.details.file": {
+    "role": "TechnicalDetail",
+    "text": "File",
+    "draft": true
+  },
+  "lan.details.hash": {
+    "role": "TechnicalDetail",
+    "text": "SHA-256 hash",
+    "draft": true
+  },
+  "lan.details.signature": {
+    "role": "TechnicalDetail",
+    "text": "Digital signature",
+    "draft": true
+  },
+  "lan.details.zone": {
+    "role": "TechnicalDetail",
+    "text": "Source identification detected",
+    "draft": true
+  },
+  "lan.details.removeZone": {
+    "role": "TechnicalDetail",
+    "text": "Remove source identification",
+    "draft": true
+  },
+  "lan.details.arguments": {
+    "role": "TechnicalDetail",
+    "text": "Installation arguments",
+    "draft": true
+  },
+  "lan.details.timeout": {
+    "role": "TechnicalDetail",
+    "text": "Timeout (seconds)",
+    "draft": true
+  },
+  "lan.empty.serverAddress": {
+    "role": "Status",
+    "text": "No address available",
+    "draft": true
+  },
+  "lan.server.running": {
+    "role": "Status",
+    "text": "Server active · port {port}",
+    "draft": true
+  },
+  "lan.action.showCode": {
+    "role": "Action",
+    "text": "Show code",
+    "draft": true
+  },
+  "lan.action.hideCode": {
+    "role": "Action",
+    "text": "Hide code",
+    "draft": true
+  },
+  "lan.action.continue": {
+    "role": "Action",
+    "text": "Continue",
+    "draft": true
+  },
+  "lan.action.cancel": {
+    "role": "Action",
+    "text": "Cancel",
+    "draft": true
+  },
+  "lan.confirm.message.one": {
+    "role": "Subtitle",
+    "text": "Install {count} item? {unsigned} unsigned",
+    "draft": true
+  },
+  "lan.confirm.message.other": {
+    "role": "Subtitle",
+    "text": "Install {count} items? {unsigned} unsigned",
+    "draft": true
+  },
+  "lan.details.origin.manifest": {
+    "role": "TechnicalDetail",
+    "text": "Source: manifest",
+    "draft": true
+  },
+  "lan.details.hashVerified": {
+    "role": "TechnicalDetail",
+    "text": "SHA-256 verified",
+    "draft": true
+  },
+  "lan.details.origin.collection": {
+    "role": "TechnicalDetail",
+    "text": "Source: collection",
+    "draft": true
+  },
+  "lan.client.installed.other": {
+    "role": "Status",
+    "text": "Installed: {count}",
+    "draft": true
+  },
+  "lan.client.failed.other": {
+    "role": "Status",
+    "text": "Failed: {count} items",
+    "draft": true
+  },
+  "lan.details.origin.none": {
+    "role": "TechnicalDetail",
+    "text": "Source: not set",
+    "draft": true
+  },
+  "lan.details.signatureVerified": {
+    "role": "TechnicalDetail",
+    "text": "Signature verified",
+    "draft": true
+  },
+  "lan.client.installed.one": {
+    "role": "Status",
+    "text": "Installed: {count}",
+    "draft": true
+  },
+  "lan.details.origin.default": {
+    "role": "TechnicalDetail",
+    "text": "Source: default",
+    "draft": true
+  },
+  "lan.details.hashValue": {
+    "role": "TechnicalDetail",
+    "text": "{status}: {hash}",
+    "draft": true
+  },
+  "lan.details.signatureUnverified": {
+    "role": "TechnicalDetail",
+    "text": "Signature not verified",
+    "draft": true
+  },
+  "lan.details.origin.manual": {
+    "role": "TechnicalDetail",
+    "text": "Source: manual",
+    "draft": true
+  },
+  "lan.details.origin.archive": {
+    "role": "TechnicalDetail",
+    "text": "Source: archive",
+    "draft": true
+  },
+  "lan.details.hashUnverified": {
+    "role": "TechnicalDetail",
+    "text": "SHA-256 not verified",
+    "draft": true
+  },
+  "lan.details.origin.server": {
+    "role": "TechnicalDetail",
+    "text": "Source: server",
+    "draft": true
+  },
+  "lan.client.failed.one": {
+    "role": "Status",
+    "text": "Failed: {count} item",
+    "draft": true
+  },
+  "lan.ui.stopServerToCreateCode": {
+    "role": "Hint",
+    "text": "Stop the server to create a new code",
+    "draft": true
+  },
+  "lan.ui.serverAddressTitle": {
+    "role": "Subtitle",
+    "text": "Server address",
+    "draft": true
+  },
+  "lan.ui.enabled": {
+    "role": "Status",
+    "text": "On",
+    "draft": true
+  },
+  "lan.ui.serverSection": {
+    "role": "Title",
+    "text": "Shared items",
+    "draft": true
+  },
+  "lan.ui.accessCode": {
+    "role": "Subtitle",
+    "text": "Access code",
+    "draft": true
+  },
+  "lan.ui.otherAddresses": {
+    "role": "MenuAction",
+    "text": "Other addresses",
+    "draft": true
+  },
+  "lan.ui.syncTitle": {
+    "role": "Subtitle",
+    "text": "Sync",
+    "draft": true
+  },
+  "lan.ui.port": {
+    "role": "Subtitle",
+    "text": "Port",
+    "draft": true
+  },
+  "lan.ui.installProgress": {
+    "role": "Hint",
+    "text": "Install progress",
+    "draft": true
+  },
+  "lan.ui.clientAddressHint": {
+    "role": "Hint",
+    "text": "Local network address",
+    "draft": true
+  },
+  "lan.ui.servedItems": {
+    "role": "MenuAction",
+    "text": "Shared items",
+    "draft": true
+  },
+  "lan.ui.serverAddressHint": {
+    "role": "Hint",
+    "text": "Use to connect other devices",
+    "draft": true
+  },
+  "lan.ui.disabled": {
+    "role": "Status",
+    "text": "Off",
+    "draft": true
+  },
+  "lan.ui.recentRequests": {
+    "role": "Subtitle",
+    "text": "Recent activity",
+    "draft": true
+  },
+  "lan.ui.networkAdapters": {
+    "role": "Subtitle",
+    "text": "Connection addresses",
+    "draft": true
+  },
+  "lan.ui.activity": {
+    "role": "MenuAction",
+    "text": "Activity",
+    "draft": true
+  },
+  "lan.ui.installTitle": {
+    "role": "Subtitle",
+    "text": "Installation",
+    "draft": true
+  },
+  "lan.ui.clientSection": {
+    "role": "Title",
+    "text": "Received items",
+    "draft": true
+  },
+  "lan.ui.advanced": {
+    "role": "MenuAction",
+    "text": "Advanced",
+    "draft": true
+  },
+  "lan.ui.rememberServer": {
+    "role": "Subtitle",
+    "text": "Remember this server",
+    "draft": true
+  },
+  "lan.ui.indexedItems": {
+    "role": "Subtitle",
+    "text": "Available items",
+    "draft": true
+  },
+  "lan.ui.connectionCode": {
+    "role": "Subtitle",
+    "text": "Connection code",
+    "draft": true
+  },
+  "lan.ui.accessCodeHint": {
+    "role": "Hint",
+    "text": "Share only with trusted devices",
+    "draft": true
+  },
+  "lan.ui.folderTitle": {
+    "role": "Subtitle",
+    "text": "Items folder",
+    "draft": true
+  },
+  "lan.ui.clientAddress": {
+    "role": "Subtitle",
+    "text": "Server address",
+    "draft": true
+  },
+  "lan.ui.syncProgress": {
+    "role": "Hint",
+    "text": "Sync progress",
+    "draft": true
+  },
+  "lan.action.generateCode": {
+    "role": "Action",
+    "text": "Generate code",
+    "draft": true
+  },
+  "lan.ui.accessCodeHidden": {
+    "role": "Hint",
+    "text": "Access code hidden",
+    "draft": true
+  },
+  "lan.action.openLogs": {
+    "text": "Open logs",
+    "draft": true,
+    "role": "Action"
+  }
+}

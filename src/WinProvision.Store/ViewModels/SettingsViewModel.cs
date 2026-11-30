@@ -1,7 +1,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using Microsoft.Extensions.DependencyInjection;
 using WinProvision.Core.Services;
+using WinProvision.Copy;
+using WinProvision.Copy.Composition;
 using WinProvision.Store.Services;
 
 namespace WinProvision.Store.ViewModels;
@@ -30,6 +33,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly ApplicationThemeService _themeService;
     private readonly ApplicationPreferencesService _applicationPreferences;
     private readonly PackageVisualPreferencesService _packageVisualPreferences;
+    private readonly ICopyProvider _copy;
+    private readonly Describe _describe;
     private readonly IReadOnlyDictionary<string, ISettingsCatalogPreferenceProvider> _catalogPreferenceProviders;
     private bool _isInitializing;
 
@@ -92,7 +97,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         IAppLog? appLog = null,
         ElevationPreferencesService? elevationPreferences = null,
         NoticeCatalogService? noticeCatalog = null,
-        NoticeDismissalStore? noticeDismissals = null)
+        NoticeDismissalStore? noticeDismissals = null,
+        ICopyProvider? copy = null)
     {
         _operationPreferences = operationPreferences ?? new();
         LoadExecutionOptions(toastMessages);
@@ -121,6 +127,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _elevationPreferences = elevationPreferences ?? new ElevationPreferencesService();
         _noticeCatalog = noticeCatalog ?? new NoticeCatalogService();
         _noticeDismissals = noticeDismissals ?? new NoticeDismissalStore();
+        _copy = copy ?? App.CurrentApp.Services.GetRequiredService<ICopyProvider>();
+        _describe = new Describe(_copy);
         _settingsClipboard = clipboard;
         ConfigureLanProvisioning(lanProvisioning, clipboard, dispatcher);
         WindowBackdropCatalog backdropCatalog = WindowBackdropCatalog.Default;

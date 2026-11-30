@@ -374,7 +374,7 @@
                 </ComboBox>
               </settings:SettingsCard>
             </Border>
-            <TextBlock Text="Servidor LAN" Style="{StaticResource DeveloperSettingsSectionTitleStyle}" />
+            <TextBlock Text="{Binding LanServerSectionTitle}" Style="{StaticResource DeveloperSettingsSectionTitleStyle}" />
             <ItemsControl ItemsSource="{Binding LanServerNotices}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate><controls:NoticeBar DataContext="{Binding}" /></DataTemplate>
@@ -382,27 +382,27 @@
             </ItemsControl>
             <Border Style="{StaticResource DeveloperSettingsGroupStyle}">
               <StackPanel>
-                <settings:SettingsCard Header="Servidor LAN" Description="{Binding LanServerStatus}" Style="{StaticResource DeveloperSettingsCardStyle}" AutomationProperties.LiveSetting="Polite">
+                <settings:SettingsCard Header="{Binding LanServerSectionTitle}" Description="{Binding LanServerStatus}" Style="{StaticResource DeveloperSettingsCardStyle}" AutomationProperties.LiveSetting="Polite">
                   <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Content="Iniciar" Command="{Binding StartLanServerCommand}" Visibility="{Binding IsLanServerRunning, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Style="{StaticResource AccentButtonStyle}" AutomationProperties.Name="Iniciar servidor LAN" />
-                    <Button Content="Parar" Command="{Binding StopLanServerCommand}" Visibility="{Binding IsLanServerRunning, Converter={StaticResource BoolToVisibilityConverter}}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="Parar servidor LAN" />
+                    <Button Content="{Binding LanActionStart}" Command="{Binding StartLanServerCommand}" Visibility="{Binding IsLanServerRunning, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Style="{StaticResource AccentButtonStyle}" AutomationProperties.Name="{Binding LanActionStart}" />
+                    <Button Content="{Binding LanActionStop}" Command="{Binding StopLanServerCommand}" Visibility="{Binding IsLanServerRunning, Converter={StaticResource BoolToVisibilityConverter}}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="{Binding LanActionStop}" />
                     <ProgressRing IsActive="{Binding IsLanBusy}" Width="20" Height="20" />
                   </StackPanel>
                 </settings:SettingsCard>
                 <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Margin="{StaticResource DeveloperSettingsSeparatorMargin}" />
-                <settings:SettingsCard Header="Pasta de instaladores" Description="{Binding LanServerFolder}" Style="{StaticResource DeveloperSettingsCardStyle}">
-                  <Button Content="Escolher pasta" Command="{Binding PickLanFolderCommand}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="Escolher pasta de instaladores" />
+                <settings:SettingsCard Header="{Binding LanFolderTitle}" Style="{StaticResource DeveloperSettingsCardStyle}">
+                  <Button Content="{Binding LanActionChooseFolder}" Command="{Binding PickLanFolderCommand}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="{Binding LanActionChooseFolder}" />
                 </settings:SettingsCard>
                 <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Margin="{StaticResource DeveloperSettingsSeparatorMargin}" />
-                <settings:SettingsCard Header="Endereço do servidor" Description="Use este endereço para conectar outros computadores." Style="{StaticResource DeveloperSettingsCardStyle}">
+                <settings:SettingsCard Header="{Binding LanServerAddressTitle}" Description="{Binding LanServerAddressHint}" Style="{StaticResource DeveloperSettingsCardStyle}">
                   <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBlock Text="{Binding LanPrimaryAddress}" FontFamily="Consolas" Style="{StaticResource LanInstallerMetadataStyle}" AutomationProperties.Name="Endereço principal do servidor" />
-                    <Button Content="Copiar" Command="{Binding CopyLanServerAddressCommand}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="Copiar endereço do servidor" />
+                    <TextBlock Text="{Binding LanPrimaryAddressDisplay}" FontFamily="Consolas" Style="{StaticResource LanInstallerMetadataStyle}" AutomationProperties.Name="{Binding LanServerAddressTitle}" />
+                    <Button Content="{Binding LanActionCopy}" Command="{Binding CopyLanServerAddressCommand}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="{Binding LanActionCopy}" />
                   </StackPanel>
                 </settings:SettingsCard>
-                <settings:SettingsExpander Header="Outros endereços" IsExpanded="False" Style="{StaticResource DeveloperSettingsExpanderStyle}">
+                <settings:SettingsExpander Header="{Binding LanOtherAddressesTitle}" IsExpanded="False" Style="{StaticResource DeveloperSettingsExpanderStyle}">
                   <settings:SettingsExpander.Items>
-                    <settings:SettingsCard Header="Adaptadores de rede" ContentAlignment="Vertical" Style="{StaticResource DeveloperSettingsCardStyle}">
+                    <settings:SettingsCard Header="{Binding LanNetworkAdaptersTitle}" ContentAlignment="Vertical" Style="{StaticResource DeveloperSettingsCardStyle}">
                       <ItemsControl ItemsSource="{Binding LanOtherAddresses}">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate><TextBlock Text="{Binding}" FontFamily="Consolas" Style="{StaticResource LanInstallerMetadataStyle}" Margin="0,4,0,0" /></DataTemplate>
@@ -412,46 +412,46 @@
                   </settings:SettingsExpander.Items>
                 </settings:SettingsExpander>
                 <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Margin="{StaticResource DeveloperSettingsSeparatorMargin}" />
-                <settings:SettingsCard Header="Código de conexão" Style="{StaticResource DeveloperSettingsCardStyle}">
+                <settings:SettingsCard Header="{Binding LanConnectionCodeTitle}" Style="{StaticResource DeveloperSettingsCardStyle}">
                   <StackPanel Spacing="8">
                     <ItemsControl ItemsSource="{Binding LanCredentialNotices}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate><controls:NoticeBar DataContext="{Binding}" /></DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Button Content="Copiar código" Command="{Binding CopyLanConnectionCodeCommand}" Style="{StaticResource AccentButtonStyle}" AutomationProperties.Name="Copiar código de conexão" />
+                    <Button Content="{Binding LanActionCopyCode}" Command="{Binding CopyLanConnectionCodeCommand}" Style="{StaticResource AccentButtonStyle}" AutomationProperties.Name="{Binding LanActionCopyCode}" />
                   </StackPanel>
                 </settings:SettingsCard>
-                <settings:SettingsExpander Header="Token" Description="Token de autenticação do servidor. Não o compartilhe separadamente do código de conexão." IsExpanded="False" Style="{StaticResource DeveloperSettingsExpanderStyle}">
+                <settings:SettingsExpander Header="{Binding LanAccessCodeTitle}" Description="{Binding LanAccessCodeHint}" IsExpanded="False" Style="{StaticResource DeveloperSettingsExpanderStyle}">
                   <settings:SettingsExpander.Items>
-                    <settings:SettingsCard Header="Token" ContentAlignment="Vertical" Style="{StaticResource DeveloperSettingsCardStyle}">
+                    <settings:SettingsCard Header="{Binding LanAccessCodeTitle}" ContentAlignment="Vertical" Style="{StaticResource DeveloperSettingsCardStyle}">
                       <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                           <ColumnDefinition Width="*" />
                           <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="8">
-                          <PasswordBox x:Name="LanServerTokenPasswordBox" IsEnabled="False" Visibility="{Binding IsLanServerTokenVisible, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" AutomationProperties.Name="Token do servidor, oculto" />
-                          <TextBox Style="{StaticResource SettingsInlineTextBoxStyle}" Text="{Binding LanServerToken, Mode=OneWay}" IsReadOnly="True" Visibility="{Binding IsLanServerTokenVisible, Converter={StaticResource BoolToVisibilityConverter}}" AutomationProperties.Name="Token do servidor" />
-                          <TextBlock Text="Pare o servidor para gerar outro token." Style="{StaticResource DeveloperSettingsDescriptionStyle}" Visibility="{Binding IsLanServerRunning, Converter={StaticResource BoolToVisibilityConverter}}" />
+                          <PasswordBox x:Name="LanServerTokenPasswordBox" IsEnabled="False" Visibility="{Binding IsLanServerTokenVisible, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" AutomationProperties.Name="{Binding LanAccessCodeHiddenName}" />
+                          <TextBox Style="{StaticResource SettingsInlineTextBoxStyle}" Text="{Binding LanServerToken, Mode=OneWay}" IsReadOnly="True" Visibility="{Binding IsLanServerTokenVisible, Converter={StaticResource BoolToVisibilityConverter}}" AutomationProperties.Name="{Binding LanAccessCodeTitle}" />
+                          <TextBlock Text="{Binding LanStopServerToCreateCode}" Style="{StaticResource DeveloperSettingsDescriptionStyle}" Visibility="{Binding IsLanServerRunning, Converter={StaticResource BoolToVisibilityConverter}}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="8">
                           <Button Content="{Binding LanServerTokenVisibilityLabel}" Command="{Binding ToggleLanServerTokenCommand}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="{Binding LanServerTokenVisibilityLabel}" />
-                          <Button Content="Copiar token" Command="{Binding CopyLanTokenCommand}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="Copiar token do servidor" />
-                          <Button Content="Gerar novo token" Command="{Binding GenerateLanTokenCommand}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="Gerar novo token" />
+                          <Button Content="{Binding LanActionCopyCode}" Command="{Binding CopyLanTokenCommand}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="{Binding LanActionCopyCode}" />
+                          <Button Content="{Binding LanActionGenerateCode}" Command="{Binding GenerateLanTokenCommand}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="{Binding LanActionGenerateCode}" />
                         </StackPanel>
                       </Grid>
                     </settings:SettingsCard>
                   </settings:SettingsExpander.Items>
                 </settings:SettingsExpander>
-                <settings:SettingsExpander Header="Instaladores servidos" IsExpanded="False" Style="{StaticResource DeveloperSettingsExpanderStyle}">
+                <settings:SettingsExpander Header="{Binding LanServedItemsTitle}" IsExpanded="False" Style="{StaticResource DeveloperSettingsExpanderStyle}">
                   <settings:SettingsExpander.Items>
-                    <settings:SettingsCard Header="Instaladores indexados" ContentAlignment="Vertical" Style="{StaticResource DeveloperSettingsCardStyle}">
+                    <settings:SettingsCard Header="{Binding LanIndexedItemsTitle}" ContentAlignment="Vertical" Style="{StaticResource DeveloperSettingsCardStyle}">
                       <ItemsControl ItemsSource="{Binding LanServedInstallers}">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate>
                             <TextBlock Margin="0,4,0,0" Style="{StaticResource DeveloperSettingsDescriptionStyle}">
-                              <Run Text="{Binding Name}" /><Run Text=" · " /><Run Text="{Binding Version}" /><Run Text=" · " /><Run Text="{Binding Type}" />
+                              <Run Text="{Binding Name}" /><Run Text=" · " /><Run Text="{Binding Version}" />
                             </TextBlock>
                           </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -459,9 +459,9 @@
                     </settings:SettingsCard>
                   </settings:SettingsExpander.Items>
                 </settings:SettingsExpander>
-                <settings:SettingsExpander Header="Atividade" IsExpanded="False" Style="{StaticResource DeveloperSettingsExpanderStyle}">
+                <settings:SettingsExpander Header="{Binding LanActivityTitle}" IsExpanded="False" Style="{StaticResource DeveloperSettingsExpanderStyle}">
                   <settings:SettingsExpander.Items>
-                    <settings:SettingsCard Header="Requisições recentes" ContentAlignment="Vertical" Style="{StaticResource DeveloperSettingsCardStyle}">
+                    <settings:SettingsCard Header="{Binding LanRecentActivityTitle}" ContentAlignment="Vertical" Style="{StaticResource DeveloperSettingsCardStyle}">
                       <ItemsControl ItemsSource="{Binding LanRequestLog}">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate>
@@ -474,58 +474,59 @@
                     </settings:SettingsCard>
                   </settings:SettingsExpander.Items>
                 </settings:SettingsExpander>
-                <settings:SettingsExpander Header="Avançado" IsExpanded="False" Style="{StaticResource DeveloperSettingsExpanderStyle}">
+                <settings:SettingsExpander Header="{Binding LanAdvancedTitle}" IsExpanded="False" Style="{StaticResource DeveloperSettingsExpanderStyle}">
                   <settings:SettingsExpander.Items>
-                    <settings:SettingsCard Header="Porta" Description="Firewall limitado ao perfil Privado e à sub-rede local. O token HTTP trafega sem criptografia." ContentAlignment="Right" Style="{StaticResource DeveloperSettingsCardStyle}">
-                      <TextBox Style="{StaticResource SettingsInlineTextBoxStyle}" Text="{Binding LanServerPort, Mode=TwoWay}" InputScope="Number" MaxLength="5" Width="120" AutomationProperties.Name="Porta do servidor" />
+                    <settings:SettingsCard Header="{Binding LanPortTitle}" ContentAlignment="Right" Style="{StaticResource DeveloperSettingsCardStyle}">
+                      <TextBox Style="{StaticResource SettingsInlineTextBoxStyle}" Text="{Binding LanServerPort, Mode=TwoWay}" InputScope="Number" MaxLength="5" Width="120" AutomationProperties.Name="{Binding LanPortTitle}" />
                     </settings:SettingsCard>
                   </settings:SettingsExpander.Items>
                 </settings:SettingsExpander>
               </StackPanel>
             </Border>
 
-            <TextBlock Text="Cliente LAN" Style="{StaticResource DeveloperSettingsSectionTitleStyle}" />
+            <TextBlock Text="{Binding LanClientSectionTitle}" Style="{StaticResource DeveloperSettingsSectionTitleStyle}" />
             <Border Style="{StaticResource DeveloperSettingsGroupStyle}">
               <StackPanel>
-                <settings:SettingsCard Header="Cliente LAN" Description="{Binding LanConnectionStatus}" Style="{StaticResource DeveloperSettingsCardStyle}" AutomationProperties.LiveSetting="Polite">
+                <settings:SettingsCard Header="{Binding LanClientSectionTitle}" Description="{Binding LanConnectionStatus}" Style="{StaticResource DeveloperSettingsCardStyle}" AutomationProperties.LiveSetting="Polite">
                   <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Content="Conectar" Command="{Binding ConnectLanClientCommand}" Visibility="{Binding IsLanConnected, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Style="{StaticResource AccentButtonStyle}" AutomationProperties.Name="Conectar ao servidor LAN" />
-                    <Button Content="Colar código" Command="{Binding PasteLanConnectionCodeCommand}" Visibility="{Binding IsLanConnected, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="Colar código de conexão" />
-                    <Button Content="Sincronizar novamente" Command="{Binding SyncLanFolderCommand}" Visibility="{Binding IsLanConnected, Converter={StaticResource BoolToVisibilityConverter}}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="Sincronizar novamente" />
+                    <Button Content="{Binding LanActionConnect}" Command="{Binding ConnectLanClientCommand}" Visibility="{Binding IsLanConnected, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Style="{StaticResource AccentButtonStyle}" AutomationProperties.Name="{Binding LanActionConnect}" />
+                    <Button Content="{Binding LanActionPasteCode}" Command="{Binding PasteLanConnectionCodeCommand}" Visibility="{Binding IsLanConnected, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="{Binding LanActionPasteCode}" />
+                    <Button Content="{Binding LanActionSync}" Command="{Binding SyncLanFolderCommand}" Visibility="{Binding IsLanConnected, Converter={StaticResource BoolToVisibilityConverter}}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="{Binding LanActionSync}" />
                   </StackPanel>
                 </settings:SettingsCard>
-                <settings:SettingsCard Header="Lembrar este servidor neste computador" Style="{StaticResource DeveloperSettingsCardStyle}">
-                  <ToggleSwitch IsOn="{Binding RememberLanServer, Mode=TwoWay}" OnContent="Habilitado" OffContent="Desativado" AutomationProperties.Name="Lembrar este servidor neste computador" />
+                <settings:SettingsCard Header="{Binding LanRememberServerTitle}" Style="{StaticResource DeveloperSettingsCardStyle}">
+                  <ToggleSwitch IsOn="{Binding RememberLanServer, Mode=TwoWay}" OnContent="{Binding LanEnabledText}" OffContent="{Binding LanDisabledText}" AutomationProperties.Name="{Binding LanRememberServerTitle}" />
                 </settings:SettingsCard>
-                <settings:SettingsExpander Header="Avançado" IsExpanded="False" Style="{StaticResource DeveloperSettingsExpanderStyle}">
+                <settings:SettingsExpander Header="{Binding LanAdvancedTitle}" IsExpanded="False" Style="{StaticResource DeveloperSettingsExpanderStyle}">
                   <settings:SettingsExpander.Items>
-                    <settings:SettingsCard Header="Endereço HTTP" Description="Endereço privado do servidor LAN." ContentAlignment="Right" Style="{StaticResource DeveloperSettingsCardStyle}">
-                      <TextBox Style="{StaticResource SettingsInlineTextBoxStyle}" Text="{Binding LanClientAddress, Mode=TwoWay}" PlaceholderText="http://192.168.1.20:8080" Width="320" AutomationProperties.Name="Endereço HTTP do servidor" />
+                    <settings:SettingsCard Header="{Binding LanClientAddressTitle}" Description="{Binding LanClientAddressHint}" ContentAlignment="Right" Style="{StaticResource DeveloperSettingsCardStyle}">
+                      <TextBox Style="{StaticResource SettingsInlineTextBoxStyle}" Text="{Binding LanClientAddress, Mode=TwoWay}" PlaceholderText="192.168.1.20:8080" Width="320" AutomationProperties.Name="{Binding LanClientAddressTitle}" />
                     </settings:SettingsCard>
-                    <settings:SettingsCard Header="Token" ContentAlignment="Right" Style="{StaticResource DeveloperSettingsCardStyle}">
+                    <settings:SettingsCard Header="{Binding LanAccessCodeTitle}" ContentAlignment="Right" Style="{StaticResource DeveloperSettingsCardStyle}">
                       <StackPanel Orientation="Horizontal" Spacing="8">
-                        <PasswordBox x:Name="LanClientTokenPasswordBox" PasswordChanged="LanClientTokenPasswordBox_PasswordChanged" Visibility="{Binding IsLanClientTokenVisible, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" MinWidth="240" AutomationProperties.Name="Token do servidor, oculto" />
-                        <TextBox Style="{StaticResource SettingsInlineTextBoxStyle}" Text="{Binding LanClientToken, Mode=TwoWay}" Visibility="{Binding IsLanClientTokenVisible, Converter={StaticResource BoolToVisibilityConverter}}" MinWidth="240" AutomationProperties.Name="Token do servidor" />
+                        <PasswordBox x:Name="LanClientTokenPasswordBox" PasswordChanged="LanClientTokenPasswordBox_PasswordChanged" Visibility="{Binding IsLanClientTokenVisible, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" MinWidth="240" AutomationProperties.Name="{Binding LanAccessCodeHiddenName}" />
+                        <TextBox Style="{StaticResource SettingsInlineTextBoxStyle}" Text="{Binding LanClientToken, Mode=TwoWay}" Visibility="{Binding IsLanClientTokenVisible, Converter={StaticResource BoolToVisibilityConverter}}" MinWidth="240" AutomationProperties.Name="{Binding LanAccessCodeTitle}" />
                         <Button Content="{Binding LanClientTokenVisibilityLabel}" Command="{Binding ToggleLanClientTokenCommand}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="{Binding LanClientTokenVisibilityLabel}" />
                       </StackPanel>
                     </settings:SettingsCard>
                   </settings:SettingsExpander.Items>
                 </settings:SettingsExpander>
-                <settings:SettingsCard Header="Sincronização" Description="{Binding LanSyncFile}" Style="{StaticResource DeveloperSettingsCardStyle}">
-                  <ProgressBar Width="220" Minimum="0" Maximum="100" Value="{Binding LanSyncProgress}" AutomationProperties.Name="Progresso da sincronização" />
+                <settings:SettingsCard Header="{Binding LanSyncTitle}" Description="{Binding LanSyncFile}" Style="{StaticResource DeveloperSettingsCardStyle}">
+                  <ProgressBar Width="220" Minimum="0" Maximum="100" Value="{Binding LanSyncProgress}" AutomationProperties.Name="{Binding LanSyncProgressTitle}" />
                 </settings:SettingsCard>
-                <TextBlock Text="Nenhum instalador sincronizado ainda." Visibility="{Binding HasLanInstallers, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Style="{StaticResource DeveloperSettingsDescriptionStyle}" Margin="12,4" />
+                <TextBlock Text="{Binding LanEmptyTitle}" Visibility="{Binding HasLanInstallers, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Style="{StaticResource DeveloperSettingsDescriptionStyle}" Margin="12,4" />
+                <TextBlock Text="{Binding LanEmptySubtitle}" Visibility="{Binding HasLanInstallers, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Style="{StaticResource DeveloperSettingsDescriptionStyle}" Margin="12,0" />
                 <Grid Margin="12,4,12,8">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <Button Content="{Binding InstallLanPackagesLabel}" Command="{Binding InstallLanPackagesCommand}" Style="{StaticResource AccentButtonStyle}" AutomationProperties.Name="{Binding InstallLanPackagesLabel}" />
-                  <Button Grid.Column="1" Content="Selecionar todos/nenhum" Command="{Binding ToggleAllLanInstallersCommand}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="Selecionar todos ou nenhum instalador" />
+                  <Button Grid.Column="1" Content="{Binding LanActionSelectAll}" Command="{Binding ToggleAllLanInstallersCommand}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="{Binding LanActionSelectAll}" />
                 </Grid>
                 <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-                <settings:SettingsCard Header="Instalação" Description="{Binding LanInstallCurrentItem}" Style="{StaticResource DeveloperSettingsCardStyle}">
-                  <ProgressBar Width="220" Minimum="0" Maximum="100" Value="{Binding LanInstallProgress}" AutomationProperties.Name="Progresso da instalação" />
+                <settings:SettingsCard Header="{Binding LanInstallTitle}" Description="{Binding LanInstallCurrentItem}" Style="{StaticResource DeveloperSettingsCardStyle}">
+                  <ProgressBar Width="220" Minimum="0" Maximum="100" Value="{Binding LanInstallProgress}" AutomationProperties.Name="{Binding LanInstallProgressTitle}" />
                 </settings:SettingsCard>
                 <Grid Margin="12,4,12,8" ColumnSpacing="12">
                   <Grid.ColumnDefinitions>
@@ -533,7 +534,7 @@
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <TextBlock Text="{Binding LanClientStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Style="{StaticResource DeveloperSettingsDescriptionStyle}" />
-                  <Button Grid.Column="1" Content="Abrir pasta de logs" Command="{Binding OpenLogsCommand}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="Abrir pasta de logs de diagnóstico" />
+                  <Button Grid.Column="1" Content="{Binding LanActionOpenLogs}" Command="{Binding OpenLogsCommand}" Style="{StaticResource DeveloperSettingsActionButtonStyle}" AutomationProperties.Name="{Binding LanActionOpenLogs}" />
                 </Grid>
                 <ItemsControl ItemsSource="{Binding LanClientInstallers}">
                   <ItemsControl.ItemTemplate>
@@ -546,35 +547,30 @@
                                 <ColumnDefinition Width="28" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="{StaticResource LanInstallerVersionColumnWidth}" />
-                                <ColumnDefinition Width="{StaticResource LanInstallerTypeColumnWidth}" />
-                                <ColumnDefinition Width="{StaticResource LanInstallerHashColumnWidth}" />
-                                <ColumnDefinition Width="{StaticResource LanInstallerSignatureColumnWidth}" />
+                                <ColumnDefinition Width="0" />
+                                <ColumnDefinition Width="0" />
+                                <ColumnDefinition Width="0" />
                                 <ColumnDefinition Width="{StaticResource LanInstallerStatusColumnWidth}" />
                               </Grid.ColumnDefinitions>
                               <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanInstall}" AutomationProperties.Name="{Binding DisplayName}" />
                               <TextBlock Grid.Column="1" Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding DisplayName}" />
                               <TextBlock Grid.Column="2" Text="{Binding Version}" Visibility="{Binding IsVersionVisible, Converter={StaticResource BoolToVisibilityConverter}}" Style="{StaticResource LanInstallerMetadataStyle}" TextAlignment="Center" />
-                              <Border Grid.Column="3" Padding="8,4" CornerRadius="8" Background="{ThemeResource SubtleFillColorTertiaryBrush}" VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <TextBlock Text="{Binding TypeBadge}" FontSize="12" VerticalAlignment="Center" />
-                              </Border>
-                              <TextBlock Grid.Column="4" Text="Hash ✓" Visibility="{Binding HashVerified, Converter={StaticResource BoolToVisibilityConverter}}" Style="{StaticResource LanInstallerMetadataStyle}" HorizontalAlignment="Center" />
-                              <TextBlock Grid.Column="4" Text="Hash —" Visibility="{Binding HashVerified, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}" Style="{StaticResource LanInstallerMetadataStyle}" HorizontalAlignment="Center" />
-                              <TextBlock Grid.Column="5" Text="{Binding SignatureStatus}" Style="{StaticResource LanInstallerMetadataStyle}" ToolTipService.ToolTip="{Binding Signature}" />
                               <TextBlock Grid.Column="6" Text="{Binding Status}" Style="{StaticResource LanInstallerMetadataStyle}" ToolTipService.ToolTip="{Binding Status}" />
                             </Grid>
                           </Expander.Header>
                           <Border Padding="12" Margin="0,8,0,0" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8">
                             <StackPanel Spacing="8">
+                              <TextBlock Text="{Binding DetailsTitle}" FontWeight="SemiBold" />
                               <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Style="{StaticResource DeveloperSettingsDescriptionStyle}" />
-                              <TextBlock Text="{Binding FileName}" TextWrapping="Wrap" Style="{StaticResource DeveloperSettingsDescriptionStyle}" AutomationProperties.Name="Arquivo do instalador" />
-                              <TextBlock Text="{Binding Sha256}" TextWrapping="Wrap" FontFamily="Consolas" Style="{StaticResource LanInstallerMetadataStyle}" AutomationProperties.Name="Hash SHA-256 completo" />
-                              <TextBlock Text="{Binding Signature}" TextWrapping="Wrap" Style="{StaticResource DeveloperSettingsDescriptionStyle}" AutomationProperties.Name="Assinatura digital detalhada" />
+                              <TextBlock Text="{Binding FileName}" TextWrapping="Wrap" Style="{StaticResource DeveloperSettingsDescriptionStyle}" AutomationProperties.Name="{Binding FileLabel}" />
+                              <TextBlock Text="{Binding HashDetail}" TextWrapping="Wrap" FontFamily="Consolas" Style="{StaticResource LanInstallerMetadataStyle}" AutomationProperties.Name="{Binding HashLabel}" />
+                              <TextBlock Text="{Binding Signature}" TextWrapping="Wrap" Style="{StaticResource DeveloperSettingsDescriptionStyle}" AutomationProperties.Name="{Binding SignatureLabel}" />
                               <TextBlock Text="{Binding SupportStatus}" TextWrapping="Wrap" Style="{StaticResource DeveloperSettingsDescriptionStyle}" />
-                              <TextBlock Text="Zone.Identifier detectado" Visibility="{Binding HasZoneIdentifier, Converter={StaticResource BoolToVisibilityConverter}}" Style="{StaticResource DeveloperSettingsWarningStyle}" />
-                              <CheckBox Content="Remover Zone.Identifier deste instalador" IsChecked="{Binding RemoveZoneIdentifier, Mode=TwoWay}" Visibility="{Binding HasZoneIdentifier, Converter={StaticResource BoolToVisibilityConverter}}" AutomationProperties.Name="Remover Zone.Identifier deste instalador" />
-                              <TextBox Style="{StaticResource SettingsInlineTextBoxStyle}" Header="Argumentos silenciosos" Text="{Binding SilentArguments, Mode=TwoWay}" IsEnabled="{Binding CanEditArguments}" TextWrapping="Wrap" AutomationProperties.Name="Argumentos silenciosos" />
+                              <TextBlock Text="{Binding ZoneLabel}" Visibility="{Binding HasZoneIdentifier, Converter={StaticResource BoolToVisibilityConverter}}" Style="{StaticResource DeveloperSettingsWarningStyle}" />
+                              <CheckBox Content="{Binding RemoveZoneLabel}" IsChecked="{Binding RemoveZoneIdentifier, Mode=TwoWay}" Visibility="{Binding HasZoneIdentifier, Converter={StaticResource BoolToVisibilityConverter}}" AutomationProperties.Name="{Binding RemoveZoneLabel}" />
+                              <TextBox Style="{StaticResource SettingsInlineTextBoxStyle}" Header="{Binding ArgumentsLabel}" Text="{Binding SilentArguments, Mode=TwoWay}" IsEnabled="{Binding CanEditArguments}" TextWrapping="Wrap" AutomationProperties.Name="{Binding ArgumentsLabel}" />
                               <TextBlock Text="{Binding ArgumentsOrigin}" Style="{StaticResource DeveloperSettingsDescriptionStyle}" />
-                              <NumberBox Header="Timeout (segundos)" Minimum="30" Maximum="21600" Value="{Binding TimeoutSeconds, Mode=TwoWay}" AutomationProperties.Name="Timeout por instalador em segundos" />
+                              <NumberBox Header="{Binding TimeoutLabel}" Minimum="30" Maximum="21600" Value="{Binding TimeoutSeconds, Mode=TwoWay}" AutomationProperties.Name="{Binding TimeoutLabel}" />
                             </StackPanel>
                           </Border>
                         </Expander>

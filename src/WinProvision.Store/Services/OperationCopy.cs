@@ -61,6 +61,8 @@ internal static class OperationCopy
         _ => throw new ArgumentOutOfRangeException(nameof(reason))
     });
 
+    internal static CopyKey NetworkFailure() => new("error.network");
+
     internal static string Batch(ICopyProvider copy, IEnumerable<OperationItem> items)
     {
         int completed = 0;

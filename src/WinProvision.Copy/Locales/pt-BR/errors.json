@@ -50,5 +50,9 @@
   "error.catalog": {
     "role": "Title",
     "text": "Catálogo indisponível"
+  },
+  "error.network": {
+    "role": "Title",
+    "text": "Rede indisponível"
   }
 }

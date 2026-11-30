@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Core.Models;
 using WinProvision.Core.Services;
+using WinProvision.Copy;
 using WinProvision.Store.Services;
 
 namespace WinProvision.Store.ViewModels;
@@ -14,6 +15,7 @@ namespace WinProvision.Store.ViewModels;
 [WinRT.GeneratedBindableCustomProperty]
 public sealed partial class LanInstallerOptionViewModel : ObservableObject
 {
+    private readonly ICopyProvider _copy;
     internal LanCachedInstaller? CachedInstaller { get; }
     private LanInstallerEntry Installer { get; }
     public string FileName => Installer.File;
@@ -33,38 +35,35 @@ public sealed partial class LanInstallerOptionViewModel : ObservableObject
         "InstallShield" => "InstallShield",
         _ => "EXE"
     };
-    public string HashStatus => CachedInstaller?.HashVerified == true ? "SHA-256 verificado" : "SHA-256 não verificado";
+    public string HashStatus => _copy.Get(new(CachedInstaller?.HashVerified == true ? "lan.details.hashVerified" : "lan.details.hashUnverified"));
+    public string HashDetail => _copy.Get(new("lan.details.hashValue"), CopyArgument.Text("status", HashStatus), CopyArgument.Text("hash", Sha256));
     public bool HasValidSignature => Signature.StartsWith("Assinatura Authenticode válida", StringComparison.OrdinalIgnoreCase);
-    public string SignatureStatus => HasValidSignature
-        ? "Assinatura válida"
-        : Signature.StartsWith("Sem assinatura", StringComparison.OrdinalIgnoreCase)
-            ? "Sem assinatura digital"
-            : Signature.Contains("não verificada", StringComparison.OrdinalIgnoreCase)
-                ? "Não verificada"
-                : "Assinatura inválida";
-    public string ArgumentsOrigin => _argumentsEdited
-        ? "Origem: manual"
-        : _initialArguments.Source switch
-        {
-            LanInstallerArgumentSource.Server => "Origem: servidor",
-            LanInstallerArgumentSource.Manifest => "Origem: manifesto",
-            LanInstallerArgumentSource.Zip => "Origem: ZIP",
-            LanInstallerArgumentSource.Collection => "Origem: coleção",
-            LanInstallerArgumentSource.TypeDefault => "Origem: padrão do tipo",
-            _ => "Origem: sem padrão"
-        };
-    public string SupportStatus => CachedInstaller is null
-        ? _failure ?? "Sincronização não concluída."
-        : !CachedInstaller.TypeMatches
-            ? CachedInstaller.Availability.UnsupportedReason ?? "Tipo detectado diverge do servidor."
-        : !CachedInstaller.HashVerified
-            ? "Instalação bloqueada: hash não verificado."
-            : CanInstall ? "Instalação silenciosa disponível" : "Sem suporte silencioso: informe argumentos válidos.";
+    public string SignatureStatus => _copy.Get(new(HasValidSignature ? "lan.details.signatureVerified" : "lan.details.signatureUnverified"));
+    public string DetailsTitle => _copy.Get(new("lan.details.title"));
+    public string FileLabel => _copy.Get(new("lan.details.file"));
+    public string HashLabel => _copy.Get(new("lan.details.hash"));
+    public string SignatureLabel => _copy.Get(new("lan.details.signature"));
+    public string ZoneLabel => _copy.Get(new("lan.details.zone"));
+    public string RemoveZoneLabel => _copy.Get(new("lan.details.removeZone"));
+    public string ArgumentsLabel => _copy.Get(new("lan.details.arguments"));
+    public string TimeoutLabel => _copy.Get(new("lan.details.timeout"));
+    private string _statusKey = "lan.client.installReady";
+    public string ArgumentsOrigin => _copy.Get(new(_argumentsEdited ? "lan.details.origin.manual" : _initialArguments.Source switch
+    {
+        LanInstallerArgumentSource.Server => "lan.details.origin.server",
+        LanInstallerArgumentSource.Manifest => "lan.details.origin.manifest",
+        LanInstallerArgumentSource.Zip => "lan.details.origin.archive",
+        LanInstallerArgumentSource.Collection => "lan.details.origin.collection",
+        LanInstallerArgumentSource.TypeDefault => "lan.details.origin.default",
+        _ => "lan.details.origin.none"
+    }));
+    public string SupportStatus => !CanInstall
+        ? _copy.Get(new("lan.client.installBlocked"))
+        : _copy.Get(new("lan.client.installReady"));
     public bool CanEditArguments => _allowManualArguments;
     public bool CanInstall => CachedInstaller is not null && CachedInstaller.TypeMatches && CachedInstaller.HashVerified
         && LanInstallerValidation.IsSafeSilentArguments(SilentArguments);
     public bool IsVersionVisible => Version is not null;
-    private readonly string? _failure;
     private LanInstallerArguments _initialArguments;
     private readonly LanInstallerKind _installerKind;
     private bool _allowManualArguments;
@@ -90,7 +89,8 @@ public sealed partial class LanInstallerOptionViewModel : ObservableObject
             OnPropertyChanged(nameof(ArgumentsOrigin));
             OnPropertyChanged(nameof(SupportStatus));
             OnPropertyChanged(nameof(CanInstall));
-            Status = CanInstall ? "Sincronizado; argumentos atualizados." : "Argumentos inválidos ou insuficientes.";
+            _statusKey = CanInstall ? "lan.client.installReady" : "lan.client.installFailed";
+            Status = _copy.Get(new(_statusKey));
         }
     }
     [ObservableProperty] public partial bool IsSelected { get; set; }
@@ -103,9 +103,11 @@ public sealed partial class LanInstallerOptionViewModel : ObservableObject
     public LanInstallerOptionViewModel(
         LanCachedInstaller installer,
         LanInstallerSecurityInfo security,
+        ICopyProvider copy,
         bool allowManualArguments = true,
         bool allowExternalArguments = true)
     {
+        _copy = copy;
         CachedInstaller = installer;
         Installer = installer.Availability.Installer;
         _installerKind = installer.Detection.Kind;
@@ -125,20 +127,21 @@ public sealed partial class LanInstallerOptionViewModel : ObservableObject
             LanInstallerValidation.IsSafeSilentArguments(_silentArguments));
         Signature = security.Signature;
         HasZoneIdentifier = security.HasZoneIdentifier;
-        Status = installer.Availability.UnsupportedReason is null && installer.TypeMatches
-            ? "Pronto"
-            : installer.Availability.UnsupportedReason ?? "Tipo divergente; instalação bloqueada.";
+        _statusKey = installer.Availability.UnsupportedReason is null && installer.TypeMatches
+            ? "lan.client.installReady" : "lan.client.installBlocked";
+        Status = _copy.Get(new(_statusKey));
     }
 
     public LanInstallerOptionViewModel(
         LanInstallerSyncItem item,
+        ICopyProvider copy,
         bool allowManualArguments = true,
         bool allowExternalArguments = true)
     {
+        _copy = copy;
         Installer = item.Installer;
         _installerKind = LanInstallerKind.Unknown;
         _allowManualArguments = allowManualArguments;
-        _failure = item.Failure ?? item.Status;
         _initialArguments = LanInstallerArgumentsPolicy.Resolve(LanInstallerKind.Unknown,
             item.Installer.SilentArgs,
             manualArguments: null,
@@ -147,8 +150,27 @@ public sealed partial class LanInstallerOptionViewModel : ObservableObject
             allowExternalArguments: allowExternalArguments);
         _silentArguments = _initialArguments.Value ?? string.Empty;
         IsSelected = false;
-        Signature = "Não verificada: sincronização falhou.";
-        Status = item.Status;
+        Signature = _copy.Get(new("lan.details.signatureUnverified"));
+        _statusKey = "lan.client.installFailed";
+        Status = _copy.Get(new(_statusKey));
+    }
+
+    public void RefreshCopy()
+    {
+        OnPropertyChanged(nameof(HashStatus));
+        OnPropertyChanged(nameof(HashDetail));
+        OnPropertyChanged(nameof(SignatureStatus));
+        OnPropertyChanged(nameof(DetailsTitle));
+        OnPropertyChanged(nameof(FileLabel));
+        OnPropertyChanged(nameof(HashLabel));
+        OnPropertyChanged(nameof(SignatureLabel));
+        OnPropertyChanged(nameof(ZoneLabel));
+        OnPropertyChanged(nameof(RemoveZoneLabel));
+        OnPropertyChanged(nameof(ArgumentsLabel));
+        OnPropertyChanged(nameof(TimeoutLabel));
+        OnPropertyChanged(nameof(ArgumentsOrigin));
+        OnPropertyChanged(nameof(SupportStatus));
+        Status = _copy.Get(new(_statusKey));
     }
 
     public void UpdateArgumentPreferences(bool allowManualArguments, bool allowExternalArguments)
@@ -190,17 +212,40 @@ public sealed partial class LanRequestLogViewModel(LanRequestLog entry) : Observ
 
 public sealed partial class SettingsViewModel
 {
+    private string LanText(string key, params CopyArgument[] arguments) => _copy.Get(new($"lan.{key}"), arguments);
+    private string LanPlural(string key, decimal count, params CopyArgument[] arguments) => _copy.Plural(new($"lan.{key}"), count, arguments);
+
     private LanProvisioningService? _lanProvisioning;
     private IClipboardService? _lanClipboard;
     private IUiDispatcher? _lanDispatcher;
     private bool _lanSettingsInitialized;
 
+    private void LanCopy_Changed(object? sender, EventArgs e)
+    {
+        if (!_lanSettingsInitialized)
+        {
+            NotifyLanSelection();
+            OnPropertyChanged(nameof(LanClientTokenVisibilityLabel));
+            OnPropertyChanged(nameof(LanServerTokenVisibilityLabel));
+            return;
+        }
+        LanServerStatus = IsLanServerRunning
+            ? LanText("server.running", CopyArgument.Number("port", _lanProvisioning?.ActivePort ?? 0))
+            : LanText("server.stopped");
+        LanConnectionStatus = IsLanConnected ? LanPlural("client.connected", LanClientInstallers.Count) : LanText("client.disconnected");
+        LanClientStatus = LanText("client.connectionRequired");
+        foreach (LanInstallerOptionViewModel item in LanClientInstallers)
+            item.RefreshCopy();
+        NotifyLanSelection();
+    }
+
     [ObservableProperty] public partial string LanServerFolder { get; set; } = string.Empty;
     [ObservableProperty] public partial string LanServerPort { get; set; } = "8080";
     [ObservableProperty] public partial string LanServerToken { get; set; } = string.Empty;
-    [ObservableProperty] public partial string LanServerStatus { get; set; } = "Servidor LAN parado.";
-    [ObservableProperty] public partial string LanPrivateAddressesText { get; set; } = "Nenhum endereço privado disponível.";
-    [ObservableProperty] public partial string LanPrimaryAddress { get; set; } = "Nenhum endereço privado disponível.";
+    [ObservableProperty] public partial string LanServerStatus { get; set; } = "";
+    [ObservableProperty] public partial string LanPrivateAddressesText { get; set; } = "";
+    [ObservableProperty] public partial string LanPrimaryAddress { get; set; } = "";
+    public string LanPrimaryAddressDisplay => LanPrimaryAddress.Replace("http://", "", StringComparison.OrdinalIgnoreCase);
     [ObservableProperty] public partial bool IsLanServerRunning { get; set; }
     [ObservableProperty] public partial string LanClientAddress { get; set; } = string.Empty;
     [ObservableProperty] public partial string LanClientToken { get; set; } = string.Empty;
@@ -208,15 +253,55 @@ public sealed partial class SettingsViewModel
     [ObservableProperty] public partial bool IsLanServerTokenVisible { get; set; }
     [ObservableProperty] public partial bool RememberLanServer { get; set; }
     [ObservableProperty] public partial bool IsLanConnected { get; set; }
-    [ObservableProperty] public partial string LanConnectionStatus { get; set; } = "Desconectado";
-    public string LanClientTokenVisibilityLabel => IsLanClientTokenVisible ? "Ocultar token" : "Mostrar token";
-    public string LanServerTokenVisibilityLabel => IsLanServerTokenVisible ? "Ocultar token" : "Mostrar token";
-    public string InstallLanPackagesLabel => $"Instalar selecionados ({SelectedLanInstallerCount})";
+    [ObservableProperty] public partial string LanConnectionStatus { get; set; } = "";
+    public string LanClientTokenVisibilityLabel => _copy.Get(new(IsLanClientTokenVisible ? "lan.action.hideCode" : "lan.action.showCode"));
+    public string LanServerTokenVisibilityLabel => _copy.Get(new(IsLanServerTokenVisible ? "lan.action.hideCode" : "lan.action.showCode"));
+    public string LanEmptyTitle => _describe.EmptyState("lan.installers").Title;
+    public string LanEmptySubtitle => _describe.EmptyState("lan.installers").Subtitle ?? string.Empty;
+    public string LanServerSectionTitle => LanText("ui.serverSection");
+    public string LanClientSectionTitle => LanText("ui.clientSection");
+    public string LanFolderTitle => LanText("ui.folderTitle");
+    public string LanServerAddressTitle => LanText("ui.serverAddressTitle");
+    public string LanServerAddressHint => LanText("ui.serverAddressHint");
+    public string LanOtherAddressesTitle => LanText("ui.otherAddresses");
+    public string LanNetworkAdaptersTitle => LanText("ui.networkAdapters");
+    public string LanConnectionCodeTitle => LanText("ui.connectionCode");
+    public string LanAccessCodeTitle => LanText("ui.accessCode");
+    public string LanAccessCodeHint => LanText("ui.accessCodeHint");
+    public string LanStopServerToCreateCode => LanText("ui.stopServerToCreateCode");
+    public string LanServedItemsTitle => LanText("ui.servedItems");
+    public string LanIndexedItemsTitle => LanText("ui.indexedItems");
+    public string LanActivityTitle => LanText("ui.activity");
+    public string LanRecentActivityTitle => LanText("ui.recentRequests");
+    public string LanAdvancedTitle => LanText("ui.advanced");
+    public string LanPortTitle => LanText("ui.port");
+    public string LanRememberServerTitle => LanText("ui.rememberServer");
+    public string LanEnabledText => LanText("ui.enabled");
+    public string LanDisabledText => LanText("ui.disabled");
+    public string LanClientAddressTitle => LanText("ui.clientAddress");
+    public string LanClientAddressHint => LanText("ui.clientAddressHint");
+    public string LanSyncTitle => LanText("ui.syncTitle");
+    public string LanSyncProgressTitle => LanText("ui.syncProgress");
+    public string LanInstallTitle => LanText("ui.installTitle");
+    public string LanInstallProgressTitle => LanText("ui.installProgress");
+    public string LanActionStart => LanText("action.start");
+    public string LanActionStop => LanText("action.stop");
+    public string LanActionChooseFolder => LanText("action.chooseFolder");
+    public string LanActionCopy => LanText("action.copy");
+    public string LanActionCopyCode => LanText("action.copyCode");
+    public string LanActionPasteCode => LanText("action.pasteCode");
+    public string LanActionConnect => LanText("action.connect");
+    public string LanActionSync => LanText("action.sync");
+    public string LanActionGenerateCode => LanText("action.generateCode");
+    public string LanActionSelectAll => LanText("action.selectAll");
+    public string LanActionOpenLogs => LanText("action.openLogs");
+    public string LanAccessCodeHiddenName => LanText("ui.accessCodeHidden");
+    public string InstallLanPackagesLabel => _copy.Plural(new("lan.action.installSelected"), SelectedLanInstallerCount);
     [ObservableProperty] public partial int LanSyncProgress { get; set; }
     [ObservableProperty] public partial string LanSyncFile { get; set; } = string.Empty;
     [ObservableProperty] public partial int LanInstallProgress { get; set; }
     [ObservableProperty] public partial string LanInstallCurrentItem { get; set; } = string.Empty;
-    [ObservableProperty] public partial string LanClientStatus { get; set; } = "Informe o endereço e o token do servidor.";
+    [ObservableProperty] public partial string LanClientStatus { get; set; } = "";
     [ObservableProperty] public partial bool IsLanBusy { get; private set; }
     [ObservableProperty] public partial bool HasLanInstallers { get; private set; }
 
@@ -264,6 +349,8 @@ public sealed partial class SettingsViewModel
 
     internal void ConfigureLanProvisioning(LanProvisioningService? service, IClipboardService? clipboard, IUiDispatcher? dispatcher)
     {
+        _copy.Changed -= LanCopy_Changed;
+        _copy.Changed += LanCopy_Changed;
         _lanProvisioning = service;
         _lanClipboard = clipboard;
         _lanDispatcher = dispatcher;
@@ -290,8 +377,10 @@ public sealed partial class SettingsViewModel
         RefreshLanAddresses();
         IsLanServerRunning = _lanProvisioning.IsServerRunning;
         LanServerStatus = IsLanServerRunning
-            ? $"Servidor ativo na porta {_lanProvisioning.ActivePort}."
-            : "Servidor LAN parado.";
+            ? LanText("server.running", CopyArgument.Number("port", _lanProvisioning.ActivePort ?? 0))
+            : LanText("server.stopped");
+        LanConnectionStatus = LanText("client.disconnected");
+        LanClientStatus = LanText("client.connectionRequired");
         NotifyLanCommands();
     }
 
@@ -307,6 +396,7 @@ public sealed partial class SettingsViewModel
     }
     partial void OnLanPrimaryAddressChanged(string value)
     {
+        OnPropertyChanged(nameof(LanPrimaryAddressDisplay));
         _copyLanServerAddressCommand?.NotifyCanExecuteChanged();
         _copyLanConnectionCodeCommand?.NotifyCanExecuteChanged();
     }
@@ -332,11 +422,11 @@ public sealed partial class SettingsViewModel
         LanNetworkAddress[] addresses = _lanProvisioning.NetworkAddresses.ToArray();
         LanNetworkAddress? primary = addresses.FirstOrDefault(item => !item.IsVirtual);
         LanPrimaryAddress = primary is null
-            ? "Nenhum endereço privado disponível."
+            ? LanText("empty.serverAddress")
             : $"http://{FormatLanHost(primary.Address)}:{LanServerPort}";
         LanOtherAddresses.Clear();
         foreach (LanNetworkAddress item in addresses.Where(item => item.IsVirtual || item != primary))
-            LanOtherAddresses.Add($"{item.InterfaceName}: http://{FormatLanHost(item.Address)}:{LanServerPort}");
+            LanOtherAddresses.Add($"{item.InterfaceName}: {FormatLanHost(item.Address)}:{LanServerPort}");
         LanPrivateAddressesText = string.Join(Environment.NewLine,
             (primary is null ? [] : new[] { LanPrimaryAddress }).Concat(LanOtherAddresses));
     }
@@ -355,7 +445,7 @@ public sealed partial class SettingsViewModel
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "Settings.Lan.PickFolder");
-            LanServerStatus = "Não foi possível selecionar a pasta.";
+            LanServerStatus = LanText("server.folderFailed");
         }
     }
 
@@ -366,12 +456,12 @@ public sealed partial class SettingsViewModel
         try
         {
             LanServerToken = _lanProvisioning.GenerateServerToken();
-            LanServerStatus = "Novo token de 256 bits gerado e salvo com proteção DPAPI.";
+            LanServerStatus = LanText("server.tokenCreated");
         }
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "Settings.Lan.GenerateToken");
-            LanServerStatus = "Não foi possível gerar ou proteger o token.";
+            LanServerStatus = LanText("server.tokenFailed");
         }
     }
 
@@ -380,8 +470,8 @@ public sealed partial class SettingsViewModel
         if (string.IsNullOrEmpty(LanServerToken))
             return;
         LanServerStatus = _lanClipboard?.TrySetText(LanServerToken) == true
-            ? "Token copiado para a área de transferência."
-            : "Não foi possível copiar o token.";
+            ? LanText("server.tokenCopied")
+            : LanText("server.copyFailed");
     }
 
     private async Task StartLanServerAsync(CancellationToken token)
@@ -390,12 +480,12 @@ public sealed partial class SettingsViewModel
             return;
         if (!int.TryParse(LanServerPort, NumberStyles.None, CultureInfo.InvariantCulture, out int port) || port is < 1 or > 65535)
         {
-            LanServerStatus = "Informe uma porta entre 1 e 65535.";
+            LanServerStatus = LanText("server.portInvalid");
             return;
         }
         if (string.IsNullOrWhiteSpace(LanServerFolder) || !Directory.Exists(LanServerFolder))
         {
-            LanServerStatus = "Selecione uma pasta de instaladores existente.";
+            LanServerStatus = LanText("server.folderRequired");
             return;
         }
 
@@ -409,15 +499,15 @@ public sealed partial class SettingsViewModel
             LanServedInstallers.Clear();
             foreach (LanServedInstaller installer in served)
                 LanServedInstallers.Add(new LanServedInstallerViewModel(installer));
-            LanServerStatus = $"Servidor ativo · porta {port} · {served.Count} instaladores.";
+            LanServerStatus = LanPlural("server.started", served.Count, CopyArgument.Number("port", port));
         }
         catch (Exception exception) when (exception is HttpListenerException or Win32Exception or InvalidOperationException
             or IOException or UnauthorizedAccessException or ArgumentException)
         {
             WinProvisionLog.Warning(exception, "Settings.Lan.StartServer");
             LanServerStatus = exception is HttpListenerException
-                ? $"Não foi possível abrir a porta {port}; ela pode estar ocupada ou a URL ACL não foi autorizada."
-                : $"Não foi possível iniciar o servidor: {exception.Message}";
+                ? LanText("server.invalidPort")
+                : _copy.Get(OperationCopy.NetworkFailure());
         }
         finally { SetLanBusy(false); }
     }
@@ -431,13 +521,13 @@ public sealed partial class SettingsViewModel
         {
             await _lanProvisioning.StopServerAsync(token);
             IsLanServerRunning = false;
-            LanServerStatus = "Servidor parado; regra de firewall e URL ACL removidas.";
+            LanServerStatus = LanText("server.stopped");
         }
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "Settings.Lan.StopServer");
             IsLanServerRunning = _lanProvisioning.IsServerRunning;
-            LanServerStatus = $"O servidor parou, mas a limpeza de rede falhou: {exception.Message}";
+            LanServerStatus = LanText("server.stopFailed");
         }
         finally { SetLanBusy(false); }
     }
@@ -448,19 +538,19 @@ public sealed partial class SettingsViewModel
             return;
         if (string.IsNullOrWhiteSpace(LanClientAddress) || string.IsNullOrWhiteSpace(LanClientToken))
         {
-            LanClientStatus = "Informe o endereço HTTP privado e o token.";
+            LanClientStatus = LanText("client.connectionRequired");
             return;
         }
         SetLanBusy(true);
         try
         {
             await _lanProvisioning.TestConnectionAsync(LanClientAddress, LanClientToken, token);
-            LanClientStatus = "Conexão autenticada e manifesto LAN válido.";
+            LanClientStatus = LanText("client.connectionVerified");
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException or ArgumentException or InvalidOperationException)
         {
             WinProvisionLog.Warning(exception, "Settings.Lan.TestConnection");
-            LanClientStatus = $"Falha na conexão: {exception.Message}";
+            LanClientStatus = _copy.Get(OperationCopy.NetworkFailure());
         }
         finally { SetLanBusy(false); }
     }
@@ -471,13 +561,13 @@ public sealed partial class SettingsViewModel
             return;
         if (string.IsNullOrWhiteSpace(LanClientAddress) || string.IsNullOrWhiteSpace(LanClientToken))
         {
-            LanClientStatus = "Informe o endereço e o token ou cole um código de conexão.";
+            LanClientStatus = LanText("client.connectionRequired");
             return;
         }
 
         SetLanBusy(true);
         IsLanConnected = false;
-        LanClientStatus = "Conectando e sincronizando instaladores...";
+        LanClientStatus = LanText("client.connecting");
         try
         {
             await _lanProvisioning.TestConnectionAsync(LanClientAddress, LanClientToken, token);
@@ -487,18 +577,15 @@ public sealed partial class SettingsViewModel
                 _lanProvisioning.ForgetClientConnection();
             await SynchronizeLanFolderCoreAsync(token);
             IsLanConnected = true;
-            string host = Uri.TryCreate(LanClientAddress, UriKind.Absolute, out Uri? address)
-                ? address.Host
-                : LanClientAddress;
-            LanConnectionStatus = $"Conectado a {host} · {LanClientInstallers.Count} instaladores";
+            LanConnectionStatus = LanPlural("client.connected", LanClientInstallers.Count);
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException
             or ArgumentException or InvalidOperationException)
         {
             IsLanConnected = false;
-            LanConnectionStatus = "Desconectado";
+            LanConnectionStatus = LanText("client.disconnected");
             WinProvisionLog.Warning(exception, "Settings.Lan.Connect");
-            LanClientStatus = $"Falha ao conectar: {exception.Message}";
+            LanClientStatus = _copy.Get(OperationCopy.NetworkFailure());
         }
         finally { SetLanBusy(false); }
     }
@@ -515,17 +602,16 @@ public sealed partial class SettingsViewModel
     private async Task SynchronizeLanFolderCoreAsync(CancellationToken token)
     {
         if (_lanProvisioning is null || string.IsNullOrWhiteSpace(LanClientAddress) || string.IsNullOrWhiteSpace(LanClientToken))
-            throw new InvalidOperationException("Informe o endereço e o token do servidor.");
+            throw new InvalidOperationException(LanText("client.connectionRequired"));
         LanClientInstallers.Clear();
         LanSyncProgress = 0;
-        LanSyncFile = "Lendo manifesto...";
+        LanSyncFile = LanText("client.syncing");
         try
         {
             var progress = new Progress<LanDownloadProgress>(item =>
             {
-                LanSyncFile = item.TotalBytes is > 0
-                    ? $"Baixando {item.File}: {item.BytesReceived:N0} / {item.TotalBytes:N0} bytes"
-                    : $"Baixando {item.File}: {item.BytesReceived:N0} bytes";
+                LanSyncFile = LanText("client.syncProgress", CopyArgument.Number("percent", item.TotalBytes is > 0
+                    ? (decimal)Math.Clamp(item.BytesReceived * 100d / item.TotalBytes.Value, 0, 100) : 0));
                 LanSyncProgress = item.TotalBytes is > 0
                     ? (int)Math.Clamp(item.BytesReceived * 100d / item.TotalBytes.Value, 0, 100)
                     : 0;
@@ -539,22 +625,22 @@ public sealed partial class SettingsViewModel
             {
                 if (item.CachedInstaller is null)
                 {
-                    LanClientInstallers.Add(new LanInstallerOptionViewModel(item, allowManualArguments, allowExternalArguments));
+                    LanClientInstallers.Add(new LanInstallerOptionViewModel(item, _copy, allowManualArguments, allowExternalArguments));
                     continue;
                 }
                 LanInstallerSecurityInfo security = item.CachedInstaller.SecurityInfo
                     ?? new LanInstallerSecurityInfo(item.CachedInstaller.Availability.Installer.Sha256,
                         "Assinatura não verificada.", false);
                 LanClientInstallers.Add(new LanInstallerOptionViewModel(
-                    item.CachedInstaller, security, allowManualArguments, allowExternalArguments));
+                    item.CachedInstaller, security, _copy, allowManualArguments, allowExternalArguments));
             }
 
             int total = syncItems.Count;
             int synced = syncItems.Count(item => item.CachedInstaller is not null);
             LanSyncFile = string.Empty;
             LanClientStatus = total == 0
-                ? "Nenhum instalador sincronizado ainda."
-                : $"{synced} de {total} instaladores sincronizados.";
+                ? _describe.EmptyState("lan.installers").Title
+                : LanPlural("client.synced", synced, CopyArgument.Number("total", total));
             _installLanPackagesCommand?.NotifyCanExecuteChanged();
             NotifyLanSelection();
         }
@@ -562,7 +648,7 @@ public sealed partial class SettingsViewModel
         {
             WinProvisionLog.Warning(exception, "Settings.Lan.Synchronize");
             LanSyncFile = string.Empty;
-            LanClientStatus = $"Falha ao sincronizar: {exception.Message}";
+            LanClientStatus = _copy.Get(OperationCopy.NetworkFailure());
             throw;
         }
     }
@@ -585,13 +671,13 @@ public sealed partial class SettingsViewModel
         string? code = await _lanClipboard.TryGetTextAsync();
         if (!LanConnectionCode.TryDecode(code, out LanClientConnection? connection) || connection is null)
         {
-            LanClientStatus = "O código de conexão da área de transferência é inválido.";
+            LanClientStatus = LanText("client.connectionInvalid");
             return;
         }
         LanClientAddress = connection.Address;
         LanClientToken = connection.Token;
         RememberLanServer = true;
-        LanClientStatus = "Código preenchido. Conecte para sincronizar os instaladores.";
+        LanClientStatus = LanText("client.connectionFilled");
     }
 
     private void CopyLanConnectionCode()
@@ -602,19 +688,19 @@ public sealed partial class SettingsViewModel
         {
             string code = LanConnectionCode.Encode(LanPrimaryAddress, LanServerToken);
             LanServerStatus = _lanClipboard?.TrySetText(code) == true
-                ? "Código de conexão copiado. Trate-o como um segredo."
-                : "Não foi possível copiar o código de conexão.";
+            ? LanText("server.tokenCopied")
+            : LanText("server.copyFailed");
         }
-        catch (ArgumentException exception)
+        catch (ArgumentException)
         {
-            LanServerStatus = exception.Message;
+            LanServerStatus = LanText("server.copyFailed");
         }
     }
 
     private void CopyLanServerAddress()
     {
         if (_lanClipboard?.TrySetText(LanPrimaryAddress) != true)
-            LanServerStatus = "Não foi possível copiar o endereço principal.";
+            LanServerStatus = LanText("server.addressCopyFailed");
     }
 
     private async Task InstallLanPackagesAsync(CancellationToken token)
@@ -658,7 +744,7 @@ public sealed partial class SettingsViewModel
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "Settings.Lan.Install.Selection");
-            await InvokeLanUiAsync(() => LanClientStatus = $"Falha na etapa de leitura da seleção: {exception.Message}");
+            await InvokeLanUiAsync(() => LanClientStatus = LanText("client.installFailed"));
             return;
         }
 
@@ -681,27 +767,27 @@ public sealed partial class SettingsViewModel
                     LanInstallerOptionViewModel? item = LanClientInstallers.FirstOrDefault(candidate =>
                         candidate.FileName.Equals(file, StringComparison.OrdinalIgnoreCase));
                     if (item is not null)
-                        item.Status = "Bloqueado: confirme a remoção de Zone.Identifier nos detalhes.";
+                        item.Status = LanText("client.installBlocked");
                 }
-                LanClientStatus = "Instalação bloqueada: confirme a remoção de Zone.Identifier para os itens marcados.";
+                LanClientStatus = LanText("client.installBlocked");
             });
             return;
         }
 
         if (selected.Count == 0)
         {
-            await InvokeLanUiAsync(() => LanClientStatus = "Selecione ao menos um instalador com suporte silencioso.");
+            await InvokeLanUiAsync(() => LanClientStatus = LanText("client.selectItems"));
             return;
         }
 
         await InvokeLanUiAsync(() => SetLanBusy(true));
         try
         {
-            await InvokeLanUiAsync(() => LanClientStatus = "Aguardando confirmação antes de solicitar uma única elevação...");
+            await InvokeLanUiAsync(() => LanClientStatus = LanPlural("client.installing", selected.Count));
             bool confirmed = await ConfirmLanInstallAsync(selected.Count, unsignedCount);
             if (!confirmed)
             {
-                await InvokeLanUiAsync(() => LanClientStatus = "Instalação cancelada na confirmação.");
+                await InvokeLanUiAsync(() => LanClientStatus = LanText("client.installCanceled"));
                 return;
             }
 
@@ -715,15 +801,15 @@ public sealed partial class SettingsViewModel
                     {
                         if (Volatile.Read(ref batchCompleted) != 0)
                             return;
-                        LanInstallCurrentItem = $"{item.ItemIndex} de {item.ItemCount}: {item.File} — {item.Stage}";
+                        LanInstallCurrentItem = LanPlural("client.installing", item.ItemCount);
                         LanInstallProgress = item.ItemCount > 0
                             ? (int)Math.Clamp(item.ItemIndex * 100d / item.ItemCount, 0, 100)
                             : 0;
                         LanInstallerOptionViewModel? viewModel = LanClientInstallers.FirstOrDefault(candidate =>
                             candidate.FileName.Equals(item.File, StringComparison.OrdinalIgnoreCase));
                         if (viewModel is not null)
-                            viewModel.Status = $"{item.Stage}: {item.Message}";
-                        LanClientStatus = $"{item.File}: {item.Stage} — {item.Message}";
+                            viewModel.Status = LanPlural("client.installing", item.ItemCount);
+                        LanClientStatus = LanPlural("client.installing", item.ItemCount);
                     });
                 });
             });
@@ -740,11 +826,13 @@ public sealed partial class SettingsViewModel
                 {
                     LanInstallerOptionViewModel? item = LanClientInstallers.FirstOrDefault(candidate =>
                         candidate.FileName.Equals(result.File, StringComparison.OrdinalIgnoreCase));
-                    string status = LanInstallerExitCodePolicy.Describe(result.Outcome, result.ExitCode);
-                    if (batch.Message is not null && result.Stage == LanInstallerExecutionStage.StartingWorker)
-                        status = "Falhou: componente de instalação indisponível.";
-                    else if (result.Outcome == LanInstallerOutcome.Failed && !string.IsNullOrWhiteSpace(result.Message))
-                        status += $": {result.Message}";
+                    string status = result.Outcome switch
+                    {
+                        LanInstallerOutcome.Installed => LanText("client.installReady"),
+                        LanInstallerOutcome.RestartPending => _copy.Get(new("error.restart")),
+                        LanInstallerOutcome.Canceled => LanText("client.installCanceled"),
+                        _ => LanText("client.installFailed")
+                    };
                     if (item is not null)
                         item.Status = status;
                     switch (result.Outcome)
@@ -764,20 +852,19 @@ public sealed partial class SettingsViewModel
                         WinProvisionLog.Warning(new InvalidOperationException(result.ExceptionDetails), "Settings.Lan.Install");
                 }
                 LanInstallProgress = 100;
-                LanClientStatus = batch.Message ?? (canceled > 0
-                    ? $"{installed} instalados, {failed} falharam, {canceled} cancelados."
-                    : $"{installed} instalados, {failed} falharam.");
+                LanClientStatus = batch.Message is null
+                    ? failed > 0 ? LanPlural("client.failed", failed) : LanPlural("client.installed", installed)
+                    : LanText("client.installFailed");
             });
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            await InvokeLanUiAsync(() => LanClientStatus = "Instalação cancelada; o helper encerrou o instalador atual.");
+            await InvokeLanUiAsync(() => LanClientStatus = LanText("client.installCanceled"));
         }
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "Settings.Lan.Install");
-            await InvokeLanUiAsync(() => LanClientStatus =
-                $"Falha na instalação em lote: {exception.Message} (0x{exception.HResult:X8}).");
+            await InvokeLanUiAsync(() => LanClientStatus = LanText("client.installFailed"));
         }
         finally
         {
@@ -790,9 +877,9 @@ public sealed partial class SettingsViewModel
     {
         Task<bool>? confirmation = null;
         await InvokeLanUiAsync(() => confirmation = _presentation.ConfirmAsync(
-            "Instalar instaladores LAN",
-            $"{count} instaladores serão verificados novamente e executados em sequência após uma única autorização do WinProvision Elevator. {unsignedCount} não têm assinatura digital válida. Confira os argumentos silenciosos e os detalhes antes de continuar.",
-            "Continuar", "Cancelar"));
+            LanText("confirm.title"),
+            _copy.Plural(new("lan.confirm.message"), count, CopyArgument.Number("unsigned", unsignedCount)),
+            _copy.Get(new("lan.action.continue")), _copy.Get(new("lan.action.cancel"))));
         return await confirmation!;
     }
 
@@ -860,6 +947,46 @@ public sealed partial class SettingsViewModel
         OnPropertyChanged(nameof(SelectedLanInstallerCount));
         OnPropertyChanged(nameof(SelectedLanInstallerUnsignedCount));
         OnPropertyChanged(nameof(InstallLanPackagesLabel));
+        OnPropertyChanged(nameof(LanEmptyTitle));
+        OnPropertyChanged(nameof(LanEmptySubtitle));
+        OnPropertyChanged(nameof(LanServerSectionTitle));
+        OnPropertyChanged(nameof(LanClientSectionTitle));
+        OnPropertyChanged(nameof(LanFolderTitle));
+        OnPropertyChanged(nameof(LanServerAddressTitle));
+        OnPropertyChanged(nameof(LanServerAddressHint));
+        OnPropertyChanged(nameof(LanOtherAddressesTitle));
+        OnPropertyChanged(nameof(LanNetworkAdaptersTitle));
+        OnPropertyChanged(nameof(LanConnectionCodeTitle));
+        OnPropertyChanged(nameof(LanAccessCodeTitle));
+        OnPropertyChanged(nameof(LanAccessCodeHint));
+        OnPropertyChanged(nameof(LanStopServerToCreateCode));
+        OnPropertyChanged(nameof(LanServedItemsTitle));
+        OnPropertyChanged(nameof(LanIndexedItemsTitle));
+        OnPropertyChanged(nameof(LanActivityTitle));
+        OnPropertyChanged(nameof(LanRecentActivityTitle));
+        OnPropertyChanged(nameof(LanAdvancedTitle));
+        OnPropertyChanged(nameof(LanPortTitle));
+        OnPropertyChanged(nameof(LanRememberServerTitle));
+        OnPropertyChanged(nameof(LanEnabledText));
+        OnPropertyChanged(nameof(LanDisabledText));
+        OnPropertyChanged(nameof(LanClientAddressTitle));
+        OnPropertyChanged(nameof(LanClientAddressHint));
+        OnPropertyChanged(nameof(LanSyncTitle));
+        OnPropertyChanged(nameof(LanSyncProgressTitle));
+        OnPropertyChanged(nameof(LanInstallTitle));
+        OnPropertyChanged(nameof(LanInstallProgressTitle));
+        OnPropertyChanged(nameof(LanActionStart));
+        OnPropertyChanged(nameof(LanActionStop));
+        OnPropertyChanged(nameof(LanActionChooseFolder));
+        OnPropertyChanged(nameof(LanActionCopy));
+        OnPropertyChanged(nameof(LanActionCopyCode));
+        OnPropertyChanged(nameof(LanActionPasteCode));
+        OnPropertyChanged(nameof(LanActionConnect));
+        OnPropertyChanged(nameof(LanActionSync));
+        OnPropertyChanged(nameof(LanActionGenerateCode));
+        OnPropertyChanged(nameof(LanActionSelectAll));
+        OnPropertyChanged(nameof(LanActionOpenLogs));
+        OnPropertyChanged(nameof(LanAccessCodeHiddenName));
         _installLanPackagesCommand?.NotifyCanExecuteChanged();
         _toggleAllLanInstallersCommand?.NotifyCanExecuteChanged();
     }

@@ -1,0 +1,446 @@
+{
+  "empty.lan.installers.title": {
+    "role": "Title",
+    "text": "Nenhum item disponível"
+  },
+  "empty.lan.installers.subtitle": {
+    "role": "Subtitle",
+    "text": "Conectar a um servidor para carregar os itens"
+  },
+  "lan.server.stopped": {
+    "role": "Status",
+    "text": "Servidor parado"
+  },
+  "lan.server.stopFailed": {
+    "role": "Status",
+    "text": "Falha ao parar servidor"
+  },
+  "lan.server.portInvalid": {
+    "role": "Status",
+    "text": "Porta inválida (1–65.535)"
+  },
+  "lan.server.folderRequired": {
+    "role": "Status",
+    "text": "Escolher uma pasta disponível"
+  },
+  "lan.server.folderFailed": {
+    "role": "Status",
+    "text": "Falha ao escolher pasta"
+  },
+  "lan.server.tokenCreated": {
+    "role": "Status",
+    "text": "Código de acesso criado"
+  },
+  "lan.server.tokenFailed": {
+    "role": "Status",
+    "text": "Falha ao criar código"
+  },
+  "lan.server.tokenCopied": {
+    "role": "Status",
+    "text": "Código de acesso copiado"
+  },
+  "lan.server.copyFailed": {
+    "role": "Status",
+    "text": "Não foi possível copiar"
+  },
+  "lan.server.addressCopyFailed": {
+    "role": "Status",
+    "text": "Falha ao copiar endereço"
+  },
+  "lan.server.started.one": {
+    "role": "Status",
+    "text": "Servidor ativo · {count} item"
+  },
+  "lan.server.started.other": {
+    "role": "Status",
+    "text": "Servidor ativo · {count} itens"
+  },
+  "lan.server.invalidPort": {
+    "role": "Status",
+    "text": "Porta indisponível"
+  },
+  "lan.client.disconnected": {
+    "role": "Status",
+    "text": "Desconectado"
+  },
+  "lan.client.connecting": {
+    "role": "Status",
+    "text": "Conectando"
+  },
+  "lan.client.connectionRequired": {
+    "role": "Status",
+    "text": "Informar endereço e código"
+  },
+  "lan.client.connectionVerified": {
+    "role": "Status",
+    "text": "Conexão verificada"
+  },
+  "lan.client.connectionInvalid": {
+    "role": "Status",
+    "text": "O código de conexão é inválido"
+  },
+  "lan.client.connectionFilled": {
+    "role": "Status",
+    "text": "Convite pronto · conectar"
+  },
+  "lan.client.connected.one": {
+    "role": "Status",
+    "text": "Conectado · 1 item"
+  },
+  "lan.client.connected.other": {
+    "role": "Status",
+    "text": "Conectado · {count} itens"
+  },
+  "lan.client.syncing": {
+    "role": "Status",
+    "text": "Sincronizando itens"
+  },
+  "lan.client.syncProgress": {
+    "role": "Status",
+    "text": "Sincronizando · {percent}%"
+  },
+  "lan.client.synced.one": {
+    "role": "Status",
+    "text": "Disponível 1/{total}"
+  },
+  "lan.client.synced.other": {
+    "role": "Status",
+    "text": "Disponíveis {count}/{total}"
+  },
+  "lan.client.selectItems": {
+    "role": "Hint",
+    "text": "Selecionar itens para continuar"
+  },
+  "lan.client.installing.one": {
+    "role": "Status",
+    "text": "Instalando 1 item"
+  },
+  "lan.client.installing.other": {
+    "role": "Status",
+    "text": "Instalando {count} itens"
+  },
+  "lan.client.installCanceled": {
+    "role": "Status",
+    "text": "Instalação cancelada"
+  },
+  "lan.client.installBlocked": {
+    "role": "Status",
+    "text": "Bloqueado · ver detalhes"
+  },
+  "lan.client.installReady": {
+    "role": "Status",
+    "text": "Pronto para instalar"
+  },
+  "lan.client.installFailed": {
+    "role": "Status",
+    "text": "Falha ao instalar itens"
+  },
+  "lan.confirm.title": {
+    "role": "Title",
+    "text": "Instalar itens"
+  },
+  "lan.action.start": {
+    "role": "Action",
+    "text": "Iniciar"
+  },
+  "lan.action.stop": {
+    "role": "Action",
+    "text": "Parar"
+  },
+  "lan.action.chooseFolder": {
+    "role": "Action",
+    "text": "Escolher pasta"
+  },
+  "lan.action.copy": {
+    "role": "Action",
+    "text": "Copiar"
+  },
+  "lan.action.copyCode": {
+    "role": "Action",
+    "text": "Copiar código"
+  },
+  "lan.action.pasteCode": {
+    "role": "Action",
+    "text": "Colar código"
+  },
+  "lan.action.connect": {
+    "role": "Action",
+    "text": "Conectar"
+  },
+  "lan.action.sync": {
+    "role": "Action",
+    "text": "Sincronizar"
+  },
+  "lan.action.installSelected.one": {
+    "role": "Action",
+    "text": "Instalar ({count})"
+  },
+  "lan.action.installSelected.other": {
+    "role": "Action",
+    "text": "Instalar ({count})"
+  },
+  "lan.action.selectAll": {
+    "role": "Action",
+    "text": "Selecionar todos"
+  },
+  "lan.field.accessCode": {
+    "role": "Subtitle",
+    "text": "Código de acesso"
+  },
+  "lan.field.serverAddress": {
+    "role": "Subtitle",
+    "text": "Endereço do servidor"
+  },
+  "lan.field.port": {
+    "role": "Subtitle",
+    "text": "Porta"
+  },
+  "lan.field.installerFolder": {
+    "role": "Subtitle",
+    "text": "Pasta de itens"
+  },
+  "lan.details.title": {
+    "role": "Title",
+    "text": "Detalhes técnicos"
+  },
+  "lan.details.file": {
+    "role": "TechnicalDetail",
+    "text": "Arquivo"
+  },
+  "lan.details.hash": {
+    "role": "TechnicalDetail",
+    "text": "Hash SHA-256"
+  },
+  "lan.details.signature": {
+    "role": "TechnicalDetail",
+    "text": "Assinatura digital"
+  },
+  "lan.details.zone": {
+    "role": "TechnicalDetail",
+    "text": "Identificação de origem detectada"
+  },
+  "lan.details.removeZone": {
+    "role": "TechnicalDetail",
+    "text": "Remover identificação de origem"
+  },
+  "lan.details.arguments": {
+    "role": "TechnicalDetail",
+    "text": "Argumentos de instalação"
+  },
+  "lan.details.timeout": {
+    "role": "TechnicalDetail",
+    "text": "Tempo limite (segundos)"
+  },
+  "lan.empty.serverAddress": {
+    "role": "Status",
+    "text": "Nenhum endereço disponível"
+  },
+  "lan.server.running": {
+    "role": "Status",
+    "text": "Servidor ativo · porta {port}"
+  },
+  "lan.action.showCode": {
+    "role": "Action",
+    "text": "Mostrar código"
+  },
+  "lan.action.hideCode": {
+    "role": "Action",
+    "text": "Ocultar código"
+  },
+  "lan.action.continue": {
+    "role": "Action",
+    "text": "Continuar"
+  },
+  "lan.action.cancel": {
+    "role": "Action",
+    "text": "Cancelar"
+  },
+  "lan.confirm.message.one": {
+    "role": "Subtitle",
+    "text": "Instalar {count} item? {unsigned} sem assinatura"
+  },
+  "lan.confirm.message.other": {
+    "role": "Subtitle",
+    "text": "Instalar {count} itens? {unsigned} sem assinatura"
+  },
+  "lan.details.origin.manifest": {
+    "role": "TechnicalDetail",
+    "text": "Origem: manifesto"
+  },
+  "lan.details.hashVerified": {
+    "role": "TechnicalDetail",
+    "text": "SHA-256 verificado"
+  },
+  "lan.details.origin.collection": {
+    "role": "TechnicalDetail",
+    "text": "Origem: coleção"
+  },
+  "lan.client.installed.other": {
+    "role": "Status",
+    "text": "Concluídas: {count}"
+  },
+  "lan.client.failed.other": {
+    "role": "Status",
+    "text": "Falha em {count} itens"
+  },
+  "lan.details.origin.none": {
+    "role": "TechnicalDetail",
+    "text": "Origem: não definida"
+  },
+  "lan.details.signatureVerified": {
+    "role": "TechnicalDetail",
+    "text": "Assinatura verificada"
+  },
+  "lan.client.installed.one": {
+    "role": "Status",
+    "text": "Concluída: {count}"
+  },
+  "lan.details.origin.default": {
+    "role": "TechnicalDetail",
+    "text": "Origem: padrão"
+  },
+  "lan.details.hashValue": {
+    "role": "TechnicalDetail",
+    "text": "{status}: {hash}"
+  },
+  "lan.details.signatureUnverified": {
+    "role": "TechnicalDetail",
+    "text": "Assinatura não verificada"
+  },
+  "lan.details.origin.manual": {
+    "role": "TechnicalDetail",
+    "text": "Origem: manual"
+  },
+  "lan.details.origin.archive": {
+    "role": "TechnicalDetail",
+    "text": "Origem: arquivo"
+  },
+  "lan.details.hashUnverified": {
+    "role": "TechnicalDetail",
+    "text": "SHA-256 não verificado"
+  },
+  "lan.details.origin.server": {
+    "role": "TechnicalDetail",
+    "text": "Origem: servidor"
+  },
+  "lan.client.failed.one": {
+    "role": "Status",
+    "text": "Falha em {count} item"
+  },
+  "lan.ui.stopServerToCreateCode": {
+    "role": "Hint",
+    "text": "Parar o servidor para gerar outro código"
+  },
+  "lan.ui.serverAddressTitle": {
+    "role": "Subtitle",
+    "text": "Endereço do servidor"
+  },
+  "lan.ui.enabled": {
+    "role": "Status",
+    "text": "Ativado"
+  },
+  "lan.ui.serverSection": {
+    "role": "Title",
+    "text": "Itens compartilhados"
+  },
+  "lan.ui.accessCode": {
+    "role": "Subtitle",
+    "text": "Código de acesso"
+  },
+  "lan.ui.otherAddresses": {
+    "role": "MenuAction",
+    "text": "Outros endereços"
+  },
+  "lan.ui.syncTitle": {
+    "role": "Subtitle",
+    "text": "Sincronização"
+  },
+  "lan.ui.port": {
+    "role": "Subtitle",
+    "text": "Porta"
+  },
+  "lan.ui.installProgress": {
+    "role": "Hint",
+    "text": "Progresso da instalação"
+  },
+  "lan.ui.clientAddressHint": {
+    "role": "Hint",
+    "text": "Endereço na rede local"
+  },
+  "lan.ui.servedItems": {
+    "role": "MenuAction",
+    "text": "Itens compartilhados"
+  },
+  "lan.ui.serverAddressHint": {
+    "role": "Hint",
+    "text": "Usar para conectar outros dispositivos"
+  },
+  "lan.ui.disabled": {
+    "role": "Status",
+    "text": "Desativado"
+  },
+  "lan.ui.recentRequests": {
+    "role": "Subtitle",
+    "text": "Atividade recente"
+  },
+  "lan.ui.networkAdapters": {
+    "role": "Subtitle",
+    "text": "Endereços para conexão"
+  },
+  "lan.ui.activity": {
+    "role": "MenuAction",
+    "text": "Atividade"
+  },
+  "lan.ui.installTitle": {
+    "role": "Subtitle",
+    "text": "Instalação"
+  },
+  "lan.ui.clientSection": {
+    "role": "Title",
+    "text": "Itens recebidos"
+  },
+  "lan.ui.advanced": {
+    "role": "MenuAction",
+    "text": "Avançado"
+  },
+  "lan.ui.rememberServer": {
+    "role": "Subtitle",
+    "text": "Lembrar este servidor"
+  },
+  "lan.ui.indexedItems": {
+    "role": "Subtitle",
+    "text": "Itens disponíveis"
+  },
+  "lan.ui.connectionCode": {
+    "role": "Subtitle",
+    "text": "Código de conexão"
+  },
+  "lan.ui.accessCodeHint": {
+    "role": "Hint",
+    "text": "Compartilhar apenas com dispositivos confiáveis"
+  },
+  "lan.ui.folderTitle": {
+    "role": "Subtitle",
+    "text": "Pasta de itens"
+  },
+  "lan.ui.clientAddress": {
+    "role": "Subtitle",
+    "text": "Endereço do servidor"
+  },
+  "lan.ui.syncProgress": {
+    "role": "Hint",
+    "text": "Progresso da sincronização"
+  },
+  "lan.action.generateCode": {
+    "role": "Action",
+    "text": "Gerar código"
+  },
+  "lan.ui.accessCodeHidden": {
+    "role": "Hint",
+    "text": "Código de acesso oculto"
+  },
+  "lan.action.openLogs": {
+    "role": "Action",
+    "text": "Abrir logs"
+  }
+}
