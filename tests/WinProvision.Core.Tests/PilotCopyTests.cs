@@ -119,7 +119,10 @@ public sealed class PilotCopyTests
             "Views/OfficePage.xaml", "Views/OfficePreferencesPage.xaml", "Views/OfficePreferencesPage.xaml.cs",
             "ViewModels/OfficeViewModel.cs", "ViewModels/OfficePackageScreenProvider.cs", "Services/OfficePageCatalogService.cs",
             "Assets/office-page.json", "Views/AccountSyncPage.xaml", "Views/AccountSyncPage.xaml.cs",
-            "ViewModels/AccountSyncViewModel.cs", "ViewModels/CloudBackupFileRow.cs"
+            "ViewModels/AccountSyncViewModel.cs", "ViewModels/CloudBackupFileRow.cs",
+            "Views/PackageManagersPage.xaml", "Views/PackageManagersPage.xaml.cs",
+            "ViewModels/PackageManagersViewModel.cs", "ViewModels/PackageManagerRowViewModel.cs",
+            "ViewModels/PackageManagerSettingsFieldViewModel.cs", "Services/PackageManagerSettingsAdapters.BuiltIn.cs"
         ];
         string source = string.Join("\n", sources.Select(FileFromStore).Select(File.ReadAllText));
         HashSet<string> mapped = MappedKeys().Select(key => key.Value).ToHashSet(StringComparer.Ordinal);
@@ -171,6 +174,7 @@ public sealed class PilotCopyTests
                 || key.StartsWith("installed.", StringComparison.Ordinal)
                 || key.StartsWith("updates.", StringComparison.Ordinal)
                 || key.StartsWith("discover.", StringComparison.Ordinal)
+                || key.StartsWith("managers.", StringComparison.Ordinal)
                 || key.StartsWith("account.", StringComparison.Ordinal) && source.Contains(
                     (key.EndsWith(".one", StringComparison.Ordinal) || key.EndsWith(".other", StringComparison.Ordinal)
                         ? key["account.".Length..key.LastIndexOf('.')]
@@ -230,6 +234,7 @@ public sealed class PilotCopyTests
         Assert.Contains("discover.error", titles);
         Assert.Contains("lan.installers", titles);
         Assert.Contains("office", titles);
+        Assert.Contains("managers", titles);
         foreach (string area in titles)
         {
             EmptyStateDescription portuguese = describe.EmptyState(area);
@@ -238,6 +243,11 @@ public sealed class PilotCopyTests
             EmptyStateDescription english = describe.EmptyState(area);
             Assert.False(string.IsNullOrWhiteSpace(english.Title), area);
         }
+        copy.SetLanguage("pt-BR");
+        Assert.Equal("Gerenciadores", copy.Get(new("managers.title")));
+        copy.SetLanguage("en-US");
+        Assert.Equal("Package managers", copy.Get(new("managers.title")));
+        Assert.Equal("2 sources loaded", copy.Plural(new("managers.source.count"), 2));
     }
 
     [Fact]
@@ -488,6 +498,46 @@ public sealed class PilotCopyTests
         string rows = File.ReadAllText(FileFromStore("ViewModels/CloudBackupFileRow.cs"));
         Assert.DoesNotContain("file.GistId}", rows, StringComparison.Ordinal);
         Assert.DoesNotContain("app.Id", rows, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PackageManagersPageDoesNotRenderCopyLiterals()
+    {
+        var document = XDocument.Load(FileFromStore("Views/PackageManagersPage.xaml"));
+        foreach (var element in document.Descendants())
+        foreach (var attribute in element.Attributes())
+        {
+            bool visible = attribute.Name.LocalName is "Text" or "Content" or "Header" or "PlaceholderText"
+                or "ToolTip" or "AutomationProperties.Name";
+            bool xamlName = attribute.Name.LocalName == "Name"
+                && attribute.Name.NamespaceName == "http://schemas.microsoft.com/winfx/2006/xaml";
+            if (visible && !xamlName && !string.IsNullOrWhiteSpace(attribute.Value))
+                Assert.True(attribute.Value.StartsWith("{", StringComparison.Ordinal)
+                    || attribute.Value is "Office" or "WinProvision API",
+                    $"Views/PackageManagersPage.xaml: literal visível detectado: \"{attribute.Value}\"");
+        }
+        string codeBehind = File.ReadAllText(FileFromStore("Views/PackageManagersPage.xaml.cs"));
+        Assert.DoesNotMatch("(?:Content|Title|PrimaryButtonText|CloseButtonText|PlaceholderText)\\s*=\\s*\"[^\"]*[À-ž]", codeBehind);
+        string viewModel = File.ReadAllText(FileFromStore("ViewModels/PackageManagersViewModel.cs"));
+        Assert.DoesNotContain("exception.Message", viewModel, StringComparison.Ordinal);
+        Assert.DoesNotContain("Status.Message", viewModel, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ProvisioningCalendarNamesUseTheActiveCulture()
+    {
+        string viewModel = File.ReadAllText(FileFromStore("ViewModels/ProvisioningViewModel.cs"));
+        Assert.Contains("CultureInfo.GetCultureInfo(_copy.Language)", viewModel, StringComparison.Ordinal);
+        Assert.Contains("GetDayName(date.DayOfWeek)", viewModel, StringComparison.Ordinal);
+        Assert.Contains("AbbreviatedDayNames", viewModel, StringComparison.Ordinal);
+        Assert.DoesNotContain("provisioning.preview.calendarDate", viewModel, StringComparison.Ordinal);
+        Assert.DoesNotContain("provisioning.preview.weekdays", viewModel, StringComparison.Ordinal);
+        foreach (string language in new[] { "pt-BR", "en-US" })
+        {
+            var catalog = ReadCatalog(language);
+            Assert.DoesNotContain("provisioning.preview.calendarDate", catalog.Keys);
+            Assert.DoesNotContain("provisioning.preview.weekdays", catalog.Keys);
+        }
     }
 
     private static string FileFromStore(string path) => Path.Combine(Root, "src", "WinProvision.Store", path);
