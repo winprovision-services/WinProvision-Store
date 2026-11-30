@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using Windows.UI;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -127,6 +128,8 @@ public sealed partial class ProvisioningViewModel : ObservableObject
     public string PreviewNoNotifications => Copy("preview.noNotifications");
     public string PreviewCalendarDate => Copy("preview.calendarDate");
     public string PreviewWeekdays => Copy("preview.weekdays");
+    public string PreviewCalendarFirstWeek => FormatCalendarDays(18, 24);
+    public string PreviewCalendarSecondWeek => FormatCalendarDays(25, 31);
     public string PreviewWeather => Copy("preview.weather");
     public string PreviewCity => Copy("preview.city");
     public string PreviewAgenda => Copy("preview.agenda");
@@ -191,6 +194,12 @@ public sealed partial class ProvisioningViewModel : ObservableObject
 
     private string Copy(string key, params CopyArgument[] arguments) => _copy.Get(new($"provisioning.{key}"), arguments);
 
+    private string FormatCalendarDays(int first, int last)
+    {
+        CultureInfo culture = CultureInfo.GetCultureInfo(_copy.Language);
+        return string.Join("   ", Enumerable.Range(first, last - first + 1).Select(day => day.ToString(culture)));
+    }
+
     private void CopyProvider_Changed(object? sender, EventArgs e) => UpdateCopy();
 
     private void UpdateCopy()
@@ -207,7 +216,7 @@ public sealed partial class ProvisioningViewModel : ObservableObject
         foreach (ProvisioningWallpaperOption option in WallpaperOptions.Where(item => item.IsLocalChoice))
             option.UpdateLocalChoiceLabel(Copy("ui.chooseLocalImage"));
         UpdateChoiceOptions();
-        foreach (string property in new[] { nameof(PageSubtitle), nameof(ProfileSection), nameof(IdentificationHeader), nameof(ProfileNameLabel), nameof(ProfileNamePlaceholder), nameof(CreatorLabel), nameof(OptionalPlaceholder), nameof(DeviceNameLabel), nameof(DeviceNamePlaceholder), nameof(CustomizationSection), nameof(AppearanceHeader), nameof(SystemThemeLabel), nameof(AppsThemeLabel), nameof(AccentColorLabel), nameof(CustomAccentLabel), nameof(TaskbarAlignmentLabel), nameof(TaskbarSearchLabel), nameof(TaskbarAutoHideLabel), nameof(WallpaperLabel), nameof(ImagesAvailableLabel), nameof(ChooseLocalImageLabel), nameof(SystemExplorerHeader), nameof(PowerPlanLabel), nameof(FileExtensionsLabel), nameof(HiddenFilesLabel), nameof(OpenThisPcLabel), nameof(DesktopPreviewLabel), nameof(PreviewComputer), nameof(PreviewRecycleBin), nameof(PreviewFiles), nameof(PreviewSearchStart), nameof(PreviewPinned), nameof(PreviewAllApps), nameof(PreviewEmail), nameof(PreviewPhotos), nameof(PreviewSettingsShort), nameof(PreviewExplorer), nameof(PreviewCalendar), nameof(PreviewSecurity), nameof(PreviewRecommended), nameof(PreviewMore), nameof(PreviewRecentDocument), nameof(PreviewRecent), nameof(PreviewFileExplorer), nameof(PreviewApplication), nameof(PreviewDownloads), nameof(PreviewRecentSheet), nameof(PreviewUser), nameof(PreviewSearchPlaceholder), nameof(PreviewSearchTabs), nameof(PreviewTopApps), nameof(PreviewQuickSettings), nameof(PreviewConnectivity), nameof(PreviewBrightness), nameof(PreviewVolume), nameof(PreviewPower), nameof(PreviewNotifications), nameof(PreviewNoNotifications), nameof(PreviewCalendarDate), nameof(PreviewWeekdays), nameof(PreviewWeather), nameof(PreviewCity), nameof(PreviewAgenda), nameof(PreviewNoEvents), nameof(PreviewNews), nameof(PreviewSearchButton), nameof(PreviewTaskView), nameof(PreviewHiddenTaskbar), nameof(PreviewSystemTray), nameof(PreviewSearch), nameof(PreviewOpenStart), nameof(PreviewOpenSearch), nameof(PreviewOpenHiddenIcons), nameof(PreviewOpenNotifications), nameof(PreviewWidgets) })
+        foreach (string property in new[] { nameof(PageSubtitle), nameof(ProfileSection), nameof(IdentificationHeader), nameof(ProfileNameLabel), nameof(ProfileNamePlaceholder), nameof(CreatorLabel), nameof(OptionalPlaceholder), nameof(DeviceNameLabel), nameof(DeviceNamePlaceholder), nameof(CustomizationSection), nameof(AppearanceHeader), nameof(SystemThemeLabel), nameof(AppsThemeLabel), nameof(AccentColorLabel), nameof(CustomAccentLabel), nameof(TaskbarAlignmentLabel), nameof(TaskbarSearchLabel), nameof(TaskbarAutoHideLabel), nameof(WallpaperLabel), nameof(ImagesAvailableLabel), nameof(ChooseLocalImageLabel), nameof(SystemExplorerHeader), nameof(PowerPlanLabel), nameof(FileExtensionsLabel), nameof(HiddenFilesLabel), nameof(OpenThisPcLabel), nameof(DesktopPreviewLabel), nameof(PreviewComputer), nameof(PreviewRecycleBin), nameof(PreviewFiles), nameof(PreviewSearchStart), nameof(PreviewPinned), nameof(PreviewAllApps), nameof(PreviewEmail), nameof(PreviewPhotos), nameof(PreviewSettingsShort), nameof(PreviewExplorer), nameof(PreviewCalendar), nameof(PreviewSecurity), nameof(PreviewRecommended), nameof(PreviewMore), nameof(PreviewRecentDocument), nameof(PreviewRecent), nameof(PreviewFileExplorer), nameof(PreviewApplication), nameof(PreviewDownloads), nameof(PreviewRecentSheet), nameof(PreviewUser), nameof(PreviewSearchPlaceholder), nameof(PreviewSearchTabs), nameof(PreviewTopApps), nameof(PreviewQuickSettings), nameof(PreviewConnectivity), nameof(PreviewBrightness), nameof(PreviewVolume), nameof(PreviewPower), nameof(PreviewNotifications), nameof(PreviewNoNotifications), nameof(PreviewCalendarDate), nameof(PreviewWeekdays), nameof(PreviewCalendarFirstWeek), nameof(PreviewCalendarSecondWeek), nameof(PreviewWeather), nameof(PreviewCity), nameof(PreviewAgenda), nameof(PreviewNoEvents), nameof(PreviewNews), nameof(PreviewSearchButton), nameof(PreviewTaskView), nameof(PreviewHiddenTaskbar), nameof(PreviewSystemTray), nameof(PreviewSearch), nameof(PreviewOpenStart), nameof(PreviewOpenSearch), nameof(PreviewOpenHiddenIcons), nameof(PreviewOpenNotifications), nameof(PreviewWidgets) })
             OnPropertyChanged(property);
         OnPropertyChanged(nameof(ThemeOptions)); OnPropertyChanged(nameof(AccentOptions));
         OnPropertyChanged(nameof(AlignmentOptions)); OnPropertyChanged(nameof(SearchOptions));

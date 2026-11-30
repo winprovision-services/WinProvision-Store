@@ -433,6 +433,8 @@ public sealed class PilotCopyTests
         Assert.True(lanAccessibleName.StartsWith("{", StringComparison.Ordinal),
             $"Views/SettingsPage.xaml (LAN): literal visível detectado: \"{lanAccessibleName}\"");
         string provisioningXaml = File.ReadAllText(FileFromStore("Views/ProvisioningPage.xaml"));
+        Assert.DoesNotContain("Text=\"18   19", provisioningXaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Text=\"25   26", provisioningXaml, StringComparison.Ordinal);
         var provisioningDocument = XDocument.Load(FileFromStore("Views/ProvisioningPage.xaml"));
         var provisioningTitle = provisioningDocument.Descendants().Single(element =>
             element.Attribute("Style")?.Value == "{StaticResource FluentPageTitleStyle}");
