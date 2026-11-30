@@ -420,7 +420,19 @@ public sealed class PilotCopyTests
         Assert.DoesNotContain("Text=\"Hash ✓\"", settingsXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Text=\"Hash —\"", settingsXaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Text=\"{Binding SignatureStatus}\"", settingsXaml, StringComparison.Ordinal);
+        var settingsDocument = XDocument.Parse(settingsXaml);
+        var lanTokenBox = settingsDocument.Descendants().Single(element =>
+            element.Attributes().Any(attribute => attribute.Name.LocalName == "Name" && attribute.Value == "LanServerTokenPasswordBox"));
+        string? lanAccessibleName = lanTokenBox.Attributes().Single(attribute => attribute.Name.LocalName == "AutomationProperties.Name").Value;
+        Assert.True(lanAccessibleName.StartsWith("{", StringComparison.Ordinal),
+            $"Views/SettingsPage.xaml (LAN): literal visível detectado: \"{lanAccessibleName}\"");
         string provisioningXaml = File.ReadAllText(FileFromStore("Views/ProvisioningPage.xaml"));
+        var provisioningDocument = XDocument.Load(FileFromStore("Views/ProvisioningPage.xaml"));
+        var provisioningTitle = provisioningDocument.Descendants().Single(element =>
+            element.Attribute("Style")?.Value == "{StaticResource FluentPageTitleStyle}");
+        string? provisioningTitleText = provisioningTitle.Attribute("Text")?.Value;
+        Assert.True(provisioningTitleText?.StartsWith("{", StringComparison.Ordinal) == true,
+            $"Views/ProvisioningPage.xaml: literal visível detectado: \"{provisioningTitleText}\"");
         Assert.Contains("Text=\"{Binding PageTitle}\"", provisioningXaml, StringComparison.Ordinal);
         Assert.Contains("Content=\"{Binding SaveActionLabel}\"", provisioningXaml, StringComparison.Ordinal);
         Assert.Contains("Content=\"{Binding ImportActionLabel}\"", provisioningXaml, StringComparison.Ordinal);
