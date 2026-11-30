@@ -115,7 +115,10 @@ public sealed class PilotCopyTests
             "ViewModels/StorefrontViewModel.cs", "Services/ManualInstallPresentationService.cs",
             "Views/CollectionsPage.xaml", "Views/CollectionsPage.xaml.cs", "ViewModels/CollectionsViewModel.cs",
             "ViewModels/CollectionsPackageScreenProvider.cs", "Views/ProvisioningPage.xaml", "ViewModels/ProvisioningViewModel.cs",
-            "ViewModels/SettingsViewModel.cs", "ViewModels/SettingsViewModel.Lan.cs", "Views/SettingsPage.xaml"
+            "ViewModels/SettingsViewModel.cs", "ViewModels/SettingsViewModel.Lan.cs", "Views/SettingsPage.xaml",
+            "Views/OfficePage.xaml", "Views/OfficePreferencesPage.xaml", "Views/OfficePreferencesPage.xaml.cs",
+            "ViewModels/OfficeViewModel.cs", "ViewModels/OfficePackageScreenProvider.cs", "Services/OfficePageCatalogService.cs",
+            "Assets/office-page.json"
         ];
         string source = string.Join("\n", sources.Select(FileFromStore).Select(File.ReadAllText));
         HashSet<string> mapped = MappedKeys().Select(key => key.Value).ToHashSet(StringComparer.Ordinal);
@@ -137,6 +140,8 @@ public sealed class PilotCopyTests
                 || source.Contains($"\"{stem["discover.".Length..]}\"", StringComparison.Ordinal), stem);
         Assert.Contains("EmptyState(\"discover.error\")", source, StringComparison.Ordinal);
         Assert.All(english.Keys, key => Assert.Contains(key, portuguese.Keys));
+        foreach (string key in portuguese.Keys.Where(key => key.StartsWith("office.", StringComparison.Ordinal)))
+            Assert.Contains(key, english.Keys);
         Assert.All(portuguese.Keys.Where(key => !key.StartsWith("empty.", StringComparison.Ordinal)
                                                 && !key.StartsWith("history.", StringComparison.Ordinal)
                                                 && !key.StartsWith("packages.", StringComparison.Ordinal)),
@@ -161,6 +166,7 @@ public sealed class PilotCopyTests
             string stem = key.EndsWith(".one") || key.EndsWith(".other") ? key[..key.LastIndexOf('.')] : key;
             Assert.True(mapped.Contains(key) || source.Contains($"\"{stem}\"", StringComparison.Ordinal)
                 || source.Contains(key, StringComparison.Ordinal)
+                || key.StartsWith("office.", StringComparison.Ordinal) && source.Contains(key["office.".Length..], StringComparison.Ordinal)
                 || key.StartsWith("installed.", StringComparison.Ordinal)
                 || key.StartsWith("updates.", StringComparison.Ordinal)
                 || key.StartsWith("discover.", StringComparison.Ordinal), key);
@@ -177,7 +183,9 @@ public sealed class PilotCopyTests
             .Where(key => !key.StartsWith("operations.output.history"))
             .Distinct(StringComparer.Ordinal);
         foreach (string key in copyKeysInUi)
-            Assert.True(portuguese.ContainsKey(key) || portuguese.ContainsKey(key + ".one"), key);
+            Assert.True(portuguese.ContainsKey(key) || portuguese.ContainsKey(key + ".one")
+                || portuguese.ContainsKey("office." + key) && (source.Contains($"Copy(\"{key}\")", StringComparison.Ordinal)
+                    || source.Contains($"SetStatus(\"{key}\")", StringComparison.Ordinal)), key);
 
         foreach (string key in portuguese.Keys.Where(key =>
                      key.StartsWith("installed.status.", StringComparison.Ordinal)
@@ -215,6 +223,7 @@ public sealed class PilotCopyTests
         Assert.Contains("collections", titles);
         Assert.Contains("discover.error", titles);
         Assert.Contains("lan.installers", titles);
+        Assert.Contains("office", titles);
         foreach (string area in titles)
         {
             EmptyStateDescription portuguese = describe.EmptyState(area);
@@ -418,6 +427,21 @@ public sealed class PilotCopyTests
         Assert.Contains("Content=\"{Binding ExportActionLabel}\"", provisioningXaml, StringComparison.Ordinal);
         string provisioningViewModel = File.ReadAllText(FileFromStore("ViewModels/ProvisioningViewModel.cs"));
         Assert.DoesNotMatch("(?:StatusText|WallpaperCatalogStatusText)\\s*=\\s*\\$?\"[^\"]*[À-ž]", provisioningViewModel);
+        var officeXaml = XDocument.Load(FileFromStore("Views/OfficePreferencesPage.xaml"));
+        foreach (var element in officeXaml.Descendants())
+        foreach (var attribute in element.Attributes())
+        {
+            bool textAttribute = attribute.Name.LocalName is "Text" or "Content" or "Header" or "Description" or "PlaceholderText" or "ToolTip" or "AutomationProperties.Name";
+            if (textAttribute && !string.IsNullOrWhiteSpace(attribute.Value))
+                Assert.True(attribute.Value.StartsWith("{", StringComparison.Ordinal),
+                    $"Views/OfficePreferencesPage.xaml: literal visível detectado: \"{attribute.Value}\"");
+        }
+        string officeViewModel = File.ReadAllText(FileFromStore("ViewModels/OfficeViewModel.cs"));
+        Assert.DoesNotMatch("(?:StatusText|InstalledSummary|LastCheckedText|UnsupportedInstallationsText)\\s*=\\s*\\$?\"[^\"]*[À-ž]", officeViewModel);
+        Assert.DoesNotMatch("ConfirmAsync\\s*\\(\\s*\"", officeViewModel);
+        Assert.DoesNotContain("exception.Message", officeViewModel, StringComparison.Ordinal);
+        string officeProvider = File.ReadAllText(FileFromStore("ViewModels/OfficePackageScreenProvider.cs"));
+        Assert.DoesNotMatch("(?:EmptyTitle|EmptyMessage|Subtitle|SelectionHelpText)\\s*=\\s*\\$?\"[^\"]*[À-ž]", officeProvider);
 
         string viewModel = File.ReadAllText(FileFromStore("ViewModels/OperationsViewModel.cs"));
         Assert.DoesNotContain("RouteLabel", viewModel, StringComparison.Ordinal);
@@ -466,7 +490,7 @@ public sealed class PilotCopyTests
             yield return OperationCopy.Failure(reason);
         yield return OperationCopy.NetworkFailure();
         foreach (string language in new[] { "pt-BR", "en-US" })
-        foreach (string area in new[] { "installed", "updates", "discover", "collections", "provisioning", "lan" })
+        foreach (string area in new[] { "installed", "updates", "discover", "collections", "provisioning", "lan", "office" })
         foreach (string key in ReadCatalog(language).Keys.Where(key => key.StartsWith(area + ".", StringComparison.Ordinal)
             || key.StartsWith("empty." + area + ".", StringComparison.Ordinal)))
             yield return new CopyKey(key);

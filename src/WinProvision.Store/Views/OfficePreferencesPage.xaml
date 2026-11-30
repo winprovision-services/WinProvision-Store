@@ -29,66 +29,66 @@
         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{StaticResource PackageManagerControlSpacing}"
                     Margin="{StaticResource PageHeaderMargin}">
             <Button x:Name="OfficePreferencesBackButton" Style="{StaticResource PackageManagerIconButtonStyle}"
-                    AutomationProperties.Name="Voltar para Office" Click="Back_Click" VerticalAlignment="Center">
+                    AutomationProperties.Name="{x:Bind ViewModel.BackLabel, Mode=OneWay}" Click="Back_Click" VerticalAlignment="Center">
                 <icons:AppIconElement Key="{icons:IconKey Key=ActionSettings}" />
             </Button>
-            <TextBlock Text="Configurações do Office" Style="{StaticResource FluentPageTitleStyle}"
+            <TextBlock Text="{x:Bind ViewModel.PreferencesTitle, Mode=OneWay}" Style="{StaticResource FluentPageTitleStyle}"
                        VerticalAlignment="Center" />
         </StackPanel>
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="{StaticResource PackageManagerScrollContentMargin}" Spacing="12">
                 <Border Style="{StaticResource PackageManagerSettingsCardStyle}" Padding="20">
                     <StackPanel Spacing="12">
-                        <TextBlock Text="Produto" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Text="{x:Bind ViewModel.ProductSectionTitle, Mode=OneWay}" FontSize="18" FontWeight="SemiBold" />
                         <Grid ColumnSpacing="16" RowSpacing="10">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                            <ComboBox Header="Categoria" ItemsSource="{Binding Categories}"
+                            <ComboBox Header="{x:Bind ViewModel.CategoryLabel, Mode=OneWay}" ItemsSource="{x:Bind ViewModel.Categories, Mode=OneWay}"
                                       ItemTemplate="{StaticResource OfficeCategoryTemplate}"
-                                      SelectedItem="{Binding SelectedCategory, Mode=TwoWay}" />
-                            <ComboBox Grid.Column="1" Header="Produto" ItemsSource="{Binding Plans}"
+                                      SelectedItem="{x:Bind ViewModel.SelectedCategory, Mode=TwoWay}" />
+                            <ComboBox Grid.Column="1" Header="{x:Bind ViewModel.ProductLabel, Mode=OneWay}" ItemsSource="{x:Bind ViewModel.Plans, Mode=OneWay}"
                                       ItemTemplate="{StaticResource OfficePlanTemplate}"
-                                      SelectedItem="{Binding SelectedPlan, Mode=TwoWay}" />
-                            <ComboBox Grid.Row="1" Header="Canal" ItemsSource="{Binding Channels}"
+                                      SelectedItem="{x:Bind ViewModel.SelectedPlan, Mode=TwoWay}" />
+                            <ComboBox Grid.Row="1" Header="{x:Bind ViewModel.ChannelLabel, Mode=OneWay}" ItemsSource="{x:Bind ViewModel.Channels, Mode=OneWay}"
                                       ItemTemplate="{StaticResource OfficeChannelTemplate}"
-                                      SelectedItem="{Binding SelectedChannel, Mode=TwoWay}"
-                                      IsEnabled="{Binding IsChannelEnabled}" />
-                            <ComboBox Grid.Row="1" Grid.Column="1" Header="Arquitetura" ItemsSource="{Binding ArchitectureOptions}"
+                                      SelectedItem="{x:Bind ViewModel.SelectedChannel, Mode=TwoWay}"
+                                      IsEnabled="{x:Bind ViewModel.IsChannelEnabled, Mode=OneWay}" />
+                            <ComboBox Grid.Row="1" Grid.Column="1" Header="{x:Bind ViewModel.ArchitectureLabel, Mode=OneWay}" ItemsSource="{x:Bind ViewModel.ArchitectureOptions, Mode=OneWay}"
                                       ItemTemplate="{StaticResource OfficeSelectorTemplate}"
-                                      SelectedValuePath="Id" SelectedValue="{Binding Architecture, Mode=TwoWay}" />
-                            <ComboBox Grid.Row="2" Header="Idioma" ItemsSource="{Binding LanguageOptions}"
+                                      SelectedItem="{x:Bind ViewModel.SelectedArchitectureOption, Mode=TwoWay}" />
+                            <ComboBox Grid.Row="2" Header="{x:Bind ViewModel.LanguageLabel, Mode=OneWay}" ItemsSource="{x:Bind ViewModel.LanguageOptions, Mode=OneWay}"
                                       ItemTemplate="{StaticResource OfficeSelectorTemplate}"
-                                      SelectedValuePath="Id" SelectedValue="{Binding LanguageId, Mode=TwoWay}" />
-                            <ComboBox Grid.Row="2" Grid.Column="1" Header="Interface" ItemsSource="{Binding DisplayOptions}"
+                                      SelectedItem="{x:Bind ViewModel.SelectedLanguageOption, Mode=TwoWay}" />
+                            <ComboBox Grid.Row="2" Grid.Column="1" Header="{x:Bind ViewModel.InterfaceLabel, Mode=OneWay}" ItemsSource="{x:Bind ViewModel.DisplayOptions, Mode=OneWay}"
                                       ItemTemplate="{StaticResource OfficeSelectorTemplate}"
-                                      SelectedValuePath="Id" SelectedValue="{Binding DisplayMode, Mode=TwoWay}" />
+                                      SelectedItem="{x:Bind ViewModel.SelectedDisplayOption, Mode=TwoWay}" />
                         </Grid>
                     </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource PackageManagerSettingsCardStyle}" Padding="20">
                     <StackPanel Spacing="8">
-                        <TextBlock Text="Instalação e atualizações" FontSize="18" FontWeight="SemiBold" />
-                        <CheckBox Content="Baixar antes de instalar" IsChecked="{Binding DownloadBeforeInstall, Mode=TwoWay}" />
-                        <CheckBox Content="Atualizações automáticas" IsChecked="{Binding RequestedAutoUpdatesEnabled, Mode=TwoWay}"
+                        <TextBlock Text="{x:Bind ViewModel.InstallSectionTitle, Mode=OneWay}" FontSize="18" FontWeight="SemiBold" />
+                        <CheckBox Content="{x:Bind ViewModel.DownloadBeforeInstallLabel, Mode=OneWay}" IsChecked="{x:Bind ViewModel.DownloadBeforeInstall, Mode=TwoWay}" />
+                        <CheckBox Content="{x:Bind ViewModel.AutoUpdatesLabel, Mode=OneWay}" IsChecked="{x:Bind ViewModel.RequestedAutoUpdatesEnabled, Mode=TwoWay}"
                                   Checked="AutoUpdates_Changed" Unchecked="AutoUpdates_Changed" />
-                        <TextBlock Text="A alteração da política é aplicada ao Office instalado."
+                        <TextBlock Text="{x:Bind ViewModel.AutoUpdatesDescription, Mode=OneWay}"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                    FontSize="{StaticResource PackageManagerDescriptionFontSize}" />
-                        <Button Content="Aplicar configuração de atualização" Command="{Binding ApplyAutoUpdatesCommand}"
-                                IsEnabled="{Binding CanEditUpdatePreference}"
+                        <Button Content="{x:Bind ViewModel.ApplyUpdateAction, Mode=OneWay}" Command="{x:Bind ViewModel.ApplyAutoUpdatesCommand}"
+                                IsEnabled="{x:Bind ViewModel.CanEditUpdatePreference, Mode=OneWay}"
                                 Style="{StaticResource PackageManagerActionButtonStyle}"
-                                Visibility="{Binding HasInstalledProducts, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                Visibility="{x:Bind ViewModel.HasInstalledProducts, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                     </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource PackageManagerSettingsCardStyle}" Padding="20">
-                    <Expander Header="Opções avançadas" IsExpanded="False">
+                    <Expander Header="{x:Bind ViewModel.AdvancedOptionsTitle, Mode=OneWay}" IsExpanded="False">
                         <StackPanel Spacing="12" Margin="0,12,0,0">
-                            <TextBlock Text="Idiomas adicionais" FontWeight="SemiBold" />
-                            <ItemsControl ItemsSource="{Binding AdditionalLanguages}" ItemTemplate="{StaticResource OfficeToggleTemplate}" />
-                            <TextBlock Text="Componentes a excluir" FontWeight="SemiBold" Margin="0,8,0,0" />
-                            <ItemsControl ItemsSource="{Binding ExcludedComponents}" ItemTemplate="{StaticResource OfficeToggleTemplate}" />
+                            <TextBlock Text="{x:Bind ViewModel.AdditionalLanguagesTitle, Mode=OneWay}" FontWeight="SemiBold" />
+                            <ItemsControl ItemsSource="{x:Bind ViewModel.AdditionalLanguages, Mode=OneWay}" ItemTemplate="{StaticResource OfficeToggleTemplate}" />
+                            <TextBlock Text="{x:Bind ViewModel.ExcludedComponentsTitle, Mode=OneWay}" FontWeight="SemiBold" Margin="0,8,0,0" />
+                            <ItemsControl ItemsSource="{x:Bind ViewModel.ExcludedComponents, Mode=OneWay}" ItemTemplate="{StaticResource OfficeToggleTemplate}" />
                         </StackPanel>
                     </Expander>
                 </Border>

@@ -1,0 +1,610 @@
+{
+  "empty.office.title": {
+    "role": "Title",
+    "text": "Nenhum aplicativo"
+  },
+  "empty.office.subtitle": {
+    "role": "Subtitle",
+    "text": "Ajustar a pesquisa para ver aplicativos"
+  },
+  "office.page.title": {
+    "role": "Title",
+    "text": "Office"
+  },
+  "office.subtitle": {
+    "role": "Subtitle",
+    "text": "{selected} de {applicable} aplicativos · {state}"
+  },
+  "office.search.placeholder": {
+    "role": "Hint",
+    "text": "Pesquisar aplicativo"
+  },
+  "office.selection": {
+    "role": "Status",
+    "text": "{count} selecionados"
+  },
+  "office.selection.one": {
+    "role": "Status",
+    "text": "{count} selecionado"
+  },
+  "office.selection.other": {
+    "role": "Status",
+    "text": "{count} selecionados"
+  },
+  "office.selection.mainProduct": {
+    "role": "Hint",
+    "text": "Este aplicativo já é o produto principal"
+  },
+  "office.selection.incompatible": {
+    "role": "Hint",
+    "text": "Não compatível com o produto e o canal"
+  },
+  "office.selection.notIncluded": {
+    "role": "Hint",
+    "text": "Este aplicativo não faz parte de {product}"
+  },
+  "office.product.unknown": {
+    "role": "Status",
+    "text": "este produto"
+  },
+  "office.action.apply": {
+    "role": "Action",
+    "text": "Aplicar"
+  },
+  "office.action.install": {
+    "role": "Action",
+    "text": "Instalar"
+  },
+  "office.action.uninstall": {
+    "role": "Action",
+    "text": "Desinstalar"
+  },
+  "office.action.selectAll": {
+    "role": "Action",
+    "text": "Selecionar todos"
+  },
+  "office.action.deselectAll": {
+    "role": "Action",
+    "text": "Desmarcar todos"
+  },
+  "office.action.addCollection": {
+    "role": "MenuAction",
+    "text": "Adicionar à coleção"
+  },
+  "office.action.refresh": {
+    "role": "MenuAction",
+    "text": "Verificar novamente"
+  },
+  "office.action.openFolder": {
+    "role": "MenuAction",
+    "text": "Abrir pasta"
+  },
+  "office.action.applyUpdate": {
+    "role": "Action",
+    "text": "Aplicar atualização"
+  },
+  "office.filter.selected": {
+    "role": "Hint",
+    "text": "Somente selecionados"
+  },
+  "office.label.back": {
+    "role": "Hint",
+    "text": "Voltar para Office"
+  },
+  "office.preferences.title": {
+    "role": "Title",
+    "text": "Preferências do Office"
+  },
+  "office.section.product": {
+    "role": "Title",
+    "text": "Produto"
+  },
+  "office.label.category": {
+    "role": "Hint",
+    "text": "Categoria"
+  },
+  "office.label.product": {
+    "role": "Hint",
+    "text": "Produto"
+  },
+  "office.label.channel": {
+    "role": "Hint",
+    "text": "Frequência de atualização"
+  },
+  "office.label.architecture": {
+    "role": "Hint",
+    "text": "Versão do aplicativo"
+  },
+  "office.label.language": {
+    "role": "Hint",
+    "text": "Idioma"
+  },
+  "office.label.interface": {
+    "role": "Hint",
+    "text": "Interface"
+  },
+  "office.section.installUpdates": {
+    "role": "Title",
+    "text": "Instalação e atualizações"
+  },
+  "office.label.downloadBeforeInstall": {
+    "role": "Hint",
+    "text": "Baixar antes de instalar"
+  },
+  "office.label.autoUpdates": {
+    "role": "Hint",
+    "text": "Atualizações automáticas"
+  },
+  "office.description.autoUpdates": {
+    "role": "Subtitle",
+    "text": "Aplicar a preferência ao Office instalado"
+  },
+  "office.section.advanced": {
+    "role": "Title",
+    "text": "Opções avançadas"
+  },
+  "office.section.additionalLanguages": {
+    "role": "Title",
+    "text": "Idiomas adicionais"
+  },
+  "office.section.excludedComponents": {
+    "role": "Title",
+    "text": "Componentes a excluir"
+  },
+  "office.architecture.64": {
+    "role": "Hint",
+    "text": "64 bits"
+  },
+  "office.architecture.32": {
+    "role": "Hint",
+    "text": "32 bits"
+  },
+  "office.language.ptbr": {
+    "role": "Hint",
+    "text": "Português (Brasil)"
+  },
+  "office.language.enus": {
+    "role": "Hint",
+    "text": "Inglês (Estados Unidos)"
+  },
+  "office.display.silent": {
+    "role": "Hint",
+    "text": "Oculta"
+  },
+  "office.display.visible": {
+    "role": "Hint",
+    "text": "Visível"
+  },
+  "office.status.optionUnavailable": {
+    "role": "Status",
+    "text": "Opção indisponível"
+  },
+  "office.hint.channelApplied": {
+    "role": "Hint",
+    "text": "Aplicar ao produto e aos adicionais compatíveis"
+  },
+  "office.label.fixedByEdition": {
+    "role": "Hint",
+    "text": "Definido pela edição"
+  },
+  "office.hint.channelFixed": {
+    "role": "Hint",
+    "text": "Definido por esta edição"
+  },
+  "office.status.selectionAdjusted": {
+    "role": "Status",
+    "text": "Seleção ajustada ao produto"
+  },
+  "office.error.selectProduct": {
+    "role": "Status",
+    "text": "Selecionar um produto"
+  },
+  "office.error.downloadCombination": {
+    "role": "Status",
+    "text": "Selecionar produto e idioma"
+  },
+  "office.error.invalidConfiguration": {
+    "role": "Status",
+    "text": "Revisar configuração"
+  },
+  "office.error.openFolder": {
+    "role": "Status",
+    "text": "Não foi possível abrir a pasta"
+  },
+  "office.confirm.install.message": {
+    "role": "DialogMessage",
+    "text": "Instalar {product}? Aplicativos a excluir ({excludedCount}): {excluded}. Produtos adicionais ({additionalCount}): {additional}. Os aplicativos do Office poderão ser fechados durante a instalação."
+  },
+  "office.confirm.apply.title": {
+    "role": "Title",
+    "text": "Aplicar alterações"
+  },
+  "office.confirm.install.title": {
+    "role": "Title",
+    "text": "Instalar o Office"
+  },
+  "office.status.applying": {
+    "role": "Status",
+    "text": "Aplicando alterações"
+  },
+  "office.status.installing": {
+    "role": "Status",
+    "text": "Instalando"
+  },
+  "office.error.install": {
+    "role": "Status",
+    "text": "Falha na instalação"
+  },
+  "office.status.installCanceled": {
+    "role": "Status",
+    "text": "Instalação cancelada"
+  },
+  "office.status.savedToCollection": {
+    "role": "Status",
+    "text": "Salvo na coleção"
+  },
+  "office.error.saveToCollection": {
+    "role": "Status",
+    "text": "Não foi possível salvar"
+  },
+  "office.error.operationInProgress": {
+    "role": "Status",
+    "text": "Aguardar operação atual"
+  },
+  "office.confirm.remove.title": {
+    "role": "Title",
+    "text": "Desinstalar o Office"
+  },
+  "office.confirm.remove.message": {
+    "role": "DialogMessage",
+    "text": "Remover os produtos do Office detectados. Documentos e arquivos pessoais não serão removidos. Configurações e dados temporários do Office poderão ser removidos. Continuar?"
+  },
+  "office.confirm.remove.withStore": {
+    "role": "DialogMessage",
+    "text": "Remover os produtos do Office detectados. Também será possível remover o aplicativo obtido pela Microsoft Store. Documentos e arquivos pessoais não serão removidos. Continuar?"
+  },
+  "office.status.removing": {
+    "role": "Status",
+    "text": "Desinstalando"
+  },
+  "office.operation.remove.label": {
+    "role": "Status",
+    "text": "Remover o Office"
+  },
+  "office.status.removed": {
+    "role": "Status",
+    "text": "Office removido"
+  },
+  "office.error.remove": {
+    "role": "Status",
+    "text": "Falha na desinstalação"
+  },
+  "office.status.verified": {
+    "role": "Status",
+    "text": "Verificado às {date}"
+  },
+  "office.status.unsupportedInstallations": {
+    "role": "Status",
+    "text": "Instalação incompatível"
+  },
+  "office.status.storeProductsDetected": {
+    "role": "Status",
+    "text": "Aplicativo da Store detectado"
+  },
+  "office.hint.removeAvailable": {
+    "role": "Hint",
+    "text": "Remover produtos detectados"
+  },
+  "office.hint.removeUnavailable": {
+    "role": "Hint",
+    "text": "Instalar o Office para desinstalar"
+  },
+  "office.status.notInstalled": {
+    "role": "Status",
+    "text": "Não instalado"
+  },
+  "office.status.unsupportedDetected": {
+    "role": "Status",
+    "text": "Instalação incompatível"
+  },
+  "office.status.noProducts": {
+    "role": "Status",
+    "text": "Nenhum produto detectado"
+  },
+  "office.label.unknown": {
+    "role": "Status",
+    "text": "Desconhecido"
+  },
+  "office.status.installedSummary": {
+    "role": "TechnicalDetail",
+    "text": "Instalado · Versão {version} · {channel} · {architecture} · {language}"
+  },
+  "office.status.preferenceSaved": {
+    "role": "Status",
+    "text": "Preferência salva"
+  },
+  "office.status.updatesApplied": {
+    "role": "Status",
+    "text": "Preferência aplicada"
+  },
+  "office.error.updatesApply": {
+    "role": "Status",
+    "text": "Falha ao aplicar"
+  },
+  "office.language.es": {
+    "role": "Hint",
+    "text": "Espanhol"
+  },
+  "office.language.fr": {
+    "role": "Hint",
+    "text": "Francês"
+  },
+  "office.language.de": {
+    "role": "Hint",
+    "text": "Alemão"
+  },
+  "office.category.personal": {
+    "role": "Hint",
+    "text": "Microsoft 365"
+  },
+  "office.category.ltsc": {
+    "role": "Hint",
+    "text": "Office LTSC"
+  },
+  "office.category.business": {
+    "role": "Hint",
+    "text": "Microsoft 365 Empresarial"
+  },
+  "office.category.additional": {
+    "role": "Hint",
+    "text": "Visio e Project"
+  },
+  "office.status.installed": {
+    "role": "Status",
+    "text": "Office instalado"
+  },
+  "office.group.status": {
+    "role": "Title",
+    "text": "Estado"
+  },
+  "office.group.product": {
+    "role": "Title",
+    "text": "Produto e atualizações"
+  },
+  "office.group.apps": {
+    "role": "Title",
+    "text": "Aplicativos"
+  },
+  "office.group.locale": {
+    "role": "Title",
+    "text": "Idioma"
+  },
+  "office.group.advanced": {
+    "role": "Title",
+    "text": "Opções avançadas"
+  },
+  "office.group.actions": {
+    "role": "Title",
+    "text": "Ações"
+  },
+  "office.status.title": {
+    "role": "Title",
+    "text": "Instalações detectadas"
+  },
+  "office.status.description": {
+    "role": "Subtitle",
+    "text": "Verificar instalação e atualizações"
+  },
+  "office.product.title": {
+    "role": "Title",
+    "text": "Produto"
+  },
+  "office.product.description": {
+    "role": "Subtitle",
+    "text": "Escolher uma edição do Office"
+  },
+  "office.product.personal": {
+    "role": "Hint",
+    "text": "Microsoft 365"
+  },
+  "office.product.business": {
+    "role": "Hint",
+    "text": "Microsoft 365 Empresarial"
+  },
+  "office.product.ltsc": {
+    "role": "Hint",
+    "text": "Office LTSC"
+  },
+  "office.channel.title": {
+    "role": "Title",
+    "text": "Frequência de atualização"
+  },
+  "office.channel.description": {
+    "role": "Subtitle",
+    "text": "Escolher quando receber atualizações"
+  },
+  "office.channel.current": {
+    "role": "Hint",
+    "text": "Atual"
+  },
+  "office.channel.monthly": {
+    "role": "Hint",
+    "text": "Mensal"
+  },
+  "office.channel.semiannual": {
+    "role": "Hint",
+    "text": "A cada seis meses"
+  },
+  "office.channel.preview": {
+    "role": "Hint",
+    "text": "Acesso antecipado"
+  },
+  "office.architecture.title": {
+    "role": "Title",
+    "text": "Versão do aplicativo"
+  },
+  "office.architecture.description": {
+    "role": "Subtitle",
+    "text": "Escolher a versão de 32 ou 64 bits"
+  },
+  "office.architecture.x64": {
+    "role": "Hint",
+    "text": "64 bits"
+  },
+  "office.architecture.x86": {
+    "role": "Hint",
+    "text": "32 bits"
+  },
+  "office.language.title": {
+    "role": "Title",
+    "text": "Idioma principal"
+  },
+  "office.language.description": {
+    "role": "Subtitle",
+    "text": "Escolher o idioma dos aplicativos"
+  },
+  "office.display.title": {
+    "role": "Title",
+    "text": "Interface de instalação"
+  },
+  "office.display.description": {
+    "role": "Subtitle",
+    "text": "Mostrar a janela durante a instalação"
+  },
+  "office.apps.title": {
+    "role": "Title",
+    "text": "Aplicativos"
+  },
+  "office.apps.description": {
+    "role": "Subtitle",
+    "text": "Escolher quais aplicativos incluir"
+  },
+  "office.app.word": {
+    "role": "Hint",
+    "text": "Word"
+  },
+  "office.app.excel": {
+    "role": "Hint",
+    "text": "Excel"
+  },
+  "office.app.powerpoint": {
+    "role": "Hint",
+    "text": "PowerPoint"
+  },
+  "office.app.outlook": {
+    "role": "Hint",
+    "text": "Outlook"
+  },
+  "office.app.onenote": {
+    "role": "Hint",
+    "text": "OneNote"
+  },
+  "office.app.teams": {
+    "role": "Hint",
+    "text": "Teams"
+  },
+  "office.app.access": {
+    "role": "Hint",
+    "text": "Access"
+  },
+  "office.app.publisher": {
+    "role": "Hint",
+    "text": "Publisher"
+  },
+  "office.exclusions.title": {
+    "role": "Title",
+    "text": "Aplicativos a excluir"
+  },
+  "office.exclusions.description": {
+    "role": "Subtitle",
+    "text": "Escolher componentes opcionais"
+  },
+  "office.exclude.groove": {
+    "role": "Hint",
+    "text": "OneDrive para Empresas (antigo)"
+  },
+  "office.exclude.lync": {
+    "role": "Hint",
+    "text": "Skype para Empresas"
+  },
+  "office.exclude.onedrive": {
+    "role": "Hint",
+    "text": "OneDrive"
+  },
+  "office.exclude.bing": {
+    "role": "Hint",
+    "text": "Complementos do Bing"
+  },
+  "office.auto-updates.title": {
+    "role": "Title",
+    "text": "Atualizações automáticas"
+  },
+  "office.auto-updates.description": {
+    "role": "Subtitle",
+    "text": "Definir a preferência de atualização"
+  },
+  "office.install.title": {
+    "role": "Title",
+    "text": "Instalar ou aplicar alterações"
+  },
+  "office.install.description": {
+    "role": "Subtitle",
+    "text": "Revisar as escolhas antes de continuar"
+  },
+  "office.remove.title": {
+    "role": "Title",
+    "text": "Desinstalar o Office"
+  },
+  "office.remove.description": {
+    "role": "Subtitle",
+    "text": "Remover os produtos do Office detectados"
+  },
+  "office.action.remove": {
+    "role": "Action",
+    "text": "Desinstalar"
+  },
+  "office.channel.semiannualPreview": {
+    "role": "Hint",
+    "text": "Semestral antecipado"
+  },
+  "office.channel.currentPreview": {
+    "role": "Hint",
+    "text": "Atual antecipado"
+  },
+  "office.channel.other": {
+    "role": "Hint",
+    "text": "Outro"
+  },
+  "office.channel.beta": {
+    "role": "Hint",
+    "text": "Versão de teste"
+  },
+  "office.label.none": {
+    "role": "Hint",
+    "text": "Nenhum"
+  },
+  "office.collection.name.withAdditional": {
+    "role": "DialogMessage",
+    "text": "Office — {product} + {additional}"
+  },
+  "office.collection.name": {
+    "role": "DialogMessage",
+    "text": "Office — {product}"
+  },
+  "office.collection.description": {
+    "role": "DialogMessage",
+    "text": "Plano: {product}. Aplicativos incluídos: {apps}. Produtos adicionais: {additional}."
+  },
+  "office.state.notInstalled": {
+    "role": "Status",
+    "text": "Não instalado"
+  },
+  "office.state.installed": {
+    "role": "Status",
+    "text": "Instalado"
+  },
+  "office.state.notIncluded": {
+    "role": "Status",
+    "text": "Não incluído"
+  }
+}

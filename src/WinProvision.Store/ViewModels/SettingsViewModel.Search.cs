@@ -57,7 +57,7 @@ public sealed partial class SettingsViewModel
                 $"{_elevationCatalog.ResolveText(group.TitleTextKey)} {optionLabels} {setting.EffectiveControl} {setting.Kind} {setting.SearchTerms}");
         }
         if (!_applicationPreferences.OfficeModuleEnabled) yield break;
-        var officeCatalogService = new OfficePageCatalogService();
+        var officeCatalogService = new OfficePageCatalogService(_copy);
         ElevationSettingsCatalog office = officeCatalogService.Catalog;
         var officeGroups = office.Groups.ToDictionary(group => group.Key, StringComparer.OrdinalIgnoreCase);
         foreach (ElevationSettingDefinition setting in office.GetSettingsForPage("office"))

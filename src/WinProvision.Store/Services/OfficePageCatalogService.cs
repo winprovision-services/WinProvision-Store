@@ -1,12 +1,12 @@
 using System.Text.Json;
 using WinProvision.Core.Services;
+using WinProvision.Copy;
 
 namespace WinProvision.Store.Services;
 
 public sealed class OfficePageCatalogService
 {
     private const string ResourceName = "WinProvision.Store.Assets.office-page.json";
-    private const string TextResourceName = "WinProvision.Store.Assets.Localization.elevation-settings.pt-BR.json";
     private const string FallbackJson = """
     {"schemaVersion":1,"page":{"id":"office","titleTextKey":"office.page.title","back":true},"groups":[
     {"key":"officeStatus","page":"office","titleTextKey":"office.group.status","searchCategoryKey":"Office","searchCategoryTextKey":"office.page.title","order":0},
@@ -21,31 +21,22 @@ public sealed class OfficePageCatalogService
     {"key":"office.install","group":"officeActions","kind":"info","control":"action","risk":"normal","actionKey":"office.install","actionTextKey":"office.action.install","appliesImmediately":true,"requiresConfirmation":true,"titleTextKey":"office.install.title","descriptionTextKey":"office.install.description"}]}
     """;
     private readonly ElevationSettingsCatalogService _settings = new();
+    private readonly ICopyProvider _copy;
 
-    public OfficePageCatalogService()
+    public OfficePageCatalogService(ICopyProvider copy)
     {
+        _copy = copy;
         Catalog = LoadEmbedded();
         Text = LoadText();
     }
 
     public ElevationSettingsCatalog Catalog { get; }
     public IReadOnlyDictionary<string, string> Text { get; }
-    public string ResolveText(string key) => Text.TryGetValue(key, out string? value) ? value : key;
+    public string ResolveText(string key) => _copy.Get(new(key));
 
     private static IReadOnlyDictionary<string, string> LoadText()
     {
-        try
-        {
-            using Stream stream = typeof(OfficePageCatalogService).Assembly.GetManifestResourceStream(TextResourceName)
-                ?? throw new FileNotFoundException("Recursos pt-BR do Office não encontrados.");
-            return System.Text.Json.JsonSerializer.Deserialize(stream, UiJsonContext.Default.ElevationSettingsText)
-                ?? new Dictionary<string, string>();
-        }
-        catch (Exception exception) when (exception is IOException or JsonException or NotSupportedException)
-        {
-            WinProvisionLog.Warning(exception, "OfficePageCatalog.LoadText");
-            return new Dictionary<string, string>();
-        }
+        return new Dictionary<string, string>();
     }
 
     private ElevationSettingsCatalog LoadEmbedded()

@@ -566,7 +566,7 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
         ? officeProvider.IsActionEnabled(actionId)
         : GetActionCommand(actionId)?.CanExecute(GetActionParameter(actionId)) == true;
 
-    private string GetActionTitle(string id) => Copy($"action.{id}");
+    private string GetActionTitle(string id) => Provider?.GetActionTitle(id) ?? Copy($"action.{id}");
     private ICommand? GetActionCommand(string id, PackageScreenRow? row = null) => Provider?.GetActionCommand(id, row);
     private object? GetActionParameter(string id, PackageScreenRow? row = null) => Provider?.GetActionParameter(id, row);
     private Task ExecuteActionAsync(string actionId, PackageScreenRow? row = null) =>

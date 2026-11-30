@@ -12,6 +12,7 @@ public static partial class CopyRules
         CopyRole.Subtitle => model.Length <= 60,
         CopyRole.Status => model.Length <= 30,
         CopyRole.Hint => model.Length <= 50,
+        CopyRole.DialogMessage => true,
         CopyRole.TechnicalDetail => true,
         _ => false
     };

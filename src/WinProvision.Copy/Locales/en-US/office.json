@@ -1,0 +1,762 @@
+{
+  "empty.office.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "No apps found"
+  },
+  "empty.office.subtitle": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Adjust the search to see apps"
+  },
+  "office.page.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Office"
+  },
+  "office.subtitle": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "{selected} of {applicable} apps · {state}"
+  },
+  "office.search.placeholder": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Search apps"
+  },
+  "office.selection": {
+    "draft": true,
+    "role": "Status",
+    "text": "{count} selected"
+  },
+  "office.selection.one": {
+    "draft": true,
+    "role": "Status",
+    "text": "{count} selected"
+  },
+  "office.selection.other": {
+    "draft": true,
+    "role": "Status",
+    "text": "{count} selected"
+  },
+  "office.selection.mainProduct": {
+    "draft": true,
+    "role": "Hint",
+    "text": "This app is the main product"
+  },
+  "office.selection.incompatible": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Not compatible with this product and channel"
+  },
+  "office.selection.notIncluded": {
+    "draft": true,
+    "role": "Hint",
+    "text": "This app is not part of {product}"
+  },
+  "office.product.unknown": {
+    "draft": true,
+    "role": "Status",
+    "text": "this product"
+  },
+  "office.action.apply": {
+    "draft": true,
+    "role": "Action",
+    "text": "Apply"
+  },
+  "office.action.install": {
+    "draft": true,
+    "role": "Action",
+    "text": "Install"
+  },
+  "office.action.uninstall": {
+    "draft": true,
+    "role": "Action",
+    "text": "Uninstall"
+  },
+  "office.action.selectAll": {
+    "draft": true,
+    "role": "Action",
+    "text": "Select all"
+  },
+  "office.action.deselectAll": {
+    "draft": true,
+    "role": "Action",
+    "text": "Deselect all"
+  },
+  "office.action.addCollection": {
+    "draft": true,
+    "role": "MenuAction",
+    "text": "Add to collection"
+  },
+  "office.action.refresh": {
+    "draft": true,
+    "role": "MenuAction",
+    "text": "Check again"
+  },
+  "office.action.openFolder": {
+    "draft": true,
+    "role": "MenuAction",
+    "text": "Open folder"
+  },
+  "office.action.applyUpdate": {
+    "draft": true,
+    "role": "Action",
+    "text": "Apply updates"
+  },
+  "office.filter.selected": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Selected only"
+  },
+  "office.label.back": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Back to Office"
+  },
+  "office.preferences.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Office preferences"
+  },
+  "office.section.product": {
+    "draft": true,
+    "role": "Title",
+    "text": "Product"
+  },
+  "office.label.category": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Category"
+  },
+  "office.label.product": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Product"
+  },
+  "office.label.channel": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Update frequency"
+  },
+  "office.label.architecture": {
+    "draft": true,
+    "role": "Hint",
+    "text": "App version"
+  },
+  "office.label.language": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Language"
+  },
+  "office.label.interface": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Interface"
+  },
+  "office.section.installUpdates": {
+    "draft": true,
+    "role": "Title",
+    "text": "Installation and updates"
+  },
+  "office.label.downloadBeforeInstall": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Download before installing"
+  },
+  "office.label.autoUpdates": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Automatic updates"
+  },
+  "office.description.autoUpdates": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Apply the preference to installed Office apps"
+  },
+  "office.section.advanced": {
+    "draft": true,
+    "role": "Title",
+    "text": "Advanced options"
+  },
+  "office.section.additionalLanguages": {
+    "draft": true,
+    "role": "Title",
+    "text": "Additional languages"
+  },
+  "office.section.excludedComponents": {
+    "draft": true,
+    "role": "Title",
+    "text": "Components to exclude"
+  },
+  "office.architecture.64": {
+    "draft": true,
+    "role": "Hint",
+    "text": "64-bit"
+  },
+  "office.architecture.32": {
+    "draft": true,
+    "role": "Hint",
+    "text": "32-bit"
+  },
+  "office.language.ptbr": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Portuguese (Brazil)"
+  },
+  "office.language.enus": {
+    "draft": true,
+    "role": "Hint",
+    "text": "English (United States)"
+  },
+  "office.display.silent": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Hidden"
+  },
+  "office.display.visible": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Visible"
+  },
+  "office.status.optionUnavailable": {
+    "draft": true,
+    "role": "Status",
+    "text": "Option unavailable"
+  },
+  "office.hint.channelApplied": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Apply to compatible products"
+  },
+  "office.label.fixedByEdition": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Set by edition"
+  },
+  "office.hint.channelFixed": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Set by this edition"
+  },
+  "office.status.selectionAdjusted": {
+    "draft": true,
+    "role": "Status",
+    "text": "Selection adjusted"
+  },
+  "office.error.selectProduct": {
+    "draft": true,
+    "role": "Status",
+    "text": "Select a product"
+  },
+  "office.error.downloadCombination": {
+    "draft": true,
+    "role": "Status",
+    "text": "Choose product and language"
+  },
+  "office.error.invalidConfiguration": {
+    "draft": true,
+    "role": "Status",
+    "text": "Review settings"
+  },
+  "office.error.openFolder": {
+    "draft": true,
+    "role": "Status",
+    "text": "Could not open the folder"
+  },
+  "office.confirm.install.message": {
+    "draft": true,
+    "role": "DialogMessage",
+    "text": "Install {product}? Apps to exclude ({excludedCount}): {excluded}. Additional products ({additionalCount}): {additional}. Office apps may close during installation."
+  },
+  "office.confirm.apply.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Apply changes"
+  },
+  "office.confirm.install.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Install Office"
+  },
+  "office.status.applying": {
+    "draft": true,
+    "role": "Status",
+    "text": "Applying changes"
+  },
+  "office.status.installing": {
+    "draft": true,
+    "role": "Status",
+    "text": "Installing"
+  },
+  "office.error.install": {
+    "draft": true,
+    "role": "Status",
+    "text": "Installation failed"
+  },
+  "office.status.installCanceled": {
+    "draft": true,
+    "role": "Status",
+    "text": "Installation canceled"
+  },
+  "office.status.savedToCollection": {
+    "draft": true,
+    "role": "Status",
+    "text": "Saved to collection"
+  },
+  "office.error.saveToCollection": {
+    "draft": true,
+    "role": "Status",
+    "text": "Could not save"
+  },
+  "office.error.operationInProgress": {
+    "draft": true,
+    "role": "Status",
+    "text": "Wait for current operation"
+  },
+  "office.confirm.remove.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Uninstall Office"
+  },
+  "office.confirm.remove.message": {
+    "draft": true,
+    "role": "DialogMessage",
+    "text": "Remove detected Office products. Personal documents and files will not be removed. Office settings and temporary data may be removed. Continue?"
+  },
+  "office.confirm.remove.withStore": {
+    "draft": true,
+    "role": "DialogMessage",
+    "text": "Remove detected Office products. You can also remove the app from Microsoft Store. Personal documents and files will not be removed. Continue?"
+  },
+  "office.status.removing": {
+    "draft": true,
+    "role": "Status",
+    "text": "Uninstalling"
+  },
+  "office.operation.remove.label": {
+    "draft": true,
+    "role": "Status",
+    "text": "Remove Office"
+  },
+  "office.status.removed": {
+    "draft": true,
+    "role": "Status",
+    "text": "Office removed"
+  },
+  "office.error.remove": {
+    "draft": true,
+    "role": "Status",
+    "text": "Uninstallation failed"
+  },
+  "office.status.verified": {
+    "draft": true,
+    "role": "Status",
+    "text": "Checked at {date}"
+  },
+  "office.status.unsupportedInstallations": {
+    "draft": true,
+    "role": "Status",
+    "text": "Unsupported installation"
+  },
+  "office.status.storeProductsDetected": {
+    "draft": true,
+    "role": "Status",
+    "text": "Store app detected"
+  },
+  "office.hint.removeAvailable": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Remove detected products"
+  },
+  "office.hint.removeUnavailable": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Install Office to uninstall"
+  },
+  "office.status.notInstalled": {
+    "draft": true,
+    "role": "Status",
+    "text": "Not installed"
+  },
+  "office.status.unsupportedDetected": {
+    "draft": true,
+    "role": "Status",
+    "text": "Unsupported installation"
+  },
+  "office.status.noProducts": {
+    "draft": true,
+    "role": "Status",
+    "text": "No products found"
+  },
+  "office.label.unknown": {
+    "draft": true,
+    "role": "Status",
+    "text": "Unknown"
+  },
+  "office.status.installedSummary": {
+    "draft": true,
+    "role": "TechnicalDetail",
+    "text": "Installed · Version {version} · {channel} · {architecture} · {language}"
+  },
+  "office.status.preferenceSaved": {
+    "draft": true,
+    "role": "Status",
+    "text": "Preference saved"
+  },
+  "office.status.updatesApplied": {
+    "draft": true,
+    "role": "Status",
+    "text": "Preference applied"
+  },
+  "office.error.updatesApply": {
+    "draft": true,
+    "role": "Status",
+    "text": "Could not apply"
+  },
+  "office.language.es": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Spanish"
+  },
+  "office.language.fr": {
+    "draft": true,
+    "role": "Hint",
+    "text": "French"
+  },
+  "office.language.de": {
+    "draft": true,
+    "role": "Hint",
+    "text": "German"
+  },
+  "office.category.personal": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Microsoft 365"
+  },
+  "office.category.ltsc": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Office LTSC"
+  },
+  "office.category.business": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Microsoft 365 Business"
+  },
+  "office.category.additional": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Visio and Project"
+  },
+  "office.status.installed": {
+    "draft": true,
+    "role": "Status",
+    "text": "Office installed"
+  },
+  "office.group.status": {
+    "draft": true,
+    "role": "Title",
+    "text": "Status"
+  },
+  "office.group.product": {
+    "draft": true,
+    "role": "Title",
+    "text": "Product and updates"
+  },
+  "office.group.apps": {
+    "draft": true,
+    "role": "Title",
+    "text": "Apps"
+  },
+  "office.group.locale": {
+    "draft": true,
+    "role": "Title",
+    "text": "Language"
+  },
+  "office.group.advanced": {
+    "draft": true,
+    "role": "Title",
+    "text": "Advanced options"
+  },
+  "office.group.actions": {
+    "draft": true,
+    "role": "Title",
+    "text": "Actions"
+  },
+  "office.status.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Detected installations"
+  },
+  "office.status.description": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Check installation and updates"
+  },
+  "office.product.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Product"
+  },
+  "office.product.description": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Choose an Office edition"
+  },
+  "office.product.personal": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Microsoft 365"
+  },
+  "office.product.business": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Microsoft 365 Business"
+  },
+  "office.product.ltsc": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Office LTSC"
+  },
+  "office.channel.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Update frequency"
+  },
+  "office.channel.description": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Choose when to receive updates"
+  },
+  "office.channel.current": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Current"
+  },
+  "office.channel.monthly": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Monthly"
+  },
+  "office.channel.semiannual": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Every six months"
+  },
+  "office.channel.preview": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Early access"
+  },
+  "office.architecture.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "App version"
+  },
+  "office.architecture.description": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Choose 32-bit or 64-bit"
+  },
+  "office.architecture.x64": {
+    "draft": true,
+    "role": "Hint",
+    "text": "64-bit"
+  },
+  "office.architecture.x86": {
+    "draft": true,
+    "role": "Hint",
+    "text": "32-bit"
+  },
+  "office.language.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Primary language"
+  },
+  "office.language.description": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Choose the apps language"
+  },
+  "office.display.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Installation interface"
+  },
+  "office.display.description": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Show a window during installation"
+  },
+  "office.apps.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Apps"
+  },
+  "office.apps.description": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Choose which apps to include"
+  },
+  "office.app.word": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Word"
+  },
+  "office.app.excel": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Excel"
+  },
+  "office.app.powerpoint": {
+    "draft": true,
+    "role": "Hint",
+    "text": "PowerPoint"
+  },
+  "office.app.outlook": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Outlook"
+  },
+  "office.app.onenote": {
+    "draft": true,
+    "role": "Hint",
+    "text": "OneNote"
+  },
+  "office.app.teams": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Teams"
+  },
+  "office.app.access": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Access"
+  },
+  "office.app.publisher": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Publisher"
+  },
+  "office.exclusions.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Apps to exclude"
+  },
+  "office.exclusions.description": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Choose optional components"
+  },
+  "office.exclude.groove": {
+    "draft": true,
+    "role": "Hint",
+    "text": "OneDrive for Business (legacy)"
+  },
+  "office.exclude.lync": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Skype for Business"
+  },
+  "office.exclude.onedrive": {
+    "draft": true,
+    "role": "Hint",
+    "text": "OneDrive"
+  },
+  "office.exclude.bing": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Bing add-ins"
+  },
+  "office.auto-updates.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Automatic updates"
+  },
+  "office.auto-updates.description": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Set the update preference"
+  },
+  "office.install.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Install or apply changes"
+  },
+  "office.install.description": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Review your choices before continuing"
+  },
+  "office.remove.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Uninstall Office"
+  },
+  "office.remove.description": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Remove detected Office products"
+  },
+  "office.action.remove": {
+    "draft": true,
+    "role": "Action",
+    "text": "Uninstall"
+  },
+  "office.channel.semiannualPreview": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Early access"
+  },
+  "office.channel.currentPreview": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Early access"
+  },
+  "office.channel.other": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Other"
+  },
+  "office.channel.beta": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Preview version"
+  },
+  "office.label.none": {
+    "draft": true,
+    "role": "Hint",
+    "text": "None"
+  },
+  "office.collection.name.withAdditional": {
+    "draft": true,
+    "role": "DialogMessage",
+    "text": "Office — {product} + {additional}"
+  },
+  "office.collection.name": {
+    "draft": true,
+    "role": "DialogMessage",
+    "text": "Office — {product}"
+  },
+  "office.collection.description": {
+    "draft": true,
+    "role": "DialogMessage",
+    "text": "Plan: {product}. Included apps: {apps}. Additional products: {additional}."
+  },
+  "office.state.notInstalled": {
+    "draft": true,
+    "role": "Status",
+    "text": "Not installed"
+  },
+  "office.state.installed": {
+    "draft": true,
+    "role": "Status",
+    "text": "Installed"
+  },
+  "office.state.notIncluded": {
+    "draft": true,
+    "role": "Status",
+    "text": "Not included"
+  }
+}

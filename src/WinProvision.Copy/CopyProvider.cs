@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace WinProvision.Copy;
 
 public readonly record struct CopyKey(string Value);
-public enum CopyRole { Title, Subtitle, Action, MenuAction, Status, Hint, TechnicalDetail }
+public enum CopyRole { Title, Subtitle, Action, MenuAction, Status, Hint, DialogMessage, TechnicalDetail }
 public enum PluralForm { One, Other }
 
 public readonly record struct CopyArgument
@@ -106,7 +106,7 @@ public sealed partial class CopyProvider : ICopyProvider
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
         var assembly = typeof(CopyProvider).Assembly;
-        foreach (string area in new[] { "operations", "notifications", "errors", "history", "packages", "installed", "updates", "discover", "collections", "provisioning", "lan" })
+        foreach (string area in new[] { "operations", "notifications", "errors", "history", "packages", "installed", "updates", "discover", "collections", "provisioning", "lan", "office" })
         {
             string resource = $"WinProvision.Copy.Locales.{language}.{area}.json";
             using Stream stream = assembly.GetManifestResourceStream(resource) ?? throw new InvalidDataException(resource);

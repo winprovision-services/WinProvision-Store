@@ -7,6 +7,8 @@ using WinProvision.Core.Models.Office;
 using WinProvision.Core.Services;
 using WinProvision.Core.Services.Office;
 using WinProvision.Store.Services;
+using WinProvision.Copy;
+using WinProvision.Copy.Composition;
 
 namespace WinProvision.Store.ViewModels;
 public enum OfficeAppsViewMode { List, Cards, Icons }
@@ -23,6 +25,8 @@ public sealed partial class OfficeViewModel : ObservableObject
     private readonly IPresentationService _presentation;
     private readonly IDesktopIntegrationService _desktop;
     private readonly ApplicationPreferencesService _preferences;
+    private readonly ICopyProvider _copy;
+    private readonly Describe _describe;
     private readonly Dictionary<string, bool> _appSelectionOverrides = new(StringComparer.OrdinalIgnoreCase);
     private bool _isApplyingAutoUpdates;
     private static readonly HashSet<string> UnknownDetectedChannels = new(StringComparer.OrdinalIgnoreCase);
@@ -30,6 +34,9 @@ public sealed partial class OfficeViewModel : ObservableObject
     private OfficePageCatalogService? _pageCatalog;
     private IReadOnlyList<ElevationSettingDefinition> _pageDefinitions = [];
     private bool _restoringOfficePreferences;
+    private string? _lastStatusKey;
+    private CopyArgument[] _lastStatusArguments = [];
+    private string? _channelToolTipKey;
 
     public ObservableCollection<OfficeAppToggleViewModel> AppToggleItems { get; } = new();
     public ObservableCollection<OfficeAppToggleViewModel> CoreAppItems { get; } = new();
@@ -42,10 +49,24 @@ public sealed partial class OfficeViewModel : ObservableObject
     public ObservableCollection<OfficeAppToggleViewModel> AdditionalLanguages { get; } = new();
     public ObservableCollection<OfficeAppToggleViewModel> ExcludedComponents { get; } = new();
 
-    public IReadOnlyList<OfficeSelectorOption> ArchitectureOptions { get; } = (WinProvision.Store.ViewModels.OfficeSelectorOption[])[new("64", "64 bits"), new("32", "32 bits")];
-    public IReadOnlyList<OfficeSelectorOption> LanguageOptions { get; } =
-        (WinProvision.Store.ViewModels.OfficeSelectorOption[])[new("pt-br", "Português (Brasil)"), new("en-us", "Inglês (Estados Unidos)"), new("es-es", "Espanhol"), new("fr-fr", "Francês"), new("de-de", "Alemão")];
-    public IReadOnlyList<OfficeSelectorOption> DisplayOptions { get; } = (WinProvision.Store.ViewModels.OfficeSelectorOption[])[new("Silent", "Oculta"), new("Visible", "Visível")];
+    public ObservableCollection<OfficeSelectorOption> ArchitectureOptions { get; } = [];
+    public ObservableCollection<OfficeSelectorOption> LanguageOptions { get; } = [];
+    public ObservableCollection<OfficeSelectorOption> DisplayOptions { get; } = [];
+    public OfficeSelectorOption? SelectedArchitectureOption
+    {
+        get => ArchitectureOptions.FirstOrDefault(option => option.Id == Architecture);
+        set { if (value is not null && Architecture != value.Id) Architecture = value.Id; }
+    }
+    public OfficeSelectorOption? SelectedLanguageOption
+    {
+        get => LanguageOptions.FirstOrDefault(option => option.Id == LanguageId);
+        set { if (value is not null && LanguageId != value.Id) LanguageId = value.Id; }
+    }
+    public OfficeSelectorOption? SelectedDisplayOption
+    {
+        get => DisplayOptions.FirstOrDefault(option => option.Id == DisplayMode);
+        set { if (value is not null && DisplayMode != value.Id) DisplayMode = value.Id; }
+    }
     public IReadOnlyList<SettingsCatalogGroupOption> CatalogGroups { get; private set; } = [];
     public IReadOnlyList<SettingsCatalogGroupOption> AppCatalogGroups { get; private set; } = [];
     public IReadOnlyList<SettingsCatalogGroupOption> ActionCatalogGroups { get; private set; } = [];
@@ -57,7 +78,7 @@ public sealed partial class OfficeViewModel : ObservableObject
     public ObservableCollection<OfficeCatalogActionOption> CatalogActions { get; } = [];
     public bool HasInstalledForConditions => HasInstalledProducts;
     public string CatalogStatusValue => HasInstalledProducts ? "installed" : "not-installed";
-    public string PageTitle => _pageCatalog?.ResolveText("office.page.title") ?? "Office";
+    public string PageTitle => Copy("page.title");
     public IReadOnlyList<ElevationSettingDefinition> CatalogDefinitions => _pageDefinitions;
     public IReadOnlyDictionary<string, string> CatalogValues { get; private set; } = new Dictionary<string, string>();
     public bool IsApplicationDetected(string appId) => _detectedApplications.Contains(appId);
@@ -113,30 +134,59 @@ public sealed partial class OfficeViewModel : ObservableObject
     private IReadOnlyList<OfficeInstalledProduct> _installedProducts = [];
 
     [ObservableProperty]
-    public partial string InstalledSummary { get; private set; } = "Verifique o estado do Office.";
+    public partial string InstalledSummary { get; private set; } = string.Empty;
+    public string InstalledVersion { get; private set; } = string.Empty;
+    public string InstalledChannel { get; private set; } = string.Empty;
+    public string InstalledArchitecture { get; private set; } = string.Empty;
+    public string InstalledLanguage { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string LastCheckedText { get; private set; } = "Ainda não verificado";
+    public partial string LastCheckedText { get; private set; } = string.Empty;
 
     [ObservableProperty]
     public partial string DetectedProductsText { get; private set; } = string.Empty;
     [ObservableProperty] public partial string DetectedStoreProductsText { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string UninstallToolTip { get; private set; } = "Instale o Office antes de desinstalar.";
+    public partial string UninstallToolTip { get; private set; } = string.Empty;
 
     public bool HasVisioSelected => AppToggleItems.Any(item => item.ProductGroup == "visio" && item.IsOn);
     public bool HasProjectSelected => AppToggleItems.Any(item => item.ProductGroup == "project" && item.IsOn);
     public bool HasAdditionalProductSelected => AppToggleItems.Any(item => item.IsAdditionalProduct && item.IsOn);
     public bool IsChannelEnabled { get; private set; }
-    public string? ChannelToolTip { get; private set; }
+    public string? ChannelToolTip => _channelToolTipKey is null ? null : Copy(_channelToolTipKey);
     public bool CanEditUpdatePreference => !_isApplyingAutoUpdates && !HasUnsupportedInstallations;
     public bool CanRemoveOffice => HasInstalledProducts && !HasUnsupportedInstallations;
-    public string PrimaryActionText => HasInstalledProducts ? "Aplicar alterações" : "Instalar";
+    public string PrimaryActionText => Copy(HasInstalledProducts ? "action.apply" : "action.install");
     public bool AutoUpdatesEnabled { get; private set; } = true;
     public int SelectedAppCount => CoreAppItems.Count(item => item.IsEnabled && item.IsOn);
-    public string SelectionSummary => $"{SelectedAppCount} selecionado(s)";
-    public string SelectAppsActionText => CoreAppItems.Where(item => item.IsEnabled).All(item => item.IsOn) ? "Desmarcar todos" : "Selecionar todos";
+    public string SelectionSummary => _copy.Plural(new("selection"), SelectedAppCount);
+    public string SelectAppsActionText => Copy(CoreAppItems.Where(item => item.IsEnabled).All(item => item.IsOn) ? "action.deselectAll" : "action.selectAll");
+    private string Copy(string key, params CopyArgument[] arguments) => _copy.Get(new($"office.{key}"), arguments);
+    private void SetStatus(string key, params CopyArgument[] arguments)
+    {
+        _lastStatusKey = key;
+        _lastStatusArguments = arguments;
+        StatusText = Copy(key, arguments);
+    }
+    private string LanguageLabelFor(string id) => LanguageOptions.FirstOrDefault(option => option.Id.Equals(id, StringComparison.OrdinalIgnoreCase))?.Label ?? id;
+    public string BackLabel => Copy("label.back");
+    public string PreferencesTitle => Copy("preferences.title");
+    public string ProductSectionTitle => Copy("section.product");
+    public string CategoryLabel => Copy("label.category");
+    public string ProductLabel => Copy("label.product");
+    public string ChannelLabel => Copy("label.channel");
+    public string ArchitectureLabel => Copy("label.architecture");
+    public string LanguageLabel => Copy("label.language");
+    public string InterfaceLabel => Copy("label.interface");
+    public string InstallSectionTitle => Copy("section.installUpdates");
+    public string DownloadBeforeInstallLabel => Copy("label.downloadBeforeInstall");
+    public string AutoUpdatesLabel => Copy("label.autoUpdates");
+    public string AutoUpdatesDescription => Copy("description.autoUpdates");
+    public string ApplyUpdateAction => Copy("action.applyUpdate");
+    public string AdvancedOptionsTitle => Copy("section.advanced");
+    public string AdditionalLanguagesTitle => Copy("section.additionalLanguages");
+    public string ExcludedComponentsTitle => Copy("section.excludedComponents");
 
     public IAsyncRelayCommand InstallCommand { get; }
     public IAsyncRelayCommand RemoveCommand { get; }
@@ -159,7 +209,9 @@ public sealed partial class OfficeViewModel : ObservableObject
         CollectionsViewModel collections,
         IPresentationService presentation,
         IDesktopIntegrationService desktop,
-        ApplicationPreferencesService preferences)
+        ApplicationPreferencesService preferences,
+        ICopyProvider copy,
+        Describe describe)
     {
         _officeService = officeService;
         _installedDetector = installedDetector;
@@ -168,6 +220,10 @@ public sealed partial class OfficeViewModel : ObservableObject
         _presentation = presentation;
         _desktop = desktop;
         _preferences = preferences;
+        _copy = copy;
+        _describe = describe;
+        _copy.Changed += Copy_Changed;
+        RefreshSelectorOptions();
 
         InstallCommand = new AsyncRelayCommand(InstallOfficeAsync);
         RemoveCommand = new AsyncRelayCommand(RemoveOfficeAsync);
@@ -202,11 +258,77 @@ public sealed partial class OfficeViewModel : ObservableObject
             setting.PropertyChanged += AppToggle_PropertyChanged;
         }
 
-        Categories.Add(new(OfficeEditionCategory.Personal, "Microsoft 365"));
-        Categories.Add(new(OfficeEditionCategory.Corporate365, "Microsoft 365 Empresarial"));
-        Categories.Add(new(OfficeEditionCategory.Ltsc, "Office LTSC"));
-        Categories.Add(new(OfficeEditionCategory.VisioProject, "Visio / Project"));
+        Categories.Add(new(OfficeEditionCategory.Personal, Copy("category.personal")));
+        Categories.Add(new(OfficeEditionCategory.Corporate365, Copy("category.business")));
+        Categories.Add(new(OfficeEditionCategory.Ltsc, Copy("category.ltsc")));
+        Categories.Add(new(OfficeEditionCategory.VisioProject, Copy("category.additional")));
         SelectedCategory = Categories[0];
+        RefreshInstalledProducts();
+    }
+
+    private void Copy_Changed(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(PageTitle)); OnPropertyChanged(nameof(ArchitectureOptions));
+        OnPropertyChanged(nameof(LanguageOptions)); OnPropertyChanged(nameof(DisplayOptions));
+        OnPropertyChanged(nameof(SelectedArchitectureOption)); OnPropertyChanged(nameof(SelectedLanguageOption));
+        OnPropertyChanged(nameof(SelectedDisplayOption));
+        OnPropertyChanged(nameof(PrimaryActionText)); OnPropertyChanged(nameof(SelectionSummary));
+        OnPropertyChanged(nameof(SelectAppsActionText)); OnPropertyChanged(nameof(InstalledSummary));
+        RefreshLocalizedOptions();
+        OnPropertyChanged(nameof(LastCheckedText)); OnPropertyChanged(nameof(UninstallToolTip));
+        OnPropertyChanged(nameof(ChannelToolTip));
+        OnPropertyChanged(nameof(BackLabel)); OnPropertyChanged(nameof(PreferencesTitle));
+        OnPropertyChanged(nameof(ProductSectionTitle)); OnPropertyChanged(nameof(CategoryLabel));
+        OnPropertyChanged(nameof(ProductLabel)); OnPropertyChanged(nameof(ChannelLabel));
+        OnPropertyChanged(nameof(ArchitectureLabel)); OnPropertyChanged(nameof(LanguageLabel));
+        OnPropertyChanged(nameof(InterfaceLabel)); OnPropertyChanged(nameof(InstallSectionTitle));
+        OnPropertyChanged(nameof(DownloadBeforeInstallLabel)); OnPropertyChanged(nameof(AutoUpdatesLabel));
+        OnPropertyChanged(nameof(AutoUpdatesDescription)); OnPropertyChanged(nameof(ApplyUpdateAction));
+        OnPropertyChanged(nameof(AdvancedOptionsTitle)); OnPropertyChanged(nameof(AdditionalLanguagesTitle));
+        OnPropertyChanged(nameof(ExcludedComponentsTitle));
+        if (_lastStatusKey is { } statusKey)
+            StatusText = Copy(statusKey, _lastStatusArguments);
+        RefreshInstalledProducts();
+    }
+
+    private void RefreshLocalizedOptions()
+    {
+        RefreshSelectorOptions();
+        OfficeEditionCategory? selectedCategory = SelectedCategory?.Category;
+        Categories.Clear();
+        Categories.Add(new(OfficeEditionCategory.Personal, Copy("category.personal")));
+        Categories.Add(new(OfficeEditionCategory.Corporate365, Copy("category.business")));
+        Categories.Add(new(OfficeEditionCategory.Ltsc, Copy("category.ltsc")));
+        Categories.Add(new(OfficeEditionCategory.VisioProject, Copy("category.additional")));
+        if (selectedCategory is { } category)
+            SelectedCategory = Categories.FirstOrDefault(item => item.Category == category);
+
+        var selectedLanguages = AdditionalLanguages.Where(item => item.IsOn).Select(item => item.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (OfficeAppToggleViewModel item in AdditionalLanguages) item.PropertyChanged -= AppToggle_PropertyChanged;
+        AdditionalLanguages.Clear();
+        foreach (OfficeSelectorOption option in LanguageOptions)
+        {
+            var item = new OfficeAppToggleViewModel(option.Id, option.Label, string.Empty, selectedLanguages.Contains(option.Id));
+            item.PropertyChanged += AppToggle_PropertyChanged;
+            AdditionalLanguages.Add(item);
+        }
+        OnPropertyChanged(nameof(Categories)); OnPropertyChanged(nameof(LanguageOptions));
+    }
+
+    private void RefreshSelectorOptions()
+    {
+        ArchitectureOptions.Clear();
+        ArchitectureOptions.Add(new("64", Copy("architecture.64")));
+        ArchitectureOptions.Add(new("32", Copy("architecture.32")));
+        LanguageOptions.Clear();
+        LanguageOptions.Add(new("pt-br", Copy("language.ptbr")));
+        LanguageOptions.Add(new("en-us", Copy("language.enus")));
+        LanguageOptions.Add(new("es-es", Copy("language.es")));
+        LanguageOptions.Add(new("fr-fr", Copy("language.fr")));
+        LanguageOptions.Add(new("de-de", Copy("language.de")));
+        DisplayOptions.Clear();
+        DisplayOptions.Add(new("Silent", Copy("display.silent")));
+        DisplayOptions.Add(new("Visible", Copy("display.visible")));
     }
 
     public void LoadPageCatalog(OfficePageCatalogService catalog)
@@ -300,7 +422,7 @@ public sealed partial class OfficeViewModel : ObservableObject
         if (!option.Options.Any(candidate => candidate.Value.Equals(value, StringComparison.Ordinal)))
         {
             RefreshCatalogValues();
-            StatusText = "O valor selecionado não está disponível nesta configuração.";
+            SetStatus("status.optionUnavailable");
             return;
         }
         switch (option.Definition.StorageKey)
@@ -323,9 +445,9 @@ public sealed partial class OfficeViewModel : ObservableObject
     partial void OnSelectedCategoryChanged(OfficeCategoryOption? value) => LoadPlansForCategory();
     partial void OnSelectedPlanChanged(OfficePlan? value) { ConfigureSelectedPlan(); RefreshCatalogValues(); SaveOfficeSettings(); }
     partial void OnSelectedChannelChanged(OfficeChannelOption? value) { RefreshAdditionalProductOptions(); RefreshCatalogValues(); SaveOfficeSettings(); }
-    partial void OnArchitectureChanged(string value) { RefreshCatalogValues(); SaveOfficeSettings(); }
-    partial void OnLanguageIdChanged(string value) { RefreshCatalogValues(); SaveOfficeSettings(); }
-    partial void OnDisplayModeChanged(string value) => SaveOfficeSettings();
+    partial void OnArchitectureChanged(string value) { OnPropertyChanged(nameof(SelectedArchitectureOption)); RefreshCatalogValues(); SaveOfficeSettings(); }
+    partial void OnLanguageIdChanged(string value) { OnPropertyChanged(nameof(SelectedLanguageOption)); RefreshCatalogValues(); SaveOfficeSettings(); }
+    partial void OnDisplayModeChanged(string value) { OnPropertyChanged(nameof(SelectedDisplayOption)); SaveOfficeSettings(); }
     partial void OnDownloadBeforeInstallChanged(bool value) => SaveOfficeSettings();
     partial void OnRequestedAutoUpdatesEnabledChanged(bool value) => SaveOfficeSettings();
     partial void OnSelectedVisioProductChanged(OfficePlan? value) { RefreshInstallAvailability(); SaveOfficeSettings(); }
@@ -390,7 +512,7 @@ public sealed partial class OfficeViewModel : ObservableObject
         if (SelectedPlan is not { } plan)
         {
             IsChannelEnabled = false;
-            ChannelToolTip = null;
+            _channelToolTipKey = null;
             SelectedChannel = null;
             OnPropertyChanged(nameof(IsChannelEnabled));
             OnPropertyChanged(nameof(ChannelToolTip));
@@ -401,15 +523,15 @@ public sealed partial class OfficeViewModel : ObservableObject
         if (plan.SupportsSelectableChannel)
         {
             foreach (var channel in OfficeChannelCatalog.SubscriptionChannels)
-                Channels.Add(new(channel.Id, channel.DisplayName));
-            ChannelToolTip = "O canal selecionado será aplicado ao produto principal e aos produtos adicionais compatíveis.";
+                Channels.Add(new(channel.Id, LocalizedChannelName(channel.Id)));
+            _channelToolTipKey = "hint.channelApplied";
             IsChannelEnabled = true;
             SelectedChannel = Channels.FirstOrDefault(option => option.Id == plan.Channel) ?? Channels.FirstOrDefault();
         }
         else
         {
-            Channels.Add(new(plan.Channel ?? "-", plan.Channel ?? "Fixo pela licença"));
-            ChannelToolTip = "O canal de atualização é determinado por esta edição do Office LTSC.";
+            Channels.Add(new(plan.Channel ?? "-", Copy("label.fixedByEdition")));
+            _channelToolTipKey = "hint.channelFixed";
             IsChannelEnabled = false;
             SelectedChannel = Channels[0];
         }
@@ -484,7 +606,7 @@ public sealed partial class OfficeViewModel : ObservableObject
             app.IsEnabled = isAvailable;
         }
         if (discardedSelection)
-            StatusText = "A seleção de aplicativos foi ajustada ao produto escolhido.";
+            SetStatus("status.selectionAdjusted");
     }
 
     private void RefreshInstallAvailability()
@@ -503,7 +625,7 @@ public sealed partial class OfficeViewModel : ObservableObject
     {
         if (SelectedPlan is not { } plan)
         {
-            StatusText = "Selecione um plano antes de continuar.";
+            SetStatus("error.selectProduct");
             return null;
         }
 
@@ -511,7 +633,7 @@ public sealed partial class OfficeViewModel : ObservableObject
         if (DownloadBeforeInstall && useViperDownload
             && (AdditionalLanguages.Any(item => item.IsOn) || GetAdditionalProducts().Count > 0))
         {
-            StatusText = "O download paralelo Viper aceita um produto e um idioma por vez. Remova produtos/idiomas adicionais ou selecione ODT.";
+            SetStatus("error.downloadCombination");
             return null;
         }
 
@@ -534,7 +656,7 @@ public sealed partial class OfficeViewModel : ObservableObject
         string? error = OfficeConfigXmlBuilder.ValidateRequest(request);
         if (error is not null)
         {
-            StatusText = error;
+            SetStatus("error.invalidConfiguration");
             return null;
         }
         return request;
@@ -550,7 +672,7 @@ public sealed partial class OfficeViewModel : ObservableObject
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "OfficeViewModel.OpenWorkFolder");
-            StatusText = $"Não foi possível abrir a pasta de trabalho: {exception.Message}";
+            SetStatus("error.openFolder");
         }
     }
 
@@ -561,26 +683,33 @@ public sealed partial class OfficeViewModel : ObservableObject
             return;
         RefreshInstalledProducts();
         bool applyChanges = HasInstalledProducts;
-        string summary = $"Produto: {request.Plan.DisplayName}\nArquitetura: {request.Architecture} bits\nIdioma: {request.LanguageId}\nCanal: {request.ChannelOverride ?? request.Plan.Channel ?? "determinado pela licença"}\nAplicativos excluídos: {(request.ExcludedApps.Count == 0 ? "nenhum" : string.Join(", ", request.ExcludedApps))}\nProdutos adicionais: {(request.AdditionalProducts?.Count > 0 ? string.Join(", ", request.AdditionalProducts.Select(item => item.DisplayName)) : "nenhum")}\n\nO Office Click-to-Run poderá fechar aplicativos do Office durante a configuração.";
-        if (!await _presentation.ConfirmAsync(applyChanges ? "Aplicar alterações ao Office" : "Instalar o Office", summary, applyChanges ? "Aplicar" : "Instalar"))
+        string summary = Copy("confirm.install.message",
+            CopyArgument.Text("product", request.Plan.DisplayName),
+            CopyArgument.Text("architecture", Copy(request.Architecture == 64 ? "architecture.64" : "architecture.32")),
+            CopyArgument.Text("language", LanguageLabelFor(request.LanguageId)),
+            CopyArgument.Text("channel", SelectedChannel?.Label ?? Copy("label.defaultChannel")),
+            CopyArgument.List("excluded", request.ExcludedApps.Select(id => CoreAppItems.Concat(ExcludedComponents)
+                .FirstOrDefault(app => app.Id.Equals(id, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? id).ToArray()),
+            CopyArgument.List("additional", request.AdditionalProducts?.Select(item => item.DisplayName).ToArray() ?? []),
+            CopyArgument.Number("excludedCount", request.ExcludedApps.Count),
+            CopyArgument.Number("additionalCount", request.AdditionalProducts?.Count ?? 0));
+        if (!await _presentation.ConfirmAsync(Copy(applyChanges ? "confirm.apply.title" : "confirm.install.title"), summary, Copy(applyChanges ? "action.apply" : "action.install")))
             return;
-        StatusText = $"{(applyChanges ? "Aplicando alterações em" : "Instalando")} {request.Plan.DisplayName}...";
+        SetStatus(applyChanges ? "status.applying" : "status.installing", CopyArgument.Text("product", request.Plan.DisplayName));
         try
         {
             bool success = await OperationRunner.RunOfficeInstallAsync(_queue, _officeService, request, applyChanges: applyChanges);
-            StatusText = success
-                ? $"{request.Plan.DisplayName} instalado com sucesso."
-                : "Falha ao instalar o Office. Veja a fila de operações para detalhes.";
+            SetStatus(success ? "status.installed" : "error.install");
             RefreshInstalledProducts();
         }
         catch (OperationCanceledException)
         {
-            StatusText = "Instalação do Office cancelada.";
+            SetStatus("status.installCanceled");
         }
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "OfficeViewModel.InstallOfficeAsync");
-            StatusText = "Não foi possível instalar o Office. Tente novamente.";
+            SetStatus("error.install");
         }
     }
 
@@ -605,17 +734,21 @@ public sealed partial class OfficeViewModel : ObservableObject
             UseViperDownload = request.UseViperDownload,
             AdditionalProductIds = additional.Select(item => item.ProductId).ToList()
         };
-        string appsSummary = string.Join(", ", AppToggleItems.Where(item => item.IsOn).Select(item => item.DisplayName));
-        string additionalSummary = string.Join(", ", additional.Select(item => item.DisplayName));
+        string[] appsSummary = AppToggleItems.Where(item => item.IsOn).Select(item => item.DisplayName).ToArray();
+        string[] additionalSummary = additional.Select(item => item.DisplayName).ToArray();
         string[] ids = [plan.ProductId, .. additional.Select(item => item.ProductId)];
         var entry = new AppEntry
         {
             Id = $"office.{string.Join("+", ids)}".ToLowerInvariant(),
             Source = "office",
-            Name = $"Office — {plan.DisplayName}" + (additional.Length == 0 ? "" : $" + {additionalSummary}"),
+            Name = additional.Length == 0
+                ? Copy("collection.name", CopyArgument.Text("product", plan.DisplayName))
+                : Copy("collection.name.withAdditional", CopyArgument.Text("product", plan.DisplayName), CopyArgument.List("additional", additionalSummary)),
             Publisher = "Microsoft",
             Version = request.ChannelOverride ?? plan.Channel ?? "-",
-            Description = $"Plano salvo pela página Office. Apps incluídos: {(appsSummary.Length == 0 ? "nenhum aplicativo selecionado" : appsSummary)}. Produtos adicionais: {additionalSummary}.",
+            Description = Copy("collection.description", CopyArgument.Text("product", plan.DisplayName),
+                CopyArgument.List("apps", appsSummary.Length == 0 ? [Copy("label.none")] : appsSummary),
+                CopyArgument.List("additional", additionalSummary.Length == 0 ? [Copy("label.none")] : additionalSummary)),
             IconUrl = OfficeAppCatalog.Microsoft365IconUrl,
             Tags = { "Office", plan.Category.ToString() },
             Office = options
@@ -623,11 +756,11 @@ public sealed partial class OfficeViewModel : ObservableObject
         try
         {
             _collections.Add(entry);
-            StatusText = $"Configuração de {plan.DisplayName} salva na coleção ativa. Use Coleções para revisar o perfil antes da instalação.";
+            SetStatus("status.savedToCollection");
         }
-        catch (InvalidOperationException exception)
+        catch (InvalidOperationException)
         {
-            StatusText = exception.Message;
+            SetStatus("error.saveToCollection");
         }
     }
 
@@ -638,17 +771,14 @@ public sealed partial class OfficeViewModel : ObservableObject
             return;
         if (HasActiveOfficeOperation)
         {
-            StatusText = "Aguarde a operação Office em andamento antes de remover produtos.";
+            SetStatus("error.operationInProgress");
             return;
         }
-        string scope = " A operação removerá todos os produtos Click-to-Run detectados.";
         bool hasStoreEditions = _installedDetector.GetStoreOfficeInstallations().Count > 0;
-        if (hasStoreEditions)
-            scope += " Você também pode remover o aplicativo Office da Microsoft Store desta conta.";
         OfficeRemovalConfirmation? confirmation = await _presentation.ConfirmOfficeRemovalAsync(
-            "Remover o Office",
-            $"{scope} Documentos e arquivos pessoais não são alvo desta operação; configurações e cache do Office podem ser removidos. Continuar?",
-            "Desinstalar", hasStoreEditions);
+            Copy("confirm.remove.title"),
+            Copy(hasStoreEditions ? "confirm.remove.withStore" : "confirm.remove.message"),
+            Copy("action.uninstall"), hasStoreEditions);
         if (confirmation is null)
             return;
 
@@ -657,17 +787,17 @@ public sealed partial class OfficeViewModel : ObservableObject
             DisplayLevel: OfficeDisplayLevel.Silent,
             CleanStoreEdition: confirmation.CleanStoreEdition,
             UseAggressiveUninstall: false);
-        StatusText = "Removendo o Office... Acompanhe o progresso na fila.";
+        SetStatus("status.removing");
         try
         {
-            bool success = await OperationRunner.RunOfficeRemoveAsync(_queue, _officeService, request, "Remoção completa do Office (RemoveAll)");
-            StatusText = success ? "Office removido com sucesso." : "Falha na remoção. Veja a fila de operações para detalhes.";
+            bool success = await OperationRunner.RunOfficeRemoveAsync(_queue, _officeService, request, Copy("operation.remove.label"));
+            SetStatus(success ? "status.removed" : "error.remove");
             RefreshInstalledProducts();
         }
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "OfficeViewModel.RemoveOfficeAsync");
-            StatusText = "Não foi possível remover o Office. Tente novamente.";
+            SetStatus("error.remove");
         }
     }
 
@@ -737,18 +867,18 @@ public sealed partial class OfficeViewModel : ObservableObject
         IReadOnlyList<OfficeInstalledProduct> installed = _installedDetector.GetInstalledProducts();
         IReadOnlyList<string> unsupported = _installedDetector.GetUnsupportedInstallations();
         IReadOnlyList<string> storeProducts = _installedDetector.GetStoreOfficeInstallations();
-        LastCheckedText = $"Verificado às {DateTime.Now:HH:mm}";
+        LastCheckedText = Copy("status.verified", CopyArgument.Date("date", DateTimeOffset.Now));
         _installedProducts = installed;
         _detectedApplications = _installedDetector.GetInstalledApplicationIds(installed);
         HasUnsupportedInstallations = unsupported.Count > 0 || storeProducts.Count > 0;
         UnsupportedInstallationsText = unsupported.Count == 0
             ? string.Empty
-            : $"Instalação MSI não compatível com as opções desta página: {string.Join(", ", unsupported)}. A instalação e a alteração de configuração estão desativadas; a remoção usará a ferramenta oficial de recuperação.";
+            : Copy("status.unsupportedInstallations");
         OnPropertyChanged(nameof(CanEditUpdatePreference));
         RefreshInstallAvailability();
         HasInstalledProducts = installed.Count > 0 || unsupported.Count > 0 || storeProducts.Count > 0;
-        DetectedStoreProductsText = storeProducts.Count == 0 ? string.Empty : $"Microsoft Store: {string.Join(", ", storeProducts)}";
-        UninstallToolTip = HasInstalledProducts ? "Remover os produtos Office detectados" : "Instale o Office antes de desinstalar.";
+        DetectedStoreProductsText = storeProducts.Count == 0 ? string.Empty : Copy("status.storeProductsDetected");
+        UninstallToolTip = HasInstalledProducts ? Copy("hint.removeAvailable") : Copy("hint.removeUnavailable");
         OnPropertyChanged(nameof(CanRemoveOffice));
         OnPropertyChanged(nameof(PrimaryActionText));
         InstalledApps.Clear();
@@ -768,29 +898,46 @@ public sealed partial class OfficeViewModel : ObservableObject
         }
         if (installed.Count == 0)
         {
-            InstalledSummary = unsupported.Count == 0 ? CatalogState("notInstalled") : "Instalação detectada fora do suporte Click-to-Run";
-            DetectedProductsText = unsupported.Count == 0 ? "Nenhum produto Click-to-Run detectado" : string.Join(", ", unsupported);
+            InstalledVersion = InstalledChannel = InstalledArchitecture = InstalledLanguage = string.Empty;
+            InstalledSummary = unsupported.Count == 0 ? Copy("status.notInstalled") : Copy("status.unsupportedDetected");
+            DetectedProductsText = unsupported.Count == 0 ? Copy("status.noProducts") : string.Join(", ", unsupported);
         }
         else
         {
             OfficeInstalledProduct first = installed[0];
-            string version = installed.Select(product => product.VersionToReport).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ?? "Desconhecida";
+            string version = installed.Select(product => product.VersionToReport).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ?? Copy("label.unknown");
             string rawChannel = first.UpdateChannel is { Length: > 0 } value && Uri.TryCreate(value, UriKind.Absolute, out Uri? uri)
                 ? uri.Segments.Last().TrimEnd('/') : first.UpdateChannel ?? string.Empty;
-            string channel = OfficeChannelCatalog.ResolveDetectedName(rawChannel);
-            if (channel == "Canal personalizado" && !string.IsNullOrWhiteSpace(rawChannel) && UnknownDetectedChannels.Add(rawChannel))
+            string detectedChannel = OfficeChannelCatalog.ResolveDetectedName(rawChannel);
+            string channel = detectedChannel == "Canal personalizado" ? Copy("channel.other") : LocalizedChannelName(OfficeChannelCatalog.SubscriptionChannels
+                .FirstOrDefault(item => item.DisplayName == detectedChannel).Id ?? rawChannel);
+            if (detectedChannel == "Canal personalizado" && !string.IsNullOrWhiteSpace(rawChannel) && UnknownDetectedChannels.Add(rawChannel))
                 WinProvisionLog.Warning(new InvalidDataException($"Canal Office detectado não está catalogado: {rawChannel}"), "OfficeViewModel.UnknownUpdateChannel");
-            string architecture = first.Platform?.ToLowerInvariant() switch { "x64" or "64" => "64 bits", "x86" or "32" => "32 bits", _ => "Desconhecida" };
-            string language = first.ClientCulture ?? "Desconhecido";
-            InstalledSummary = $"{CatalogState("installed")} · Versão {version} · {channel} · {architecture} · {language}";
+            string architecture = first.Platform?.ToLowerInvariant() switch { "x64" or "64" => Copy("architecture.64"), "x86" or "32" => Copy("architecture.32"), _ => Copy("label.unknown") };
+            string language = first.ClientCulture ?? Copy("label.unknown");
+            InstalledVersion = version; InstalledChannel = channel; InstalledArchitecture = architecture; InstalledLanguage = language;
+            InstalledSummary = Copy("status.installedSummary", CopyArgument.Text("version", version), CopyArgument.Text("channel", channel),
+                CopyArgument.Text("architecture", architecture), CopyArgument.Text("language", language));
             DetectedProductsText = string.Join(", ", installed.Select(product => product.DisplayName).Distinct(StringComparer.OrdinalIgnoreCase));
         }
         HasNoInstalledProducts = installed.Count == 0;
+        OnPropertyChanged(nameof(InstalledVersion)); OnPropertyChanged(nameof(InstalledChannel));
+        OnPropertyChanged(nameof(InstalledArchitecture)); OnPropertyChanged(nameof(InstalledLanguage));
         RefreshCatalogValues();
     }
 
-    private static string CatalogState(string key) => OfficeCatalogRuntime.Current.States.TryGetValue(key, out OfficeCatalogState? state)
-        ? state.Label : key;
+    private string CatalogState(string key) => Copy($"state.{key}");
+
+    private string LocalizedChannelName(string id) => Copy(id switch
+    {
+        "Current" => "channel.current",
+        "MonthlyEnterprise" => "channel.monthly",
+        "SemiAnnual" => "channel.semiannual",
+        "SemiAnnualPreview" => "channel.semiannualPreview",
+        "CurrentPreview" => "channel.currentPreview",
+        "BetaChannel" => "channel.beta",
+        _ => "channel.other"
+    });
 
     private async Task ApplyRequestedAutoUpdatesAsync() => await SetAutoUpdatesAsync(RequestedAutoUpdatesEnabled);
 
@@ -802,7 +949,7 @@ public sealed partial class OfficeViewModel : ObservableObject
         if (!HasInstalledProducts)
         {
             AutoUpdatesEnabled = enabled;
-            StatusText = "Preferência definida para a próxima instalação.";
+            SetStatus("status.preferenceSaved");
             return;
         }
 
@@ -812,15 +959,13 @@ public sealed partial class OfficeViewModel : ObservableObject
         {
             bool success = await OperationRunner.RunOfficeSetAutoUpdateAsync(_queue, _officeService, enabled);
             AutoUpdatesEnabled = success ? enabled : previous;
-            StatusText = success
-                ? "Configuração enviada ao Office. Políticas da organização têm precedência."
-                : "Não foi possível aplicar a política de atualização. Veja a fila de operações para detalhes.";
+            SetStatus(success ? "status.updatesApplied" : "error.updatesApply");
         }
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "OfficeViewModel.SetAutoUpdatesAsync");
             AutoUpdatesEnabled = previous;
-            StatusText = "Não foi possível alterar as atualizações do Office.";
+            SetStatus("error.updatesApply");
         }
         finally
         {

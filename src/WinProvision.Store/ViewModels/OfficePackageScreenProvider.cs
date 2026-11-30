@@ -5,6 +5,8 @@ using CommunityToolkit.Mvvm.Input;
 using WinProvision.Core.Models;
 using WinProvision.Core.Models.Office;
 using WinProvision.Store.Services;
+using WinProvision.Copy;
+using WinProvision.Copy.Composition;
 
 namespace WinProvision.Store.ViewModels;
 
@@ -12,6 +14,8 @@ namespace WinProvision.Store.ViewModels;
 [WinRT.GeneratedBindableCustomProperty]
 public sealed partial class OfficePackageScreenProvider : IPackageScreenProvider, IDisposable
 {
+    private ICopyProvider CopyProvider => ((IPackageScreenProvider)this).CopyProvider;
+    private Describe TextDescription => ((IPackageScreenProvider)this).TextDescription;
     private readonly OfficeViewModel _office;
     private readonly List<PackageScreenRow> _allRows = [];
     private readonly Dictionary<string, OfficeAppToggleViewModel> _apps = new(StringComparer.OrdinalIgnoreCase);
@@ -39,6 +43,7 @@ public sealed partial class OfficePackageScreenProvider : IPackageScreenProvider
         _addToCollectionCommand = new RelayCommand(() => _office.AddToCatalogCommand.Execute(null),
             () => _office.CanInstallSelectedProducts && _office.SelectedAppCount > 0);
         _office.PropertyChanged += OfficeChanged;
+        CopyProvider.Changed += CopyChanged;
         RefreshCommand = new AsyncRelayCommand(() => Task.Run(() => _office.RefreshInstalledProducts()));
         ToggleSelectAllCommand = new RelayCommand(ToggleAll);
         SetSortCommand = new RelayCommand<object?>(SetSort);
@@ -57,27 +62,26 @@ public sealed partial class OfficePackageScreenProvider : IPackageScreenProvider
     public ObservableCollection<PackageScreenAction> Actions { get; } = [];
     public ObservableCollection<PackageScreenAction> ContextActions { get; } = [];
     public event PropertyChangedEventHandler? PropertyChanged;
-    private static string CatalogState(string key) => OfficeCatalogRuntime.Current.States.TryGetValue(key, out OfficeCatalogState? state) ? state.Label : key;
-    public string Subtitle => $"{SelectedCount} de {ApplicableCount} aplicativos · {(_office.HasInstalledProducts ? CatalogState("installed") : CatalogState("notInstalled"))}";
+    private string CatalogState(string key) => CopyProvider.Get(new($"office.state.{key}"));
+    public string Subtitle => CopyProvider.Get(new("office.subtitle"), CopyArgument.Number("selected", SelectedCount),
+        CopyArgument.Number("applicable", ApplicableCount), CopyArgument.Text("state", _office.HasInstalledProducts ? CatalogState("installed") : CatalogState("notInstalled")));
     public string StatusText => _office.StatusText;
     public string? StatusCardText => null;
     public string? GetStatusValue(string fieldId)
     {
-        string[] parts = _office.InstalledSummary.Split(" · ", StringSplitOptions.TrimEntries);
         return fieldId.ToLowerInvariant() switch
         {
-            "state" => parts.FirstOrDefault() ?? CatalogState("notInstalled"),
-            "version" => parts.FirstOrDefault(part => part.StartsWith("Versão ", StringComparison.OrdinalIgnoreCase)),
-            "channel" => parts.FirstOrDefault(part => part.StartsWith("Canal ", StringComparison.OrdinalIgnoreCase))?.Replace("Canal ", string.Empty, StringComparison.OrdinalIgnoreCase),
-            "architecture" => parts.FirstOrDefault(part => part.EndsWith(" bits", StringComparison.OrdinalIgnoreCase)),
-            "language" => parts.Skip(1).LastOrDefault(part => !part.StartsWith("Versão ", StringComparison.OrdinalIgnoreCase)
-                && !part.StartsWith("Canal ", StringComparison.OrdinalIgnoreCase) && !part.EndsWith(" bits", StringComparison.OrdinalIgnoreCase)),
+            "state" => _office.HasInstalledProducts ? CatalogState("installed") : CatalogState("notInstalled"),
+            "version" => _office.InstalledVersion,
+            "channel" => _office.InstalledChannel,
+            "architecture" => _office.InstalledArchitecture,
+            "language" => _office.InstalledLanguage,
             "verified" => _office.LastCheckedText,
             _ => null
         };
     }
     public string SearchText { get => _searchText; set { _searchText = value ?? string.Empty; ApplyFilter(); Changed(nameof(SearchText)); } }
-    public string SearchPlaceholder => Definition.Search.Placeholder;
+    public string SearchPlaceholder => CopyProvider.Get(new("office.search.placeholder"));
     public string ViewMode { get => _viewMode; set => SetViewMode(value); }
     public string SortBy { get => _sortBy; set => SetSort(value); }
     public bool SortAscending { get => _sortAscending; set { _sortAscending = value; ApplyFilter(); } }
@@ -96,8 +100,8 @@ public sealed partial class OfficePackageScreenProvider : IPackageScreenProvider
             return scope.All(row => row.IsSelected) ? true : scope.Any(row => row.IsSelected) ? null : false;
         }
     }
-    public string EmptyTitle => "Nenhum aplicativo encontrado";
-    public string EmptyMessage => "Altere a pesquisa para ver outros aplicativos do Office";
+    public string EmptyTitle => TextDescription.EmptyState("office").Title;
+    public string EmptyMessage => TextDescription.EmptyState("office").Subtitle ?? string.Empty;
     public IAsyncRelayCommand RefreshCommand { get; }
     public ICommand ToggleSelectAllCommand { get; }
     public ICommand SetSortCommand { get; }
@@ -123,14 +127,31 @@ public sealed partial class OfficePackageScreenProvider : IPackageScreenProvider
         if (definition.RequiresValidConfiguration && _office.CreateInstallRequest() is null) return false;
         return true;
     }
-    public string? GetActionTitle(string actionId) => actionId == "officeApply" ? _office.PrimaryActionText : null;
+    public string? GetActionTitle(string actionId) => actionId switch
+    {
+        "officeApply" => _office.PrimaryActionText,
+        "officeAddCollection" => CopyProvider.Get(new("office.action.addCollection")),
+        "officeRefresh" => CopyProvider.Get(new("office.action.refresh")),
+        "officeOpenFolder" => CopyProvider.Get(new("office.action.openFolder")),
+        "officeUninstall" => CopyProvider.Get(new("office.action.uninstall")),
+        _ => null
+    };
     public object? GetActionParameter(string actionId, PackageScreenRow? row = null) => null;
 
     public void Dispose()
     {
+        CopyProvider.Changed -= CopyChanged;
         _office.PropertyChanged -= OfficeChanged;
         foreach (OfficeAppToggleViewModel app in _apps.Values) app.PropertyChanged -= AppChanged;
         foreach (OfficeAppToggleViewModel app in _office.ExcludedComponents) app.PropertyChanged -= SettingItemChanged;
+    }
+
+    private void CopyChanged(object? sender, EventArgs e)
+    {
+        BuildFilters();
+        RefreshRowStatuses();
+        Changed(nameof(Subtitle)); Changed(nameof(SearchPlaceholder)); Changed(nameof(EmptyTitle));
+        Changed(nameof(EmptyMessage)); Changed(nameof(StatusText));
     }
 
     private void BuildRows()
@@ -146,10 +167,10 @@ public sealed partial class OfficePackageScreenProvider : IPackageScreenProvider
             bool isAppConditional = _office.SelectedPlan?.ConditionalApplicationIds.Contains(app.Id, StringComparer.OrdinalIgnoreCase) == true;
             bool canSelect = app.IsEnabled && !isMainPlanApp;
             string? selectionReason = isMainPlanApp
-                ? "Este aplicativo já é o produto principal"
+                ? CopyProvider.Get(new("office.selection.mainProduct"))
                 : canSelect ? null : app.IsAdditionalProduct
-                    ? "Não há uma edição compatível com o produto e o canal selecionados"
-                    : $"Este aplicativo não faz parte de {_office.SelectedPlan?.DisplayName ?? "este produto"}";
+                    ? CopyProvider.Get(new("office.selection.incompatible"))
+                    : CopyProvider.Get(new("office.selection.notIncluded"), CopyArgument.Text("product", _office.SelectedPlan?.DisplayName ?? CopyProvider.Get(new("office.product.unknown"))));
             if (isAppConditional && canSelect) selectionReason = OfficeCatalogRuntime.Current.ConditionalAppsDescription;
             if (app.IsAdditionalProduct && canSelect)
                 selectionReason = _office.SelectedPlan?.AddOns.FirstOrDefault(addOn => addOn.AppId.Equals(app.Id, StringComparison.OrdinalIgnoreCase))?.LicenseWarning;
@@ -190,7 +211,7 @@ public sealed partial class OfficePackageScreenProvider : IPackageScreenProvider
                 if (!result.IsValid || !result.IsSatisfied) continue;
             }
             if (item.Kind.Equals("selectedOnly", StringComparison.OrdinalIgnoreCase))
-                Filters.Add(new(item.Id, item.Title, "selectedOnly", isChecked: false, command: SetFilterCommand));
+                Filters.Add(new(item.Id, CopyProvider.Get(new("office.filter.selected")), "selectedOnly", isChecked: false, command: SetFilterCommand));
             else if (item.Kind.Equals("toggleSetting", StringComparison.OrdinalIgnoreCase))
                 Filters.Add(new(item.Id, item.Title, "toggle", isChecked: ReadBoolean(item.StorageKey), command: SetFilterCommand));
             else if (item.Kind.Equals("collectionToggle", StringComparison.OrdinalIgnoreCase))
@@ -302,10 +323,10 @@ public sealed partial class OfficePackageScreenProvider : IPackageScreenProvider
             bool isConditional = _office.SelectedPlan?.ConditionalApplicationIds.Contains(row.Id, StringComparer.OrdinalIgnoreCase) == true;
             row.SelectionGroup = isMainPlanApp ? "mainProduct" : row.Payload is OfficeAppToggleViewModel { IsAdditionalProduct: true } ? "optionalProducts" : "standardApps";
             row.CanSelect = row.Payload is OfficeAppToggleViewModel app && app.IsEnabled && !isMainPlanApp;
-            row.SelectionHelpText = isMainPlanApp ? "Este aplicativo já é o produto principal"
+            row.SelectionHelpText = isMainPlanApp ? CopyProvider.Get(new("office.selection.mainProduct"))
                 : row.CanSelect ? null : row.Payload is OfficeAppToggleViewModel { IsAdditionalProduct: true }
-                    ? "Não há uma edição compatível com o produto e o canal selecionados"
-                    : $"Este aplicativo não faz parte de {_office.SelectedPlan?.DisplayName ?? "este produto"}";
+                    ? CopyProvider.Get(new("office.selection.incompatible"))
+                    : CopyProvider.Get(new("office.selection.notIncluded"), CopyArgument.Text("product", _office.SelectedPlan?.DisplayName ?? CopyProvider.Get(new("office.product.unknown"))));
             if (isConditional && row.CanSelect) row.SelectionHelpText = OfficeCatalogRuntime.Current.ConditionalAppsDescription;
             if (row.Payload is OfficeAppToggleViewModel { IsAdditionalProduct: true } addOn && row.CanSelect)
                 row.SelectionHelpText = _office.SelectedPlan?.AddOns.FirstOrDefault(item => item.AppId.Equals(addOn.Id, StringComparison.OrdinalIgnoreCase))?.LicenseWarning;
