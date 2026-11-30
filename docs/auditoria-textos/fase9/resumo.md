@@ -52,4 +52,3 @@ Contagem de slots visíveis por painel em `SettingsPage.xaml`; cada binding/temp
 - Catálogos pt-BR/en-US foram lidos e validados como JSON objeto não vazio; cópia/exportação de detalhes técnicos mantém a redação de dados sensíveis coberta pelos testes existentes. Nenhum lock file ou RID foi alterado.
 - Conferir manualmente: conexão e desconexão da conta; códigos de autorização; estado vazio e lista de backups; importação/exclusão e confirmações; datas/plurais; troca pt-BR/en-US sem reiniciar; prévia de calendário do Provisionamento.
 - Ponto limpo: falta migrar Gerenciadores/logs, executar mutações nessas áreas e validar manualmente a interface AOT. Configurações não foi alterada. Não verifiquei operações reais de rede/backup em conta GitHub.
-
