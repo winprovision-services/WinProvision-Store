@@ -122,7 +122,11 @@ public sealed class PilotCopyTests
             "ViewModels/AccountSyncViewModel.cs", "ViewModels/CloudBackupFileRow.cs",
             "Views/PackageManagersPage.xaml", "Views/PackageManagersPage.xaml.cs",
             "ViewModels/PackageManagersViewModel.cs", "ViewModels/PackageManagerRowViewModel.cs",
-            "ViewModels/PackageManagerSettingsFieldViewModel.cs", "Services/PackageManagerSettingsAdapters.BuiltIn.cs"
+            "ViewModels/PackageManagerSettingsFieldViewModel.cs", "Services/PackageManagerSettingsAdapters.BuiltIn.cs",
+            "MainWindow.xaml", "MainWindow.xaml.cs", "Assets/main-shell.json", "Services/MainShellCatalog.cs",
+            "Controls/NoticeBar.xaml", "Controls/NoticeBar.xaml.cs", "Services/NoticeCatalogService.cs",
+            "ViewModels/NoticeOption.cs", "ViewModels/SettingsViewModel.Elevation.cs", "Assets/notices.json",
+            "Services/AboutContentCatalog.cs", "Views/AboutDialogRenderer.cs", "Assets/about-content.json"
         ];
         string source = string.Join("\n", sources.Select(FileFromStore).Select(File.ReadAllText));
         HashSet<string> mapped = MappedKeys().Select(key => key.Value).ToHashSet(StringComparer.Ordinal);
@@ -183,7 +187,7 @@ public sealed class PilotCopyTests
             Assert.False(CopyRules.HasRestrictedTerm(entry.Role, entry.Text), key);
         }
 
-        var copyKeysInUi = Regex.Matches(source, "\"((?:operation|operations|notification|error|packages|collections|lan)\\.[a-zA-Z0-9.]+)\"")
+        var copyKeysInUi = Regex.Matches(source, "\"((?:operation|operations|notification|notice|error|packages|collections|lan|shell|about)\\.[a-zA-Z0-9.]+)\"")
             .Select(match => match.Groups[1].Value)
             .Where(key => !key.EndsWith(".", StringComparison.Ordinal))
             .Where(key => key != "collections.json")
@@ -521,6 +525,43 @@ public sealed class PilotCopyTests
         string viewModel = File.ReadAllText(FileFromStore("ViewModels/PackageManagersViewModel.cs"));
         Assert.DoesNotContain("exception.Message", viewModel, StringComparison.Ordinal);
         Assert.DoesNotContain("Status.Message", viewModel, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ShellAboutAndNoticeBarDoNotRenderVisibleLiterals()
+    {
+        AssertXamlHasNoCopyLiterals("MainWindow.xaml", ["WinProvision Store", "WinProvision"]);
+        AssertXamlHasNoCopyLiterals("Controls/NoticeBar.xaml", []);
+        foreach (string relative in new[] { "MainWindow.xaml.cs", "Views/AboutDialogRenderer.cs" })
+        {
+            string source = File.ReadAllText(FileFromStore(relative));
+            Match literal = Regex.Match(source, "(?:Title|Content|Text|Header|PlaceholderText|PrimaryButtonText|CloseButtonText)\\s*=\\s*\"[^\"]*[A-Za-zÀ-ÿ][^\"]*\"");
+            Assert.False(literal.Success, $"{relative}: {literal.Value}");
+            literal = Regex.Match(source, "AutomationProperties\\.SetName\\([^,]+,\\s*\"[^\"]+\"");
+            Assert.False(literal.Success, $"{relative}: {literal.Value}");
+        }
+
+        string about = File.ReadAllText(FileFromStore("Assets/about-content.json"));
+        Assert.DoesNotContain("about.product.subtitle", about, StringComparison.Ordinal);
+        Assert.DoesNotContain("about.product.description", about, StringComparison.Ordinal);
+        Assert.DoesNotContain("about.legal.text", about, StringComparison.Ordinal);
+        Assert.DoesNotContain("purpose", about, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("warning", about, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void AssertXamlHasNoCopyLiterals(string relative, string[] allowed)
+    {
+        var document = XDocument.Load(FileFromStore(relative));
+        HashSet<string> exceptions = allowed.ToHashSet(StringComparer.Ordinal);
+        foreach (var element in document.Descendants())
+        foreach (var attribute in element.Attributes())
+        {
+            bool visible = attribute.Name.LocalName is "Text" or "Content" or "Header" or "Title"
+                or "PlaceholderText" or "ToolTip";
+            if (!visible || string.IsNullOrWhiteSpace(attribute.Value) || attribute.Value.StartsWith("{", StringComparison.Ordinal))
+                continue;
+            Assert.True(exceptions.Contains(attribute.Value), $"{relative}: {attribute.Value}");
+        }
     }
 
     [Fact]
