@@ -2,6 +2,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml.Media.Imaging;
 using WinProvision.Core.Models;
+using WinProvision.Core.Services;
+using WinProvision.Copy;
+using WinProvision.Store.Services;
 
 namespace WinProvision.Store.ViewModels;
 
@@ -9,6 +12,7 @@ namespace WinProvision.Store.ViewModels;
 public sealed partial class PackageManagerRowViewModel : ObservableObject
 {
     private readonly PackageManagerCatalog _catalog;
+    private readonly ICopyProvider _copy;
     private readonly Func<PackageManagerRowViewModel, bool, Task> _setEnabled;
     private readonly Action<string> _openDetails;
     private bool _suppressEnabledChange;
@@ -19,16 +23,18 @@ public sealed partial class PackageManagerRowViewModel : ObservableObject
     public PackageManagerDescriptor Definition { get; }
     public string Id => Definition.Id;
     public string DisplayName { get; }
-    public string Description { get; }
+    public string Description { get; private set; }
+    private readonly string? _descriptionKey;
     public string IconKey => Definition.IconKey ?? WinProvision.Store.Icons.IconKeys.ActionBox;
     public string? IconUri => Definition.IconUri;
     public bool HasIconUri => !string.IsNullOrWhiteSpace(IconUri);
     public SvgImageSource? IconSource => Uri.TryCreate(IconUri, UriKind.Absolute, out Uri? iconUri)
         ? new SvgImageSource { UriSource = iconUri } : null;
     public bool HasDetailsPage => Definition.HasDetailsPage || Definition.ParentId is not null;
-    public string ToggleAutomationName => _catalog.GetText("managerPreferences.toggle", "Ativar ou desativar {name}").Replace("{name}", DisplayName, StringComparison.Ordinal);
+    public string ToggleAutomationName => _copy.Get(new("managers.toggle"), CopyArgument.Text("name", DisplayName));
     public string ToggleHelpText => _catalog.GetText(Definition.DisabledReasonKey, string.Empty);
-    public string DetailsAutomationName => _catalog.GetText("managerPreferences.openDetails", "Abrir detalhes de {name}").Replace("{name}", DisplayName, StringComparison.Ordinal);
+    public string DetailsAutomationName => _copy.Get(new("managers.details"), CopyArgument.Text("name", DisplayName));
+    public string StatusKey { get; private set; } = "notChecked";
     [ObservableProperty] public partial bool IsBusy { get; private set; }
     [ObservableProperty] public partial string ProgressText { get; private set; } = string.Empty;
     [ObservableProperty] public partial string FeedbackText { get; private set; } = string.Empty;
@@ -50,15 +56,18 @@ public sealed partial class PackageManagerRowViewModel : ObservableObject
 
     public IRelayCommand OpenDetailsCommand { get; }
 
-    public PackageManagerRowViewModel(PackageManagerDescriptor definition, PackageManagerCatalog catalog,
+    public PackageManagerRowViewModel(PackageManagerDescriptor definition, PackageManagerCatalog catalog, ICopyProvider copy,
         bool enabled, Func<PackageManagerRowViewModel, bool, Task> setEnabled, Action<string> openDetails)
     {
         Definition = definition;
         _catalog = catalog;
+        _copy = copy;
+        _copy.Changed += (_, _) => RefreshCopy();
         _setEnabled = setEnabled;
         _openDetails = openDetails;
         DisplayName = catalog.GetText(definition.DisplayNameKey, definition.DisplayName);
-        Description = catalog.GetText(definition.DescriptionKey, definition.Description);
+        _descriptionKey = string.IsNullOrWhiteSpace(definition.DescriptionKey) ? null : $"managers.manager.{definition.Id}.description";
+        Description = _descriptionKey is null ? definition.Description : copy.Get(new(_descriptionKey));
         IsEnabled = enabled;
         OpenDetailsCommand = new RelayCommand(() => _openDetails(Id), () => HasDetailsPage);
         UpdateStatus();
@@ -72,6 +81,13 @@ public sealed partial class PackageManagerRowViewModel : ObservableObject
     }
 
     public void SetProbe(PackageManagerProbeState? probe) { _probe = probe; UpdateStatus(); }
+    internal void RefreshCopy()
+    {
+        OnPropertyChanged(nameof(ToggleAutomationName));
+        OnPropertyChanged(nameof(DetailsAutomationName));
+        if (_descriptionKey is not null) { Description = _copy.Get(new(_descriptionKey)); OnPropertyChanged(nameof(Description)); }
+        UpdateStatus();
+    }
     public void SetParentState(bool enabled, PackageManagerProbeState? probe) { _parentEnabled = enabled; _parentProbe = probe; UpdateStatus(); }
 
     public void RevertEnabled(bool value)
@@ -107,22 +123,22 @@ public sealed partial class PackageManagerRowViewModel : ObservableObject
         IsBusy = true;
         OnPropertyChanged(nameof(CanToggle));
         SetFeedback(string.Empty);
-        SetProgress(enabled ? "Ativando…" : "Desativando…");
+        SetProgress(_copy.Get(new(enabled ? "managers.progress.enabling" : "managers.progress.disabling")));
         try
         {
             await _setEnabled(this, enabled);
             FeedbackText = string.Empty;
             OnPropertyChanged(nameof(HasFeedbackText));
         }
-        catch (OperationCanceledException exception)
+        catch (OperationCanceledException)
         {
             RevertEnabled(previous);
-            SetFeedback(exception.Message);
+            SetFeedback(_copy.Get(OperationCopy.State(OperationState.Canceled, OperationKind.Install)));
         }
-        catch (Exception exception)
+        catch (Exception)
         {
             RevertEnabled(previous);
-            SetFeedback(exception.Message);
+            SetFeedback(_copy.Get(OperationCopy.Failure(WingetFailureReason.Unknown)));
         }
         finally
         {
@@ -137,7 +153,8 @@ public sealed partial class PackageManagerRowViewModel : ObservableObject
     private void UpdateStatus()
     {
         PackageManagerRowStatus status = PackageManagerStatusResolver.Resolve(Definition, IsEnabled, _probe, _parentEnabled, _parentProbe);
-        StatusText = _catalog.GetText($"status.{status.Status}", status.Status);
+        StatusKey = status.Status;
+        StatusText = _copy.Get(new($"managers.status.{status.Status}"));
         StatusStyle = _catalog.GetStatusStyle(status.Status);
         VersionText = string.IsNullOrWhiteSpace(status.Version) ? string.Empty : status.Version;
         OnPropertyChanged(nameof(CanToggle));

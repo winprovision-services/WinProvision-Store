@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using WinProvision.Core.Models;
 using WinProvision.Core.Services;
+using WinProvision.Copy;
 
 namespace WinProvision.Store.Services;
 
@@ -65,8 +66,8 @@ public abstract class PackageManagerSettingsAdapterBase : IPackageManagerSetting
         new() { Id = id, Type = "toggle", Section = section, Label = label, Description = description,
             Value = Read(id, value.ToString()), DefaultValue = defaultValue.ToString() };
     protected PackageManagerSettingsField Text(string id, string label, string? value, string placeholder,
-        string? defaultValue = "", string? description = null) =>
-        new() { Id = id, Type = "text", Section = "install", Label = label, Description = description,
+        string? defaultValue = "", string? description = null, string section = "install") =>
+        new() { Id = id, Type = "text", Section = section, Label = label, Description = description,
             Value = Read(id, value ?? string.Empty), DefaultValue = defaultValue, Placeholder = placeholder };
     protected PackageManagerSettingsField PathField(string id, string label, string? value, string pathKind,
         string placeholder, string section = "install", string? defaultValue = "", string? description = null) =>
@@ -112,12 +113,12 @@ public sealed class WingetPackageManagerSettingsAdapter : PackageManagerSettings
             Toggle("interactive", "Instalação interativa", value.Interactive, "install", false),
             Toggle("allowPrerelease", "Permitir versões de pré-lançamento", value.AllowPrerelease, "install", false),
             Toggle("uninstallPrevious", "Desinstalar versão anterior ao atualizar", value.UninstallPrevious, "install", false),
-            Choice("architecture", "Arquitetura para instalar", value.Architecture ?? "default", Architectures, defaultValue: "default"),
+            Choice("architecture", "Arquitetura para instalar", value.Architecture ?? "default", Architectures, section: "advanced", defaultValue: "default"),
             Choice("scope", "Escopo da instalação", value.Scope ?? "default", Scopes, defaultValue: "default"),
             PathField("installLocation", "Local de instalação", value.InstallLocation, "folder",
                 PackageManagerCatalog.Default.GetText("managerPreferences.defaultPath", "Padrão do pacote")),
-            Text("customArguments", "Argumentos de instalação personalizados", value.CustomArguments, "Argumentos do instalador", description: "Vazio por padrão; use apenas argumentos confiáveis. São enviados à linha de comando do WinGet."),
-            Text("updateArguments", "Argumentos de atualização personalizados", value.UpdateArguments, "Argumentos do WinGet", description: "Vazio por padrão; use apenas argumentos confiáveis. São enviados à linha de comando do WinGet."),
+            Text("customArguments", "Argumentos de instalação personalizados", value.CustomArguments, "Argumentos do instalador", description: "Vazio por padrão; use apenas argumentos confiáveis. São enviados à linha de comando do WinGet.", section: "advanced"),
+            Text("updateArguments", "Argumentos de atualização personalizados", value.UpdateArguments, "Argumentos do WinGet", description: "Vazio por padrão; use apenas argumentos confiáveis. São enviados à linha de comando do WinGet.", section: "advanced"),
             Toggle("ignoreUpdateNotifications", "Ignorar pacotes nas notificações de atualização", Preferences.IgnoreWinGetUpdateNotifications, defaultValue: false),
             Choice("comApi", "API COM do WinGet", LoadComApiPolicy(), ComModes, "advanced",
                 "No modo padrão, o app escolhe automaticamente entre a API COM e a linha de comando quando necessário.", "automatic"),
@@ -238,6 +239,7 @@ public sealed class WingetPackageManagerSettingsAdapter : PackageManagerSettings
 
 public sealed class ChocolateyPackageManagerSettingsAdapter : PackageManagerSettingsAdapterBase
 {
+    private readonly ICopyProvider _copy;
     private readonly ChocolateyService _chocolatey;
     private readonly IPresentationService? _presentation;
     private readonly IAppLog _appLog;
@@ -245,9 +247,9 @@ public sealed class ChocolateyPackageManagerSettingsAdapter : PackageManagerSett
     private DateTimeOffset? _checkedAt;
     public ChocolateyPackageManagerSettingsAdapter(ChocolateyService chocolatey,
         ApplicationPreferencesService preferences, PackageInstallOptionsService options, IPresentationService? presentation = null,
-        IAppLog? appLog = null, AppLogTaskExecutor? taskExecutor = null)
+        IAppLog? appLog = null, AppLogTaskExecutor? taskExecutor = null, ICopyProvider? copy = null)
         : base("chocolatey", "Chocolatey", "Gerenciador de pacotes da comunidade", 2, preferences, options)
-    { _chocolatey = chocolatey; _presentation = presentation; _appLog = appLog ?? AppLogRuntime.Log; _taskExecutor = taskExecutor; }
+    { _chocolatey = chocolatey; _presentation = presentation; _appLog = appLog ?? AppLogRuntime.Log; _taskExecutor = taskExecutor; _copy = copy ?? new CopyProvider(); }
 
     public override async Task<PackageManagerSettingsDescriptor> GetDescriptorAsync(CancellationToken cancellationToken = default)
     {
@@ -256,15 +258,15 @@ public sealed class ChocolateyPackageManagerSettingsAdapter : PackageManagerSett
         {
             Toggle("requiresElevation", "Executar como administrador", value.RequiresElevation, "install", true),
             Toggle("interactive", "Instalação interativa", value.Interactive, "install", false),
-            Toggle("ignoreChecksums", "Ignorar verificação de hash", value.IgnoreSecurityHash, "install", false,
+            Toggle("ignoreChecksums", "Ignorar verificação de hash", value.IgnoreSecurityHash, "advanced", false,
                 "O Chocolatey recebe --ignore-checksums nesta operação."),
             Toggle("allowPrerelease", "Permitir versões de pré-lançamento", value.AllowPrerelease, "install", false),
             Toggle("uninstallPrevious", "Desinstalar versão anterior ao atualizar", value.UninstallPrevious, "install", false),
             Choice("architecture", "Arquitetura para instalar", value.Architecture ?? "default",
-                new[] { new PackageManagerSettingsChoice("default", PackageManagerCatalog.Default.GetText("managerPreferences.default", "Padrão")), new PackageManagerSettingsChoice("x86", "x86") }, defaultValue: "default"),
-            Text("customArguments", "Argumentos de instalação personalizados", value.CustomArguments, "Argumentos do Chocolatey", description: "Vazio por padrão; use apenas argumentos confiáveis. São enviados ao comando de instalação."),
-            Text("updateArguments", "Argumentos de atualização personalizados", value.UpdateArguments, "Argumentos do Chocolatey", description: "Vazio por padrão; use apenas argumentos confiáveis. São enviados ao comando de atualização."),
-            Text("uninstallArguments", "Argumentos de desinstalação personalizados", value.UninstallArguments, "Argumentos do Chocolatey", description: "Vazio por padrão; use apenas argumentos confiáveis. São enviados ao comando de desinstalação."),
+                new[] { new PackageManagerSettingsChoice("default", PackageManagerCatalog.Default.GetText("managerPreferences.default", "Padrão")), new PackageManagerSettingsChoice("x86", "x86") }, section: "advanced", defaultValue: "default"),
+            Text("customArguments", "Argumentos de instalação personalizados", value.CustomArguments, "Argumentos do Chocolatey", description: "Vazio por padrão; use apenas argumentos confiáveis. São enviados ao comando de instalação.", section: "advanced"),
+            Text("updateArguments", "Argumentos de atualização personalizados", value.UpdateArguments, "Argumentos do Chocolatey", description: "Vazio por padrão; use apenas argumentos confiáveis. São enviados ao comando de atualização.", section: "advanced"),
+            Text("uninstallArguments", "Argumentos de desinstalação personalizados", value.UninstallArguments, "Argumentos do Chocolatey", description: "Vazio por padrão; use apenas argumentos confiáveis. São enviados ao comando de desinstalação.", section: "advanced"),
             PathField("executablePath", "Executável do Chocolatey", Preferences.ChocolateyExecutablePath, "file",
                 "Detectado automaticamente", "advanced", description: "Vazio para usar a instalação encontrada no sistema.")
         };
@@ -304,9 +306,10 @@ public sealed class ChocolateyPackageManagerSettingsAdapter : PackageManagerSett
 
         if (_presentation is null)
             throw new InvalidOperationException("Não foi possível confirmar a instalação do Chocolatey nesta janela.");
-        bool confirmed = await _presentation.ConfirmAsync("Instalar Chocolatey CLI?",
-            "O Chocolatey será instalado para todo o computador e pode exigir autorização de administrador. Deseja continuar?",
-            "Instalar Chocolatey", "Cancelar");
+        bool confirmed = await _presentation.ConfirmAsync(
+            _copy.Get(new("managers.confirmInstallChocolatey.title")),
+            _copy.Get(new("managers.confirmInstallChocolatey.message")),
+            _copy.Get(new("managers.install")), _copy.Get(new("managers.cancel")));
         if (!confirmed) throw new OperationCanceledException("Instalação do Chocolatey cancelada.", cancellationToken);
 
         progress?.Report("Baixando o instalador oficial do Chocolatey…");

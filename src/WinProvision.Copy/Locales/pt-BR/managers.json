@@ -1,0 +1,502 @@
+{
+  "managers.title": {
+    "role": "Title",
+    "text": "Gerenciadores"
+  },
+  "managers.section.modules": {
+    "role": "Title",
+    "text": "Módulos"
+  },
+  "managers.office.description": {
+    "role": "Subtitle",
+    "text": "Instalar e configurar o Microsoft Office."
+  },
+  "managers.office.enable": {
+    "role": "Action",
+    "text": "Ativar Office"
+  },
+  "managers.office.settings": {
+    "role": "Action",
+    "text": "Ajustes Office"
+  },
+  "managers.office.busy": {
+    "role": "Status",
+    "text": "Operação do Office em curso"
+  },
+  "managers.checkAll": {
+    "role": "Action",
+    "text": "Verificar novamente"
+  },
+  "managers.checkedAt": {
+    "role": "Status",
+    "text": "Última verificação: {date}"
+  },
+  "managers.back": {
+    "role": "Action",
+    "text": "Voltar"
+  },
+  "managers.enable": {
+    "role": "Title",
+    "text": "Ativar {name}"
+  },
+  "managers.toggle": {
+    "role": "Action",
+    "text": "Alternar {name}"
+  },
+  "managers.details": {
+    "role": "Action",
+    "text": "Abrir {name}"
+  },
+  "managers.enabled": {
+    "role": "Status",
+    "text": "Ativado"
+  },
+  "managers.disabled": {
+    "role": "Status",
+    "text": "Desativado"
+  },
+  "managers.status": {
+    "role": "Title",
+    "text": "Status"
+  },
+  "managers.installOptions": {
+    "role": "Title",
+    "text": "Opções de instalação"
+  },
+  "managers.sources": {
+    "role": "Title",
+    "text": "Fontes"
+  },
+  "managers.apply": {
+    "role": "Action",
+    "text": "Aplicar"
+  },
+  "managers.reset": {
+    "role": "Action",
+    "text": "Redefinir"
+  },
+  "managers.addSource": {
+    "role": "Action",
+    "text": "Adicionar fonte"
+  },
+  "managers.removeSource": {
+    "role": "Action",
+    "text": "Remover fonte"
+  },
+  "managers.refreshSources": {
+    "role": "Action",
+    "text": "Atualizar fontes"
+  },
+  "managers.selectPath": {
+    "role": "Action",
+    "text": "Selecionar"
+  },
+  "managers.defaultPath": {
+    "role": "Status",
+    "text": "Padrão do pacote"
+  },
+  "managers.executable": {
+    "role": "Title",
+    "text": "Executável atual"
+  },
+  "managers.copyExecutable": {
+    "role": "Action",
+    "text": "Copiar caminho"
+  },
+  "managers.applyDescription": {
+    "role": "Subtitle",
+    "text": "Aplicar estas opções às operações deste gerenciador."
+  },
+  "managers.sourceName": {
+    "role": "Title",
+    "text": "Nome"
+  },
+  "managers.sourceAddress": {
+    "role": "Title",
+    "text": "Endereço"
+  },
+  "managers.advanced": {
+    "role": "Title",
+    "text": "Opções avançadas"
+  },
+  "managers.related": {
+    "role": "Title",
+    "text": "Configurações relacionadas"
+  },
+  "managers.remove": {
+    "role": "Action",
+    "text": "Remover"
+  },
+  "managers.addSourceDialog": {
+    "role": "Title",
+    "text": "Adicionar fonte"
+  },
+  "managers.sourceNameHint": {
+    "role": "Hint",
+    "text": "Nome da fonte"
+  },
+  "managers.add": {
+    "role": "Action",
+    "text": "Adicionar"
+  },
+  "managers.cancel": {
+    "role": "Action",
+    "text": "Cancelar"
+  },
+  "managers.confirmAction": {
+    "role": "DialogMessage",
+    "text": "Esta ação pode alterar as configurações do gerenciador."
+  },
+  "managers.confirmTitle": {
+    "role": "Title",
+    "text": "Confirmar {action}"
+  },
+  "managers.preview": {
+    "role": "Status",
+    "text": "Prévia"
+  },
+  "managers.integration": {
+    "role": "Title",
+    "text": "Integração"
+  },
+  "managers.connection": {
+    "role": "Title",
+    "text": "Conexão"
+  },
+  "managers.notConfigured": {
+    "role": "Status",
+    "text": "Não configurada"
+  },
+  "managers.features": {
+    "role": "Title",
+    "text": "Recursos"
+  },
+  "managers.packageSources": {
+    "role": "Title",
+    "text": "Fontes de pacotes"
+  },
+  "managers.noConnection": {
+    "role": "Status",
+    "text": "Nenhuma conexão configurada"
+  },
+  "managers.noSources": {
+    "role": "Status",
+    "text": "Nenhuma fonte vinculada"
+  },
+  "managers.operations": {
+    "role": "Title",
+    "text": "Operações"
+  },
+  "managers.noOperations": {
+    "role": "Status",
+    "text": "Nenhuma ação configurada"
+  },
+  "managers.status.ready": {
+    "role": "Status",
+    "text": "Pronto"
+  },
+  "managers.status.disabled": {
+    "role": "Status",
+    "text": "Desativado"
+  },
+  "managers.status.checking": {
+    "role": "Status",
+    "text": "Verificando"
+  },
+  "managers.status.notFound": {
+    "role": "Status",
+    "text": "Não encontrado"
+  },
+  "managers.status.error": {
+    "role": "Status",
+    "text": "Falha na verificação"
+  },
+  "managers.status.notChecked": {
+    "role": "Status",
+    "text": "Não verificado"
+  },
+  "managers.progress.checking": {
+    "role": "Status",
+    "text": "Verificando {name}…"
+  },
+  "managers.progress.preparing": {
+    "role": "Status",
+    "text": "Preparando o gerenciador…"
+  },
+  "managers.progress.enabling": {
+    "role": "Status",
+    "text": "Ativando…"
+  },
+  "managers.progress.disabling": {
+    "role": "Status",
+    "text": "Desativando…"
+  },
+  "managers.source.none": {
+    "role": "Status",
+    "text": "Nenhuma fonte configurada"
+  },
+  "managers.source.count.one": {
+    "role": "Status",
+    "text": "{count} fonte carregada"
+  },
+  "managers.source.count.other": {
+    "role": "Status",
+    "text": "{count} fontes carregadas"
+  },
+  "managers.source.unsupported": {
+    "role": "Status",
+    "text": "Fontes indisponíveis"
+  },
+  "managers.field.version": {
+    "role": "Status",
+    "text": "Versão: {version}"
+  },
+  "managers.field.checkedAt": {
+    "role": "Status",
+    "text": "Verificado em {date}"
+  },
+  "managers.technicalDetails": {
+    "role": "Title",
+    "text": "Detalhes técnicos"
+  },
+  "empty.managers.title": {
+    "role": "Title",
+    "text": "Nenhum gerenciador"
+  },
+  "empty.managers.subtitle": {
+    "role": "Subtitle",
+    "text": "Nenhum gerenciador disponível"
+  },
+  "managers.field.chocolatey.requiresElevation.label": {
+    "text": "Executar como administrador",
+    "role": "Title"
+  },
+  "managers.field.winget.uninstallPrevious.label": {
+    "text": "Remover versão anterior",
+    "role": "Title"
+  },
+  "managers.field.chocolatey.customArguments.placeholder": {
+    "text": "Argumentos do Chocolatey",
+    "role": "Hint"
+  },
+  "managers.note.winget.0": {
+    "text": "O modo interativo exige um terminal. A elevação pode solicitar confirmação do Windows.",
+    "role": "TechnicalDetail"
+  },
+  "managers.field.chocolatey.uninstallArguments.description": {
+    "text": "Vazio por padrão. Usar apenas valores confiáveis. Enviado ao comando de remoção.",
+    "role": "TechnicalDetail"
+  },
+  "managers.field.winget.interactive.label": {
+    "text": "Mostrar opções",
+    "role": "Title"
+  },
+  "managers.field.winget.scope.label": {
+    "text": "Instalar para",
+    "role": "Title"
+  },
+  "managers.action.openLogs": {
+    "text": "Abrir registros",
+    "role": "Action"
+  },
+  "managers.field.winget.allowPrerelease.label": {
+    "text": "Permitir versões de teste",
+    "role": "Title"
+  },
+  "managers.choice.com": {
+    "text": "API COM",
+    "role": "TechnicalDetail"
+  },
+  "managers.choice.arm": {
+    "text": "ARM",
+    "role": "TechnicalDetail"
+  },
+  "managers.field.winget.updateArguments.label": {
+    "text": "Argumentos de atualização",
+    "role": "Title"
+  },
+  "managers.field.chocolatey.updateArguments.label": {
+    "text": "Argumentos de atualização",
+    "role": "Title"
+  },
+  "managers.field.winget.installLocation.placeholder": {
+    "text": "Padrão do pacote",
+    "role": "Hint"
+  },
+  "managers.field.chocolatey.ignoreChecksums.label": {
+    "text": "Ignorar verificação de integridade",
+    "role": "Title"
+  },
+  "managers.note.chocolatey.1": {
+    "text": "Notificações e idade mínima de atualização não estão disponíveis no fluxo atual do Chocolatey.",
+    "role": "TechnicalDetail"
+  },
+  "managers.choice.arm64": {
+    "text": "ARM64",
+    "role": "TechnicalDetail"
+  },
+  "managers.field.chocolatey.uninstallArguments.placeholder": {
+    "text": "Argumentos do Chocolatey",
+    "role": "Hint"
+  },
+  "managers.field.chocolatey.executablePath.placeholder": {
+    "text": "Detectado automaticamente",
+    "role": "Hint"
+  },
+  "managers.field.winget.updateArguments.description": {
+    "text": "Vazio por padrão. Usar apenas valores confiáveis. Enviado à linha de comando do WinGet.",
+    "role": "TechnicalDetail"
+  },
+  "managers.field.chocolatey.uninstallPrevious.label": {
+    "text": "Remover versão anterior",
+    "role": "Title"
+  },
+  "managers.field.winget.comApi.label": {
+    "text": "Mecanismo do WinGet",
+    "role": "Title"
+  },
+  "managers.choice.automatic": {
+    "text": "Automático",
+    "role": "TechnicalDetail"
+  },
+  "managers.field.winget.requiresElevation.label": {
+    "text": "Executar como administrador",
+    "role": "Title"
+  },
+  "managers.field.chocolatey.architecture.label": {
+    "text": "Arquitetura",
+    "role": "Title"
+  },
+  "managers.manager.winprovision-store.description": {
+    "text": "Gerenciador integrado em desenvolvimento.",
+    "role": "Subtitle"
+  },
+  "managers.field.winget.ignoreUpdateNotifications.label": {
+    "text": "Ignorar notificações de atualização",
+    "role": "Title"
+  },
+  "managers.install": {
+    "text": "Instalar",
+    "role": "Action"
+  },
+  "managers.field.chocolatey.executablePath.label": {
+    "text": "Executável do Chocolatey",
+    "role": "Title"
+  },
+  "managers.choice.cli": {
+    "text": "Linha de comando (CLI)",
+    "role": "TechnicalDetail"
+  },
+  "managers.field.winget.customArguments.placeholder": {
+    "text": "Argumentos do WinGet",
+    "role": "Hint"
+  },
+  "managers.field.winget.customArguments.description": {
+    "text": "Vazio por padrão. Usar apenas valores confiáveis. Enviado à linha de comando do WinGet.",
+    "role": "TechnicalDetail"
+  },
+  "managers.field.winget.comApi.description": {
+    "text": "No modo padrão, escolher automaticamente entre a API COM e a linha de comando quando necessário.",
+    "role": "TechnicalDetail"
+  },
+  "managers.choice.machine": {
+    "text": "Computador",
+    "role": "Status"
+  },
+  "managers.field.chocolatey.executablePath.description": {
+    "text": "Deixar vazio para usar a instalação encontrada no sistema.",
+    "role": "TechnicalDetail"
+  },
+  "managers.field.chocolatey.allowPrerelease.label": {
+    "text": "Permitir versões de teste",
+    "role": "Title"
+  },
+  "managers.field.chocolatey.uninstallArguments.label": {
+    "text": "Argumentos de remoção",
+    "role": "Title"
+  },
+  "managers.action.resetSources": {
+    "text": "Redefinir fontes",
+    "role": "Action"
+  },
+  "managers.manager.winget.description": {
+    "text": "Gerenciador principal de pacotes.",
+    "role": "Subtitle"
+  },
+  "managers.field.chocolatey.ignoreChecksums.description": {
+    "text": "O Chocolatey recebe --ignore-checksums nesta operação.",
+    "role": "TechnicalDetail"
+  },
+  "managers.choice.user": {
+    "text": "Usuário",
+    "role": "Status"
+  },
+  "managers.note.chocolatey.0": {
+    "text": "Chocolatey não oferece opções gerais de escopo ou pasta de instalação.",
+    "role": "TechnicalDetail"
+  },
+  "managers.field.chocolatey.customArguments.label": {
+    "text": "Argumentos de instalação",
+    "role": "Title"
+  },
+  "managers.choice.x86": {
+    "text": "x86",
+    "role": "TechnicalDetail"
+  },
+  "managers.confirmInstallChocolatey.title": {
+    "text": "Instalar Chocolatey?",
+    "role": "Title"
+  },
+  "managers.field.winget.updateArguments.placeholder": {
+    "text": "Argumentos do WinGet",
+    "role": "Hint"
+  },
+  "managers.field.winget.forceInstallLocation.label": {
+    "text": "Usar mesma pasta",
+    "role": "Title"
+  },
+  "managers.field.chocolatey.customArguments.description": {
+    "text": "Vazio por padrão. Usar apenas valores confiáveis. Enviado ao comando de instalação.",
+    "role": "TechnicalDetail"
+  },
+  "managers.choice.default": {
+    "text": "Padrão",
+    "role": "Status"
+  },
+  "managers.field.winget.installLocation.label": {
+    "text": "Pasta de instalação",
+    "role": "Title"
+  },
+  "managers.field.chocolatey.updateArguments.description": {
+    "text": "Vazio por padrão. Usar apenas valores confiáveis. Enviado ao comando de atualização.",
+    "role": "TechnicalDetail"
+  },
+  "managers.manager.chocolatey.description": {
+    "text": "Gerenciador comunitário. Instalar ao ativar.",
+    "role": "Subtitle"
+  },
+  "managers.field.winget.customArguments.label": {
+    "text": "Argumentos de instalação",
+    "role": "Title"
+  },
+  "managers.field.winget.architecture.label": {
+    "text": "Arquitetura",
+    "role": "Title"
+  },
+  "managers.choice.x64": {
+    "text": "x64",
+    "role": "TechnicalDetail"
+  },
+  "managers.confirmInstallChocolatey.message": {
+    "text": "Instalar para todo o computador. Pode exigir autorização de administrador. Continuar?",
+    "role": "DialogMessage"
+  },
+  "managers.field.chocolatey.updateArguments.placeholder": {
+    "text": "Argumentos do Chocolatey",
+    "role": "Hint"
+  },
+  "managers.field.chocolatey.interactive.label": {
+    "text": "Mostrar opções",
+    "role": "Title"
+  }
+}

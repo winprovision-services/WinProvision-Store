@@ -199,9 +199,16 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <StackPanel IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8"
+                      Visibility="{Binding HasNoVisibleManagers, Converter={StaticResource BoolToVisibilityConverter}}">
+            <icons:AppIconElement HorizontalAlignment="Center" Key="{icons:IconKey Key=ActionBox}" />
+            <TextBlock Text="{Binding EmptyTitle}" Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+            <TextBlock Text="{Binding EmptySubtitle}" Visibility="{Binding HasEmptySubtitle, Converter={StaticResource BoolToVisibilityConverter}}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="480" />
+          </StackPanel>
           <StackPanel Margin="{StaticResource PackageManagerSummaryMargin}"
                       Visibility="{Binding IsOfficeModuleVisible, Converter={StaticResource BoolToVisibilityConverter}}">
-            <TextBlock Text="Módulos" FontSize="{StaticResource PackageManagerTitleFontSize}"
+            <TextBlock Text="{Binding ModulesTitle}" FontSize="{StaticResource PackageManagerTitleFontSize}"
                        FontWeight="SemiBold" Margin="{StaticResource PackageManagerSectionTitleMargin}" />
             <Border Padding="{StaticResource PackageManagerSettingsHeaderPadding}"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -220,7 +227,7 @@
                        AutomationProperties.Name="Office" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{StaticResource PackageManagerControlSpacing}">
                   <TextBlock Text="Office" FontSize="{StaticResource PackageManagerTitleFontSize}" FontWeight="SemiBold" />
-                  <TextBlock Text="Instale, configure e remova o Microsoft Office (Microsoft 365). Desative para ocultá-lo do menu lateral."
+                  <TextBlock Text="{Binding OfficeDescription}"
                              Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                   <TextBlock Text="{Binding OfficeModuleFeedbackText}" Foreground="{ThemeResource SystemFillColorCautionBrush}"
                              TextWrapping="Wrap" Visibility="{Binding HasOfficeModuleFeedback, Converter={StaticResource BoolToVisibilityConverter}}" />
@@ -228,11 +235,11 @@
                 <ToggleSwitch Grid.Column="2" IsOn="{Binding IsOfficeModuleEnabled, Mode=TwoWay}"
                               OnContent="" OffContent="" Width="{StaticResource PackageManagerToggleSwitchWidth}"
                               MinWidth="{StaticResource PackageManagerToggleSwitchWidth}" VerticalAlignment="Center"
-                              AutomationProperties.Name="Ativar módulo Office" />
+                              AutomationProperties.Name="{Binding OfficeEnableAutomationName}" />
                 <Button Grid.Column="3" Style="{StaticResource PackageManagerIconButtonStyle}"
                         Background="Transparent" BorderThickness="{StaticResource PackageManagerZeroThickness}"
                         VerticalAlignment="Center" Click="OfficeDetails_Click"
-                        AutomationProperties.Name="Configurações do Office">
+                        AutomationProperties.Name="{Binding OfficeSettingsAutomationName}">
                   <icons:AppIconElement Key="{icons:IconKey Key=ActionChevronRight}" />
                 </Button>
               </Grid>
@@ -255,7 +262,7 @@
     <Grid x:Name="ManagerDetails" Visibility="Collapsed">
       <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
       <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="{StaticResource PackageManagerControlSpacing}" Margin="{StaticResource PageHeaderMargin}">
-        <Button Style="{StaticResource PackageManagerIconButtonStyle}" AutomationProperties.Name="Voltar para gerenciadores de pacotes"
+        <Button Style="{StaticResource PackageManagerIconButtonStyle}" AutomationProperties.Name="{Binding BackAutomationName}"
                 Click="Back_Click" VerticalAlignment="Center">
           <icons:AppIconElement Key="{icons:IconKey Key=ActionChevronLeft}" />
         </Button>
@@ -299,8 +306,6 @@
                   <StackPanel Spacing="{StaticResource PackageManagerControlSpacing}">
                     <TextBlock Text="{Binding SelectedManagerStatus}" FontWeight="SemiBold" TextWrapping="Wrap"
                                Foreground="{Binding SelectedManager.StatusStyle, Converter={StaticResource ManagerStatusForegroundConverter}}" />
-                    <TextBlock Text="{Binding SelectedManagerVersionLabel}"
-                               Foreground="{Binding SelectedManager.StatusStyle, Converter={StaticResource ManagerStatusForegroundConverter}}" />
                   </StackPanel>
                 </Border>
               </Expander.Header>
@@ -308,17 +313,30 @@
                       Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                       BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="{StaticResource PackageManagerStandardBorderThickness}"
                       CornerRadius="{StaticResource PackageManagerCardCornerRadius}">
+                <Expander Header="{Binding TechnicalDetailsTitle}" IsExpanded="False">
                 <StackPanel Spacing="{StaticResource PackageManagerControlSpacing}">
+                  <TextBlock Text="{Binding SelectedManagerVersionLabel}" />
+                  <ItemsControl ItemsSource="{Binding SelectedAdvancedFields}" HorizontalAlignment="Stretch"
+                                ItemTemplate="{StaticResource PackageManagerAdvancedFieldTemplate}"
+                                Visibility="{Binding HasAdvancedFields, Converter={StaticResource BoolToVisibilityConverter}}" />
+                  <ItemsControl ItemsSource="{Binding SelectedNotes}" Margin="{StaticResource PackageManagerNotesMargin}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="x:String">
+                        <TextBlock Text="{Binding}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   TextWrapping="Wrap" FontSize="{StaticResource PackageManagerDescriptionFontSize}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
                   <Grid MinHeight="{StaticResource PackageManagerStatusRowMinimumHeight}"
                         ColumnSpacing="{StaticResource PackageManagerControlSpacing}">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                     <TextBox Style="{StaticResource PackageManagerSettingsTextBoxStyle}" Text="{Binding SelectedManagerExecutable, Mode=OneWay}"
-                             IsReadOnly="True" FontFamily="Consolas" VerticalAlignment="Center" AutomationProperties.Name="Executável atual" />
+                             IsReadOnly="True" FontFamily="Consolas" VerticalAlignment="Center" AutomationProperties.Name="{Binding ExecutableAutomationName}" />
                     <Button Grid.Column="1" Style="{StaticResource PackageManagerIconButtonStyle}" Click="CopyExecutable_Click"
-                            AutomationProperties.Name="Copiar caminho do executável">
+                            AutomationProperties.Name="{Binding CopyExecutableAutomationName}">
                       <icons:AppIconElement Key="{icons:IconKey Key=ActionClipboard}" />
                     </Button>
-                    <Button Grid.Column="2" Content="Verificar novamente" Command="{Binding CheckSelectedManagerCommand}"
+                    <Button Grid.Column="2" Content="{Binding VerifyAllText}" Command="{Binding CheckSelectedManagerCommand}"
                             Style="{StaticResource PackageManagerActionButtonStyle}" />
                     <TextBlock Grid.Column="3" Text="{Binding SelectedManagerCheckedAt}"
                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
@@ -331,6 +349,7 @@
                                 Visibility="{Binding HasSelectedStatusActions, Converter={StaticResource BoolToVisibilityConverter}}">
                   </ItemsControl>
                 </StackPanel>
+                </Expander>
               </Border>
             </Expander>
 
@@ -341,7 +360,7 @@
                       ColumnSpacing="{StaticResource PackageManagerControlSpacing}"
                       BorderThickness="{StaticResource PackageManagerBottomDividerThickness}" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="{StaticResource PackageManagerControlColumnGridLength}" /></Grid.ColumnDefinitions>
-                  <TextBlock Text="As seguintes opções serão aplicadas por padrão às operações deste gerenciador."
+                  <TextBlock Text="{Binding ApplyDescription}"
                              TextWrapping="Wrap" VerticalAlignment="Center" />
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{StaticResource PackageManagerControlSpacing}"
                               HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -371,14 +390,6 @@
                 </ItemsControl>
                 <ItemsControl ItemsSource="{Binding SelectedInstallControlFields}" Margin="{StaticResource PackageManagerInstallControlListMargin}"
                               ItemTemplate="{StaticResource PackageManagerInstallControlTemplate}" />
-                <ItemsControl ItemsSource="{Binding SelectedNotes}" Margin="{StaticResource PackageManagerNotesMargin}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="x:String">
-                      <TextBlock Text="{Binding}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                 TextWrapping="Wrap" FontSize="{StaticResource PackageManagerDescriptionFontSize}" />
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
               </StackPanel>
             </Border>
 
@@ -404,8 +415,8 @@
                 <Grid ColumnSpacing="{StaticResource PackageManagerControlSpacing}" Padding="{StaticResource PackageManagerTableHeaderPadding}"
                       BorderThickness="{StaticResource PackageManagerBottomDividerThickness}" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
                       <Grid.ColumnDefinitions><ColumnDefinition Width="{StaticResource PackageManagerSourceNameColumnGridLength}" /><ColumnDefinition Width="*" /><ColumnDefinition Width="{StaticResource PackageManagerIconButtonGridLength}" /></Grid.ColumnDefinitions>
-                  <TextBlock Text="Nome" FontWeight="SemiBold" FontSize="{StaticResource PackageManagerDescriptionFontSize}" />
-                  <TextBlock Grid.Column="1" Text="Endereço" FontWeight="SemiBold" FontSize="{StaticResource PackageManagerDescriptionFontSize}" />
+                  <TextBlock Text="{Binding SourceNameHeader}" FontWeight="SemiBold" FontSize="{StaticResource PackageManagerDescriptionFontSize}" />
+                  <TextBlock Grid.Column="1" Text="{Binding SourceAddressHeader}" FontWeight="SemiBold" FontSize="{StaticResource PackageManagerDescriptionFontSize}" />
                 </Grid>
                 <ListView ItemsSource="{Binding SelectedSourceRows}" MaxHeight="{StaticResource PackageManagerSourcesMaximumHeight}"
                           SelectionMode="None" Padding="{StaticResource PackageManagerZeroPadding}" ItemContainerStyle="{StaticResource PackageManagerSourceListItemStyle}">
@@ -420,7 +431,7 @@
                         <Button Grid.Column="2" Style="{StaticResource PackageManagerIconButtonStyle}"
                                 Command="{x:Bind RemoveCommand, Mode=OneWay}"
                                 AutomationProperties.Name="{x:Bind RemoveAutomationName, Mode=OneTime}"
-                                ToolTipService.ToolTip="Remover fonte">
+                                ToolTipService.ToolTip="{Binding RemoveSourceToolTip}">
                           <icons:AppIconElement Key="{icons:IconKey Key=ActionDelete}" />
                         </Button>
                       </Grid>
@@ -432,15 +443,7 @@
               </StackPanel>
             </Border>
 
-            <TextBlock Text="Opções avançadas" FontWeight="SemiBold" Margin="{StaticResource PackageManagerSectionTitleMargin}"
-                       Visibility="{Binding HasAdvancedFields, Converter={StaticResource BoolToVisibilityConverter}}" />
-            <Border Style="{StaticResource PackageManagerSettingsCardStyle}" Padding="{StaticResource PackageManagerZeroPadding}"
-                    Visibility="{Binding HasAdvancedFields, Converter={StaticResource BoolToVisibilityConverter}}">
-              <ItemsControl ItemsSource="{Binding SelectedAdvancedFields}" HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource PackageManagerAdvancedFieldTemplate}" />
-            </Border>
-
-            <TextBlock Text="Configurações relacionadas" FontWeight="SemiBold" Margin="{StaticResource PackageManagerSectionTitleMargin}"
+            <TextBlock Text="{Binding RelatedTitle}" FontWeight="SemiBold" Margin="{StaticResource PackageManagerSectionTitleMargin}"
                        Visibility="{Binding SupportsActions, Converter={StaticResource BoolToVisibilityConverter}}" />
             <ItemsControl ItemsSource="{Binding SelectedActions}" HorizontalAlignment="Stretch"
                           ItemTemplate="{StaticResource PackageManagerSettingsActionTemplate}"
@@ -457,49 +460,49 @@
             <Grid ColumnSpacing="20">
               <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
               <Image Width="104" Height="104" Source="ms-appx:///Assets/Icons/winprovision-api.jpg"
-                     Stretch="Uniform" AutomationProperties.Name="Ícone WinProvision API" />
+                     Stretch="Uniform" AutomationProperties.Name="WinProvision API" />
               <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
                 <TextBlock Text="WinProvision API" FontSize="22" FontWeight="SemiBold" />
-                <TextBlock Text="Visão geral visual do gerenciador WinProvision."
+                <TextBlock Text="{Binding PageTitle}"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 <Border Background="{ThemeResource LayerFillColorAltBrush}" CornerRadius="8"
                         Padding="10,5" HorizontalAlignment="Left">
-                  <TextBlock Text="Prévia visual" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding PreviewTitle}" FontWeight="SemiBold" />
                 </Border>
               </StackPanel>
             </Grid>
           </Border>
 
-          <TextBlock Text="Estado da integração" FontWeight="SemiBold"
+          <TextBlock Text="{Binding IntegrationTitle}" FontWeight="SemiBold"
                      Margin="{StaticResource PackageManagerSectionTitleMargin}" />
           <Border Style="{StaticResource PackageManagerSettingsCardStyle}" Padding="16">
             <Grid ColumnSpacing="16">
               <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
               <StackPanel Spacing="4">
-                <TextBlock Text="Conexão" FontWeight="SemiBold" />
-                <TextBlock Text="Nenhuma conexão foi configurada para esta prévia."
+                <TextBlock Text="{Binding ConnectionTitle}" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding NoConnectionText}"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
               </StackPanel>
               <Border Grid.Column="1" Background="{ThemeResource LayerFillColorAltBrush}"
                       CornerRadius="8" Padding="10,6" VerticalAlignment="Center">
-                <TextBlock Text="Não configurada" />
+                <TextBlock Text="{Binding NotConfiguredText}" />
               </Border>
             </Grid>
           </Border>
 
-          <TextBlock Text="Recursos" FontWeight="SemiBold"
+          <TextBlock Text="{Binding FeaturesTitle}" FontWeight="SemiBold"
                      Margin="{StaticResource PackageManagerSectionTitleMargin}" />
           <Border Style="{StaticResource PackageManagerSettingsCardStyle}" Padding="16">
             <StackPanel Spacing="4">
-              <TextBlock Text="Fontes de pacotes" FontWeight="SemiBold" />
-              <TextBlock Text="Nenhuma fonte está vinculada a esta tela."
+              <TextBlock Text="{Binding PackageSourcesTitle}" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding NoSourcesText}"
                          Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
             </StackPanel>
           </Border>
           <Border Style="{StaticResource PackageManagerSettingsCardStyle}" Padding="16">
             <StackPanel Spacing="4">
-              <TextBlock Text="Operações" FontWeight="SemiBold" />
-              <TextBlock Text="Nenhuma ação está configurada nesta prévia visual."
+              <TextBlock Text="{Binding OperationsTitle}" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding NoOperationsText}"
                          Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
             </StackPanel>
           </Border>

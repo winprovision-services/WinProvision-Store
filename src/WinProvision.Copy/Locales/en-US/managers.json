@@ -1,0 +1,627 @@
+{
+  "managers.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Package managers"
+  },
+  "managers.section.modules": {
+    "draft": true,
+    "role": "Title",
+    "text": "Modules"
+  },
+  "managers.office.description": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Install and configure Microsoft Office."
+  },
+  "managers.office.enable": {
+    "draft": true,
+    "role": "Action",
+    "text": "Enable Office"
+  },
+  "managers.office.settings": {
+    "draft": true,
+    "role": "Action",
+    "text": "Office settings"
+  },
+  "managers.office.busy": {
+    "draft": true,
+    "role": "Status",
+    "text": "Office operation in progress"
+  },
+  "managers.checkAll": {
+    "draft": true,
+    "role": "Action",
+    "text": "Check again"
+  },
+  "managers.checkedAt": {
+    "draft": true,
+    "role": "Status",
+    "text": "Last checked: {date}"
+  },
+  "managers.back": {
+    "draft": true,
+    "role": "Action",
+    "text": "Back"
+  },
+  "managers.enable": {
+    "draft": true,
+    "role": "Title",
+    "text": "Enable {name}"
+  },
+  "managers.toggle": {
+    "draft": true,
+    "role": "Action",
+    "text": "Toggle {name}"
+  },
+  "managers.details": {
+    "draft": true,
+    "role": "Action",
+    "text": "Open {name}"
+  },
+  "managers.enabled": {
+    "draft": true,
+    "role": "Status",
+    "text": "Enabled"
+  },
+  "managers.disabled": {
+    "draft": true,
+    "role": "Status",
+    "text": "Disabled"
+  },
+  "managers.status": {
+    "draft": true,
+    "role": "Title",
+    "text": "Status"
+  },
+  "managers.installOptions": {
+    "draft": true,
+    "role": "Title",
+    "text": "Install options"
+  },
+  "managers.sources": {
+    "draft": true,
+    "role": "Title",
+    "text": "Sources"
+  },
+  "managers.apply": {
+    "draft": true,
+    "role": "Action",
+    "text": "Apply"
+  },
+  "managers.reset": {
+    "draft": true,
+    "role": "Action",
+    "text": "Reset"
+  },
+  "managers.addSource": {
+    "draft": true,
+    "role": "Action",
+    "text": "Add source"
+  },
+  "managers.removeSource": {
+    "draft": true,
+    "role": "Action",
+    "text": "Remove source"
+  },
+  "managers.refreshSources": {
+    "draft": true,
+    "role": "Action",
+    "text": "Refresh sources"
+  },
+  "managers.selectPath": {
+    "draft": true,
+    "role": "Action",
+    "text": "Select"
+  },
+  "managers.defaultPath": {
+    "draft": true,
+    "role": "Status",
+    "text": "Package default"
+  },
+  "managers.executable": {
+    "draft": true,
+    "role": "Title",
+    "text": "Current executable"
+  },
+  "managers.copyExecutable": {
+    "draft": true,
+    "role": "Action",
+    "text": "Copy path"
+  },
+  "managers.applyDescription": {
+    "draft": true,
+    "role": "Subtitle",
+    "text": "Apply these options to this manager's operations."
+  },
+  "managers.sourceName": {
+    "draft": true,
+    "role": "Title",
+    "text": "Name"
+  },
+  "managers.sourceAddress": {
+    "draft": true,
+    "role": "Title",
+    "text": "Address"
+  },
+  "managers.advanced": {
+    "draft": true,
+    "role": "Title",
+    "text": "Advanced options"
+  },
+  "managers.related": {
+    "draft": true,
+    "role": "Title",
+    "text": "Related settings"
+  },
+  "managers.remove": {
+    "draft": true,
+    "role": "Action",
+    "text": "Remove"
+  },
+  "managers.addSourceDialog": {
+    "draft": true,
+    "role": "Title",
+    "text": "Add source"
+  },
+  "managers.sourceNameHint": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Source name"
+  },
+  "managers.add": {
+    "draft": true,
+    "role": "Action",
+    "text": "Add"
+  },
+  "managers.cancel": {
+    "draft": true,
+    "role": "Action",
+    "text": "Cancel"
+  },
+  "managers.confirmAction": {
+    "draft": true,
+    "role": "DialogMessage",
+    "text": "This action may change the manager settings."
+  },
+  "managers.confirmTitle": {
+    "draft": true,
+    "role": "Title",
+    "text": "Confirm {action}"
+  },
+  "managers.preview": {
+    "draft": true,
+    "role": "Status",
+    "text": "Preview"
+  },
+  "managers.integration": {
+    "draft": true,
+    "role": "Title",
+    "text": "Integration"
+  },
+  "managers.connection": {
+    "draft": true,
+    "role": "Title",
+    "text": "Connection"
+  },
+  "managers.notConfigured": {
+    "draft": true,
+    "role": "Status",
+    "text": "Not configured"
+  },
+  "managers.features": {
+    "draft": true,
+    "role": "Title",
+    "text": "Features"
+  },
+  "managers.packageSources": {
+    "draft": true,
+    "role": "Title",
+    "text": "Package sources"
+  },
+  "managers.noConnection": {
+    "draft": true,
+    "role": "Status",
+    "text": "No connection configured"
+  },
+  "managers.noSources": {
+    "draft": true,
+    "role": "Status",
+    "text": "No sources linked"
+  },
+  "managers.operations": {
+    "draft": true,
+    "role": "Title",
+    "text": "Operations"
+  },
+  "managers.noOperations": {
+    "draft": true,
+    "role": "Status",
+    "text": "No actions configured"
+  },
+  "managers.status.ready": {
+    "draft": true,
+    "role": "Status",
+    "text": "Ready"
+  },
+  "managers.status.disabled": {
+    "draft": true,
+    "role": "Status",
+    "text": "Disabled"
+  },
+  "managers.status.checking": {
+    "draft": true,
+    "role": "Status",
+    "text": "Checking"
+  },
+  "managers.status.notFound": {
+    "draft": true,
+    "role": "Status",
+    "text": "Not found"
+  },
+  "managers.status.error": {
+    "draft": true,
+    "role": "Status",
+    "text": "Check failed"
+  },
+  "managers.status.notChecked": {
+    "draft": true,
+    "role": "Status",
+    "text": "Not checked"
+  },
+  "managers.progress.checking": {
+    "draft": true,
+    "role": "Status",
+    "text": "Checking {name}…"
+  },
+  "managers.progress.preparing": {
+    "draft": true,
+    "role": "Status",
+    "text": "Preparing the manager…"
+  },
+  "managers.progress.enabling": {
+    "draft": true,
+    "role": "Status",
+    "text": "Enabling…"
+  },
+  "managers.progress.disabling": {
+    "draft": true,
+    "role": "Status",
+    "text": "Disabling…"
+  },
+  "managers.source.none": {
+    "draft": true,
+    "role": "Status",
+    "text": "No sources configured"
+  },
+  "managers.source.count.one": {
+    "draft": true,
+    "role": "Status",
+    "text": "{count} source loaded"
+  },
+  "managers.source.count.other": {
+    "draft": true,
+    "role": "Status",
+    "text": "{count} sources loaded"
+  },
+  "managers.source.unsupported": {
+    "draft": true,
+    "role": "Status",
+    "text": "Sources unavailable"
+  },
+  "managers.field.version": {
+    "draft": true,
+    "role": "Status",
+    "text": "Version: {version}"
+  },
+  "managers.field.checkedAt": {
+    "draft": true,
+    "role": "Status",
+    "text": "Checked {date}"
+  },
+  "managers.technicalDetails": {
+    "role": "Title",
+    "text": "Technical details",
+    "draft": true
+  },
+  "empty.managers.title": {
+    "text": "No managers",
+    "draft": true,
+    "role": "Title"
+  },
+  "empty.managers.subtitle": {
+    "text": "No managers are available",
+    "draft": true,
+    "role": "Subtitle"
+  },
+  "managers.field.chocolatey.uninstallArguments.placeholder": {
+    "role": "Hint",
+    "draft": true,
+    "text": "Chocolatey arguments"
+  },
+  "managers.field.winget.uninstallPrevious.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Remove previous version"
+  },
+  "managers.field.chocolatey.customArguments.placeholder": {
+    "role": "Hint",
+    "draft": true,
+    "text": "Chocolatey arguments"
+  },
+  "managers.choice.arm": {
+    "role": "TechnicalDetail",
+    "draft": true,
+    "text": "ARM"
+  },
+  "managers.manager.chocolatey.description": {
+    "role": "Subtitle",
+    "draft": true,
+    "text": "Community manager. Install when enabled."
+  },
+  "managers.choice.default": {
+    "role": "Status",
+    "draft": true,
+    "text": "Default"
+  },
+  "managers.field.winget.allowPrerelease.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Allow test versions"
+  },
+  "managers.field.winget.scope.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Install for"
+  },
+  "managers.action.openLogs": {
+    "role": "Action",
+    "draft": true,
+    "text": "Open logs"
+  },
+  "managers.field.winget.updateArguments.description": {
+    "role": "TechnicalDetail",
+    "draft": true,
+    "text": "Empty by default. Use trusted values only. Sent to the WinGet command line."
+  },
+  "managers.choice.com": {
+    "role": "TechnicalDetail",
+    "draft": true,
+    "text": "COM API"
+  },
+  "managers.field.chocolatey.ignoreChecksums.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Skip integrity check"
+  },
+  "managers.field.winget.updateArguments.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Update arguments"
+  },
+  "managers.field.chocolatey.updateArguments.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Update arguments"
+  },
+  "managers.field.winget.installLocation.placeholder": {
+    "role": "Hint",
+    "draft": true,
+    "text": "Package default"
+  },
+  "managers.field.winget.comApi.description": {
+    "role": "TechnicalDetail",
+    "draft": true,
+    "text": "In the default mode, automatically choose between the COM API and command line when needed."
+  },
+  "managers.choice.arm64": {
+    "role": "TechnicalDetail",
+    "draft": true,
+    "text": "ARM64"
+  },
+  "managers.field.chocolatey.executablePath.placeholder": {
+    "role": "Hint",
+    "draft": true,
+    "text": "Detected automatically"
+  },
+  "managers.field.chocolatey.uninstallPrevious.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Remove previous version"
+  },
+  "managers.field.winget.comApi.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "WinGet engine"
+  },
+  "managers.choice.automatic": {
+    "role": "TechnicalDetail",
+    "draft": true,
+    "text": "Automatic"
+  },
+  "managers.field.winget.requiresElevation.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Run as administrator"
+  },
+  "managers.manager.winprovision-store.description": {
+    "role": "Subtitle",
+    "draft": true,
+    "text": "Integrated manager in development."
+  },
+  "managers.field.winget.ignoreUpdateNotifications.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Ignore update notifications"
+  },
+  "managers.manager.winget.description": {
+    "role": "Subtitle",
+    "draft": true,
+    "text": "Main package manager."
+  },
+  "managers.install": {
+    "role": "Action",
+    "draft": true,
+    "text": "Install"
+  },
+  "managers.field.chocolatey.executablePath.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Chocolatey executable"
+  },
+  "managers.note.chocolatey.1": {
+    "role": "TechnicalDetail",
+    "draft": true,
+    "text": "Notifications and minimum update age are unavailable in the current Chocolatey flow."
+  },
+  "managers.note.winget.0": {
+    "role": "TechnicalDetail",
+    "draft": true,
+    "text": "Interactive mode requires a terminal. Elevation may require Windows approval."
+  },
+  "managers.confirmInstallChocolatey.title": {
+    "role": "Title",
+    "draft": true,
+    "text": "Install Chocolatey?"
+  },
+  "managers.field.chocolatey.requiresElevation.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Run as administrator"
+  },
+  "managers.field.winget.customArguments.description": {
+    "role": "TechnicalDetail",
+    "draft": true,
+    "text": "Empty by default. Use trusted values only. Sent to the WinGet command line."
+  },
+  "managers.field.chocolatey.uninstallArguments.description": {
+    "role": "TechnicalDetail",
+    "draft": true,
+    "text": "Empty by default. Use trusted values only. Sent to the removal command."
+  },
+  "managers.choice.cli": {
+    "role": "TechnicalDetail",
+    "draft": true,
+    "text": "Command line (CLI)"
+  },
+  "managers.field.chocolatey.executablePath.description": {
+    "role": "TechnicalDetail",
+    "draft": true,
+    "text": "Leave empty to use the installation found on this system."
+  },
+  "managers.field.chocolatey.allowPrerelease.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Allow test versions"
+  },
+  "managers.field.chocolatey.uninstallArguments.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Removal arguments"
+  },
+  "managers.action.resetSources": {
+    "role": "Action",
+    "draft": true,
+    "text": "Reset sources"
+  },
+  "managers.choice.machine": {
+    "role": "Status",
+    "draft": true,
+    "text": "Computer"
+  },
+  "managers.field.chocolatey.ignoreChecksums.description": {
+    "role": "TechnicalDetail",
+    "draft": true,
+    "text": "Chocolatey receives --ignore-checksums for this operation."
+  },
+  "managers.field.chocolatey.architecture.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Architecture"
+  },
+  "managers.note.chocolatey.0": {
+    "role": "TechnicalDetail",
+    "draft": true,
+    "text": "Chocolatey does not provide general scope or install folder options."
+  },
+  "managers.field.chocolatey.customArguments.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Install arguments"
+  },
+  "managers.choice.x86": {
+    "role": "TechnicalDetail",
+    "draft": true,
+    "text": "x86"
+  },
+  "managers.field.winget.customArguments.placeholder": {
+    "role": "Hint",
+    "draft": true,
+    "text": "WinGet arguments"
+  },
+  "managers.field.winget.updateArguments.placeholder": {
+    "role": "Hint",
+    "draft": true,
+    "text": "WinGet arguments"
+  },
+  "managers.field.winget.forceInstallLocation.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Keep folder when updating"
+  },
+  "managers.field.chocolatey.customArguments.description": {
+    "role": "TechnicalDetail",
+    "draft": true,
+    "text": "Empty by default. Use trusted values only. Sent to the install command."
+  },
+  "managers.field.winget.interactive.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Show installation options"
+  },
+  "managers.field.winget.installLocation.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Install folder"
+  },
+  "managers.field.chocolatey.updateArguments.description": {
+    "role": "TechnicalDetail",
+    "draft": true,
+    "text": "Empty by default. Use trusted values only. Sent to the update command."
+  },
+  "managers.choice.user": {
+    "role": "Status",
+    "draft": true,
+    "text": "User"
+  },
+  "managers.field.winget.customArguments.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Install arguments"
+  },
+  "managers.field.winget.architecture.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Architecture"
+  },
+  "managers.choice.x64": {
+    "role": "TechnicalDetail",
+    "draft": true,
+    "text": "x64"
+  },
+  "managers.confirmInstallChocolatey.message": {
+    "role": "DialogMessage",
+    "draft": true,
+    "text": "Install for the whole computer. Administrator approval may be required. Continue?"
+  },
+  "managers.field.chocolatey.updateArguments.placeholder": {
+    "role": "Hint",
+    "draft": true,
+    "text": "Chocolatey arguments"
+  },
+  "managers.field.chocolatey.interactive.label": {
+    "role": "Title",
+    "draft": true,
+    "text": "Show installation options"
+  }
+}

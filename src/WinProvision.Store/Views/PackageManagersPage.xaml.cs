@@ -3,6 +3,8 @@ using Microsoft.UI.Xaml.Controls;
 using WinProvision.Core.Services;
 using WinProvision.Store.Services;
 using WinProvision.Store.ViewModels;
+using WinProvision.Copy;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace WinProvision.Store.Views;
 
@@ -10,6 +12,7 @@ public sealed partial class PackageManagersPage : Page, ITitleBarSearchTarget
 {
     public PackageManagersViewModel ViewModel { get; }
     private readonly IClipboardService _clipboard;
+    private readonly ICopyProvider _copy;
     bool ITitleBarSearchTarget.SearchContextAvailable => ManagersHome.Visibility == Visibility.Visible;
     string ITitleBarSearchTarget.SearchText
     {
@@ -29,6 +32,7 @@ public sealed partial class PackageManagersPage : Page, ITitleBarSearchTarget
         InitializeComponent();
         ViewModel = viewModel;
         _clipboard = clipboard;
+        _copy = App.CurrentApp.Services.GetRequiredService<ICopyProvider>();
         DataContext = viewModel;
         ViewModel.ManagerDetailsRequested += OnManagerDetailsRequested;
     }
@@ -75,10 +79,10 @@ public sealed partial class PackageManagersPage : Page, ITitleBarSearchTarget
                 var confirmation = new ContentDialog
                 {
                     XamlRoot = XamlRoot,
-                    Title = action.Label + "?",
-                    Content = "Esta ação pode alterar a configuração do gerenciador.",
+                    Title = _copy.Get(new("managers.confirmTitle"), CopyArgument.Text("action", action.Label)),
+                    Content = _copy.Get(new("managers.confirmAction")),
                     PrimaryButtonText = action.Label,
-                    CloseButtonText = "Cancelar",
+                    CloseButtonText = _copy.Get(new("managers.cancel")),
                     DefaultButton = ContentDialogButton.Close
                 };
                 if (await ContentDialogCoordinator.ShowAsync(confirmation) != ContentDialogResult.Primary) return;
@@ -101,16 +105,16 @@ public sealed partial class PackageManagersPage : Page, ITitleBarSearchTarget
 
     private async void AddSource_Click(object sender, RoutedEventArgs e)
     {
-        var name = new TextBox { PlaceholderText = "Nome da fonte" };
+        var name = new TextBox { PlaceholderText = _copy.Get(new("managers.sourceNameHint")) };
         var url = new TextBox { PlaceholderText = "https://endereco-da-fonte", Margin = new Thickness(0, 8, 0, 0) };
         var content = new StackPanel { Spacing = 8, Children = { name, url } };
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Adicionar fonte",
+            Title = _copy.Get(new("managers.addSourceDialog")),
             Content = content,
-            PrimaryButtonText = "Adicionar",
-            CloseButtonText = "Cancelar",
+            PrimaryButtonText = _copy.Get(new("managers.add")),
+            CloseButtonText = _copy.Get(new("managers.cancel")),
             DefaultButton = ContentDialogButton.Primary
         };
         if (await ContentDialogCoordinator.ShowAsync(dialog) != ContentDialogResult.Primary) return;

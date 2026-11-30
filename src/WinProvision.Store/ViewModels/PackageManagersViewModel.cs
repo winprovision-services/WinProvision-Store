@@ -4,6 +4,8 @@ using CommunityToolkit.Mvvm.Input;
 using WinProvision.Core.Models;
 using WinProvision.Core.Services;
 using WinProvision.Store.Services;
+using WinProvision.Copy;
+using WinProvision.Copy.Composition;
 
 namespace WinProvision.Store.ViewModels;
 
@@ -14,9 +16,13 @@ public sealed partial class PackageManagersViewModel : ObservableObject
     private readonly IPresentationService? _presentation;
     private readonly ApplicationPreferencesService? _preferences;
     private readonly OfficeViewModel? _office;
+    private readonly ICopyProvider _copy;
+    private readonly Describe _describe;
     private bool _updatingOfficeModule;
+    private bool _officeModuleFeedbackFailed;
     private readonly Dictionary<string, PackageManagerSettingsDescriptor> _descriptors = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, PackageManagerProbeState> _probes = new(StringComparer.OrdinalIgnoreCase);
+    private DateTimeOffset? _lastManagersCheckedAt;
 
     public ObservableCollection<PackageManagerRowViewModel> ManagerRows { get; } = [];
     public ObservableCollection<PackageManagerRowViewModel> VisibleManagerRows { get; } = [];
@@ -32,22 +38,48 @@ public sealed partial class PackageManagersViewModel : ObservableObject
     public ObservableCollection<string> SelectedNotes { get; } = [];
     public event EventHandler<string>? ManagerDetailsRequested;
     public event EventHandler? OfficeSettingsRequested;
-    public string PageTitle => PackageManagerCatalog.Default.GetText("managerPreferences.title", "Preferências do gerenciador de pacotes");
-    public string SelectedPageTitle => SelectedManager is null ? "Configurações do gerenciador" : $"Configurações do {SelectedManager.DisplayName}";
-    public string SelectedEnableLabel => SelectedManager is null ? "Ativar gerenciador" : FormatTerm("managerPreferences.enable", "Ativar {name}", SelectedManager.DisplayName);
-    public string SelectedEnabledLabel => SelectedManager?.IsEnabled == true ? Term("managerPreferences.enabled", "Ativado") : Term("managerPreferences.disabled", "Desativado");
-    public string EnabledStateText => Term("managerPreferences.enabled", "Ativado");
-    public string DisabledStateText => Term("managerPreferences.disabled", "Desativado");
-    public string SelectedStatusSectionTitle => SelectedManager is null ? "Status" : FormatTerm("managerPreferences.statusTitle", "Status de {name}", SelectedManager.DisplayName);
-    public string SelectedInstallSectionTitle => SelectedManager is null ? "Opções de instalação padrão" : FormatTerm("managerPreferences.installOptionsTitle", "Opções de instalação padrão para pacotes do {name}", SelectedManager.DisplayName);
-    public string SelectedSourceSectionTitle => SelectedManager is null ? "Fontes" : FormatTerm("managerPreferences.sourcesTitle", "Fontes do {name}", SelectedManager.DisplayName);
-    public string ApplyText => Term("managerPreferences.apply", "Aplicar");
-    public string ResetText => Term("managerPreferences.reset", "Redefinir");
-    public string AddSourceText => Term("managerPreferences.addSource", "Adicionar fonte");
-    public string DefaultPathText => Term("managerPreferences.defaultPath", "Padrão do pacote");
-    public string SelectPathText => Term("managerPreferences.selectPath", "Selecionar");
-    public string RefreshSourcesAutomationName => Term("managerPreferences.refreshSources", "Atualizar fontes");
-    public string VerifyAllText => PackageManagerCatalog.Default.GetText("managerPreferences.verifyAll", "Verificar novamente");
+    public string PageTitle => Copy("managers.title");
+    public string ModulesTitle => Copy("managers.section.modules");
+    public string OfficeDescription => Copy("managers.office.description");
+    public string OfficeEnableAutomationName => Copy("managers.office.enable");
+    public string OfficeSettingsAutomationName => Copy("managers.office.settings");
+    public string BackAutomationName => Copy("managers.back");
+    public string ExecutableAutomationName => Copy("managers.executable");
+    public string CopyExecutableAutomationName => Copy("managers.copyExecutable");
+    public string ApplyDescription => Copy("managers.applyDescription");
+    public string SourceNameHeader => Copy("managers.sourceName");
+    public string SourceAddressHeader => Copy("managers.sourceAddress");
+    public string RelatedTitle => Copy("managers.related");
+    public string RemoveSourceToolTip => Copy("managers.remove");
+    public string PreviewTitle => Copy("managers.preview");
+    public string IntegrationTitle => Copy("managers.integration");
+    public string ConnectionTitle => Copy("managers.connection");
+    public string NotConfiguredText => Copy("managers.notConfigured");
+    public string FeaturesTitle => Copy("managers.features");
+    public string PackageSourcesTitle => Copy("managers.packageSources");
+    public string NoConnectionText => Copy("managers.noConnection");
+    public string NoSourcesText => Copy("managers.noSources");
+    public string OperationsTitle => Copy("managers.operations");
+    public string NoOperationsText => Copy("managers.noOperations");
+    public string TechnicalDetailsTitle => Copy("managers.technicalDetails");
+    public string EmptyTitle => _describe.EmptyState("managers").Title;
+    public string EmptySubtitle => _describe.EmptyState("managers").Subtitle ?? string.Empty;
+    public bool HasEmptySubtitle => !string.IsNullOrWhiteSpace(EmptySubtitle);
+    public string SelectedPageTitle => SelectedManager?.DisplayName ?? Copy("managers.title");
+    public string SelectedEnableLabel => Copy("managers.enable", CopyArgument.Text("name", SelectedManager?.DisplayName ?? Copy("managers.title")));
+    public string SelectedEnabledLabel => SelectedManager?.IsEnabled == true ? Copy("managers.enabled") : Copy("managers.disabled");
+    public string EnabledStateText => Copy("managers.enabled");
+    public string DisabledStateText => Copy("managers.disabled");
+    public string SelectedStatusSectionTitle => Copy("managers.status");
+    public string SelectedInstallSectionTitle => Copy("managers.installOptions");
+    public string SelectedSourceSectionTitle => Copy("managers.sources");
+    public string ApplyText => Copy("managers.apply");
+    public string ResetText => Copy("managers.reset");
+    public string AddSourceText => Copy("managers.addSource");
+    public string DefaultPathText => Copy("managers.defaultPath");
+    public string SelectPathText => Copy("managers.selectPath");
+    public string RefreshSourcesAutomationName => Copy("managers.refreshSources");
+    public string VerifyAllText => Copy("managers.checkAll");
     public bool AreManagerChecksComplete => _probes.Count == _registry.Adapters.Count;
     public bool SupportsSources => SelectedSettingsDescriptor?.Sources.Supported == true;
     public bool CanAddSource => SelectedSettingsDescriptor?.Sources.CanAdd == true;
@@ -63,7 +95,7 @@ public sealed partial class PackageManagersViewModel : ObservableObject
 
     [ObservableProperty] public partial PackageManagerRowViewModel? SelectedManager { get; private set; }
     [ObservableProperty] public partial PackageManagerSettingsDescriptor? SelectedSettingsDescriptor { get; private set; }
-    [ObservableProperty] public partial string SelectedManagerStatus { get; private set; } = "Ainda não verificado";
+    [ObservableProperty] public partial string SelectedManagerStatus { get; private set; } = string.Empty;
     [ObservableProperty] public partial string SelectedManagerVersionLabel { get; private set; } = string.Empty;
     [ObservableProperty] public partial string SelectedManagerExecutable { get; private set; } = string.Empty;
     [ObservableProperty] public partial string SelectedManagerCheckedAt { get; private set; } = string.Empty;
@@ -82,8 +114,7 @@ public sealed partial class PackageManagersViewModel : ObservableObject
     public bool HasOfficeModuleFeedback => !string.IsNullOrWhiteSpace(OfficeModuleFeedbackText);
     public bool IsOfficeModuleVisible => string.IsNullOrWhiteSpace(ManagerSearchText)
         || "Office".Contains(ManagerSearchText.Trim(), StringComparison.OrdinalIgnoreCase)
-        || "Instale, configure e remova o Microsoft Office (Microsoft 365). Desative para ocultá-lo do menu lateral."
-            .Contains(ManagerSearchText.Trim(), StringComparison.OrdinalIgnoreCase);
+        || OfficeDescription.Contains(ManagerSearchText.Trim(), StringComparison.OrdinalIgnoreCase);
 
     public IAsyncRelayCommand CheckAllManagersCommand { get; }
     public IAsyncRelayCommand CheckSelectedManagerCommand { get; }
@@ -94,17 +125,21 @@ public sealed partial class PackageManagersViewModel : ObservableObject
     public IAsyncRelayCommand ExecuteSelectedActionCommand { get; }
 
     public PackageManagersViewModel(PackageManagerSettingsAdapterRegistry registry, IPresentationService? presentation = null,
-        ApplicationPreferencesService? preferences = null, OfficeViewModel? office = null)
+        ApplicationPreferencesService? preferences = null, OfficeViewModel? office = null, ICopyProvider? copy = null,
+        Describe? describe = null)
     {
         _registry = registry;
         _presentation = presentation;
         _preferences = preferences;
         _office = office;
+        _copy = copy ?? new CopyProvider();
+        _describe = describe ?? new Describe(_copy);
+        _copy.Changed += CopyChanged;
         IsOfficeModuleEnabled = preferences?.OfficeModuleEnabled ?? true;
         foreach (IPackageManagerSettingsAdapter adapter in registry.Adapters)
         {
             PackageManagerDescriptor definition = adapter.Definition;
-            ManagerRows.Add(new PackageManagerRowViewModel(definition, PackageManagerCatalog.Default,
+            ManagerRows.Add(new PackageManagerRowViewModel(definition, PackageManagerCatalog.Default, _copy,
                 adapter.Enabled, SetManagerEnabledAsync,
                 id => ManagerDetailsRequested?.Invoke(this, id)));
         }
@@ -112,7 +147,7 @@ public sealed partial class PackageManagersViewModel : ObservableObject
         foreach (PackageManagerDescriptor definition in catalog.SettingsManagers
                      .Where(definition => registry.Adapters.All(adapter => !adapter.Definition.Id.Equals(definition.Id, StringComparison.OrdinalIgnoreCase))))
         {
-            ManagerRows.Add(new PackageManagerRowViewModel(definition, catalog, enabled: false,
+            ManagerRows.Add(new PackageManagerRowViewModel(definition, catalog, _copy, enabled: false,
                 static (_, _) => Task.CompletedTask, static _ => { }));
         }
         RefreshVisibleManagerRows();
@@ -127,6 +162,34 @@ public sealed partial class PackageManagersViewModel : ObservableObject
         ExecuteSelectedActionCommand = new AsyncRelayCommand<string?>(ExecuteSelectedActionAsync);
     }
 
+    private void CopyChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(string.Empty);
+        foreach (PackageManagerRowViewModel row in ManagerRows) row.RefreshCopy();
+        if (_lastManagersCheckedAt is { } checkedAt)
+            LastAllManagersChecked = Copy("managers.checkedAt", CopyArgument.Date("date", checkedAt));
+        if (!string.IsNullOrWhiteSpace(OfficeModuleFeedbackText))
+            OfficeModuleFeedbackText = _officeModuleFeedbackFailed
+                ? _copy.Get(OperationCopy.Failure(WingetFailureReason.Unknown)) : Copy("managers.office.busy");
+        if (SelectedSettingsDescriptor is { } descriptor)
+        {
+            SelectedManagerStatus = SelectedManager?.IsEnabled == true
+                ? Copy($"managers.status.{SelectedManager.StatusKey}") : Copy("managers.disabled");
+            SelectedManagerVersionLabel = string.IsNullOrWhiteSpace(descriptor.Status.Version) ? string.Empty
+                : Copy("managers.field.version", CopyArgument.Text("version", descriptor.Status.Version));
+            SelectedManagerCheckedAt = descriptor.Status.CheckedAt is { } date
+                ? Copy("managers.field.checkedAt", CopyArgument.Date("date", date)) : string.Empty;
+            SelectedSourcesStatus = descriptor.Sources.Supported
+                ? FormatSourceCount(descriptor.Sources.Items.Count) : Copy("managers.source.unsupported");
+            SelectedNotes.Clear();
+            for (int index = 0; index < descriptor.Notes.Count; index++)
+                SelectedNotes.Add(Copy($"managers.note.{descriptor.Id}.{index}"));
+        }
+        foreach (PackageManagerSettingsFieldViewModel field in SelectedInstallFields.Concat(SelectedAdvancedFields).Concat(SelectedStatusFields)) field.RefreshCopy();
+        foreach (PackageManagerSettingsActionViewModel action in SelectedActions.Concat(SelectedStatusActions).Concat(SelectedSourceActions)) action.RefreshCopy();
+        foreach (PackageManagerSettingsSourceViewModel source in SelectedSourceRows) source.RefreshCopy();
+    }
+
     partial void OnManagerSearchTextChanged(string value)
     {
         RefreshVisibleManagerRows();
@@ -137,13 +200,15 @@ public sealed partial class PackageManagersViewModel : ObservableObject
     {
         if (_updatingOfficeModule || _preferences is null) return;
         OfficeModuleFeedbackText = string.Empty;
+        _officeModuleFeedbackFailed = false;
         OnPropertyChanged(nameof(HasOfficeModuleFeedback));
         if (!value && _office?.HasActiveOfficeOperation == true)
         {
             _updatingOfficeModule = true;
             IsOfficeModuleEnabled = true;
             _updatingOfficeModule = false;
-            OfficeModuleFeedbackText = "Há uma operação do Office em andamento";
+            OfficeModuleFeedbackText = Copy("managers.office.busy");
+            _officeModuleFeedbackFailed = false;
             OnPropertyChanged(nameof(HasOfficeModuleFeedback));
             return;
         }
@@ -154,7 +219,8 @@ public sealed partial class PackageManagersViewModel : ObservableObject
             _updatingOfficeModule = true;
             IsOfficeModuleEnabled = !value;
             _updatingOfficeModule = false;
-            OfficeModuleFeedbackText = "Não foi possível salvar a preferência do Office.";
+            OfficeModuleFeedbackText = _copy.Get(OperationCopy.Failure(WingetFailureReason.Unknown));
+            _officeModuleFeedbackFailed = true;
             OnPropertyChanged(nameof(HasOfficeModuleFeedback));
         }
     }
@@ -172,7 +238,10 @@ public sealed partial class PackageManagersViewModel : ObservableObject
         VisibleManagerRows.Clear();
         foreach (PackageManagerRowViewModel row in filtered)
             VisibleManagerRows.Add(row);
+        OnPropertyChanged(nameof(HasNoVisibleManagers));
     }
+
+    public bool HasNoVisibleManagers => VisibleManagerRows.Count == 0;
 
     public async Task CheckAllManagersAsync(CancellationToken cancellationToken = default)
     {
@@ -191,9 +260,8 @@ public sealed partial class PackageManagersViewModel : ObservableObject
                         continue;
                     }
                     row?.SetBusy(true);
-                    row?.SetProgress(adapter.Definition.Id.Equals("winget", StringComparison.OrdinalIgnoreCase)
-                        ? "Verificando o WinGet…" : "Verificando Chocolatey…");
-                    var progress = row is null ? null : new Progress<string>(row.SetProgress);
+                    row?.SetProgress(Copy("managers.progress.checking", CopyArgument.Text("name", row.DisplayName)));
+                    var progress = row is null ? null : new Progress<string>(_ => row.SetProgress(Copy("managers.progress.checking", CopyArgument.Text("name", row.DisplayName))));
                     await adapter.CheckAsync(progress, cancellationToken);
                     await ReloadDescriptorAsync(adapter, cancellationToken);
                 }
@@ -201,11 +269,12 @@ public sealed partial class PackageManagersViewModel : ObservableObject
                 catch (Exception exception)
                 {
                     CoreLog.Warning(exception, "PackageManagersViewModel.CheckAllManagers");
-                    row?.SetFeedback(exception.Message);
+                    row?.SetFeedback(_copy.Get(OperationCopy.Failure(WingetFailureReason.Unknown)));
                 }
                 finally { row?.SetBusy(false); }
             }
-            LastAllManagersChecked = $"Última verificação: {DateTime.Now:dd/MM/yyyy HH:mm:ss}";
+            _lastManagersCheckedAt = DateTimeOffset.Now;
+            LastAllManagersChecked = Copy("managers.checkedAt", CopyArgument.Date("date", _lastManagersCheckedAt.Value));
         }
         finally { IsCheckingAllManagers = false; OnPropertyChanged(nameof(AreManagerChecksComplete)); }
     }
@@ -254,7 +323,7 @@ public sealed partial class PackageManagersViewModel : ObservableObject
     private async Task SetManagerEnabledAsync(PackageManagerRowViewModel row, bool enabled)
     {
         IPackageManagerSettingsAdapter adapter = _registry.Get(row.Id);
-        var progress = new Progress<string>(row.SetProgress);
+        var progress = new Progress<string>(_ => row.SetProgress(Copy(enabled ? "managers.progress.enabling" : "managers.progress.disabling")));
         try
         {
             await adapter.SetEnabledAsync(enabled, progress);
@@ -270,7 +339,7 @@ public sealed partial class PackageManagersViewModel : ObservableObject
         {
             SelectedSettingsDescriptor = SelectedSettingsDescriptor with { Enabled = enabled };
             OnPropertyChanged(nameof(SelectedEnabledLabel));
-            SelectedManagerStatus = enabled ? SelectedSettingsDescriptor.Status.Message : Term("status.disabled", "Desativado");
+            SelectedManagerStatus = enabled ? Copy($"managers.status.{SelectedManager.StatusKey}") : Copy("managers.disabled");
             NotifySettingsChanged();
         }
     }
@@ -289,10 +358,10 @@ public sealed partial class PackageManagersViewModel : ObservableObject
 
         SelectedSettingsDescriptor = descriptor;
         NotifyCapabilities();
-        SelectedManagerStatus = descriptor.Enabled ? descriptor.Status.Message : Term("status.disabled", "Desativado");
-        SelectedManagerVersionLabel = string.IsNullOrWhiteSpace(descriptor.Status.Version) ? string.Empty : $"Versão: {descriptor.Status.Version}";
+        SelectedManagerStatus = descriptor.Enabled ? Copy($"managers.status.{SelectedManager.StatusKey}") : Copy("managers.disabled");
+        SelectedManagerVersionLabel = string.IsNullOrWhiteSpace(descriptor.Status.Version) ? string.Empty : Copy("managers.field.version", CopyArgument.Text("version", descriptor.Status.Version));
         SelectedManagerExecutable = descriptor.Status.Executable ?? string.Empty;
-        SelectedManagerCheckedAt = descriptor.Status.CheckedAt is { } checkedAt ? $"Verificado em {checkedAt.LocalDateTime:dd/MM/yyyy HH:mm:ss}" : string.Empty;
+        SelectedManagerCheckedAt = descriptor.Status.CheckedAt is { } checkedAt ? Copy("managers.field.checkedAt", CopyArgument.Date("date", checkedAt)) : string.Empty;
         SelectedInstallFields.Clear(); SelectedInstallToggleFields.Clear(); SelectedInstallControlFields.Clear(); SelectedAdvancedFields.Clear(); SelectedStatusFields.Clear();
         foreach (PackageManagerSettingsField field in descriptor.Fields)
         {
@@ -310,19 +379,21 @@ public sealed partial class PackageManagersViewModel : ObservableObject
         SelectedActions.Clear(); SelectedStatusActions.Clear(); SelectedSourceActions.Clear();
         foreach (PackageManagerSettingsAction action in descriptor.Actions.Items)
         {
-            var item = new PackageManagerSettingsActionViewModel(action);
+            var item = new PackageManagerSettingsActionViewModel(action, this);
             if (string.Equals(action.Section, "status", StringComparison.OrdinalIgnoreCase)) SelectedStatusActions.Add(item);
             else if (string.Equals(action.Section, "sources", StringComparison.OrdinalIgnoreCase)) SelectedSourceActions.Add(item);
             else SelectedActions.Add(item);
         }
         OnPropertyChanged(nameof(HasSelectedStatusFields));
         OnPropertyChanged(nameof(HasSelectedStatusActions));
-        SelectedNotes.Clear(); foreach (PackageManagerSettingsNote note in descriptor.Notes) SelectedNotes.Add(note.Text);
+        SelectedNotes.Clear();
+        for (int index = 0; index < descriptor.Notes.Count; index++)
+            SelectedNotes.Add(Copy($"managers.note.{descriptor.Id}.{index}"));
         HasSelectedNotes = SelectedNotes.Count > 0;
         SelectedSourceRows.Clear(); foreach (PackageManagerSettingsSource source in descriptor.Sources.Items) SelectedSourceRows.Add(new(source, this));
         SelectedSourcesStatus = descriptor.Sources.Supported
             ? FormatSourceCount(descriptor.Sources.Items.Count)
-            : "Este gerenciador não oferece gerenciamento de fontes.";
+            : Copy("managers.source.unsupported");
         NotifySettingsChanged();
         OnPropertyChanged(nameof(AreManagerChecksComplete)); OnPropertyChanged(nameof(SelectedPageTitle)); OnPropertyChanged(nameof(SelectedEnableLabel));
         OnPropertyChanged(nameof(SelectedEnabledLabel)); OnPropertyChanged(nameof(SelectedStatusSectionTitle)); OnPropertyChanged(nameof(SelectedInstallSectionTitle));
@@ -336,14 +407,14 @@ public sealed partial class PackageManagersViewModel : ObservableObject
         try
         {
             row?.SetBusy(true);
-            row?.SetProgress("Verificando e preparando o gerenciador…");
-            await adapter.CheckAsync(row is null ? null : new Progress<string>(row.SetProgress), cancellationToken);
+            row?.SetProgress(Copy("managers.progress.preparing"));
+            await adapter.CheckAsync(row is null ? null : new Progress<string>(_ => row.SetProgress(Copy("managers.progress.preparing"))), cancellationToken);
             await ReloadDescriptorAsync(adapter, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-        catch (Exception exception)
+        catch (Exception)
         {
-            row?.SetFeedback(exception.Message);
+            row?.SetFeedback(_copy.Get(OperationCopy.Failure(WingetFailureReason.Unknown)));
             throw;
         }
         finally { row?.SetBusy(false); }
@@ -368,7 +439,7 @@ public sealed partial class PackageManagersViewModel : ObservableObject
         if (SelectedManager is null || SelectedSettingsDescriptor is null) return;
         IPackageManagerSettingsAdapter adapter = GetSelectedAdapter();
         PackageManagerSettingsDescriptor descriptor = SelectedSettingsDescriptor;
-        if (!descriptor.Sources.Supported) { SelectedSourcesStatus = "Este gerenciador não oferece gerenciamento de fontes."; return; }
+        if (!descriptor.Sources.Supported) { SelectedSourcesStatus = Copy("managers.source.unsupported"); return; }
         IReadOnlyList<PackageManagerSettingsSource> sources = await adapter.ListSourcesAsync(cancellationToken);
         SelectedSettingsDescriptor = descriptor with { Sources = descriptor.Sources with { Items = sources } };
         SelectedSourceRows.Clear(); foreach (PackageManagerSettingsSource source in sources) SelectedSourceRows.Add(new(source, this));
@@ -431,27 +502,24 @@ public sealed partial class PackageManagersViewModel : ObservableObject
     private IPackageManagerSettingsAdapter GetSelectedAdapter() => SelectedManager is null
         ? throw new InvalidOperationException("Selecione um gerenciador de pacotes.") : _registry.Get(SelectedManager.Id);
 
-    private static string Term(string key, string fallback) => PackageManagerCatalog.Default.GetText(key, fallback);
-    private static string FormatSourceCount(int count) => count switch
-    {
-        0 => "Nenhuma fonte configurada.",
-        1 => "1 fonte carregada.",
-        _ => $"{count} fontes carregadas."
-    };
-    private static string FormatTerm(string key, string fallback, string name) =>
-        Term(key, fallback).Replace("{name}", name, StringComparison.Ordinal);
-    internal string GetTerm(string key, string fallback) => Term(key, fallback);
+    private string Copy(string key, params CopyArgument[] arguments) => _copy.Get(new(key), arguments);
+    private string FormatSourceCount(int count) => count == 0 ? Copy("managers.source.none") : _copy.Plural(new("managers.source.count"), count);
+    internal string GetTerm(string key) => Copy(key);
+    internal string GetFieldText(string managerId, string id, string part) => Copy($"managers.field.{managerId}.{id}.{part}");
+    internal string GetChoiceText(string id) => Copy($"managers.choice.{id}");
+    internal string GetActionText(string id) => Copy($"managers.action.{id}");
+    internal ICopyProvider CopyProvider => _copy;
 }
 
 [WinRT.GeneratedBindableCustomProperty]
-public sealed partial class PackageManagerSettingsSourceViewModel
+public sealed partial class PackageManagerSettingsSourceViewModel : ObservableObject
 {
     private readonly PackageManagersViewModel _owner;
     public string Id { get; }
     public string Name { get; }
     public string? Url { get; }
     public bool Removable { get; }
-    public string RemoveAutomationName => _owner.GetTerm("managerPreferences.removeSource", "Remover fonte") + " " + Name;
+    public string RemoveAutomationName => _owner.GetTerm("managers.removeSource") + " " + Name;
     public IAsyncRelayCommand RemoveCommand { get; }
 
     public PackageManagerSettingsSourceViewModel(PackageManagerSettingsSource source, PackageManagersViewModel owner)
@@ -459,6 +527,8 @@ public sealed partial class PackageManagerSettingsSourceViewModel
         _owner = owner; Id = source.Id; Name = source.Name; Url = source.Url; Removable = source.Removable;
         RemoveCommand = new AsyncRelayCommand(RemoveAsync, () => Removable && _owner.CanRemoveSource && _owner.SelectedManager?.IsEnabled == true);
     }
+
+    internal void RefreshCopy() => OnPropertyChanged(nameof(RemoveAutomationName));
 
     private Task RemoveAsync(CancellationToken cancellationToken) => _owner.RemoveSourceAsync(Id, cancellationToken);
 }
