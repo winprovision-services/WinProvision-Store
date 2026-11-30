@@ -126,8 +126,8 @@ public sealed partial class ProvisioningViewModel : ObservableObject
     public string PreviewPower => Copy("preview.power");
     public string PreviewNotifications => Copy("preview.notifications");
     public string PreviewNoNotifications => Copy("preview.noNotifications");
-    public string PreviewCalendarDate => Copy("preview.calendarDate");
-    public string PreviewWeekdays => Copy("preview.weekdays");
+    public string PreviewCalendarDate => FormatCalendarDate();
+    public string PreviewWeekdays => FormatWeekdays();
     public string PreviewCalendarFirstWeek => FormatCalendarDays(18, 24);
     public string PreviewCalendarSecondWeek => FormatCalendarDays(25, 31);
     public string PreviewWeather => Copy("preview.weather");
@@ -198,6 +198,21 @@ public sealed partial class ProvisioningViewModel : ObservableObject
     {
         CultureInfo culture = CultureInfo.GetCultureInfo(_copy.Language);
         return string.Join("   ", Enumerable.Range(first, last - first + 1).Select(day => day.ToString(culture)));
+    }
+
+    private string FormatCalendarDate()
+    {
+        CultureInfo culture = CultureInfo.GetCultureInfo(_copy.Language);
+        DateTime date = new(2020, 10, 22);
+        string weekday = culture.DateTimeFormat.GetDayName(date.DayOfWeek);
+        return $"{weekday}, {date.ToString("d MMMM", culture)}";
+    }
+
+    private string FormatWeekdays()
+    {
+        CultureInfo culture = CultureInfo.GetCultureInfo(_copy.Language);
+        return string.Join(" · ", culture.DateTimeFormat.AbbreviatedDayNames
+            .Select(name => name[..1].ToUpper(culture)));
     }
 
     private void CopyProvider_Changed(object? sender, EventArgs e) => UpdateCopy();

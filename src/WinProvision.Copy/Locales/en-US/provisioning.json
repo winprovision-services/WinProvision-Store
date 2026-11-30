@@ -469,11 +469,6 @@
     "text": "App",
     "draft": true
   },
-  "provisioning.preview.weekdays": {
-    "role": "Subtitle",
-    "text": "S · M · T · W · T · F · S",
-    "draft": true
-  },
   "provisioning.preview.connectivity": {
     "role": "Subtitle",
     "text": "Wi-Fi · Bluetooth · Airplane",
@@ -497,11 +492,6 @@
   "provisioning.preview.computer": {
     "role": "Subtitle",
     "text": "This PC",
-    "draft": true
-  },
-  "provisioning.preview.calendarDate": {
-    "role": "Subtitle",
-    "text": "Thursday, October 22",
     "draft": true
   },
   "provisioning.preview.systemTray": {

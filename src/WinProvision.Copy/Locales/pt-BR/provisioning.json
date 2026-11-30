@@ -375,10 +375,6 @@
     "role": "Subtitle",
     "text": "Aplicativo"
   },
-  "provisioning.preview.weekdays": {
-    "role": "Subtitle",
-    "text": "D · S · T · Q · Q · S · S"
-  },
   "provisioning.preview.connectivity": {
     "role": "Subtitle",
     "text": "Wi-Fi · Bluetooth · Avião"
@@ -398,10 +394,6 @@
   "provisioning.preview.computer": {
     "role": "Subtitle",
     "text": "Este Computador"
-  },
-  "provisioning.preview.calendarDate": {
-    "role": "Subtitle",
-    "text": "quinta-feira, 22 de outubro"
   },
   "provisioning.preview.systemTray": {
     "role": "Subtitle",
