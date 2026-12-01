@@ -38,25 +38,28 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly IReadOnlyDictionary<string, ISettingsCatalogPreferenceProvider> _catalogPreferenceProviders;
     private bool _isInitializing;
 
-    public IReadOnlyList<SettingsThemeOption> ThemeOptions { get; } =
-    (WinProvision.Store.ViewModels.SettingsThemeOption[])[
-        new("Sistema", AppThemePreference.System),
-        new("Claro", AppThemePreference.Light),
-        new("Escuro", AppThemePreference.Dark)
+    public IReadOnlyList<SettingsThemeOption> ThemeOptions =>
+    (SettingsThemeOption[])[
+        new(SettingsText("interface.system", LanguageRevision), AppThemePreference.System),
+        new(SettingsText("interface.light", LanguageRevision), AppThemePreference.Light),
+        new(SettingsText("interface.dark", LanguageRevision), AppThemePreference.Dark)
     ];
 
-    public IReadOnlyList<WindowBackdropOption> BackdropOptions { get; }
-    public IReadOnlyList<PackageVisualPreferenceOption> PackageVisualPreferences { get; }
+    public IReadOnlyList<WindowBackdropOption> BackdropOptions { get; private set; } = [];
+    public IReadOnlyList<PackageVisualPreferenceOption> PackageVisualPreferences { get; private set; } = [];
     public ObservableCollection<NoticeOption> ElevatorNotices { get; } = [];
     public ObservableCollection<NoticeOption> LanServerNotices { get; } = [];
     public ObservableCollection<NoticeOption> LanCredentialNotices { get; } = [];
 
-    public IReadOnlyList<StartupPageOption> StartupPageOptions { get; } =
-    (WinProvision.Store.ViewModels.StartupPageOption[])[
-        new("Descobrir", ApplicationStartupPage.Discover),
-        new("Atualizações", ApplicationStartupPage.Updates),
-        new("Aplicativos instalados", ApplicationStartupPage.Installed)
+    public IReadOnlyList<StartupPageOption> StartupPageOptions =>
+    (StartupPageOption[])[
+        new(SettingsText("startup.discover", LanguageRevision), ApplicationStartupPage.Discover),
+        new(SettingsText("startup.updates", LanguageRevision), ApplicationStartupPage.Updates),
+        new(SettingsText("startup.installed", LanguageRevision), ApplicationStartupPage.Installed)
     ];
+
+    private int _languageRevision;
+    public int LanguageRevision => _languageRevision;
 
     [ObservableProperty]
     public partial StartupPageOption? SelectedStartupPageOption { get; set; }
@@ -74,7 +77,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public partial bool ProvisioningMenuEnabled { get; set; }
 
     [ObservableProperty]
-    public partial string StatusText { get; private set; } = "Configurações prontas.";
+    public partial string StatusText { get; private set; } = string.Empty;
 
     public SettingsViewModel(
         ApplicationThemeService themeService,
@@ -114,9 +117,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         _applicationPreferences = preferences;
         _preferences = preferences;
         _packageVisualPreferences = packageVisualPreferences ?? new PackageVisualPreferencesService(preferences);
-        PackageVisualPreferences = _packageVisualPreferences.Fields.Select(field =>
-            new PackageVisualPreferenceOption(field.Id, field.Label, field.Description ?? string.Empty,
-                _packageVisualPreferences.GetValue(field.Id))).ToArray();
         _installation = installation;
         _desktop = desktop;
         _cache = cache;
@@ -127,23 +127,33 @@ public sealed partial class SettingsViewModel : ObservableObject
         _elevationPreferences = elevationPreferences ?? new ElevationPreferencesService();
         _noticeDismissals = noticeDismissals ?? new NoticeDismissalStore();
         _copy = copy ?? App.CurrentApp.Services.GetRequiredService<ICopyProvider>();
+        _elevationCatalog = new(_copy);
+        LoadOperationSettings();
+        ReloadLocalizedInterfaceOptions();
+        _copy.Changed += (_, _) =>
+        {
+            _languageRevision++;
+            OnPropertyChanged(nameof(LanguageRevision));
+            OnPropertyChanged("Item[]");
+            OnPropertyChanged(nameof(ThemeOptions));
+            OnPropertyChanged(nameof(StartupPageOptions));
+            OnPropertyChanged(nameof(SearchResultSummary));
+            OnSearchTextChanged(SearchText);
+            _isInitializing = true;
+            string selectedBackdropId = SelectedBackdropOption?.Id ?? _preferences.BackdropPreference;
+            SelectedThemeOption = ThemeOptions.First(option => option.Preference == _themeService.Preference);
+            SelectedStartupPageOption = StartupPageOptions.First(option => option.Page == _preferences.StartupPage);
+            ReloadLocalizedInterfaceOptions();
+            SelectedBackdropOption = BackdropOptions.FirstOrDefault(option => option.Id.Equals(selectedBackdropId, StringComparison.OrdinalIgnoreCase));
+            _isInitializing = false;
+            OnPropertyChanged(nameof(BackdropOptions));
+            OnPropertyChanged(nameof(PackageVisualPreferences));
+        };
         _noticeCatalog = noticeCatalog ?? new NoticeCatalogService(_copy);
         _describe = new Describe(_copy);
         _settingsClipboard = clipboard;
         ConfigureLanProvisioning(lanProvisioning, clipboard, dispatcher);
         WindowBackdropCatalog backdropCatalog = WindowBackdropCatalog.Default;
-        WindowBackdropSupport backdropSupport = WindowBackdropSupport.Current;
-        BackdropOptions = backdropCatalog.Backdrops.Select(backdrop =>
-        {
-            bool supported = backdrop.Kind switch
-            {
-                "mica" => backdropSupport.Mica,
-                "acrylic" => backdropSupport.Acrylic,
-                _ => true
-            };
-            return new WindowBackdropOption(backdrop.Id, backdrop.Label, supported,
-                supported ? "Este plano de fundo está disponível." : "Este efeito não é compatível com o sistema atual.");
-        }).ToArray();
         _isInitializing = true;
         SelectedThemeOption = ThemeOptions.First(option => option.Preference == themeService.Preference);
         SelectedBackdropOption = BackdropOptions.FirstOrDefault(option =>
@@ -153,11 +163,51 @@ public sealed partial class SettingsViewModel : ObservableObject
         ProvisioningMenuEnabled = preferences.ProvisioningMenuEnabled;
         SelectedStartupPageOption = StartupPageOptions.First(option => option.Page == preferences.StartupPage);
         _isInitializing = false;
-        foreach (PackageVisualPreferenceOption option in PackageVisualPreferences)
-            option.PropertyChanged += PackageVisualPreferenceChanged;
         preferences.ProvisioningMenuEnabledChanged += OnProvisioningPreferenceChanged;
         ReloadScheduledMaintenance();
         LoadPortabilitySettings();
+    }
+
+    public string SettingsText(string key, int languageRevision) => _copy.Get(new($"settings.{key}"));
+    public string this[string key] => _copy.Get(new(key));
+
+    private void ReloadLocalizedInterfaceOptions()
+    {
+        foreach (PackageVisualPreferenceOption option in PackageVisualPreferences)
+            option.PropertyChanged -= PackageVisualPreferenceChanged;
+        PackageVisualPreferences = _packageVisualPreferences.Fields.Select(field =>
+        {
+            string suffix = field.Id switch
+            {
+                "showPackageIcons" => "icons",
+                "showPackageScreenshots" => "screenshots",
+                _ => field.Id
+            };
+            return new PackageVisualPreferenceOption(field.Id,
+                SettingsText($"interface.visual.{suffix}.title", LanguageRevision),
+                SettingsText($"interface.visual.{suffix}.description", LanguageRevision),
+                _packageVisualPreferences.GetValue(field.Id));
+        }).ToArray();
+        foreach (PackageVisualPreferenceOption option in PackageVisualPreferences)
+            option.PropertyChanged += PackageVisualPreferenceChanged;
+
+        WindowBackdropCatalog catalog = WindowBackdropCatalog.Default;
+        WindowBackdropSupport support = WindowBackdropSupport.Current;
+        BackdropOptions = catalog.Backdrops.Select(backdrop =>
+        {
+            bool supported = backdrop.Kind switch { "mica" => support.Mica, "acrylic" => support.Acrylic, _ => true };
+            string suffix = backdrop.Id switch
+            {
+                "mica" => "standard",
+                "mica-alt" => "alternate",
+                "acrylic" => "translucent",
+                "acrylic-thin" => "translucentLight",
+                _ => "none"
+            };
+            return new WindowBackdropOption(backdrop.Id,
+                SettingsText($"interface.backdrop.{suffix}", LanguageRevision), supported,
+                SettingsText(supported ? "interface.backdrop.available" : "interface.backdrop.unsupported", LanguageRevision));
+        }).ToArray();
     }
 
     private void PackageVisualPreferenceChanged(object? sender, PropertyChangedEventArgs args)
@@ -171,12 +221,12 @@ public sealed partial class SettingsViewModel : ObservableObject
             _packageVisualPreferences.SetValue(option.Id, option.IsEnabled);
             _appLog.Write(AppLogLevel.Debug, "App", "Settings.PackageVisualPreferences",
                 "Preferência visual alterada.", eventName: "PreferenceChanged");
-            StatusText = $"{option.Label}: {(option.IsEnabled ? "Ativado" : "Desativado")} e salvo.";
+            StatusText = _copy.Get(new("settings.status.visualSaved"));
         }
         catch (Exception exception)
         {
             WinProvisionLog.Error(exception, "SettingsViewModel.SetPackageVisualPreference");
-            StatusText = $"Não foi possível salvar “{option.Label}”. A preferência anterior foi mantida.";
+            StatusText = _copy.Get(new("settings.status.visualSaveFailed"), CopyArgument.Text("name", option.Label));
             option.IsEnabled = _packageVisualPreferences.GetValue(option.Id);
         }
     }
@@ -195,12 +245,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         try
         {
             _themeService.SetTheme(value.Preference);
-            StatusText = "O tema é aplicado imediatamente e salvo neste dispositivo.";
+            StatusText = _copy.Get(new("settings.status.themeApplied"));
         }
         catch (Exception exception)
         {
             WinProvisionLog.Error(exception, "SettingsViewModel.SetTheme");
-            StatusText = "Não foi possível salvar o tema. A preferência anterior foi mantida.";
+            StatusText = _copy.Get(new("settings.status.themeSaveFailed"));
             _isInitializing = true;
             SelectedThemeOption = ThemeOptions.First(option => option.Preference == _themeService.Preference);
             _isInitializing = false;
@@ -215,12 +265,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         try
         {
             _preferences.SetBackdropPreference(value.Id);
-            StatusText = $"O plano de fundo {value.Label} foi aplicado e salvo neste dispositivo.";
+            StatusText = _copy.Get(new("settings.status.backdropApplied"), CopyArgument.Text("backdrop", value.Label));
         }
         catch (Exception exception)
         {
             WinProvisionLog.Error(exception, "SettingsViewModel.SetBackdrop");
-            StatusText = "Não foi possível salvar o plano de fundo. A preferência anterior foi mantida.";
+            StatusText = _copy.Get(new("settings.status.backdropSaveFailed"));
             _isInitializing = true;
             SelectedBackdropOption = BackdropOptions.FirstOrDefault(option =>
                 option.Id.Equals(_preferences.BackdropPreference, StringComparison.OrdinalIgnoreCase))
@@ -235,12 +285,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         try
         {
             _preferences.SetStartupPage(value.Page);
-            StatusText = $"O aplicativo abrirá em {value.Label}.";
+            StatusText = _copy.Get(new("settings.status.startupApplied"), CopyArgument.Text("page", value.Label));
         }
         catch (Exception exception)
         {
             WinProvisionLog.Warning(exception, "SettingsViewModel.SetStartupPage");
-            StatusText = "Não foi possível salvar a página inicial. A preferência anterior foi mantida.";
+            StatusText = _copy.Get(new("settings.status.startupSaveFailed"));
             _isInitializing = true;
             SelectedStartupPageOption = StartupPageOptions.First(option => option.Page == _preferences.StartupPage);
             _isInitializing = false;
@@ -253,14 +303,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         try
         {
             _preferences.SetSearchOnDemand(value);
-            StatusText = value
-                ? "A vitrine carregará aplicativos somente após uma pesquisa."
-                : "A vitrine completa será carregada ao abrir Descobrir.";
+            StatusText = _copy.Get(new(value ? "settings.status.searchOn" : "settings.status.searchOff"));
         }
         catch (Exception exception)
         {
             WinProvisionLog.Error(exception, "SettingsViewModel.SetSearchOnDemand");
-            StatusText = "Não foi possível salvar esta opção. A preferência anterior foi mantida.";
+            StatusText = _copy.Get(new("settings.status.searchSaveFailed"));
             _isInitializing = true;
             SearchOnDemand = _preferences.SearchOnDemand;
             _isInitializing = false;
@@ -273,14 +321,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         try
         {
             _preferences.SetProvisioningMenuEnabled(value);
-            StatusText = value
-                ? "O menu Provisionamento está disponível na navegação."
-                : "O menu Provisionamento foi ocultado da navegação.";
+            StatusText = _copy.Get(new(value ? "settings.status.provisioningOn" : "settings.status.provisioningOff"));
         }
         catch (Exception exception)
         {
             WinProvisionLog.Error(exception, "SettingsViewModel.SetProvisioningMenuEnabled");
-            StatusText = "Não foi possível salvar esta opção. A preferência anterior foi mantida.";
+            StatusText = _copy.Get(new("settings.status.provisioningSaveFailed"));
             _isInitializing = true;
             ProvisioningMenuEnabled = _preferences.ProvisioningMenuEnabled;
             _isInitializing = false;

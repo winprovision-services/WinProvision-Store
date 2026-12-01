@@ -63,7 +63,7 @@ public sealed partial class SettingsViewModel
         if (!bool.TryParse(value, out bool enabled))
         {
             RefreshGeneralOption(option);
-            StatusText = "O valor selecionado não está disponível nesta configuração.";
+            StatusText = _copy.Get(new("settings.status.optionUnavailable"));
             return;
         }
 
@@ -84,14 +84,14 @@ public sealed partial class SettingsViewModel
             RefreshGeneralOption(option);
             _appLog.Write(AppLogLevel.Debug, "App", "Settings.GeneralPreferences",
                 "Preferência geral alterada.", eventName: "PreferenceChanged");
-            StatusText = "Preferência aplicada.";
+            StatusText = _copy.Get(new("settings.status.preferenceApplied"));
         }
         catch (Exception exception) when (exception is ArgumentException or IOException
             or UnauthorizedAccessException or InvalidOperationException)
         {
             RefreshGeneralOption(option);
             WinProvisionLog.Warning(exception, "Settings.GeneralPreferences.Save");
-            StatusText = "Não foi possível salvar. A preferência anterior foi mantida.";
+            StatusText = _copy.Get(new("settings.status.preferenceSaveFailed"));
             if (_toastMessages is not null)
             {
                 await _toastMessages.PublishAsync(new Notification(

@@ -7,18 +7,18 @@
   <Button x:Name="NavigationButton"
           Style="{StaticResource SettingsNavigationCardButtonStyle}"
           Click="NavigationButton_Click"
-          AutomationProperties.Name="{Binding Title, ElementName=Root}"
-          AutomationProperties.HelpText="{Binding Description, ElementName=Root}">
+          AutomationProperties.Name="{x:Bind Title, Mode=OneWay}"
+          AutomationProperties.HelpText="{x:Bind Description, Mode=OneWay}">
     <Grid ColumnSpacing="12">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
       <StackPanel Spacing="2" VerticalAlignment="Center">
-        <TextBlock Text="{Binding Title, ElementName=Root}" FontSize="14" TextWrapping="Wrap" />
-        <TextBlock x:Name="DescriptionTextBlock" Text="{Binding Description, ElementName=Root}" FontSize="12"
+        <TextBlock Text="{x:Bind Title, Mode=OneWay}" FontSize="14" TextWrapping="Wrap" />
+        <TextBlock x:Name="DescriptionTextBlock" Text="{x:Bind Description, Mode=OneWay}" FontSize="12"
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
-                   Visibility="{Binding HasDescription, ElementName=Root, Converter={StaticResource BoolVisibility}}" />
+                   Visibility="{x:Bind HasDescription, Mode=OneWay, Converter={StaticResource BoolVisibility}}" />
       </StackPanel>
       <icons:AppIconElement Grid.Column="1" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" Key="{icons:IconKey Key=ActionChevronRight}" />
     </Grid>

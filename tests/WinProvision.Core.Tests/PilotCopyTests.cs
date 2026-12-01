@@ -188,7 +188,7 @@ public sealed class PilotCopyTests
             Assert.False(CopyRules.HasRestrictedTerm(entry.Role, entry.Text), key);
         }
 
-        var copyKeysInUi = Regex.Matches(source, "\"((?:common|operation|operations|notification|notice|error|packages|collections|lan|shell|about)\\.[a-zA-Z0-9.]+)\"")
+        var copyKeysInUi = Regex.Matches(source, "\"((?:common|operation|operations|notification|notice|error|packages|collections|lan|shell|about|settings)\\.[a-zA-Z0-9.]+)\"")
             .Select(match => match.Groups[1].Value)
             .Where(key => !key.EndsWith(".", StringComparison.Ordinal))
             .Where(key => key != "collections.json")
@@ -555,6 +555,34 @@ public sealed class PilotCopyTests
     }
 
     [Fact]
+    public void FirstSettingsSliceDoesNotRenderVisibleLiterals()
+    {
+        var document = XDocument.Load(FileFromStore("Views/SettingsPage.xaml"));
+        foreach (string panelName in new[] { "PanelInterface", "PanelProvisioning", "PanelElevator" })
+        {
+            XElement panel = Assert.Single(document.Descendants(), element =>
+                (string?)element.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == panelName);
+            foreach (XElement element in panel.DescendantsAndSelf())
+            foreach (XAttribute attribute in element.Attributes())
+            {
+                bool visible = attribute.Name.LocalName is "Text" or "Content" or "Header" or "Title"
+                    or "PlaceholderText" or "ToolTip" or "ToolTipService.ToolTip" or "AutomationProperties.Name"
+                    or "AutomationProperties.HelpText" or "Message";
+                if (!visible || string.IsNullOrWhiteSpace(attribute.Value)) continue;
+                Assert.True(attribute.Value.StartsWith("{", StringComparison.Ordinal),
+                    $"Views/SettingsPage.xaml/{panelName}: literal visível detectado: \"{attribute.Value}\"");
+            }
+        }
+
+        string settings = File.ReadAllText(FileFromStore("Views/SettingsPage.xaml"));
+        foreach (string legacy in new[] { "Preferências gerais", "Interface e inicialização", "Plano de fundo", "Menu Provisionamento" })
+            Assert.DoesNotContain($"=\"{legacy}\"", settings, StringComparison.Ordinal);
+        string navigation = File.ReadAllText(FileFromStore("Controls/SettingsNavigationCard.xaml"));
+        Assert.DoesNotContain("{Binding Title, ElementName=Root}", navigation, StringComparison.Ordinal);
+        Assert.DoesNotContain("{Binding Description, ElementName=Root}", navigation, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void MigratedCSharpPresentationSinksDoNotRenderCopyLiterals()
     {
         AssertXamlHasNoCopyLiterals("Controls/DiscoverShowcase.xaml", ["★"]);
@@ -654,7 +682,7 @@ public sealed class PilotCopyTests
             yield return OperationCopy.Failure(reason);
         yield return OperationCopy.NetworkFailure();
         foreach (string language in new[] { "pt-BR", "en-US" })
-        foreach (string area in new[] { "installed", "updates", "discover", "collections", "provisioning", "lan", "office" })
+        foreach (string area in new[] { "installed", "updates", "discover", "collections", "provisioning", "lan", "office", "settings" })
         foreach (string key in ReadCatalog(language).Keys.Where(key => key.StartsWith(area + ".", StringComparison.Ordinal)
             || key.StartsWith("empty." + area + ".", StringComparison.Ordinal)))
             yield return new CopyKey(key);

@@ -23,7 +23,7 @@
         <icons:AppIconElement Key="{icons:IconKey Key=ActionChevronLeft}" />
       </Button>
       <StackPanel Grid.Column="1" VerticalAlignment="Center">
-        <TextBlock x:Name="SettingsTitleTextBlock" Text="Configurações do WinProvision Store" Style="{StaticResource FluentPageTitleStyle}" />
+        <TextBlock x:Name="SettingsTitleTextBlock" Text="{Binding [settings.title], Mode=OneWay}" Style="{StaticResource FluentPageTitleStyle}" />
         <TextBlock x:Name="SettingsSubtitleTextBlock" Visibility="Collapsed" />
       </StackPanel>
     </Grid>
@@ -34,25 +34,25 @@
         <StackPanel Margin="0,0,0,24">
           <StackPanel x:Name="SettingsHomeContentPanel">
           <StackPanel x:Name="SettingsCategoryListPanel" Visibility="{Binding IsSearching, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}">
-            <Button x:Name="CardGeneral" AutomationProperties.AutomationId="CardGeneral" AutomationProperties.Name="Preferências gerais" Tag="General" Height="76" Padding="16,0" Margin="0" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Click="CategoryButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <Button x:Name="CardGeneral" AutomationProperties.AutomationId="CardGeneral" AutomationProperties.Name="{Binding [settings.category.general], Mode=OneWay}" Tag="General" Height="76" Padding="16,0" Margin="0" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Click="CategoryButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
               <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <icons:AppIconElement VerticalAlignment="Center" Key="{icons:IconKey Key=ActionSettings}" />
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                  <TextBlock Text="Preferências gerais" FontSize="14" />
-                  <TextBlock Text="Idioma, tema e outras preferências do aplicativo." FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding [settings.category.general], Mode=OneWay}" FontSize="14" />
+                  <TextBlock Text="{Binding [settings.category.general.subtitle], Mode=OneWay}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
                 <icons:AppIconElement Grid.Column="3" VerticalAlignment="Center" Key="{icons:IconKey Key=ActionChevronRight}" />
               </Grid>
             </Button>
             <Border Height="16" />
-            <Button x:Name="CardInterface" AutomationProperties.AutomationId="CardInterface" AutomationProperties.Name="Interface e inicialização" Tag="Interface" Height="76" Padding="16,0" Margin="0" CornerRadius="8,8,0,0" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Click="CategoryButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <Button x:Name="CardInterface" AutomationProperties.AutomationId="CardInterface" AutomationProperties.Name="{Binding [settings.category.interface], Mode=OneWay}" Tag="Interface" Height="76" Padding="16,0" Margin="0" CornerRadius="8,8,0,0" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Click="CategoryButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
               <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <icons:AppIconElement VerticalAlignment="Center" Key="{icons:IconKey Key=ActionPaint}" />
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                  <TextBlock Text="Interface e inicialização" FontSize="14" />
-                  <TextBlock Text="Tema do aplicativo, página inicial e comportamento da interface." FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding [settings.category.interface], Mode=OneWay}" FontSize="14" />
+                  <TextBlock Text="{Binding [settings.category.interface.subtitle], Mode=OneWay}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
                 <icons:AppIconElement Grid.Column="3" VerticalAlignment="Center" Key="{icons:IconKey Key=ActionChevronRight}" />
               </Grid>
@@ -69,13 +69,13 @@
               </Grid>
             </Button>
             <Border Height="16" />
-            <Button x:Name="CardElevator" AutomationProperties.AutomationId="CardElevator" AutomationProperties.Name="WinProvision Elevator" Tag="Elevator" Height="76" Padding="16,0" Margin="0" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Click="CategoryButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <Button x:Name="CardElevator" AutomationProperties.AutomationId="CardElevator" AutomationProperties.Name="{Binding [settings.category.elevator], Mode=OneWay}" Tag="Elevator" Height="76" Padding="16,0" Margin="0" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Click="CategoryButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
               <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <icons:AppIconElement VerticalAlignment="Center" Key="{icons:IconKey Key=ActionShield}" />
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                  <TextBlock Text="Direitos de administrador e segurança" FontSize="14" />
-                  <TextBlock Text="Autorizações, elevação de operações e integridade do WinProvision Elevator." FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding [settings.category.elevator], Mode=OneWay}" FontSize="14" />
+                  <TextBlock Text="{Binding [settings.category.elevator.subtitle], Mode=OneWay}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
                 <icons:AppIconElement Grid.Column="3" VerticalAlignment="Center" Key="{icons:IconKey Key=ActionChevronRight}" />
               </Grid>
@@ -127,7 +127,7 @@
               </Grid>
             </Button>
           </StackPanel>          <StackPanel x:Name="SettingsSearchResultsPanel" Visibility="{Binding IsSearching, Converter={StaticResource BoolToVisibilityConverter}}">
-            <TextBlock Text="Opções encontradas" Margin="0,0,0,12" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding [settings.search.found], Mode=OneWay}" Margin="0,0,0,12" FontSize="16" FontWeight="SemiBold" />
             <ItemsControl ItemsSource="{Binding SearchResults}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
@@ -151,7 +151,7 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock x:Name="SettingsSearchEmptyText" Text="Nenhuma configuração corresponde à pesquisa. Tente outro termo." Visibility="{Binding HasNoSearchResults, Converter={StaticResource BoolToVisibilityConverter}}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
+            <TextBlock x:Name="SettingsSearchEmptyText" Text="{Binding [settings.search.empty], Mode=OneWay}" Visibility="{Binding HasNoSearchResults, Converter={StaticResource BoolToVisibilityConverter}}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
           </StackPanel>
           </StackPanel>
           <StackPanel x:Name="SettingsSubCategoryContentPanel" Visibility="Collapsed">
@@ -231,16 +231,16 @@
             </ItemsControl>
           </StackPanel>
           <StackPanel x:Name="PanelInterface" Visibility="Collapsed">
-            <TextBlock Text="Aparência" Margin="4,0,4,8" FontSize="14" FontWeight="SemiBold" />
-            <settings:SettingsCard x:Name="ThemeCard" Header="Tema do aplicativo" Description="Escolha o esquema de cores da interface." Margin="0,0,0,8">
+            <TextBlock Text="{Binding [settings.interface.appearance], Mode=OneWay}" Margin="4,0,4,8" FontSize="14" FontWeight="SemiBold" />
+            <settings:SettingsCard x:Name="ThemeCard" Header="{Binding [settings.interface.theme], Mode=OneWay}" Description="{Binding [settings.interface.theme.description], Mode=OneWay}" Margin="0,0,0,8">
                 <controls:WrapPanel VerticalAlignment="Center">
-                  <Button x:Name="LightThemeButton" AutomationProperties.AutomationId="LightThemeButton" Content="Claro" Style="{StaticResource StoreActionButtonStyle}" Margin="0,0,8,0" Command="{Binding LightThemeCommand}" />
-                  <Button x:Name="DarkThemeButton" AutomationProperties.AutomationId="DarkThemeButton" Content="Escuro" Style="{StaticResource StoreActionButtonStyle}" Margin="0,0,8,0" Command="{Binding DarkThemeCommand}" />
-                  <Button x:Name="SystemThemeButton" AutomationProperties.AutomationId="SystemThemeButton" Content="Sistema" Style="{StaticResource StoreActionButtonStyle}" Command="{Binding SystemThemeCommand}" />
+                  <Button x:Name="LightThemeButton" AutomationProperties.AutomationId="LightThemeButton" Content="{Binding [settings.interface.light], Mode=OneWay}" Style="{StaticResource StoreActionButtonStyle}" Margin="0,0,8,0" Command="{Binding LightThemeCommand}" />
+                  <Button x:Name="DarkThemeButton" AutomationProperties.AutomationId="DarkThemeButton" Content="{Binding [settings.interface.dark], Mode=OneWay}" Style="{StaticResource StoreActionButtonStyle}" Margin="0,0,8,0" Command="{Binding DarkThemeCommand}" />
+                  <Button x:Name="SystemThemeButton" AutomationProperties.AutomationId="SystemThemeButton" Content="{Binding [settings.interface.system], Mode=OneWay}" Style="{StaticResource StoreActionButtonStyle}" Command="{Binding SystemThemeCommand}" />
                 </controls:WrapPanel>
             </settings:SettingsCard>
-            <settings:SettingsCard x:Name="BackdropCard" Header="Plano de fundo" Description="Escolha o material da janela. Opções sem suporte aparecem desabilitadas." Margin="0,0,0,8">
-              <ComboBox x:Name="BackdropComboBox" Style="{StaticResource SettingsInlineComboBoxStyle}" AutomationProperties.AutomationId="BackdropComboBox" AutomationProperties.Name="Plano de fundo da janela" ItemsSource="{Binding BackdropOptions}" SelectedItem="{Binding SelectedBackdropOption, Mode=TwoWay}" DisplayMemberPath="Label" MinWidth="220">
+            <settings:SettingsCard x:Name="BackdropCard" Header="{Binding [settings.interface.backdrop], Mode=OneWay}" Description="{Binding [settings.interface.backdrop.description], Mode=OneWay}" Margin="0,0,0,8">
+              <ComboBox x:Name="BackdropComboBox" Style="{StaticResource SettingsInlineComboBoxStyle}" AutomationProperties.AutomationId="BackdropComboBox" AutomationProperties.Name="{Binding [settings.interface.windowBackdrop], Mode=OneWay}" ItemsSource="{Binding BackdropOptions}" SelectedItem="{Binding SelectedBackdropOption, Mode=TwoWay}" DisplayMemberPath="Label" MinWidth="220">
                 <ComboBox.ItemContainerStyle>
                   <Style TargetType="ComboBoxItem">
                     <Setter Property="IsEnabled" Value="{Binding IsSupported}" />
@@ -253,25 +253,25 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <settings:SettingsCard Header="{Binding Label}" Description="{Binding Description}" Margin="0,0,0,8">
-                    <ToggleSwitch IsOn="{Binding IsEnabled, Mode=TwoWay}" OnContent="Ativado" OffContent="Desativado" />
+                    <ToggleSwitch IsOn="{Binding IsEnabled, Mode=TwoWay}" OnContent="{Binding [settings.interface.enabled], Mode=OneWay}" OffContent="{Binding [settings.interface.disabled], Mode=OneWay}" />
                   </settings:SettingsCard>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <settings:SettingsCard x:Name="SearchOnDemandCard" Header="Pesquisa sob demanda" Description="Carrega banners e aplicativos somente depois que você pesquisar. Limpar a pesquisa libera os dados da vitrine da memória." Margin="0,0,0,8">
-              <ToggleSwitch x:Name="SearchOnDemandSwitch" AutomationProperties.AutomationId="SearchOnDemandSwitch" AutomationProperties.Name="Carregar aplicativos somente ao pesquisar" IsOn="{Binding SearchOnDemand, Mode=OneWay}" OnContent="Ativado" OffContent="Desativado" Toggled="SearchOnDemandSwitch_Toggled" />
+            <settings:SettingsCard x:Name="SearchOnDemandCard" Header="{Binding [settings.interface.searchOnDemand], Mode=OneWay}" Description="{Binding [settings.interface.searchOnDemand.description], Mode=OneWay}" Margin="0,0,0,8">
+              <ToggleSwitch x:Name="SearchOnDemandSwitch" AutomationProperties.AutomationId="SearchOnDemandSwitch" AutomationProperties.Name="{Binding [settings.interface.searchOnDemand.name], Mode=OneWay}" IsOn="{Binding SearchOnDemand, Mode=OneWay}" OnContent="{Binding [settings.interface.enabled], Mode=OneWay}" OffContent="{Binding [settings.interface.disabled], Mode=OneWay}" Toggled="SearchOnDemandSwitch_Toggled" />
             </settings:SettingsCard>
-            <TextBlock Text="Inicialização" Margin="4,24,4,8" FontSize="14" FontWeight="SemiBold" />
-            <settings:SettingsCard x:Name="StartupPageCard" Header="Página inicial" Description="Escolha qual seção será aberta quando o WinProvision Store iniciar." Margin="0,0,0,8">
-              <ComboBox x:Name="StartupPageComboBox" Style="{StaticResource SettingsInlineComboBoxStyle}" AutomationProperties.AutomationId="StartupPageComboBox" AutomationProperties.Name="Página inicial do aplicativo" ItemsSource="{Binding StartupPageOptions}" SelectedItem="{Binding SelectedStartupPageOption, Mode=TwoWay}" DisplayMemberPath="Label" MinWidth="220" />
+            <TextBlock Text="{Binding [settings.interface.startup], Mode=OneWay}" Margin="4,24,4,8" FontSize="14" FontWeight="SemiBold" />
+            <settings:SettingsCard x:Name="StartupPageCard" Header="{Binding [settings.interface.startupPage], Mode=OneWay}" Description="{Binding [settings.interface.startupPage.description], Mode=OneWay}" Margin="0,0,0,8">
+              <ComboBox x:Name="StartupPageComboBox" Style="{StaticResource SettingsInlineComboBoxStyle}" AutomationProperties.AutomationId="StartupPageComboBox" AutomationProperties.Name="{Binding [settings.interface.startupPage.name], Mode=OneWay}" ItemsSource="{Binding StartupPageOptions}" SelectedItem="{Binding SelectedStartupPageOption, Mode=TwoWay}" DisplayMemberPath="Label" MinWidth="220" />
             </settings:SettingsCard>
-            <settings:SettingsCard x:Name="StartupCard" Header="Iniciar com o Windows" Description="Executa atualizações automáticas pela CLI ao entrar nesta conta do Windows, sem abrir a interface." Margin="0,0,0,8">
-              <ToggleSwitch x:Name="LaunchAtStartupSwitch" AutomationProperties.AutomationId="LaunchAtStartupSwitch" IsOn="{Binding LaunchAtStartup, Mode=OneWay}" OnContent="Ativado" OffContent="Desativado" Toggled="LaunchAtStartupSwitch_Toggled" AutomationProperties.Name="Iniciar com o Windows" />
+            <settings:SettingsCard x:Name="StartupCard" Header="{Binding [settings.interface.launch], Mode=OneWay}" Description="{Binding [settings.interface.launch.description], Mode=OneWay}" Margin="0,0,0,8">
+              <ToggleSwitch x:Name="LaunchAtStartupSwitch" AutomationProperties.AutomationId="LaunchAtStartupSwitch" IsOn="{Binding LaunchAtStartup, Mode=OneWay}" OnContent="{Binding [settings.interface.enabled], Mode=OneWay}" OffContent="{Binding [settings.interface.disabled], Mode=OneWay}" Toggled="LaunchAtStartupSwitch_Toggled" AutomationProperties.Name="{Binding [settings.interface.launch], Mode=OneWay}" />
             </settings:SettingsCard>
           </StackPanel>
           <StackPanel x:Name="PanelProvisioning" Visibility="Collapsed">
-            <settings:SettingsCard x:Name="ProvisioningMenuCard" Visibility="Collapsed" Header="Menu Provisionamento" Description="Mostra na navegação o menu para preparar perfis de configuração do Windows." Margin="0,0,0,8">
-              <ToggleSwitch x:Name="ProvisioningMenuSwitch" AutomationProperties.AutomationId="ProvisioningMenuSwitch" AutomationProperties.Name="Exibir menu Provisionamento" IsOn="{Binding ProvisioningMenuEnabled, Mode=OneWay}" OnContent="Ativado" OffContent="Desativado" Toggled="ProvisioningMenuSwitch_Toggled" />
+            <settings:SettingsCard x:Name="ProvisioningMenuCard" Visibility="Collapsed" Header="{Binding [settings.provisioning.menu], Mode=OneWay}" Description="{Binding [settings.provisioning.menu.description], Mode=OneWay}" Margin="0,0,0,8">
+              <ToggleSwitch x:Name="ProvisioningMenuSwitch" AutomationProperties.AutomationId="ProvisioningMenuSwitch" AutomationProperties.Name="{Binding [settings.provisioning.menu.name], Mode=OneWay}" IsOn="{Binding ProvisioningMenuEnabled, Mode=OneWay}" OnContent="{Binding [settings.interface.enabled], Mode=OneWay}" OffContent="{Binding [settings.interface.disabled], Mode=OneWay}" Toggled="ProvisioningMenuSwitch_Toggled" />
             </settings:SettingsCard>
           </StackPanel>
           <StackPanel x:Name="PanelElevator" Visibility="Collapsed">
@@ -312,23 +312,23 @@
             </ItemsControl>
             <Border Padding="16" Margin="0,0,0,8" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
               <StackPanel Spacing="12">
-                <TextBlock Text="Autorização desta sessão" FontSize="14" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding [settings.elevator.session], Mode=OneWay}" FontSize="14" FontWeight="SemiBold" />
                 <TextBlock Text="{Binding ElevationCacheMessage}" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding ElevationAuthorizationDescription}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 <controls:WrapPanel>
-                  <Button x:Name="AuthorizeElevationButton" Content="Autorizar nesta sessão" Command="{Binding AuthorizeElevationCommand}" Style="{StaticResource StoreActionButtonStyle}" AutomationProperties.AutomationId="AuthorizeElevationButton" Margin="0,0,8,8" />
-                  <Button x:Name="RevokeElevationButton" Content="Encerrar autorização" Command="{Binding RevokeElevationCommand}" Style="{StaticResource StoreActionButtonStyle}" Margin="0,0,0,8" />
+                  <Button x:Name="AuthorizeElevationButton" Content="{Binding [settings.elevator.authorize], Mode=OneWay}" Command="{Binding AuthorizeElevationCommand}" Style="{StaticResource StoreActionButtonStyle}" AutomationProperties.AutomationId="AuthorizeElevationButton" Margin="0,0,8,8" />
+                  <Button x:Name="RevokeElevationButton" Content="{Binding [settings.elevator.revoke], Mode=OneWay}" Command="{Binding RevokeElevationCommand}" Style="{StaticResource StoreActionButtonStyle}" Margin="0,0,0,8" />
                 </controls:WrapPanel>
               </StackPanel>
             </Border>
             <Border Padding="16" Margin="0,0,0,8" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
               <StackPanel Spacing="12">
-                <TextBlock Text="Estado e integridade do WinProvision Elevator" FontSize="14" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding [settings.elevator.integrity], Mode=OneWay}" FontSize="14" FontWeight="SemiBold" />
                 <TextBlock Text="{Binding ElevatorIntegrityMessage}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <Button x:Name="RefreshElevatorButton" Content="Verificar e atualizar estado" Command="{Binding RefreshElevatorCommand}" Style="{StaticResource StoreActionButtonStyle}" HorizontalAlignment="Left" />
-                <settings:SettingsExpander Header="Detalhes" IsExpanded="False" Margin="0,4,0,0">
+                <Button x:Name="RefreshElevatorButton" Content="{Binding [settings.elevator.refresh], Mode=OneWay}" Command="{Binding RefreshElevatorCommand}" Style="{StaticResource StoreActionButtonStyle}" HorizontalAlignment="Left" />
+                <settings:SettingsExpander Header="{Binding [settings.elevator.details], Mode=OneWay}" IsExpanded="False" Margin="0,4,0,0">
                   <settings:SettingsExpander.Items>
-                    <settings:SettingsCard Header="Caminho, versão e última verificação" Description="{Binding ElevatorDetailsMessage}" ContentAlignment="Vertical" />
+                    <settings:SettingsCard Header="{Binding [settings.elevator.locationDetails], Mode=OneWay}" Description="{Binding ElevatorDetailsMessage}" ContentAlignment="Vertical" />
                   </settings:SettingsExpander.Items>
                 </settings:SettingsExpander>
               </StackPanel>
@@ -337,12 +337,12 @@
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
-                    AutomationProperties.Name="Inspecionar política ativa">
+                    AutomationProperties.Name="{Binding [settings.elevator.policy], Mode=OneWay}">
               <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Inspecionar política ativa" FontSize="14" FontWeight="SemiBold" />
-                  <TextBlock Text="Consulte os valores efetivos, a origem e as proteções fixas." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding [settings.elevator.policy], Mode=OneWay}" FontSize="14" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding [settings.elevator.policy.description], Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
                 <icons:AppIconElement Grid.Column="1" VerticalAlignment="Center" Key="{icons:IconKey Key=ActionSave}" />
               </Grid>
@@ -351,12 +351,12 @@
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
-                    AutomationProperties.Name="Abrir registros de operações elevadas">
+                    AutomationProperties.Name="{Binding [settings.elevator.logs], Mode=OneWay}">
               <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Registros de operações elevadas" FontSize="14" FontWeight="SemiBold" />
-                  <TextBlock Text="Abre o log principal filtrado por source=Elevated." Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding [settings.elevator.logs], Mode=OneWay}" FontSize="14" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding [settings.elevator.logs.description], Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
                 <icons:AppIconElement Grid.Column="1" VerticalAlignment="Center" Key="{icons:IconKey Key=ActionSave}" />
               </Grid>

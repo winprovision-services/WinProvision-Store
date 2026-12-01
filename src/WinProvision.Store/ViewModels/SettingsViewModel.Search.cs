@@ -2,16 +2,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
+using WinProvision.Copy;
 using WinProvision.Core.Services;
 using WinProvision.Store.Services;
 
 namespace WinProvision.Store.ViewModels;
 
 [WinRT.GeneratedBindableCustomProperty]
-public sealed partial record SettingSearchResult(string Key, string Title, string Description, string Category, string CategoryKey, string SearchTerms)
-{
-    public string AccessibleName => $"{Title}, {Category}";
-}
+public sealed partial record SettingSearchResult(string Key, string Title, string Description, string Category, string CategoryKey, string SearchTerms, string AccessibleName);
 
 public sealed partial class SettingsViewModel
 {
@@ -19,7 +17,7 @@ public sealed partial class SettingsViewModel
     [ObservableProperty] public partial string SearchText { get; set; } = "";
     public bool IsSearching => !string.IsNullOrWhiteSpace(SearchText);
     public bool HasNoSearchResults => IsSearching && SearchResults.Count == 0;
-    public string SearchResultSummary => $"{SearchResults.Count} opções encontradas. Selecione para abrir essa configuração.";
+    public string SearchResultSummary => _copy.Plural(new("settings.search.summary"), SearchResults.Count);
 
     partial void OnSearchTextChanged(string value)
     {
@@ -54,7 +52,8 @@ public sealed partial class SettingsViewModel
                 _elevationCatalog.ResolveText(setting.DescriptionTextKey),
                 _elevationCatalog.ResolveText(group.SearchCategoryTextKey ?? group.TitleTextKey),
                 group.SearchCategoryKey,
-                $"{_elevationCatalog.ResolveText(group.TitleTextKey)} {optionLabels} {setting.EffectiveControl} {setting.Kind} {setting.SearchTerms}");
+                $"{_elevationCatalog.ResolveText(group.TitleTextKey)} {optionLabels} {setting.EffectiveControl} {setting.Kind} {setting.SearchTerms}",
+                _copy.Get(new("settings.search.accessibleName"), CopyArgument.Text("title", _elevationCatalog.ResolveText(setting.TitleTextKey)), CopyArgument.Text("category", _elevationCatalog.ResolveText(group.SearchCategoryTextKey ?? group.TitleTextKey))));
         }
         if (!_applicationPreferences.OfficeModuleEnabled) yield break;
         var officeCatalogService = new OfficePageCatalogService(_copy);
@@ -67,7 +66,8 @@ public sealed partial class SettingsViewModel
             string options = string.Join(' ', (setting.Options ?? []).Select(option => officeCatalogService.ResolveText(option.LabelTextKey)));
             yield return new SettingSearchResult(setting.Key, officeCatalogService.ResolveText(setting.TitleTextKey),
                 officeCatalogService.ResolveText(setting.DescriptionTextKey), officeCatalogService.ResolveText(group.SearchCategoryTextKey ?? group.TitleTextKey),
-                group.SearchCategoryKey ?? "Office", $"{options} {setting.SearchTerms}");
+                group.SearchCategoryKey ?? "Office", $"{options} {setting.SearchTerms}",
+                _copy.Get(new("settings.search.accessibleName"), CopyArgument.Text("title", officeCatalogService.ResolveText(setting.TitleTextKey)), CopyArgument.Text("category", officeCatalogService.ResolveText(group.SearchCategoryTextKey ?? group.TitleTextKey))));
         }
     }
 

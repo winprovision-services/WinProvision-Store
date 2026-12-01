@@ -9,6 +9,7 @@ public sealed partial class SettingsPage : Page, ITitleBarSearchTarget
     public SettingsViewModel ViewModel { get; }
     private CancellationTokenSource _pageLifetimeCancellation = new();
     private DispatcherQueueTimer? _maintenanceApplyTimer;
+    private string? _activeCategory;
     private readonly Dictionary<string, (string Title, string Description, StackPanel Panel)> _categories;
     public SettingsPage(SettingsViewModel viewModel)
     {
@@ -17,12 +18,12 @@ public sealed partial class SettingsPage : Page, ITitleBarSearchTarget
         {
             ["Notifications"] = ("Notificações", "Escolha quais avisos o aplicativo pode enviar.", PanelNotifications),
             ["Execution"] = ("Operações e downloads", "Ajuste os limites simultâneos e os downloads de instaladores.", PanelExecution),
-            ["Elevator"] = ("WinProvision Elevator", "Gerencie pedidos de administrador e a autorização desta sessão.", PanelElevator),
+            ["Elevator"] = (viewModel.SettingsText("category.elevator", viewModel.LanguageRevision), viewModel.SettingsText("category.elevator.subtitle", viewModel.LanguageRevision), PanelElevator),
             ["Developer"] = ("Configurações de Desenvolvedor", "Compartilhe instaladores pela rede local ou sincronize uma pasta de outro computador.", PanelDeveloper),
             ["Maintenance"] = ("Manutenção agendada", "Configure verificações e atualizações periódicas.", PanelMaintenance),
-            ["General"] = ("Preferências gerais", "Gerencie o atualizador do aplicativo e as configurações gerais.", PanelGeneral),
-            ["Provisioning"] = ("Provisionamento", "Exiba ou oculte o menu para preparar perfis de configuração do Windows.", PanelProvisioning),
-            ["Interface"] = ("Interface e inicialização", "Personalize o tema e a inicialização do aplicativo.", PanelInterface),
+            ["General"] = (viewModel.SettingsText("category.general", viewModel.LanguageRevision), viewModel.SettingsText("category.general.subtitle", viewModel.LanguageRevision), PanelGeneral),
+            ["Provisioning"] = (viewModel.SettingsText("category.provisioning", viewModel.LanguageRevision), viewModel.SettingsText("provisioning.menu.description", viewModel.LanguageRevision), PanelProvisioning),
+            ["Interface"] = (viewModel.SettingsText("category.interface", viewModel.LanguageRevision), viewModel.SettingsText("category.interface.subtitle", viewModel.LanguageRevision), PanelInterface),
             ["Operations"] = ("Armazenamento e cache", "Atualize o catálogo e gerencie o espaço usado pelos caches.", PanelOperations)
         };
         Loaded += OnLoaded; Unloaded += OnUnloaded;
@@ -119,7 +120,17 @@ public sealed partial class SettingsPage : Page, ITitleBarSearchTarget
         if (DataContext is SettingsViewModel viewModel)
             viewModel.LanClientToken = LanClientTokenPasswordBox.Password;
     }
-    private void ThemeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) { if (e.PropertyName == nameof(SettingsViewModel.SelectedThemeOption)) RefreshThemeButtons(); }
+    private void ThemeChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SettingsViewModel.SelectedThemeOption)) RefreshThemeButtons();
+        if (e.PropertyName == nameof(SettingsViewModel.LanguageRevision)
+            && _activeCategory is { } key)
+        {
+            var category = GetLocalizedCategory(key);
+            SettingsTitleTextBlock.Text = category.Title;
+            SettingsSubtitleTextBlock.Text = category.Description;
+        }
+    }
     private void RefreshThemeButtons()
     {
         LightThemeButton.Style = (Style)Application.Current.Resources[ViewModel.SelectedThemeOption?.Preference == Services.AppThemePreference.Light ? "AccentButtonStyle" : "StoreActionButtonStyle"];
@@ -129,6 +140,8 @@ public sealed partial class SettingsPage : Page, ITitleBarSearchTarget
     public void NavigateToCategory(string key)
     {
         if (!_categories.TryGetValue(key, out var category)) return;
+        category = GetLocalizedCategory(key);
+        _activeCategory = key;
         ViewModel.ClearStatus();
         if (key is "Notifications" or "Execution") ViewModel.LoadExecutionOptions();
         if (key == "General") ViewModel.LoadGeneralSettings();
@@ -146,6 +159,19 @@ public sealed partial class SettingsPage : Page, ITitleBarSearchTarget
         HomepageScrollViewer.ChangeView(null, 0, null); BackButton.Focus(FocusState.Programmatic);
         SearchContextChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    private (string Title, string Description, StackPanel Panel) GetLocalizedCategory(string key)
+    {
+        var current = _categories[key];
+        return key switch
+        {
+            "General" => (ViewModel.SettingsText("category.general", ViewModel.LanguageRevision), ViewModel.SettingsText("category.general.subtitle", ViewModel.LanguageRevision), current.Panel),
+            "Interface" => (ViewModel.SettingsText("category.interface", ViewModel.LanguageRevision), ViewModel.SettingsText("category.interface.subtitle", ViewModel.LanguageRevision), current.Panel),
+            "Provisioning" => (ViewModel.SettingsText("category.provisioning", ViewModel.LanguageRevision), ViewModel.SettingsText("provisioning.menu.description", ViewModel.LanguageRevision), current.Panel),
+            "Elevator" => (ViewModel.SettingsText("category.elevator", ViewModel.LanguageRevision), ViewModel.SettingsText("category.elevator.subtitle", ViewModel.LanguageRevision), current.Panel),
+            _ => current
+        };
+    }
     public async Task NavigateToCategoryAsync(string key)
     {
         NavigateToCategory(key);
@@ -159,13 +185,14 @@ public sealed partial class SettingsPage : Page, ITitleBarSearchTarget
     }
     public void GoBack(bool focusCategories = true)
     {
+        _activeCategory = null;
         ViewModel.ClearStatus();
         HomepageScrollViewer.Visibility = Visibility.Visible;
         SettingsHomeContentPanel.Visibility = Visibility.Visible;
         SettingsSubCategoryContentPanel.Visibility = Visibility.Collapsed;
         BackButton.Visibility = Visibility.Collapsed;
-        SettingsTitleTextBlock.Text = "Configurações do WinProvision Store";
-        SettingsSubtitleTextBlock.Text = "Controle as preferências do aplicativo, da interface e das operações.";
+        SettingsTitleTextBlock.Text = ViewModel.SettingsText("title", ViewModel.LanguageRevision);
+        SettingsSubtitleTextBlock.Text = ViewModel.SettingsText("subtitle", ViewModel.LanguageRevision);
         foreach (var item in _categories.Values) item.Panel.Visibility = Visibility.Collapsed;
         if (focusCategories) CardGeneral.Focus(FocusState.Programmatic);
         SearchContextChanged?.Invoke(this, EventArgs.Empty);

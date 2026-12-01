@@ -88,12 +88,12 @@ public sealed partial class SettingsViewModel
     private NoticeCatalogService _noticeCatalog = null!;
     private NoticeDismissalStore _noticeDismissals = null!;
 
-    [ObservableProperty] public partial string ElevationCacheMessage { get; private set; } = "Consulte o estado da autorização desta sessão.";
-    [ObservableProperty] public partial string ElevatorIntegrityMessage { get; private set; } = "Integridade ainda não verificada.";
+    [ObservableProperty] public partial string ElevationCacheMessage { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string ElevatorIntegrityMessage { get; private set; } = string.Empty;
     [ObservableProperty] public partial string ElevatorDetailsMessage { get; private set; } = string.Empty;
     [ObservableProperty] public partial bool IsElevationBusy { get; private set; }
     public IReadOnlyList<ElevationSettingGroupOption> ElevationSettingGroups { get; private set; } = [];
-    public string ElevationAuthorizationDescription => _elevationCatalog.ResolveText("authorization.description");
+    public string ElevationAuthorizationDescription => _copy.Get(new("settings.authorization.description"));
     public bool CanEditElevator => !IsElevationBusy;
     public IAsyncRelayCommand AuthorizeElevationCommand => field ??= new AsyncRelayCommand(AuthorizeElevationAsync, () => !IsElevationBusy);
     public IAsyncRelayCommand RefreshElevatorCommand => field ??= new AsyncRelayCommand(RefreshElevatorAsync, () => !IsElevationBusy);
@@ -333,14 +333,14 @@ public sealed partial class SettingsViewModel
         var status = await _elevator.InspectAsync(token);
         ElevatorDetailsMessage = $"Caminho: {status.Path}{Environment.NewLine}Versão: {status.Version}{Environment.NewLine}" +
             $"Última verificação: {(status.LastVerified?.ToLocalTime().ToString("g") ?? "não verificado")}";
-        ElevatorIntegrityMessage = !status.Present ? "WinProvision Elevator não encontrado. Reinstale o aplicativo."
-            : !status.Verified ? "A integridade do Elevator não confere. Reinstale o aplicativo."
-            : "WinProvision Elevator verificado por SHA-256.";
+        ElevatorIntegrityMessage = !status.Present ? _copy.Get(new("settings.elevator.integrityMissing"))
+            : !status.Verified ? _copy.Get(new("settings.elevator.integrityFailed"))
+            : _copy.Get(new("settings.elevator.integrityVerified"));
         ElevationCacheMessage = !_elevator.IsAllowed ? status.Authorized
-            ? "Pedidos pelo Elevator bloqueados; há um cache ativo nesta sessão. Use Encerrar autorização para invalidá-lo."
-            : "Pedidos de elevação pelo Elevator estão bloqueados."
-            : status.Authorized ? "Autorização disponível nesta sessão. Expira após 5 minutos de inatividade."
-            : "Sem autorização ativa nesta sessão. A próxima operação administrativa pode solicitar o UAC.";
+            ? _copy.Get(new("settings.elevator.sessionBlockedActive"))
+            : _copy.Get(new("settings.elevator.sessionBlocked"))
+            : status.Authorized ? _copy.Get(new("settings.elevator.sessionActive"))
+            : _copy.Get(new("settings.elevator.sessionInactive"));
     }
 
     private async Task RefreshElevatorAsync(CancellationToken token)
@@ -349,7 +349,7 @@ public sealed partial class SettingsViewModel
         IsElevationBusy = true;
         try { LoadElevatorOptions(); await InspectElevatorCoreAsync(token); }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception ex) { WinProvisionLog.Warning(ex, "Settings.Elevator.Inspect"); ElevatorIntegrityMessage = "Não foi possível verificar o Elevator. Consulte os logs."; }
+        catch (Exception ex) { WinProvisionLog.Warning(ex, "Settings.Elevator.Inspect"); ElevatorIntegrityMessage = _copy.Get(new("settings.elevator.inspectFailed")); }
         finally { IsElevationBusy = false; }
     }
 
@@ -362,8 +362,8 @@ public sealed partial class SettingsViewModel
             await _elevator.AuthorizeAsync(token);
             await InspectElevatorCoreAsync(token);
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { ElevationCacheMessage = "Solicitação de autorização cancelada."; }
-        catch (Exception ex) { WinProvisionLog.Warning(ex, "Settings.AuthorizeElevation"); ElevationCacheMessage = _elevator.IsAllowed ? "A autorização não foi concluída. Você pode tentar novamente." : "Pedidos de elevação pelo Elevator estão bloqueados. Altere a preferência para autorizar."; }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { ElevationCacheMessage = _copy.Get(new("settings.elevator.authCanceled")); }
+        catch (Exception ex) { WinProvisionLog.Warning(ex, "Settings.AuthorizeElevation"); ElevationCacheMessage = _elevator.IsAllowed ? _copy.Get(new("settings.elevator.authFailed")) : _copy.Get(new("settings.elevator.authBlocked")); }
         finally { IsElevationBusy = false; }
     }
 
@@ -374,9 +374,9 @@ public sealed partial class SettingsViewModel
         try
         {
             await _elevator.RevokeAsync();
-            ElevationCacheMessage = "Autorização desta sessão encerrada. A próxima operação administrativa poderá solicitar o UAC novamente.";
+            ElevationCacheMessage = _copy.Get(new("settings.elevator.authRevoked"));
         }
-        catch (Exception ex) { WinProvisionLog.Warning(ex, "Settings.Elevator.Revoke"); ElevationCacheMessage = "Não foi possível encerrar a autorização. Consulte os logs."; }
+        catch (Exception ex) { WinProvisionLog.Warning(ex, "Settings.Elevator.Revoke"); ElevationCacheMessage = _copy.Get(new("settings.elevator.revokeFailed")); }
         finally { IsElevationBusy = false; }
     }
 }
