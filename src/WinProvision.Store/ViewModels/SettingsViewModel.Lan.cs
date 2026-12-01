@@ -272,6 +272,7 @@ public sealed partial class SettingsViewModel
     public string LanServedItemsTitle => LanText("ui.servedItems");
     public string LanIndexedItemsTitle => LanText("ui.indexedItems");
     public string LanActivityTitle => LanText("ui.activity");
+    public string LanTechnicalDetailsTitle => LanText("ui.technicalDetails");
     public string LanRecentActivityTitle => LanText("ui.recentRequests");
     public string LanAdvancedTitle => LanText("ui.advanced");
     public string LanPortTitle => LanText("ui.port");
@@ -963,6 +964,7 @@ public sealed partial class SettingsViewModel
         OnPropertyChanged(nameof(LanServedItemsTitle));
         OnPropertyChanged(nameof(LanIndexedItemsTitle));
         OnPropertyChanged(nameof(LanActivityTitle));
+        OnPropertyChanged(nameof(LanTechnicalDetailsTitle));
         OnPropertyChanged(nameof(LanRecentActivityTitle));
         OnPropertyChanged(nameof(LanAdvancedTitle));
         OnPropertyChanged(nameof(LanPortTitle));

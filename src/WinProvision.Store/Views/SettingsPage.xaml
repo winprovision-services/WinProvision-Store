@@ -19,7 +19,7 @@
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
-      <Button x:Name="BackButton" AutomationProperties.AutomationId="BackButton" AutomationProperties.Name="Voltar às categorias de configurações" Visibility="Collapsed" Style="{StaticResource StoreActionButtonStyle}" Width="36" Height="36" MinWidth="36" Padding="0" Margin="0,0,8,0" Click="BackButton_Click" ToolTipService.ToolTip="Voltar às categorias de configurações">
+      <Button x:Name="BackButton" AutomationProperties.AutomationId="BackButton" AutomationProperties.Name="{Binding [settings.navigation.back], Mode=OneWay}" Visibility="Collapsed" Style="{StaticResource StoreActionButtonStyle}" Width="36" Height="36" MinWidth="36" Padding="0" Margin="0,0,8,0" Click="BackButton_Click" ToolTipService.ToolTip="{Binding [settings.navigation.back], Mode=OneWay}">
         <icons:AppIconElement Key="{icons:IconKey Key=ActionChevronLeft}" />
       </Button>
       <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -115,13 +115,13 @@
               </Grid>
             </Button>
             <Border Height="16" />
-            <Button x:Name="CardDeveloper" AutomationProperties.AutomationId="CardDeveloper" AutomationProperties.Name="Configurações de Desenvolvedor" Tag="Developer" Height="76" Padding="16,0" Margin="0" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Click="CategoryButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <Button x:Name="CardDeveloper" AutomationProperties.AutomationId="CardDeveloper" AutomationProperties.Name="{Binding [settings.developer.category], Mode=OneWay}" Tag="Developer" Height="76" Padding="16,0" Margin="0" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Click="CategoryButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
               <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <icons:AppIconElement VerticalAlignment="Center" Key="{icons:IconKey Key=ActionCode}" />
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                  <TextBlock Text="Configurações de Desenvolvedor" FontSize="14" />
-                  <TextBlock Text="Provisionamento autenticado de instaladores pela rede local." FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding [settings.developer.category], Mode=OneWay}" FontSize="14" />
+                  <TextBlock Text="{Binding [settings.developer.category.subtitle], Mode=OneWay}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
                 <icons:AppIconElement Grid.Column="3" VerticalAlignment="Center" Key="{icons:IconKey Key=ActionChevronRight}" />
               </Grid>
@@ -191,7 +191,7 @@
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center"
                                            Visibility="{Binding IsToggleSetting, Converter={StaticResource BoolToVisibilityConverter}}" />
                                 <ProgressRing Grid.Column="2" Width="16" Height="16" IsActive="{Binding IsAuxiliaryActionChecking}"
-                                              AutomationProperties.Name="Verificando atualizações"
+                                               AutomationProperties.Name="{Binding [settings.status.updatesChecking], Mode=OneWay}"
                                               Visibility="{Binding IsAuxiliaryActionChecking, Converter={StaticResource BoolToVisibilityConverter}}" />
                                 <ToggleSwitch Grid.Column="3" IsOn="{Binding ToggleValue, Mode=OneWay}" Tag="{Binding}"
                                               IsEnabled="{Binding IsEnabled}" OnContent="" OffContent=""
@@ -363,14 +363,14 @@
             </Button>
           </StackPanel>
           <StackPanel x:Name="PanelDeveloper" Visibility="Collapsed">
-            <TextBlock Text="Motor de operações WinGet" Style="{StaticResource DeveloperSettingsSectionTitleStyle}" />
+            <TextBlock Text="{Binding [settings.developer.engine.section], Mode=OneWay}" Style="{StaticResource DeveloperSettingsSectionTitleStyle}" />
             <Border Style="{StaticResource DeveloperSettingsGroupStyle}">
-              <settings:SettingsCard Header="Mecanismo preferido" Description="{Binding WinGetEngineDescription}" Style="{StaticResource DeveloperSettingsCardStyle}">
+              <settings:SettingsCard Header="{Binding [settings.developer.engine.title], Mode=OneWay}" Description="{Binding WinGetEngineDescription}" Style="{StaticResource DeveloperSettingsCardStyle}">
                 <ComboBox x:Name="WinGetEngineSelector" SelectedValue="{Binding SelectedWinGetEngineName, Mode=TwoWay}" SelectedValuePath="Tag"
-                          AutomationProperties.Name="Mecanismo preferido do WinGet">
-                  <ComboBoxItem Content="Automático" Tag="Automatic" />
-                  <ComboBoxItem Content="API COM" Tag="ComApi" />
-                  <ComboBoxItem Content="winget.exe" Tag="WingetCli" />
+                          AutomationProperties.Name="{Binding [settings.developer.engine.title], Mode=OneWay}">
+                  <ComboBoxItem Content="{Binding [settings.developer.engine.automatic], Mode=OneWay}" Tag="Automatic" />
+                  <ComboBoxItem Content="{Binding [settings.developer.engine.windows], Mode=OneWay}" Tag="ComApi" />
+                  <ComboBoxItem Content="{Binding [settings.developer.engine.command], Mode=OneWay}" Tag="WingetCli" />
                 </ComboBox>
               </settings:SettingsCard>
             </Border>
@@ -459,7 +459,7 @@
                     </settings:SettingsCard>
                   </settings:SettingsExpander.Items>
                 </settings:SettingsExpander>
-                <settings:SettingsExpander Header="{Binding LanActivityTitle}" IsExpanded="False" Style="{StaticResource DeveloperSettingsExpanderStyle}">
+                <settings:SettingsExpander Header="{Binding LanTechnicalDetailsTitle}" IsExpanded="False" Style="{StaticResource DeveloperSettingsExpanderStyle}">
                   <settings:SettingsExpander.Items>
                     <settings:SettingsCard Header="{Binding LanRecentActivityTitle}" ContentAlignment="Vertical" Style="{StaticResource DeveloperSettingsCardStyle}">
                       <ItemsControl ItemsSource="{Binding LanRequestLog}">

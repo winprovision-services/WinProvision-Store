@@ -74,17 +74,17 @@ public sealed partial class SettingsViewModel
         set
         {
             if (Enum.TryParse<WinGetEnginePreference>(value, out var engine) && engine != _installation.PreferredWinGetEngine)
-                Run(() => _installation.SetPreferredWinGetEngine(engine), "Mecanismo do WinGet salvo.");
+                Run(() => _installation.SetPreferredWinGetEngine(engine), _copy.Get(new("settings.developer.engine.saved")));
             OnPropertyChanged();
             OnPropertyChanged(nameof(WinGetEngineDescription));
         }
     }
-    public string WinGetEngineDescription => _installation.PreferredWinGetEngine switch
+    public string WinGetEngineDescription => _copy.Get(new(_installation.PreferredWinGetEngine switch
     {
-        WinGetEnginePreference.ComApi => "Usa somente a API COM do WinGet. Falhas são exibidas sem trocar de rota.",
-        WinGetEnginePreference.Automatic => "Prefere a API COM; usa o WinGet CLI após erro, timeout ou indisponibilidade antes do despacho.",
-        _ => "Usa somente o executável winget.exe. Falhas são exibidas sem trocar de rota."
-    };
+        WinGetEnginePreference.ComApi => "settings.developer.engine.windows.description",
+        WinGetEnginePreference.Automatic => "settings.developer.engine.automatic.description",
+        _ => "settings.developer.engine.command.description"
+    }));
     [ObservableProperty] public partial string UpdateSubtitle { get; set; } = "Ainda não verificado.";
     public AppUpdateWorkflowState UpdateState => _updateWorkflow.State;
     public bool IsUpdateBusy => UpdateState is AppUpdateWorkflowState.Checking

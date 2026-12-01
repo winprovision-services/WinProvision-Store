@@ -96,10 +96,63 @@ public sealed class PilotCopyTests
 
         Assert.NotEqual(portugueseLabel, englishLabel);
         Assert.Equal("Weekly", weekly.GetProperty("value").GetString());
+        string[] engineLabels = ["settings.developer.engine.automatic", "settings.developer.engine.windows", "settings.developer.engine.command"];
+        string[] engineValues = ["Automatic", "ComApi", "WingetCli"];
+        foreach (string engineLabelKey in engineLabels)
+        {
+            copy.SetLanguage("pt-BR");
+            string ptLabel = copy.Get(new(engineLabelKey));
+            copy.SetLanguage("en-US");
+            Assert.NotEqual(ptLabel, copy.Get(new(engineLabelKey)));
+        }
         string xaml = File.ReadAllText(FileFromStore("Views/SettingsPage.xaml"));
         Assert.Contains("SelectedValuePath=\"Value\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("SelectedValuePath=\"Tag\"", xaml, StringComparison.Ordinal);
+        foreach (string stableValue in engineValues)
+            Assert.Contains($"Tag=\"{stableValue}\"", xaml, StringComparison.Ordinal);
         string viewModel = File.ReadAllText(FileFromStore("ViewModels/SettingsViewModel.Maintenance.cs"));
         Assert.Contains("option.Value", viewModel, StringComparison.Ordinal);
+        string settingsViewModel = File.ReadAllText(FileFromStore("ViewModels/SettingsViewModel.cs"));
+        Assert.Contains("SelectedBackdropOption?.Id", settingsViewModel, StringComparison.Ordinal);
+        Assert.Contains("option.Id.Equals(selectedBackdropId", settingsViewModel, StringComparison.Ordinal);
+        Assert.Contains("option.Page == _preferences.StartupPage", settingsViewModel, StringComparison.Ordinal);
+        Assert.Contains("option.Value", File.ReadAllText(FileFromStore("ViewModels/SettingsViewModel.Execution.cs")), StringComparison.Ordinal);
+        string execution = File.ReadAllText(FileFromStore("ViewModels/SettingsViewModel.Execution.cs"));
+        Assert.Contains("NotificationLevel.ToString()", execution, StringComparison.Ordinal);
+        Assert.Contains("Enum.TryParse(NotificationLevel", execution, StringComparison.Ordinal);
+        Assert.Contains("SetCatalogValue(definition.StorageKey, value)", execution, StringComparison.Ordinal);
+        string operations = File.ReadAllText(FileFromStore("ViewModels/SettingsViewModel.Operations.cs"));
+        Assert.Contains("Enum.TryParse<WinGetEnginePreference>(value", operations, StringComparison.Ordinal);
+        Assert.Contains("SetPreferredWinGetEngine(engine)", operations, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SettingsSelectorsUseStableSelectionValuesAndTechnicalDialogsAreRedacted()
+    {
+        var document = XDocument.Load(FileFromStore("Views/SettingsPage.xaml"));
+        XElement[] selectors = document.Descendants().Where(element => element.Name.LocalName == "ComboBox").ToArray();
+        Assert.NotEmpty(selectors);
+        foreach (XElement selector in selectors)
+        {
+            string? selectedItem = (string?)selector.Attribute("SelectedItem");
+            string? selectedValue = (string?)selector.Attribute("SelectedValue");
+            Assert.True(selectedItem is not null || selectedValue is not null,
+                $"ComboBox {selector.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml"))} não identifica a seleção.");
+            if (selectedValue is not null)
+                Assert.False(string.IsNullOrWhiteSpace((string?)selector.Attribute("SelectedValuePath")),
+                    "SelectedValue exige um caminho de valor estável.");
+        }
+        foreach (XElement item in document.Descendants().Where(element => element.Name.LocalName == "ComboBoxItem"))
+            Assert.False(string.IsNullOrWhiteSpace((string?)item.Attribute("Tag")), "Opções fixas usam Tag como identificador.");
+        foreach (XElement toggle in document.Descendants().Where(element => element.Name.LocalName == "ToggleSwitch"))
+            Assert.StartsWith("{Binding ", (string?)toggle.Attribute("IsOn") ?? string.Empty);
+        Assert.DoesNotContain(document.Descendants(), element => element.Name.LocalName == "RadioButton");
+
+        string page = File.ReadAllText(FileFromStore("Views/SettingsPage.xaml.cs"));
+        Assert.Contains("OperationOutputDialog.RedactForClipboard(ViewModel.GetActiveElevationPolicyText())", page, StringComparison.Ordinal);
+        Assert.Contains("OperationOutputDialog.RedactForClipboard(rawDetails)", page, StringComparison.Ordinal);
+        Assert.Contains("OperationOutputDialog.RedactForClipboard(details)", page, StringComparison.Ordinal);
+        Assert.Contains("IsExpanded = false", page, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -140,7 +193,7 @@ public sealed class PilotCopyTests
             "ViewModels/StorefrontViewModel.cs", "Services/ManualInstallPresentationService.cs",
             "Views/CollectionsPage.xaml", "Views/CollectionsPage.xaml.cs", "ViewModels/CollectionsViewModel.cs",
             "ViewModels/CollectionsPackageScreenProvider.cs", "Views/ProvisioningPage.xaml", "ViewModels/ProvisioningViewModel.cs",
-            "ViewModels/SettingsViewModel.cs", "ViewModels/SettingsViewModel.Lan.cs", "Views/SettingsPage.xaml",
+            "ViewModels/SettingsViewModel.cs", "ViewModels/SettingsViewModel.Lan.cs", "Views/SettingsPage.xaml", "Views/SettingsPage.xaml.cs",
             "Views/OfficePage.xaml", "Views/OfficePreferencesPage.xaml", "Views/OfficePreferencesPage.xaml.cs",
             "ViewModels/OfficeViewModel.cs", "ViewModels/OfficePackageScreenProvider.cs", "Services/OfficePageCatalogService.cs",
             "Assets/office-page.json", "Views/AccountSyncPage.xaml", "Views/AccountSyncPage.xaml.cs",
@@ -585,7 +638,7 @@ public sealed class PilotCopyTests
         var document = XDocument.Load(FileFromStore("Views/SettingsPage.xaml"));
         foreach (string panelName in new[]
         {
-            "PanelInterface", "PanelProvisioning", "PanelElevator",
+            "PanelGeneral", "PanelInterface", "PanelProvisioning", "PanelElevator", "PanelDeveloper",
             "PanelMaintenance", "PanelNotifications", "PanelExecution", "PanelOperations"
         })
         {
@@ -598,14 +651,19 @@ public sealed class PilotCopyTests
                     or "PlaceholderText" or "ToolTip" or "ToolTipService.ToolTip" or "AutomationProperties.Name"
                     or "AutomationProperties.HelpText" or "Message";
                 if (!visible || string.IsNullOrWhiteSpace(attribute.Value)) continue;
-                Assert.True(attribute.Value.StartsWith("{", StringComparison.Ordinal),
+                Assert.True(attribute.Value.StartsWith("{", StringComparison.Ordinal)
+                    || element.Name.LocalName == "Run" && attribute.Name.LocalName == "Text" && attribute.Value == " · "
+                    || element.Name.LocalName == "Run" && attribute.Name.LocalName == "Text" && attribute.Value.Trim() == "HTTP"
+                        && element.Ancestors().Any(ancestor => ancestor.Name.LocalName == "SettingsExpander"
+                            && (string?)ancestor.Attribute("Header") == "{Binding LanTechnicalDetailsTitle}")
+                    || attribute.Name.LocalName == "PlaceholderText" && attribute.Value == "192.168.1.20:8080",
                     $"Views/SettingsPage.xaml/{panelName}: literal visível detectado: \"{attribute.Value}\"");
             }
         }
 
         var categoryCards = document.Descendants().Where(element =>
             ((string?)element.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml"))) is
-                "CardNotifications" or "CardExecution" or "CardMaintenance" or "CardOperations");
+                "CardNotifications" or "CardExecution" or "CardMaintenance" or "CardOperations" or "CardDeveloper");
         foreach (XElement card in categoryCards)
         foreach (XElement element in card.DescendantsAndSelf())
         foreach (XAttribute attribute in element.Attributes())
@@ -618,13 +676,22 @@ public sealed class PilotCopyTests
                 $"Views/SettingsPage.xaml/{card.Name.LocalName}: literal visível detectado: \"{attribute.Value}\"");
         }
 
+        string settingsPage = File.ReadAllText(FileFromStore("Views/SettingsPage.xaml"));
+        Assert.Contains("[settings.navigation.back]", settingsPage, StringComparison.Ordinal);
+        Assert.Contains("[settings.status.updatesChecking]", settingsPage, StringComparison.Ordinal);
+        Assert.DoesNotContain("Voltar às categorias de configurações", settingsPage, StringComparison.Ordinal);
+        Assert.DoesNotContain("Verificando atualizações", settingsPage, StringComparison.Ordinal);
+
         string categoryCode = File.ReadAllText(FileFromStore("Views/SettingsPage.xaml.cs"));
         foreach (string legacy in new[]
         {
             "Escolha quais avisos o aplicativo pode enviar.", "Operações e downloads",
             "Ajuste os limites simultâneos e os downloads de instaladores.", "Manutenção agendada",
             "Configure verificações e atualizações periódicas.", "Armazenamento e cache",
-            "Atualize o catálogo e gerencie o espaço usado pelos caches."
+            "Atualize o catálogo e gerencie o espaço usado pelos caches.",
+            "Configurações de Desenvolvedor", "Compartilhe instaladores pela rede local ou sincronize uma pasta de outro computador.",
+            "Motor de operações WinGet", "Mecanismo preferido", "Mecanismo preferido do WinGet", "API COM", "winget.exe",
+            "Provisionamento autenticado de instaladores pela rede local."
         })
             Assert.DoesNotContain($"\"{legacy}\"", categoryCode, StringComparison.Ordinal);
 

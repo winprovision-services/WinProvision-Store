@@ -141,6 +141,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             OnPropertyChanged("Item[]");
             OnPropertyChanged(nameof(ThemeOptions));
             OnPropertyChanged(nameof(StartupPageOptions));
+            OnPropertyChanged(nameof(WinGetEngineDescription));
             OnPropertyChanged(nameof(SearchResultSummary));
             OnSearchTextChanged(SearchText);
             if (_activeStatusKey is not null)

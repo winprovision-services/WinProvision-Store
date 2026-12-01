@@ -1,6 +1,8 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Dispatching;
+using Microsoft.Extensions.DependencyInjection;
+using WinProvision.Store.Controls;
 using WinProvision.Store.Services;
 using WinProvision.Store.ViewModels;
 namespace WinProvision.Store.Views;
@@ -19,7 +21,7 @@ public sealed partial class SettingsPage : Page, ITitleBarSearchTarget
             ["Notifications"] = (viewModel.SettingsText("category.notifications", viewModel.LanguageRevision), viewModel.SettingsText("category.notifications.subtitle", viewModel.LanguageRevision), PanelNotifications),
             ["Execution"] = (viewModel.SettingsText("category.execution", viewModel.LanguageRevision), viewModel.SettingsText("category.execution.subtitle", viewModel.LanguageRevision), PanelExecution),
             ["Elevator"] = (viewModel.SettingsText("category.elevator", viewModel.LanguageRevision), viewModel.SettingsText("category.elevator.subtitle", viewModel.LanguageRevision), PanelElevator),
-            ["Developer"] = ("Configurações de Desenvolvedor", "Compartilhe instaladores pela rede local ou sincronize uma pasta de outro computador.", PanelDeveloper),
+            ["Developer"] = (viewModel.SettingsText("developer.category", viewModel.LanguageRevision), viewModel.SettingsText("developer.category.subtitle", viewModel.LanguageRevision), PanelDeveloper),
             ["Maintenance"] = (viewModel.SettingsText("category.maintenance", viewModel.LanguageRevision), viewModel.SettingsText("category.maintenance.subtitle", viewModel.LanguageRevision), PanelMaintenance),
             ["General"] = (viewModel.SettingsText("category.general", viewModel.LanguageRevision), viewModel.SettingsText("category.general.subtitle", viewModel.LanguageRevision), PanelGeneral),
             ["Provisioning"] = (viewModel.SettingsText("category.provisioning", viewModel.LanguageRevision), viewModel.SettingsText("provisioning.menu.description", viewModel.LanguageRevision), PanelProvisioning),
@@ -173,6 +175,7 @@ public sealed partial class SettingsPage : Page, ITitleBarSearchTarget
             "Execution" => (ViewModel.SettingsText("category.execution", ViewModel.LanguageRevision), ViewModel.SettingsText("category.execution.subtitle", ViewModel.LanguageRevision), current.Panel),
             "Maintenance" => (ViewModel.SettingsText("category.maintenance", ViewModel.LanguageRevision), ViewModel.SettingsText("category.maintenance.subtitle", ViewModel.LanguageRevision), current.Panel),
             "Operations" => (ViewModel.SettingsText("category.operations", ViewModel.LanguageRevision), ViewModel.SettingsText("category.operations.subtitle", ViewModel.LanguageRevision), current.Panel),
+            "Developer" => (ViewModel.SettingsText("developer.category", ViewModel.LanguageRevision), ViewModel.SettingsText("developer.category.subtitle", ViewModel.LanguageRevision), current.Panel),
             _ => current
         };
     }
@@ -301,20 +304,12 @@ public sealed partial class SettingsPage : Page, ITitleBarSearchTarget
 
     private async void InspectElevationPolicy_Click(object sender, RoutedEventArgs e)
     {
+        string details = OperationOutputDialog.RedactForClipboard(ViewModel.GetActiveElevationPolicyText());
         var dialog = new ContentDialog
         {
-            Title = "Política ativa",
-            Content = new ScrollViewer
-            {
-                MaxHeight = 480,
-                Content = new TextBlock
-                {
-                    Text = ViewModel.GetActiveElevationPolicyText(),
-                    TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
-                    IsTextSelectionEnabled = true
-                }
-            },
-            CloseButtonText = "Fechar",
+            Title = ViewModel["settings.elevator.policy"],
+            Content = CreateTechnicalDetailsContent(ViewModel["settings.elevator.policy.short"], details),
+            CloseButtonText = ViewModel["common.close"],
             XamlRoot = Content.XamlRoot
         };
         await ContentDialogCoordinator.ShowAsync(dialog);
@@ -322,22 +317,55 @@ public sealed partial class SettingsPage : Page, ITitleBarSearchTarget
 
     private async void OpenElevatedLogs_Click(object sender, RoutedEventArgs e)
     {
+        string rawDetails = await ViewModel.ReadElevatedLogTextAsync();
+        string details = OperationOutputDialog.RedactForClipboard(rawDetails);
+        bool hasLogs = !string.IsNullOrWhiteSpace(rawDetails)
+            && !rawDetails.StartsWith("Ainda não há", StringComparison.Ordinal);
         var dialog = new ContentDialog
         {
-            Title = "Registros de operações elevadas",
-            Content = new ScrollViewer
-            {
-                MaxHeight = 480,
-                Content = new TextBlock
-                {
-                    Text = await ViewModel.ReadElevatedLogTextAsync(),
-                    TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
-                    IsTextSelectionEnabled = true
-                }
-            },
-            CloseButtonText = "Fechar",
+            Title = ViewModel["settings.elevator.logs"],
+            Content = CreateTechnicalDetailsContent(
+                hasLogs ? ViewModel["settings.elevator.logs.short"] : ViewModel["settings.elevator.logs.empty"],
+                details),
+            CloseButtonText = ViewModel["common.close"],
             XamlRoot = Content.XamlRoot
         };
         await ContentDialogCoordinator.ShowAsync(dialog);
+    }
+
+    private static StackPanel CreateTechnicalDetailsContent(string summary, string details)
+    {
+        var content = new StackPanel { Spacing = 12 };
+        content.Children.Add(new TextBlock { Text = summary, TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap });
+        var detailText = new TextBlock
+        {
+            Text = details,
+            TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
+            IsTextSelectionEnabled = true
+        };
+        var copyButton = new Button
+        {
+            Content = App.CurrentApp.Services.GetRequiredService<WinProvision.Copy.ICopyProvider>()
+                .Get(new("settings.elevator.copyDetails")),
+            HorizontalAlignment = HorizontalAlignment.Left
+        };
+        copyButton.Click += (_, _) =>
+        {
+            string safeText = OperationOutputDialog.RedactForClipboard(details);
+            if (App.CurrentApp.Services.GetRequiredService<IClipboardService>().TrySetText(safeText))
+                copyButton.Content = App.CurrentApp.Services.GetRequiredService<WinProvision.Copy.ICopyProvider>()
+                    .Get(new("settings.elevator.detailsCopied"));
+        };
+        var detailsPanel = new StackPanel { Spacing = 8 };
+        detailsPanel.Children.Add(detailText);
+        detailsPanel.Children.Add(copyButton);
+        content.Children.Add(new Expander
+        {
+            Header = App.CurrentApp.Services.GetRequiredService<WinProvision.Copy.ICopyProvider>()
+                .Get(new("settings.elevator.technicalDetails")),
+            IsExpanded = false,
+            Content = new ScrollViewer { MaxHeight = 480, Content = detailsPanel }
+        });
+        return content;
     }
 }

@@ -1,4 +1,5 @@
 {
+  "lan.ui.technicalDetails": { "role": "Title", "text": "Detalhes técnicos", "draft": true },
   "empty.lan.installers.title": {
     "role": "Title",
     "text": "Nenhum item disponível"
