@@ -104,6 +104,46 @@
     "text": "Manage authorization and app security.",
     "draft": true
   },
+  "settings.category.notifications": {
+    "role": "Title",
+    "text": "Notifications",
+    "draft": true
+  },
+  "settings.category.notifications.subtitle": {
+    "role": "Subtitle",
+    "text": "Alerts and app history.",
+    "draft": true
+  },
+  "settings.category.execution": {
+    "role": "Title",
+    "text": "Operations",
+    "draft": true
+  },
+  "settings.category.execution.subtitle": {
+    "role": "Subtitle",
+    "text": "Preferences for installing and downloading packages.",
+    "draft": true
+  },
+  "settings.category.maintenance": {
+    "role": "Title",
+    "text": "Maintenance",
+    "draft": true
+  },
+  "settings.category.maintenance.subtitle": {
+    "role": "Subtitle",
+    "text": "Scheduled checks and updates.",
+    "draft": true
+  },
+  "settings.category.operations": {
+    "role": "Title",
+    "text": "Storage",
+    "draft": true
+  },
+  "settings.category.operations.subtitle": {
+    "role": "Subtitle",
+    "text": "Space usage and temporary data.",
+    "draft": true
+  },
   "settings.general.related.maintenance.title": {
     "role": "Title",
     "text": "Maintenance",
@@ -737,6 +777,766 @@
   "settings.search.summary.one": {
     "role": "DialogMessage",
     "text": "1 option found. Select to open this setting.",
+    "draft": true
+  },
+  "settings.maintenance.group.tasks": {
+    "role": "Title",
+    "text": "Automatic updates",
+    "draft": true
+  },
+  "settings.maintenance.group.detailsTitle": {
+    "role": "Title",
+    "text": "Schedule options",
+    "draft": true
+  },
+  "settings.maintenance.enabled.title": {
+    "role": "Title",
+    "text": "Enable updates",
+    "draft": true
+  },
+  "settings.maintenance.enabled.description": {
+    "role": "Subtitle",
+    "text": "Check for and install updates in the background.",
+    "draft": true
+  },
+  "settings.maintenance.frequency.title": {
+    "role": "Title",
+    "text": "Frequency",
+    "draft": true
+  },
+  "settings.maintenance.frequency.description": {
+    "role": "Subtitle",
+    "text": "Choose when to check for updates.",
+    "draft": true
+  },
+  "settings.maintenance.frequency.logon": {
+    "role": "Title",
+    "text": "At sign-in",
+    "draft": true
+  },
+  "settings.maintenance.frequency.interval": {
+    "role": "Title",
+    "text": "At intervals",
+    "draft": true
+  },
+  "settings.maintenance.frequency.daily": {
+    "role": "Title",
+    "text": "Daily",
+    "draft": true
+  },
+  "settings.maintenance.frequency.weekly": {
+    "role": "Title",
+    "text": "Weekly",
+    "draft": true
+  },
+  "settings.maintenance.mode.title": {
+    "role": "Title",
+    "text": "Update mode",
+    "draft": true
+  },
+  "settings.maintenance.mode.description": {
+    "role": "Subtitle",
+    "text": "Choose what to do when updates are available.",
+    "draft": true
+  },
+  "settings.maintenance.mode.notify": {
+    "role": "Title",
+    "text": "Notify",
+    "draft": true
+  },
+  "settings.maintenance.mode.install": {
+    "role": "Title",
+    "text": "Install automatically",
+    "draft": true
+  },
+  "settings.maintenance.scope.title": {
+    "role": "Title",
+    "text": "Apps",
+    "draft": true
+  },
+  "settings.maintenance.scope.description": {
+    "role": "Subtitle",
+    "text": "Choose which apps to update.",
+    "draft": true
+  },
+  "settings.maintenance.scope.all": {
+    "role": "Title",
+    "text": "All supported",
+    "draft": true
+  },
+  "settings.maintenance.scope.selected": {
+    "role": "Title",
+    "text": "Selected only",
+    "draft": true
+  },
+  "settings.maintenance.interval.title": {
+    "role": "Title",
+    "text": "Interval",
+    "draft": true
+  },
+  "settings.maintenance.interval.description": {
+    "role": "Subtitle",
+    "text": "Set the time between checks.",
+    "draft": true
+  },
+  "settings.maintenance.interval.15": {
+    "role": "Title",
+    "text": "Every 15 minutes",
+    "draft": true
+  },
+  "settings.maintenance.interval.30": {
+    "role": "Title",
+    "text": "Every 30 minutes",
+    "draft": true
+  },
+  "settings.maintenance.interval.60": {
+    "role": "Title",
+    "text": "Every hour",
+    "draft": true
+  },
+  "settings.maintenance.interval.120": {
+    "role": "Title",
+    "text": "Every 2 hours",
+    "draft": true
+  },
+  "settings.maintenance.interval.240": {
+    "role": "Title",
+    "text": "Every 4 hours",
+    "draft": true
+  },
+  "settings.maintenance.interval.720": {
+    "role": "Title",
+    "text": "Every 12 hours",
+    "draft": true
+  },
+  "settings.maintenance.interval.1440": {
+    "role": "Title",
+    "text": "Once a day",
+    "draft": true
+  },
+  "settings.maintenance.time.title": {
+    "role": "Title",
+    "text": "Time",
+    "draft": true
+  },
+  "settings.maintenance.time.description": {
+    "role": "Subtitle",
+    "text": "Choose when to check for updates.",
+    "draft": true
+  },
+  "settings.maintenance.day.title": {
+    "role": "Title",
+    "text": "Day of week",
+    "draft": true
+  },
+  "settings.maintenance.day.description": {
+    "role": "Subtitle",
+    "text": "Choose the day for weekly checks.",
+    "draft": true
+  },
+  "settings.maintenance.day.sunday": {
+    "role": "Title",
+    "text": "Sunday",
+    "draft": true
+  },
+  "settings.maintenance.day.monday": {
+    "role": "Title",
+    "text": "Monday",
+    "draft": true
+  },
+  "settings.maintenance.day.tuesday": {
+    "role": "Title",
+    "text": "Tuesday",
+    "draft": true
+  },
+  "settings.maintenance.day.wednesday": {
+    "role": "Title",
+    "text": "Wednesday",
+    "draft": true
+  },
+  "settings.maintenance.day.thursday": {
+    "role": "Title",
+    "text": "Thursday",
+    "draft": true
+  },
+  "settings.maintenance.day.friday": {
+    "role": "Title",
+    "text": "Friday",
+    "draft": true
+  },
+  "settings.maintenance.day.saturday": {
+    "role": "Title",
+    "text": "Saturday",
+    "draft": true
+  },
+  "settings.maintenance.run.title": {
+    "role": "Action",
+    "text": "Run now",
+    "draft": true
+  },
+  "settings.maintenance.run.description": {
+    "role": "Subtitle",
+    "text": "Check for updates using current preferences.",
+    "draft": true
+  },
+  "settings.maintenance.status.invalid": {
+    "role": "Status",
+    "text": "Options unavailable",
+    "draft": true
+  },
+  "settings.maintenance.status.applied": {
+    "role": "Status",
+    "text": "Schedule applied",
+    "draft": true
+  },
+  "settings.maintenance.status.disabled": {
+    "role": "Status",
+    "text": "Schedule disabled",
+    "draft": true
+  },
+  "settings.maintenance.status.applyFailed": {
+    "role": "Status",
+    "text": "Could not apply",
+    "draft": true
+  },
+  "settings.maintenance.status.running": {
+    "role": "Status",
+    "text": "Running",
+    "draft": true
+  },
+  "settings.maintenance.status.completed": {
+    "role": "Status",
+    "text": "Completed",
+    "draft": true
+  },
+  "settings.maintenance.status.alreadyRunning": {
+    "role": "Status",
+    "text": "Already running",
+    "draft": true
+  },
+  "settings.maintenance.status.failed": {
+    "role": "Status",
+    "text": "Run failed",
+    "draft": true
+  },
+  "settings.maintenance.status.runFailed": {
+    "role": "Status",
+    "text": "Could not run",
+    "draft": true
+  },
+  "settings.maintenance.notice.applyFailed.title": {
+    "role": "Title",
+    "text": "Could not apply schedule",
+    "draft": true
+  },
+  "settings.maintenance.notice.applyFailed.message": {
+    "role": "DialogMessage",
+    "text": "The previous settings were kept. Check the logs for details.",
+    "draft": true
+  },
+  "settings.maintenance.history.notRun": {
+    "role": "Status",
+    "text": "Not run yet",
+    "draft": true
+  },
+  "settings.maintenance.history.incomplete": {
+    "role": "Subtitle",
+    "text": "Started: {date}",
+    "draft": true
+  },
+  "settings.maintenance.history.complete": {
+    "role": "Subtitle",
+    "text": "Last: {date} · {result}",
+    "draft": true
+  },
+  "settings.maintenance.history.success": {
+    "role": "Status",
+    "text": "completed",
+    "draft": true
+  },
+  "settings.maintenance.history.canceled": {
+    "role": "Status",
+    "text": "canceled",
+    "draft": true
+  },
+  "settings.maintenance.history.failed": {
+    "role": "Status",
+    "text": "with errors",
+    "draft": true
+  },
+  "settings.maintenance.next.disabled": {
+    "role": "Status",
+    "text": "Next: schedule disabled",
+    "draft": true
+  },
+  "settings.maintenance.next.logon": {
+    "role": "Status",
+    "text": "Next: at Windows sign-in",
+    "draft": true
+  },
+  "settings.maintenance.next.interval.one": {
+    "role": "Subtitle",
+    "text": "Next: {date} · {count} min",
+    "draft": true
+  },
+  "settings.maintenance.next.interval.other": {
+    "role": "Subtitle",
+    "text": "Next: {date} · {count} min",
+    "draft": true
+  },
+  "settings.maintenance.next.date": {
+    "role": "Subtitle",
+    "text": "Next: {date}",
+    "draft": true
+  },
+  "settings.maintenance.actionDescription": {
+    "role": "Subtitle",
+    "text": "{history} · {next}",
+    "draft": true
+  },
+  "settings.notifications.section": {
+    "role": "Title",
+    "text": "Notifications",
+    "draft": true
+  },
+  "settings.notifications.description": {
+    "role": "Subtitle",
+    "text": "Filter alerts; Windows permissions and quiet mode apply.",
+    "draft": true
+  },
+  "settings.notifications.level.title": {
+    "role": "Title",
+    "text": "Alert level",
+    "draft": true
+  },
+  "settings.notifications.level.description": {
+    "role": "Subtitle",
+    "text": "Choose which alerts to show.",
+    "draft": true
+  },
+  "settings.notifications.level.all": {
+    "role": "Title",
+    "text": "All",
+    "draft": true
+  },
+  "settings.notifications.level.important": {
+    "role": "Title",
+    "text": "Important",
+    "draft": true
+  },
+  "settings.notifications.level.errors": {
+    "role": "Title",
+    "text": "Errors only",
+    "draft": true
+  },
+  "settings.notifications.background": {
+    "role": "Title",
+    "text": "Background alerts",
+    "draft": true
+  },
+  "settings.notifications.background.description": {
+    "role": "Subtitle",
+    "text": "Show Windows alerts when the app is closed.",
+    "draft": true
+  },
+  "settings.notifications.background.name": {
+    "role": "Title",
+    "text": "Background alerts",
+    "draft": true
+  },
+  "settings.notifications.history": {
+    "role": "Title",
+    "text": "Alert history",
+    "draft": true
+  },
+  "settings.notifications.saved": {
+    "role": "Status",
+    "text": "Preferences saved",
+    "draft": true
+  },
+  "settings.notifications.saveFailed": {
+    "role": "Status",
+    "text": "Could not save",
+    "draft": true
+  },
+  "settings.notifications.historyCleared": {
+    "role": "Status",
+    "text": "History cleared",
+    "draft": true
+  },
+  "settings.notifications.historyClearFailed": {
+    "role": "Status",
+    "text": "Could not clear",
+    "draft": true
+  },
+  "settings.execution.status.optionUnavailable": {
+    "role": "Status",
+    "text": "Option unavailable",
+    "draft": true
+  },
+  "settings.execution.status.applied": {
+    "role": "Status",
+    "text": "Preference applied",
+    "draft": true
+  },
+  "settings.execution.status.folderFailed": {
+    "role": "Status",
+    "text": "Could not use folder",
+    "draft": true
+  },
+  "settings.execution.status.saveFailed": {
+    "role": "Status",
+    "text": "Could not save",
+    "draft": true
+  },
+  "settings.execution.notice.applyFailed.title": {
+    "role": "Title",
+    "text": "Could not apply",
+    "draft": true
+  },
+  "settings.execution.notice.folderFailed": {
+    "role": "DialogMessage",
+    "text": "The folder was not applied. Check that it exists and allows writing.",
+    "draft": true
+  },
+  "settings.execution.notice.previousKept": {
+    "role": "DialogMessage",
+    "text": "The previous preference was kept.",
+    "draft": true
+  },
+  "settings.execution.confirm.continue": {
+    "role": "Action",
+    "text": "Continue",
+    "draft": true
+  },
+  "settings.operations.catalogRefresh.title": {
+    "role": "Title",
+    "text": "Refresh catalog",
+    "draft": true
+  },
+  "settings.operations.catalogRefresh.description": {
+    "role": "Subtitle",
+    "text": "Check for versions without deleting setup files.",
+    "draft": true
+  },
+  "settings.operations.catalog.title": {
+    "role": "Title",
+    "text": "Catalog and details",
+    "draft": true
+  },
+  "settings.operations.catalog.description": {
+    "role": "Subtitle",
+    "text": "Remove local data. The next search may need internet.",
+    "draft": true
+  },
+  "settings.operations.catalog.clear": {
+    "role": "Action",
+    "text": "Clear data",
+    "draft": true
+  },
+  "settings.cache.group.images": {
+    "role": "Title",
+    "text": "Images",
+    "draft": true
+  },
+  "settings.cache.group.installers": {
+    "role": "Title",
+    "text": "Setup files",
+    "draft": true
+  },
+  "settings.cache.images.details.title": {
+    "role": "Title",
+    "text": "Details",
+    "draft": true
+  },
+  "settings.cache.images.details": {
+    "role": "TechnicalDetail",
+    "text": "Valid images can be reused for up to 60 days. Automatic cleanup removes older files to stay within the limit.",
+    "draft": true
+  },
+  "settings.cache.images.limit.title": {
+    "role": "Title",
+    "text": "Image limit",
+    "draft": true
+  },
+  "settings.cache.images.limit.description": {
+    "role": "Subtitle",
+    "text": "Set the storage limit for images.",
+    "draft": true
+  },
+  "settings.cache.images.limit.64": {
+    "role": "Title",
+    "text": "64 MB",
+    "draft": true
+  },
+  "settings.cache.images.limit.128": {
+    "role": "Title",
+    "text": "128 MB",
+    "draft": true
+  },
+  "settings.cache.images.limit.256": {
+    "role": "Title",
+    "text": "256 MB",
+    "draft": true
+  },
+  "settings.cache.images.limit.512": {
+    "role": "Title",
+    "text": "512 MB",
+    "draft": true
+  },
+  "settings.cache.images.limit.1024": {
+    "role": "Title",
+    "text": "1,024 MB",
+    "draft": true
+  },
+  "settings.cache.images.limit.2048": {
+    "role": "Title",
+    "text": "2,048 MB",
+    "draft": true
+  },
+  "settings.cache.images.revalidate.title": {
+    "role": "Title",
+    "text": "Refresh interval",
+    "draft": true
+  },
+  "settings.cache.images.revalidate.description": {
+    "role": "Subtitle",
+    "text": "Choose when to check for image changes.",
+    "draft": true
+  },
+  "settings.cache.images.revalidate.1": {
+    "role": "Title",
+    "text": "1 day",
+    "draft": true
+  },
+  "settings.cache.images.revalidate.3": {
+    "role": "Title",
+    "text": "3 days",
+    "draft": true
+  },
+  "settings.cache.images.revalidate.7": {
+    "role": "Title",
+    "text": "7 days",
+    "draft": true
+  },
+  "settings.cache.images.revalidate.14": {
+    "role": "Title",
+    "text": "14 days",
+    "draft": true
+  },
+  "settings.cache.images.revalidate.30": {
+    "role": "Title",
+    "text": "30 days",
+    "draft": true
+  },
+  "settings.cache.images.clear.title": {
+    "role": "Title",
+    "text": "Remove images",
+    "draft": true
+  },
+  "settings.cache.images.clear.description": {
+    "role": "Subtitle",
+    "text": "Delete images stored on this device.",
+    "draft": true
+  },
+  "settings.cache.images.clear.action": {
+    "role": "Action",
+    "text": "Clear",
+    "draft": true
+  },
+  "settings.cache.images.clear.notice": {
+    "role": "Subtitle",
+    "text": "Images will be downloaded again when needed.",
+    "draft": true
+  },
+  "settings.cache.images.memory.title": {
+    "role": "Title",
+    "text": "Image memory",
+    "draft": true
+  },
+  "settings.cache.images.memory.description": {
+    "role": "Subtitle",
+    "text": "Free memory without deleting files.",
+    "draft": true
+  },
+  "settings.cache.installers.clear.title": {
+    "role": "Title",
+    "text": "Remove files",
+    "draft": true
+  },
+  "settings.cache.installers.clear.description": {
+    "role": "Subtitle",
+    "text": "Delete reusable setup files.",
+    "draft": true
+  },
+  "settings.cache.installers.confirm.title": {
+    "role": "Title",
+    "text": "Remove files?",
+    "draft": true
+  },
+  "settings.cache.installers.confirm.action": {
+    "role": "Action",
+    "text": "Remove",
+    "draft": true
+  },
+  "settings.cache.installers.confirm.message.one": {
+    "role": "DialogMessage",
+    "text": "Remove {count} file ({size} MB)?",
+    "draft": true
+  },
+  "settings.cache.installers.confirm.message.other": {
+    "role": "DialogMessage",
+    "text": "Remove {count} files ({size} MB)?",
+    "draft": true
+  },
+  "settings.cache.usage.one": {
+    "role": "Subtitle",
+    "text": "{size} MB · {count} file{measurement}",
+    "draft": true
+  },
+  "settings.cache.usage.other": {
+    "role": "Subtitle",
+    "text": "{size} MB · {count} files{measurement}",
+    "draft": true
+  },
+  "settings.cache.usage.partial": {
+    "role": "Subtitle",
+    "text": " · partial measurement",
+    "draft": true
+  },
+  "settings.cache.memory.one": {
+    "role": "Subtitle",
+    "text": "{count} image in memory · {limit} MB limit",
+    "draft": true
+  },
+  "settings.cache.memory.other": {
+    "role": "Subtitle",
+    "text": "{count} images in memory · {limit} MB limit",
+    "draft": true
+  },
+  "settings.cache.status.notMeasured": {
+    "role": "Status",
+    "text": "Not measured yet",
+    "draft": true
+  },
+  "settings.cache.status.measureFailed": {
+    "role": "Status",
+    "text": "Could not measure",
+    "draft": true
+  },
+  "settings.cache.status.measuring": {
+    "role": "Status",
+    "text": "Measuring",
+    "draft": true
+  },
+  "settings.cache.status.updated": {
+    "role": "Status",
+    "text": "Usage updated",
+    "draft": true
+  },
+  "settings.cache.status.memoryReleased": {
+    "role": "Status",
+    "text": "Memory released",
+    "draft": true
+  },
+  "settings.cache.status.cleared": {
+    "role": "Status",
+    "text": "Data removed",
+    "draft": true
+  },
+  "settings.cache.status.measureAllFailed": {
+    "role": "Status",
+    "text": "Could not measure data",
+    "draft": true
+  },
+  "settings.cache.status.installersRemoved": {
+    "role": "Status",
+    "text": "Files removed",
+    "draft": true
+  },
+  "settings.cache.status.clearCanceled": {
+    "role": "Status",
+    "text": "Cleanup canceled",
+    "draft": true
+  },
+  "settings.cache.status.installerClearFailed": {
+    "role": "Status",
+    "text": "Could not remove files",
+    "draft": true
+  },
+  "settings.cache.status.clearFailed": {
+    "role": "Status",
+    "text": "Cleanup failed",
+    "draft": true
+  },
+  "settings.cache.status.optionUnavailable": {
+    "role": "Status",
+    "text": "Option unavailable",
+    "draft": true
+  },
+  "settings.cache.status.applied": {
+    "role": "Status",
+    "text": "Preference applied",
+    "draft": true
+  },
+  "settings.cache.status.rollback": {
+    "role": "Status",
+    "text": "Save failed",
+    "draft": true
+  },
+  "settings.cache.status.rollbackUnknown": {
+    "role": "Status",
+    "text": "Restore failed",
+    "draft": true
+  },
+  "settings.cache.notice.applyFailed.title": {
+    "role": "Title",
+    "text": "Could not apply option",
+    "draft": true
+  },
+  "settings.cache.notice.applyFailed.message": {
+    "role": "DialogMessage",
+    "text": "The previous setting was kept.",
+    "draft": true
+  },
+  "settings.maintenance.state.enabled": {
+    "role": "Status",
+    "text": "On",
+    "draft": true
+  },
+  "settings.maintenance.state.disabled": {
+    "role": "Status",
+    "text": "Off",
+    "draft": true
+  },
+  "settings.dependency.disabled": {
+    "role": "Subtitle",
+    "text": "Turn this option on to edit.",
+    "draft": true
+  },
+  "settings.notifications.level.invalid": {
+    "role": "Status",
+    "text": "Level unavailable",
+    "draft": true
+  },
+  "settings.cache.images.usage.description.one": {
+    "role": "Subtitle",
+    "text": "Images use {usage}",
+    "draft": true
+  },
+  "settings.cache.images.usage.description.other": {
+    "role": "Subtitle",
+    "text": "Images use {usage}",
+    "draft": true
+  },
+  "settings.cache.images.memory.provider": {
+    "role": "Subtitle",
+    "text": "Memory: {usage}",
+    "draft": true
+  },
+  "settings.cache.installers.usage.provider": {
+    "role": "Subtitle",
+    "text": "Files: {usage}",
     "draft": true
   }
 }

@@ -104,6 +104,46 @@
     "text": "Gerenciar autorizações e segurança do aplicativo.",
     "draft": true
   },
+  "settings.category.notifications": {
+    "role": "Title",
+    "text": "Notificações",
+    "draft": true
+  },
+  "settings.category.notifications.subtitle": {
+    "role": "Subtitle",
+    "text": "Avisos e histórico do app.",
+    "draft": true
+  },
+  "settings.category.execution": {
+    "role": "Title",
+    "text": "Execução",
+    "draft": true
+  },
+  "settings.category.execution.subtitle": {
+    "role": "Subtitle",
+    "text": "Preferências para instalar e baixar pacotes.",
+    "draft": true
+  },
+  "settings.category.maintenance": {
+    "role": "Title",
+    "text": "Manutenção",
+    "draft": true
+  },
+  "settings.category.maintenance.subtitle": {
+    "role": "Subtitle",
+    "text": "Verificações e atualizações agendadas.",
+    "draft": true
+  },
+  "settings.category.operations": {
+    "role": "Title",
+    "text": "Armazenamento",
+    "draft": true
+  },
+  "settings.category.operations.subtitle": {
+    "role": "Subtitle",
+    "text": "Uso do espaço e dados temporários.",
+    "draft": true
+  },
   "settings.general.related.maintenance.title": {
     "role": "Title",
     "text": "Manutenção",
@@ -737,6 +777,766 @@
   "settings.search.summary.one": {
     "role": "DialogMessage",
     "text": "1 opção encontrada. Selecione para abrir essa configuração.",
+    "draft": true
+  },
+  "settings.maintenance.group.tasks": {
+    "role": "Title",
+    "text": "Atualizações automáticas",
+    "draft": true
+  },
+  "settings.maintenance.group.detailsTitle": {
+    "role": "Title",
+    "text": "Opções da agenda",
+    "draft": true
+  },
+  "settings.maintenance.enabled.title": {
+    "role": "Title",
+    "text": "Ativar atualizações",
+    "draft": true
+  },
+  "settings.maintenance.enabled.description": {
+    "role": "Subtitle",
+    "text": "Verificar e instalar atualizações em segundo plano.",
+    "draft": true
+  },
+  "settings.maintenance.frequency.title": {
+    "role": "Title",
+    "text": "Frequência",
+    "draft": true
+  },
+  "settings.maintenance.frequency.description": {
+    "role": "Subtitle",
+    "text": "Escolher quando verificar atualizações.",
+    "draft": true
+  },
+  "settings.maintenance.frequency.logon": {
+    "role": "Title",
+    "text": "Ao entrar",
+    "draft": true
+  },
+  "settings.maintenance.frequency.interval": {
+    "role": "Title",
+    "text": "Em intervalos",
+    "draft": true
+  },
+  "settings.maintenance.frequency.daily": {
+    "role": "Title",
+    "text": "Diariamente",
+    "draft": true
+  },
+  "settings.maintenance.frequency.weekly": {
+    "role": "Title",
+    "text": "Semanalmente",
+    "draft": true
+  },
+  "settings.maintenance.mode.title": {
+    "role": "Title",
+    "text": "Modo de atualização",
+    "draft": true
+  },
+  "settings.maintenance.mode.description": {
+    "role": "Subtitle",
+    "text": "Escolher o que fazer quando houver atualizações.",
+    "draft": true
+  },
+  "settings.maintenance.mode.notify": {
+    "role": "Title",
+    "text": "Avisar",
+    "draft": true
+  },
+  "settings.maintenance.mode.install": {
+    "role": "Title",
+    "text": "Instalar automaticamente",
+    "draft": true
+  },
+  "settings.maintenance.scope.title": {
+    "role": "Title",
+    "text": "Aplicativos",
+    "draft": true
+  },
+  "settings.maintenance.scope.description": {
+    "role": "Subtitle",
+    "text": "Escolher quais aplicativos atualizar.",
+    "draft": true
+  },
+  "settings.maintenance.scope.all": {
+    "role": "Title",
+    "text": "Todos os compatíveis",
+    "draft": true
+  },
+  "settings.maintenance.scope.selected": {
+    "role": "Title",
+    "text": "Somente selecionados",
+    "draft": true
+  },
+  "settings.maintenance.interval.title": {
+    "role": "Title",
+    "text": "Intervalo",
+    "draft": true
+  },
+  "settings.maintenance.interval.description": {
+    "role": "Subtitle",
+    "text": "Definir o tempo entre as verificações.",
+    "draft": true
+  },
+  "settings.maintenance.interval.15": {
+    "role": "Title",
+    "text": "A cada 15 minutos",
+    "draft": true
+  },
+  "settings.maintenance.interval.30": {
+    "role": "Title",
+    "text": "A cada 30 minutos",
+    "draft": true
+  },
+  "settings.maintenance.interval.60": {
+    "role": "Title",
+    "text": "A cada hora",
+    "draft": true
+  },
+  "settings.maintenance.interval.120": {
+    "role": "Title",
+    "text": "A cada 2 horas",
+    "draft": true
+  },
+  "settings.maintenance.interval.240": {
+    "role": "Title",
+    "text": "A cada 4 horas",
+    "draft": true
+  },
+  "settings.maintenance.interval.720": {
+    "role": "Title",
+    "text": "A cada 12 horas",
+    "draft": true
+  },
+  "settings.maintenance.interval.1440": {
+    "role": "Title",
+    "text": "Uma vez ao dia",
+    "draft": true
+  },
+  "settings.maintenance.time.title": {
+    "role": "Title",
+    "text": "Horário",
+    "draft": true
+  },
+  "settings.maintenance.time.description": {
+    "role": "Subtitle",
+    "text": "Escolher o horário da verificação.",
+    "draft": true
+  },
+  "settings.maintenance.day.title": {
+    "role": "Title",
+    "text": "Dia da semana",
+    "draft": true
+  },
+  "settings.maintenance.day.description": {
+    "role": "Subtitle",
+    "text": "Escolher o dia da verificação semanal.",
+    "draft": true
+  },
+  "settings.maintenance.day.sunday": {
+    "role": "Title",
+    "text": "Domingo",
+    "draft": true
+  },
+  "settings.maintenance.day.monday": {
+    "role": "Title",
+    "text": "Segunda-feira",
+    "draft": true
+  },
+  "settings.maintenance.day.tuesday": {
+    "role": "Title",
+    "text": "Terça-feira",
+    "draft": true
+  },
+  "settings.maintenance.day.wednesday": {
+    "role": "Title",
+    "text": "Quarta-feira",
+    "draft": true
+  },
+  "settings.maintenance.day.thursday": {
+    "role": "Title",
+    "text": "Quinta-feira",
+    "draft": true
+  },
+  "settings.maintenance.day.friday": {
+    "role": "Title",
+    "text": "Sexta-feira",
+    "draft": true
+  },
+  "settings.maintenance.day.saturday": {
+    "role": "Title",
+    "text": "Sábado",
+    "draft": true
+  },
+  "settings.maintenance.run.title": {
+    "role": "Action",
+    "text": "Executar agora",
+    "draft": true
+  },
+  "settings.maintenance.run.description": {
+    "role": "Subtitle",
+    "text": "Verificar atualizações com as preferências atuais.",
+    "draft": true
+  },
+  "settings.maintenance.status.invalid": {
+    "role": "Status",
+    "text": "Opções indisponíveis",
+    "draft": true
+  },
+  "settings.maintenance.status.applied": {
+    "role": "Status",
+    "text": "Agenda aplicada",
+    "draft": true
+  },
+  "settings.maintenance.status.disabled": {
+    "role": "Status",
+    "text": "Agenda desativada",
+    "draft": true
+  },
+  "settings.maintenance.status.applyFailed": {
+    "role": "Status",
+    "text": "Não foi possível aplicar",
+    "draft": true
+  },
+  "settings.maintenance.status.running": {
+    "role": "Status",
+    "text": "Executando",
+    "draft": true
+  },
+  "settings.maintenance.status.completed": {
+    "role": "Status",
+    "text": "Concluída",
+    "draft": true
+  },
+  "settings.maintenance.status.alreadyRunning": {
+    "role": "Status",
+    "text": "Já está em execução",
+    "draft": true
+  },
+  "settings.maintenance.status.failed": {
+    "role": "Status",
+    "text": "Falha na execução",
+    "draft": true
+  },
+  "settings.maintenance.status.runFailed": {
+    "role": "Status",
+    "text": "Não foi possível executar",
+    "draft": true
+  },
+  "settings.maintenance.notice.applyFailed.title": {
+    "role": "Title",
+    "text": "Falha ao aplicar agenda",
+    "draft": true
+  },
+  "settings.maintenance.notice.applyFailed.message": {
+    "role": "DialogMessage",
+    "text": "A configuração anterior foi mantida. Consulte os registros para obter detalhes.",
+    "draft": true
+  },
+  "settings.maintenance.history.notRun": {
+    "role": "Status",
+    "text": "Ainda não executada",
+    "draft": true
+  },
+  "settings.maintenance.history.incomplete": {
+    "role": "Subtitle",
+    "text": "Iniciada: {date}",
+    "draft": true
+  },
+  "settings.maintenance.history.complete": {
+    "role": "Subtitle",
+    "text": "Última: {date} · {result}",
+    "draft": true
+  },
+  "settings.maintenance.history.success": {
+    "role": "Status",
+    "text": "concluída",
+    "draft": true
+  },
+  "settings.maintenance.history.canceled": {
+    "role": "Status",
+    "text": "cancelada",
+    "draft": true
+  },
+  "settings.maintenance.history.failed": {
+    "role": "Status",
+    "text": "com falhas",
+    "draft": true
+  },
+  "settings.maintenance.next.disabled": {
+    "role": "Status",
+    "text": "Próxima: agenda desativada",
+    "draft": true
+  },
+  "settings.maintenance.next.logon": {
+    "role": "Status",
+    "text": "Próxima: ao entrar no Windows",
+    "draft": true
+  },
+  "settings.maintenance.next.interval.one": {
+    "role": "Subtitle",
+    "text": "Próxima: {date} · {count} min",
+    "draft": true
+  },
+  "settings.maintenance.next.interval.other": {
+    "role": "Subtitle",
+    "text": "Próxima: {date} · {count} min",
+    "draft": true
+  },
+  "settings.maintenance.next.date": {
+    "role": "Subtitle",
+    "text": "Próxima: {date}",
+    "draft": true
+  },
+  "settings.maintenance.actionDescription": {
+    "role": "Subtitle",
+    "text": "{history} · {next}",
+    "draft": true
+  },
+  "settings.notifications.section": {
+    "role": "Title",
+    "text": "Notificações",
+    "draft": true
+  },
+  "settings.notifications.description": {
+    "role": "Subtitle",
+    "text": "Filtrar avisos; permissões e silêncio do Windows valem.",
+    "draft": true
+  },
+  "settings.notifications.level.title": {
+    "role": "Title",
+    "text": "Nível de avisos",
+    "draft": true
+  },
+  "settings.notifications.level.description": {
+    "role": "Subtitle",
+    "text": "Escolher quais avisos mostrar.",
+    "draft": true
+  },
+  "settings.notifications.level.all": {
+    "role": "Title",
+    "text": "Todas",
+    "draft": true
+  },
+  "settings.notifications.level.important": {
+    "role": "Title",
+    "text": "Importantes",
+    "draft": true
+  },
+  "settings.notifications.level.errors": {
+    "role": "Title",
+    "text": "Somente erros",
+    "draft": true
+  },
+  "settings.notifications.background": {
+    "role": "Title",
+    "text": "Avisos em segundo plano",
+    "draft": true
+  },
+  "settings.notifications.background.description": {
+    "role": "Subtitle",
+    "text": "Mostrar avisos do Windows com o app fechado.",
+    "draft": true
+  },
+  "settings.notifications.background.name": {
+    "role": "Title",
+    "text": "Avisos em segundo plano",
+    "draft": true
+  },
+  "settings.notifications.history": {
+    "role": "Title",
+    "text": "Histórico de avisos",
+    "draft": true
+  },
+  "settings.notifications.saved": {
+    "role": "Status",
+    "text": "Preferências salvas",
+    "draft": true
+  },
+  "settings.notifications.saveFailed": {
+    "role": "Status",
+    "text": "Não foi possível salvar",
+    "draft": true
+  },
+  "settings.notifications.historyCleared": {
+    "role": "Status",
+    "text": "Histórico limpo",
+    "draft": true
+  },
+  "settings.notifications.historyClearFailed": {
+    "role": "Status",
+    "text": "Não foi possível limpar",
+    "draft": true
+  },
+  "settings.execution.status.optionUnavailable": {
+    "role": "Status",
+    "text": "Opção indisponível",
+    "draft": true
+  },
+  "settings.execution.status.applied": {
+    "role": "Status",
+    "text": "Preferência aplicada",
+    "draft": true
+  },
+  "settings.execution.status.folderFailed": {
+    "role": "Status",
+    "text": "Não foi possível usar a pasta",
+    "draft": true
+  },
+  "settings.execution.status.saveFailed": {
+    "role": "Status",
+    "text": "Não foi possível salvar",
+    "draft": true
+  },
+  "settings.execution.notice.applyFailed.title": {
+    "role": "Title",
+    "text": "Falha ao aplicar",
+    "draft": true
+  },
+  "settings.execution.notice.folderFailed": {
+    "role": "DialogMessage",
+    "text": "A pasta não foi aplicada. Verifique se ela existe e permite gravação.",
+    "draft": true
+  },
+  "settings.execution.notice.previousKept": {
+    "role": "DialogMessage",
+    "text": "A preferência anterior foi mantida.",
+    "draft": true
+  },
+  "settings.execution.confirm.continue": {
+    "role": "Action",
+    "text": "Continuar",
+    "draft": true
+  },
+  "settings.operations.catalogRefresh.title": {
+    "role": "Title",
+    "text": "Atualizar catálogo",
+    "draft": true
+  },
+  "settings.operations.catalogRefresh.description": {
+    "role": "Subtitle",
+    "text": "Buscar versões sem apagar arquivos de instalação.",
+    "draft": true
+  },
+  "settings.operations.catalog.title": {
+    "role": "Title",
+    "text": "Catálogo e detalhes",
+    "draft": true
+  },
+  "settings.operations.catalog.description": {
+    "role": "Subtitle",
+    "text": "Remover dados locais; a consulta pode exigir internet.",
+    "draft": true
+  },
+  "settings.operations.catalog.clear": {
+    "role": "Action",
+    "text": "Limpar dados",
+    "draft": true
+  },
+  "settings.cache.group.images": {
+    "role": "Title",
+    "text": "Imagens",
+    "draft": true
+  },
+  "settings.cache.group.installers": {
+    "role": "Title",
+    "text": "Arquivos de instalação",
+    "draft": true
+  },
+  "settings.cache.images.details.title": {
+    "role": "Title",
+    "text": "Detalhes",
+    "draft": true
+  },
+  "settings.cache.images.details": {
+    "role": "TechnicalDetail",
+    "text": "Imagens válidas podem ser reutilizadas por até 60 dias. A limpeza automática remove arquivos antigos para respeitar o limite.",
+    "draft": true
+  },
+  "settings.cache.images.limit.title": {
+    "role": "Title",
+    "text": "Limite de imagens",
+    "draft": true
+  },
+  "settings.cache.images.limit.description": {
+    "role": "Subtitle",
+    "text": "Definir o espaço usado pelas imagens.",
+    "draft": true
+  },
+  "settings.cache.images.limit.64": {
+    "role": "Title",
+    "text": "64 MB",
+    "draft": true
+  },
+  "settings.cache.images.limit.128": {
+    "role": "Title",
+    "text": "128 MB",
+    "draft": true
+  },
+  "settings.cache.images.limit.256": {
+    "role": "Title",
+    "text": "256 MB",
+    "draft": true
+  },
+  "settings.cache.images.limit.512": {
+    "role": "Title",
+    "text": "512 MB",
+    "draft": true
+  },
+  "settings.cache.images.limit.1024": {
+    "role": "Title",
+    "text": "1.024 MB",
+    "draft": true
+  },
+  "settings.cache.images.limit.2048": {
+    "role": "Title",
+    "text": "2.048 MB",
+    "draft": true
+  },
+  "settings.cache.images.revalidate.title": {
+    "role": "Title",
+    "text": "Prazo de atualização",
+    "draft": true
+  },
+  "settings.cache.images.revalidate.description": {
+    "role": "Subtitle",
+    "text": "Definir quando verificar se as imagens mudaram.",
+    "draft": true
+  },
+  "settings.cache.images.revalidate.1": {
+    "role": "Title",
+    "text": "1 dia",
+    "draft": true
+  },
+  "settings.cache.images.revalidate.3": {
+    "role": "Title",
+    "text": "3 dias",
+    "draft": true
+  },
+  "settings.cache.images.revalidate.7": {
+    "role": "Title",
+    "text": "7 dias",
+    "draft": true
+  },
+  "settings.cache.images.revalidate.14": {
+    "role": "Title",
+    "text": "14 dias",
+    "draft": true
+  },
+  "settings.cache.images.revalidate.30": {
+    "role": "Title",
+    "text": "30 dias",
+    "draft": true
+  },
+  "settings.cache.images.clear.title": {
+    "role": "Title",
+    "text": "Remover imagens",
+    "draft": true
+  },
+  "settings.cache.images.clear.description": {
+    "role": "Subtitle",
+    "text": "Apagar imagens guardadas neste dispositivo.",
+    "draft": true
+  },
+  "settings.cache.images.clear.action": {
+    "role": "Action",
+    "text": "Limpar",
+    "draft": true
+  },
+  "settings.cache.images.clear.notice": {
+    "role": "Subtitle",
+    "text": "As imagens serão baixadas novamente quando necessárias.",
+    "draft": true
+  },
+  "settings.cache.images.memory.title": {
+    "role": "Title",
+    "text": "Memória das imagens",
+    "draft": true
+  },
+  "settings.cache.images.memory.description": {
+    "role": "Subtitle",
+    "text": "Liberar memória sem apagar os arquivos.",
+    "draft": true
+  },
+  "settings.cache.installers.clear.title": {
+    "role": "Title",
+    "text": "Remover arquivos",
+    "draft": true
+  },
+  "settings.cache.installers.clear.description": {
+    "role": "Subtitle",
+    "text": "Apagar arquivos de instalação reutilizáveis.",
+    "draft": true
+  },
+  "settings.cache.installers.confirm.title": {
+    "role": "Title",
+    "text": "Remover arquivos?",
+    "draft": true
+  },
+  "settings.cache.installers.confirm.action": {
+    "role": "Action",
+    "text": "Remover",
+    "draft": true
+  },
+  "settings.cache.installers.confirm.message.one": {
+    "role": "DialogMessage",
+    "text": "Remover {count} arquivo ({size} MB)?",
+    "draft": true
+  },
+  "settings.cache.installers.confirm.message.other": {
+    "role": "DialogMessage",
+    "text": "Remover {count} arquivos ({size} MB)?",
+    "draft": true
+  },
+  "settings.cache.usage.one": {
+    "role": "Subtitle",
+    "text": "{size} MB · {count} arquivo{measurement}",
+    "draft": true
+  },
+  "settings.cache.usage.other": {
+    "role": "Subtitle",
+    "text": "{size} MB · {count} arquivos{measurement}",
+    "draft": true
+  },
+  "settings.cache.usage.partial": {
+    "role": "Subtitle",
+    "text": " · medição parcial",
+    "draft": true
+  },
+  "settings.cache.memory.one": {
+    "role": "Subtitle",
+    "text": "{count} imagem na memória · limite de {limit} MB",
+    "draft": true
+  },
+  "settings.cache.memory.other": {
+    "role": "Subtitle",
+    "text": "{count} imagens na memória · limite de {limit} MB",
+    "draft": true
+  },
+  "settings.cache.status.notMeasured": {
+    "role": "Status",
+    "text": "Ainda não medido",
+    "draft": true
+  },
+  "settings.cache.status.measureFailed": {
+    "role": "Status",
+    "text": "Não foi possível medir",
+    "draft": true
+  },
+  "settings.cache.status.measuring": {
+    "role": "Status",
+    "text": "Medindo",
+    "draft": true
+  },
+  "settings.cache.status.updated": {
+    "role": "Status",
+    "text": "Uso atualizado",
+    "draft": true
+  },
+  "settings.cache.status.memoryReleased": {
+    "role": "Status",
+    "text": "Memória liberada",
+    "draft": true
+  },
+  "settings.cache.status.cleared": {
+    "role": "Status",
+    "text": "Dados removidos",
+    "draft": true
+  },
+  "settings.cache.status.measureAllFailed": {
+    "role": "Status",
+    "text": "Falha ao medir os dados",
+    "draft": true
+  },
+  "settings.cache.status.installersRemoved": {
+    "role": "Status",
+    "text": "Arquivos removidos",
+    "draft": true
+  },
+  "settings.cache.status.clearCanceled": {
+    "role": "Status",
+    "text": "Limpeza cancelada",
+    "draft": true
+  },
+  "settings.cache.status.installerClearFailed": {
+    "role": "Status",
+    "text": "Falha ao remover arquivos",
+    "draft": true
+  },
+  "settings.cache.status.clearFailed": {
+    "role": "Status",
+    "text": "Falha na limpeza",
+    "draft": true
+  },
+  "settings.cache.status.optionUnavailable": {
+    "role": "Status",
+    "text": "Opção indisponível",
+    "draft": true
+  },
+  "settings.cache.status.applied": {
+    "role": "Status",
+    "text": "Preferência aplicada",
+    "draft": true
+  },
+  "settings.cache.status.rollback": {
+    "role": "Status",
+    "text": "Falha ao salvar",
+    "draft": true
+  },
+  "settings.cache.status.rollbackUnknown": {
+    "role": "Status",
+    "text": "Falha ao restaurar",
+    "draft": true
+  },
+  "settings.cache.notice.applyFailed.title": {
+    "role": "Title",
+    "text": "Falha ao aplicar opção",
+    "draft": true
+  },
+  "settings.cache.notice.applyFailed.message": {
+    "role": "DialogMessage",
+    "text": "A configuração anterior foi mantida.",
+    "draft": true
+  },
+  "settings.maintenance.state.enabled": {
+    "role": "Status",
+    "text": "Ativada",
+    "draft": true
+  },
+  "settings.maintenance.state.disabled": {
+    "role": "Status",
+    "text": "Desativada",
+    "draft": true
+  },
+  "settings.dependency.disabled": {
+    "role": "Subtitle",
+    "text": "Ative esta opção para editar.",
+    "draft": true
+  },
+  "settings.notifications.level.invalid": {
+    "role": "Status",
+    "text": "Nível indisponível",
+    "draft": true
+  },
+  "settings.cache.images.usage.description.one": {
+    "role": "Subtitle",
+    "text": "As imagens ocupam {usage}",
+    "draft": true
+  },
+  "settings.cache.images.usage.description.other": {
+    "role": "Subtitle",
+    "text": "As imagens ocupam {usage}",
+    "draft": true
+  },
+  "settings.cache.images.memory.provider": {
+    "role": "Subtitle",
+    "text": "Memória: {usage}",
+    "draft": true
+  },
+  "settings.cache.installers.usage.provider": {
+    "role": "Subtitle",
+    "text": "Arquivos: {usage}",
     "draft": true
   }
 }

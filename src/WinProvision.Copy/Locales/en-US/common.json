@@ -58,5 +58,15 @@
     "role": "Status",
     "text": "{name}, {status}",
     "draft": true
+  },
+  "common.clear": {
+    "role": "Action",
+    "text": "Clear",
+    "draft": true
+  },
+  "common.save": {
+    "role": "Action",
+    "text": "Save",
+    "draft": true
   }
 }

@@ -46,5 +46,15 @@
   "common.packageRow.status": {
     "role": "Status",
     "text": "{name}, {status}"
+  },
+  "common.clear": {
+    "role": "Action",
+    "text": "Limpar",
+    "draft": true
+  },
+  "common.save": {
+    "role": "Action",
+    "text": "Salvar",
+    "draft": true
   }
 }
