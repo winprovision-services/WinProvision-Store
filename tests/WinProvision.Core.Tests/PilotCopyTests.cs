@@ -77,6 +77,31 @@ public sealed class PilotCopyTests
         Assert.Equal(PluralForm.Other, CopyProvider.GetPluralForm("en-US", 0));
     }
 
+    [Fact]
+    public void SettingsSelectionLabelsChangeWithoutChangingStoredValues()
+    {
+        var copy = new CopyProvider();
+        using JsonDocument settings = JsonDocument.Parse(File.ReadAllText(
+            Path.Combine(Root, "src", "WinProvision.Store", "Assets", "elevation-settings.json")));
+        JsonElement frequency = settings.RootElement.GetProperty("settings").EnumerateArray()
+            .Single(setting => setting.GetProperty("key").GetString() == "maintenance-frequency");
+        JsonElement weekly = frequency.GetProperty("options").EnumerateArray()
+            .Single(option => option.GetProperty("value").GetString() == "Weekly");
+        string labelKey = weekly.GetProperty("labelTextKey").GetString()!;
+
+        copy.SetLanguage("pt-BR");
+        string portugueseLabel = copy.Get(new($"settings.{labelKey}"));
+        copy.SetLanguage("en-US");
+        string englishLabel = copy.Get(new($"settings.{labelKey}"));
+
+        Assert.NotEqual(portugueseLabel, englishLabel);
+        Assert.Equal("Weekly", weekly.GetProperty("value").GetString());
+        string xaml = File.ReadAllText(FileFromStore("Views/SettingsPage.xaml"));
+        Assert.Contains("SelectedValuePath=\"Value\"", xaml, StringComparison.Ordinal);
+        string viewModel = File.ReadAllText(FileFromStore("ViewModels/SettingsViewModel.Maintenance.cs"));
+        Assert.Contains("option.Value", viewModel, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("pt-BR")]
     [InlineData("en-US")]
@@ -555,10 +580,14 @@ public sealed class PilotCopyTests
     }
 
     [Fact]
-    public void FirstSettingsSliceDoesNotRenderVisibleLiterals()
+    public void SettingsCatalogPanelsDoNotRenderVisibleLiterals()
     {
         var document = XDocument.Load(FileFromStore("Views/SettingsPage.xaml"));
-        foreach (string panelName in new[] { "PanelInterface", "PanelProvisioning", "PanelElevator" })
+        foreach (string panelName in new[]
+        {
+            "PanelInterface", "PanelProvisioning", "PanelElevator",
+            "PanelMaintenance", "PanelNotifications", "PanelExecution", "PanelOperations"
+        })
         {
             XElement panel = Assert.Single(document.Descendants(), element =>
                 (string?)element.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == panelName);
@@ -573,6 +602,31 @@ public sealed class PilotCopyTests
                     $"Views/SettingsPage.xaml/{panelName}: literal visível detectado: \"{attribute.Value}\"");
             }
         }
+
+        var categoryCards = document.Descendants().Where(element =>
+            ((string?)element.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml"))) is
+                "CardNotifications" or "CardExecution" or "CardMaintenance" or "CardOperations");
+        foreach (XElement card in categoryCards)
+        foreach (XElement element in card.DescendantsAndSelf())
+        foreach (XAttribute attribute in element.Attributes())
+        {
+            bool visible = attribute.Name.LocalName is "Text" or "Content" or "Header" or "Title"
+                or "PlaceholderText" or "ToolTip" or "ToolTipService.ToolTip" or "AutomationProperties.Name"
+                or "AutomationProperties.HelpText" or "Message";
+            if (!visible || string.IsNullOrWhiteSpace(attribute.Value)) continue;
+            Assert.True(attribute.Value.StartsWith("{", StringComparison.Ordinal),
+                $"Views/SettingsPage.xaml/{card.Name.LocalName}: literal visível detectado: \"{attribute.Value}\"");
+        }
+
+        string categoryCode = File.ReadAllText(FileFromStore("Views/SettingsPage.xaml.cs"));
+        foreach (string legacy in new[]
+        {
+            "Escolha quais avisos o aplicativo pode enviar.", "Operações e downloads",
+            "Ajuste os limites simultâneos e os downloads de instaladores.", "Manutenção agendada",
+            "Configure verificações e atualizações periódicas.", "Armazenamento e cache",
+            "Atualize o catálogo e gerencie o espaço usado pelos caches."
+        })
+            Assert.DoesNotContain($"\"{legacy}\"", categoryCode, StringComparison.Ordinal);
 
         string settings = File.ReadAllText(FileFromStore("Views/SettingsPage.xaml"));
         foreach (string legacy in new[] { "Preferências gerais", "Interface e inicialização", "Plano de fundo", "Menu Provisionamento" })

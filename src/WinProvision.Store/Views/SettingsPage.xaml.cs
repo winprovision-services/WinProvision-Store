@@ -16,15 +16,15 @@ public sealed partial class SettingsPage : Page, ITitleBarSearchTarget
         InitializeComponent(); ViewModel = viewModel; DataContext = viewModel;
         _categories = new()
         {
-            ["Notifications"] = ("Notificações", "Escolha quais avisos o aplicativo pode enviar.", PanelNotifications),
-            ["Execution"] = ("Operações e downloads", "Ajuste os limites simultâneos e os downloads de instaladores.", PanelExecution),
+            ["Notifications"] = (viewModel.SettingsText("category.notifications", viewModel.LanguageRevision), viewModel.SettingsText("category.notifications.subtitle", viewModel.LanguageRevision), PanelNotifications),
+            ["Execution"] = (viewModel.SettingsText("category.execution", viewModel.LanguageRevision), viewModel.SettingsText("category.execution.subtitle", viewModel.LanguageRevision), PanelExecution),
             ["Elevator"] = (viewModel.SettingsText("category.elevator", viewModel.LanguageRevision), viewModel.SettingsText("category.elevator.subtitle", viewModel.LanguageRevision), PanelElevator),
             ["Developer"] = ("Configurações de Desenvolvedor", "Compartilhe instaladores pela rede local ou sincronize uma pasta de outro computador.", PanelDeveloper),
-            ["Maintenance"] = ("Manutenção agendada", "Configure verificações e atualizações periódicas.", PanelMaintenance),
+            ["Maintenance"] = (viewModel.SettingsText("category.maintenance", viewModel.LanguageRevision), viewModel.SettingsText("category.maintenance.subtitle", viewModel.LanguageRevision), PanelMaintenance),
             ["General"] = (viewModel.SettingsText("category.general", viewModel.LanguageRevision), viewModel.SettingsText("category.general.subtitle", viewModel.LanguageRevision), PanelGeneral),
             ["Provisioning"] = (viewModel.SettingsText("category.provisioning", viewModel.LanguageRevision), viewModel.SettingsText("provisioning.menu.description", viewModel.LanguageRevision), PanelProvisioning),
             ["Interface"] = (viewModel.SettingsText("category.interface", viewModel.LanguageRevision), viewModel.SettingsText("category.interface.subtitle", viewModel.LanguageRevision), PanelInterface),
-            ["Operations"] = ("Armazenamento e cache", "Atualize o catálogo e gerencie o espaço usado pelos caches.", PanelOperations)
+            ["Operations"] = (viewModel.SettingsText("category.operations", viewModel.LanguageRevision), viewModel.SettingsText("category.operations.subtitle", viewModel.LanguageRevision), PanelOperations)
         };
         Loaded += OnLoaded; Unloaded += OnUnloaded;
     }
@@ -169,6 +169,10 @@ public sealed partial class SettingsPage : Page, ITitleBarSearchTarget
             "Interface" => (ViewModel.SettingsText("category.interface", ViewModel.LanguageRevision), ViewModel.SettingsText("category.interface.subtitle", ViewModel.LanguageRevision), current.Panel),
             "Provisioning" => (ViewModel.SettingsText("category.provisioning", ViewModel.LanguageRevision), ViewModel.SettingsText("provisioning.menu.description", ViewModel.LanguageRevision), current.Panel),
             "Elevator" => (ViewModel.SettingsText("category.elevator", ViewModel.LanguageRevision), ViewModel.SettingsText("category.elevator.subtitle", ViewModel.LanguageRevision), current.Panel),
+            "Notifications" => (ViewModel.SettingsText("category.notifications", ViewModel.LanguageRevision), ViewModel.SettingsText("category.notifications.subtitle", ViewModel.LanguageRevision), current.Panel),
+            "Execution" => (ViewModel.SettingsText("category.execution", ViewModel.LanguageRevision), ViewModel.SettingsText("category.execution.subtitle", ViewModel.LanguageRevision), current.Panel),
+            "Maintenance" => (ViewModel.SettingsText("category.maintenance", ViewModel.LanguageRevision), ViewModel.SettingsText("category.maintenance.subtitle", ViewModel.LanguageRevision), current.Panel),
+            "Operations" => (ViewModel.SettingsText("category.operations", ViewModel.LanguageRevision), ViewModel.SettingsText("category.operations.subtitle", ViewModel.LanguageRevision), current.Panel),
             _ => current
         };
     }

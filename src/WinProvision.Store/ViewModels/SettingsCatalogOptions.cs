@@ -107,6 +107,21 @@ public sealed partial class SettingsCatalogSettingOption : ObservableObject
         ICommand? actionCommand = null,
         string? lockedReason = null,
         string? secondaryDescription = null)
+        : this(definition, title, description, riskWarning, value,
+            key => ResolveText(texts, key), actionCommand, lockedReason, secondaryDescription)
+    {
+    }
+
+    public SettingsCatalogSettingOption(
+        ElevationSettingDefinition definition,
+        string title,
+        string description,
+        string? riskWarning,
+        string value,
+        Func<string, string> resolveText,
+        ICommand? actionCommand = null,
+        string? lockedReason = null,
+        string? secondaryDescription = null)
     {
         Definition = definition;
         Title = title;
@@ -119,27 +134,25 @@ public sealed partial class SettingsCatalogSettingOption : ObservableObject
                 new NoticeDefinition($"catalog-risk-{definition.Key}", "warning", "inline", definition.Key,
                     string.Empty, string.Empty, null, false, "none", null, null),
                 title, riskWarning, null, _ => { });
-        _emptyFolderDescription = texts.TryGetValue("operations.folder.noFolder", out string? folderDescription)
-            ? folderDescription
-            : "Downloads; perguntar a cada lote";
-        string? enabledText = ResolveText(texts, definition.EnabledTextKey);
-        string? disabledText = ResolveText(texts, definition.DisabledTextKey);
+        _emptyFolderDescription = resolveText("operations.folder.noFolder");
+        string? enabledText = ResolveText(resolveText, definition.EnabledTextKey);
+        string? disabledText = ResolveText(resolveText, definition.DisabledTextKey);
         _enabledText = string.IsNullOrWhiteSpace(enabledText)
-            ? texts.TryGetValue("operations.state.enabled", out string? operationEnabled) ? operationEnabled : "Ativado"
+            ? resolveText("operations.state.enabled")
             : enabledText;
         _disabledText = string.IsNullOrWhiteSpace(disabledText)
-            ? texts.TryGetValue("operations.state.disabled", out string? operationDisabled) ? operationDisabled : "Desativado"
+            ? resolveText("operations.state.disabled")
             : disabledText;
-        SelectFolderText = ResolveText(texts, definition.SelectTextKey);
-        ResetFolderText = ResolveText(texts, definition.ResetTextKey);
-        ActionButtonText = ResolveText(texts, definition.ActionTextKey);
+        SelectFolderText = ResolveText(resolveText, definition.SelectTextKey);
+        ResetFolderText = ResolveText(resolveText, definition.ResetTextKey);
+        ActionButtonText = ResolveText(resolveText, definition.ActionTextKey);
         ActionCommand = actionCommand;
         Options = (definition.Options ?? [])
             .Select(option =>
             {
-                string label = texts.TryGetValue(option.LabelTextKey, out string? text) ? text : option.LabelTextKey;
+                string label = resolveText(option.LabelTextKey);
                 if (option.Value.Equals(definition.DefaultTextValue, StringComparison.Ordinal))
-                    label += texts.TryGetValue("operations.defaultSuffix", out string? suffix) ? suffix : " (padrão)";
+                    label += resolveText("operations.defaultSuffix");
                 return new SettingsCatalogChoiceOption(option.Value, label);
             })
             .ToArray();
@@ -262,6 +275,9 @@ public sealed partial class SettingsCatalogSettingOption : ObservableObject
 
     private static string ResolveText(IReadOnlyDictionary<string, string> texts, string? key) =>
         key is not null && texts.TryGetValue(key, out string? text) ? text : string.Empty;
+
+    private static string ResolveText(Func<string, string> resolveText, string? key) =>
+        key is not null ? resolveText(key) : string.Empty;
 
     private static string? NormalizeDescription(string? description) =>
         string.IsNullOrWhiteSpace(description) ? null : description;

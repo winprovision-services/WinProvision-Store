@@ -28,7 +28,7 @@ public sealed partial class SettingsViewModel
                             _elevationCatalog.ResolveText(definition.DescriptionTextKey),
                             null,
                             values.GetValueOrDefault(definition.Key, definition.DefaultTextValue),
-                            _elevationCatalog.Text,
+                            _elevationCatalog.ResolveText,
                             ResolveGeneralCatalogAction(definition),
                             secondaryDescription: definition.RequiresUpdateCapability && !_updater.CanSelfUpdate
                                 && definition.CapabilityDescriptionTextKey is { } capabilityTextKey
@@ -104,7 +104,13 @@ public sealed partial class SettingsViewModel
         }
     }
 
-    public void ClearStatus() => StatusText = string.Empty;
+    public void ClearStatus()
+    {
+        _activeStatusKey = null;
+        _activeStatusArguments = [];
+        _activeStatusCount = null;
+        StatusText = string.Empty;
+    }
 
     partial void OnUpdateSubtitleChanged(string value)
     {

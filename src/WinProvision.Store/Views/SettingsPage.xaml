@@ -57,13 +57,13 @@
                 <icons:AppIconElement Grid.Column="3" VerticalAlignment="Center" Key="{icons:IconKey Key=ActionChevronRight}" />
               </Grid>
             </Button>
-            <Button x:Name="CardNotifications" AutomationProperties.AutomationId="CardNotifications" AutomationProperties.Name="Notificações" Tag="Notifications" Height="76" Padding="16,0" Margin="0" CornerRadius="0,0,8,8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1,0,1,1" Click="CategoryButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <Button x:Name="CardNotifications" AutomationProperties.AutomationId="CardNotifications" AutomationProperties.Name="{Binding [settings.category.notifications], Mode=OneWay}" Tag="Notifications" Height="76" Padding="16,0" Margin="0" CornerRadius="0,0,8,8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1,0,1,1" Click="CategoryButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
               <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <icons:AppIconElement VerticalAlignment="Center" Key="{icons:IconKey Key=ActionAlert}" />
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                  <TextBlock Text="Preferências de notificação" FontSize="14" />
-                  <TextBlock Text="Exibir notificações em diferentes eventos." FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding [settings.category.notifications], Mode=OneWay}" FontSize="14" />
+                  <TextBlock Text="{Binding [settings.category.notifications.subtitle], Mode=OneWay}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
                 <icons:AppIconElement Grid.Column="3" VerticalAlignment="Center" Key="{icons:IconKey Key=ActionChevronRight}" />
               </Grid>
@@ -81,35 +81,35 @@
               </Grid>
             </Button>
             <Border Height="16" />
-            <Button x:Name="CardExecution" AutomationProperties.AutomationId="CardExecution" AutomationProperties.Name="Operações e downloads" Tag="Execution" Height="76" Padding="16,0" Margin="0" CornerRadius="8,8,0,0" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Click="CategoryButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <Button x:Name="CardExecution" AutomationProperties.AutomationId="CardExecution" AutomationProperties.Name="{Binding [settings.category.execution], Mode=OneWay}" Tag="Execution" Height="76" Padding="16,0" Margin="0" CornerRadius="8,8,0,0" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Click="CategoryButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
               <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <icons:AppIconElement VerticalAlignment="Center" Key="{icons:IconKey Key=ActionRefresh}" />
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                  <TextBlock Text="Preferências das operações de pacotes" FontSize="14" />
-                  <TextBlock Text="Downloads, instalação e comportamento das operações de pacotes." FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding [settings.category.execution], Mode=OneWay}" FontSize="14" />
+                  <TextBlock Text="{Binding [settings.category.execution.subtitle], Mode=OneWay}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
                 <icons:AppIconElement Grid.Column="3" VerticalAlignment="Center" Key="{icons:IconKey Key=ActionChevronRight}" />
               </Grid>
             </Button>
-            <Button x:Name="CardMaintenance" AutomationProperties.AutomationId="CardMaintenance" AutomationProperties.Name="Manutenção agendada" Tag="Maintenance" Height="76" Padding="16,0" Margin="0" CornerRadius="0" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1,0,1,1" Click="CategoryButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <Button x:Name="CardMaintenance" AutomationProperties.AutomationId="CardMaintenance" AutomationProperties.Name="{Binding [settings.category.maintenance], Mode=OneWay}" Tag="Maintenance" Height="76" Padding="16,0" Margin="0" CornerRadius="0" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1,0,1,1" Click="CategoryButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
               <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <icons:AppIconElement VerticalAlignment="Center" Key="{icons:IconKey Key=ActionClock}" />
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                  <TextBlock Text="Manutenção agendada" FontSize="14" />
-                  <TextBlock Text="Frequência das verificações, atualizações automáticas e notificações." FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding [settings.category.maintenance], Mode=OneWay}" FontSize="14" />
+                  <TextBlock Text="{Binding [settings.category.maintenance.subtitle], Mode=OneWay}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
                 <icons:AppIconElement Grid.Column="3" VerticalAlignment="Center" Key="{icons:IconKey Key=ActionChevronRight}" />
               </Grid>
             </Button>
-            <Button x:Name="CardOperations" AutomationProperties.AutomationId="CardOperations" AutomationProperties.Name="Armazenamento e cache" Tag="Operations" Height="76" Padding="16,0" Margin="0" CornerRadius="0,0,8,8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1,0,1,1" Click="CategoryButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <Button x:Name="CardOperations" AutomationProperties.AutomationId="CardOperations" AutomationProperties.Name="{Binding [settings.category.operations], Mode=OneWay}" Tag="Operations" Height="76" Padding="16,0" Margin="0" CornerRadius="0,0,8,8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1,0,1,1" Click="CategoryButton_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
               <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <icons:AppIconElement VerticalAlignment="Center" Key="{icons:IconKey Key=ActionDatabase}" />
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                  <TextBlock Text="Armazenamento e cache" FontSize="14" />
-                  <TextBlock Text="Gerencie arquivos temporários e cache das operações de pacotes." FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding [settings.category.operations], Mode=OneWay}" FontSize="14" />
+                  <TextBlock Text="{Binding [settings.category.operations.subtitle], Mode=OneWay}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
                 <icons:AppIconElement Grid.Column="3" VerticalAlignment="Center" Key="{icons:IconKey Key=ActionChevronRight}" />
               </Grid>
@@ -647,24 +647,24 @@
             </ItemsControl>
           </StackPanel>
           <StackPanel x:Name="PanelNotifications" Visibility="Collapsed" Spacing="0">
-            <TextBlock x:Name="NotificationCategoriesCard" Text="Preferências de notificação" Margin="4,0,4,8" FontSize="14" FontWeight="SemiBold" />
-            <TextBlock Text="O nível filtra apenas pela gravidade. O Windows também respeita permissões e o modo Não incomodar." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="4,0,4,12" />
-            <settings:SettingsCard Header="Notificações" Description="Escolha quais gravidades aparecem no app." Margin="0">
-              <ComboBox Style="{StaticResource SettingsInlineComboBoxStyle}" AutomationProperties.Name="Nível de notificações" SelectedValuePath="Tag" SelectedValue="{Binding NotificationLevel, Mode=TwoWay}" MinWidth="180">
-                <ComboBoxItem Content="Todas" Tag="All" />
-                <ComboBoxItem Content="Importantes" Tag="Important" />
-                <ComboBoxItem Content="Somente erros" Tag="ErrorsOnly" />
+            <TextBlock x:Name="NotificationCategoriesCard" Text="{Binding [settings.notifications.section], Mode=OneWay}" Margin="4,0,4,8" FontSize="14" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding [settings.notifications.description], Mode=OneWay}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="4,0,4,12" />
+            <settings:SettingsCard Header="{Binding [settings.notifications.level.title], Mode=OneWay}" Description="{Binding [settings.notifications.level.description], Mode=OneWay}" Margin="0">
+              <ComboBox Style="{StaticResource SettingsInlineComboBoxStyle}" AutomationProperties.Name="{Binding [settings.notifications.level.title], Mode=OneWay}" SelectedValuePath="Tag" SelectedValue="{Binding NotificationLevel, Mode=TwoWay}" MinWidth="180">
+                <ComboBoxItem Content="{Binding [settings.notifications.level.all], Mode=OneWay}" Tag="All" />
+                <ComboBoxItem Content="{Binding [settings.notifications.level.important], Mode=OneWay}" Tag="Important" />
+                <ComboBoxItem Content="{Binding [settings.notifications.level.errors], Mode=OneWay}" Tag="ErrorsOnly" />
               </ComboBox>
             </settings:SettingsCard>
-            <settings:SettingsCard Header="Notificações do Windows quando o app estiver em segundo plano" Margin="0">
-              <ToggleSwitch AutomationProperties.Name="Notificações do Windows em segundo plano" IsOn="{Binding BackgroundWindowsNotificationsEnabled, Mode=TwoWay}" OnContent="Ativadas" OffContent="Desativadas" />
+            <settings:SettingsCard Header="{Binding [settings.notifications.background], Mode=OneWay}" Description="{Binding [settings.notifications.background.description], Mode=OneWay}" Margin="0">
+              <ToggleSwitch AutomationProperties.Name="{Binding [settings.notifications.background.name], Mode=OneWay}" IsOn="{Binding BackgroundWindowsNotificationsEnabled, Mode=TwoWay}" OnContent="{Binding [settings.interface.enabled], Mode=OneWay}" OffContent="{Binding [settings.interface.disabled], Mode=OneWay}" />
             </settings:SettingsCard>
             <Border Padding="12" Margin="0,8,0,0" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
               <StackPanel Spacing="8">
                 <Grid ColumnSpacing="12">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                  <TextBlock Text="Histórico de notificações" FontWeight="SemiBold" VerticalAlignment="Center" />
-                  <Button Grid.Column="1" Content="Limpar histórico" Command="{Binding ClearNotificationHistoryCommand}" Style="{StaticResource StoreActionButtonStyle}" />
+                  <TextBlock Text="{Binding [settings.notifications.history], Mode=OneWay}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Content="{Binding [common.clear], Mode=OneWay}" Command="{Binding ClearNotificationHistoryCommand}" Style="{StaticResource StoreActionButtonStyle}" />
                 </Grid>
                 <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
                   <ItemsControl ItemsSource="{Binding NotificationHistory}">
@@ -685,8 +685,7 @@
             <Border Padding="12,8" Margin="0,8,0,0" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
               <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <TextBlock Text="Salvar preferências" VerticalAlignment="Center" />
-                <Button x:Name="SaveNotificationCategoriesButton" Grid.Column="1" Content="Salvar" Command="{Binding SaveNotificationsCommand}" Style="{StaticResource AccentButtonStyle}" />
+                <Button x:Name="SaveNotificationCategoriesButton" Grid.Column="1" Content="{Binding [common.save], Mode=OneWay}" Command="{Binding SaveNotificationsCommand}" Style="{StaticResource AccentButtonStyle}" />
               </Grid>
             </Border>
           </StackPanel>                  <StackPanel x:Name="PanelExecution" Visibility="Collapsed" Spacing="8">
@@ -751,19 +750,19 @@
               <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center">
-                  <TextBlock Text="Atualizar catálogo" FontWeight="SemiBold" />
-                  <TextBlock Text="Busca os aplicativos e versões mais recentes sem limpar os instaladores e imagens em cache." FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                  <TextBlock Text="{Binding [settings.operations.catalogRefresh.title], Mode=OneWay}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding [settings.operations.catalogRefresh.description], Mode=OneWay}" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0" />
                 </StackPanel>
-                <Button x:Name="RefreshCatalogButton" Grid.Column="1" Content="Atualizar catálogo" AutomationProperties.AutomationId="RefreshCatalogButton"
+                <Button x:Name="RefreshCatalogButton" Grid.Column="1" Content="{Binding [settings.operations.catalogRefresh.title], Mode=OneWay}" AutomationProperties.AutomationId="RefreshCatalogButton"
                         Style="{StaticResource StoreActionButtonStyle}" Command="{Binding RefreshCatalogCommand}" />
               </Grid>
             </Border>
             <Border x:Name="OwnCatalogCacheCard" Visibility="Collapsed" Padding="16" Margin="0,0,0,8" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
               <StackPanel Spacing="10">
-                <TextBlock Text="Catálogo e metadados" FontSize="14" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding [settings.operations.catalog.title], Mode=OneWay}" FontSize="14" FontWeight="SemiBold" />
                 <TextBlock Text="{Binding CatalogCacheUsage}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <TextBlock Text="Remove índices, detalhes e métricas locais. A próxima consulta poderá precisar de internet. Para apenas buscar dados recentes, use Atualizar catálogo; imagens e instaladores não são apagados." TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <Button x:Name="ClearCatalogCacheButton" Content="Limpar catálogo e metadados" Command="{Binding ClearCatalogCacheCommand}" Style="{StaticResource StoreActionButtonStyle}" HorizontalAlignment="Left" />
+                <TextBlock Text="{Binding [settings.operations.catalog.description], Mode=OneWay}" TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Button x:Name="ClearCatalogCacheButton" Content="{Binding [settings.operations.catalog.clear], Mode=OneWay}" Command="{Binding ClearCatalogCacheCommand}" Style="{StaticResource StoreActionButtonStyle}" HorizontalAlignment="Left" />
               </StackPanel>
             </Border>
             <ItemsControl ItemsSource="{Binding CacheSettingsGroups}">

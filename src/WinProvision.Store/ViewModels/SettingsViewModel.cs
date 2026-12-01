@@ -37,6 +37,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly Describe _describe;
     private readonly IReadOnlyDictionary<string, ISettingsCatalogPreferenceProvider> _catalogPreferenceProviders;
     private bool _isInitializing;
+    private string? _activeStatusKey;
+    private CopyArgument[] _activeStatusArguments = [];
+    private decimal? _activeStatusCount;
 
     public IReadOnlyList<SettingsThemeOption> ThemeOptions =>
     (SettingsThemeOption[])[
@@ -128,6 +131,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _noticeDismissals = noticeDismissals ?? new NoticeDismissalStore();
         _copy = copy ?? App.CurrentApp.Services.GetRequiredService<ICopyProvider>();
         _elevationCatalog = new(_copy);
+        SetCacheUsageText(_copy.Get(new("settings.cache.status.notMeasured")));
         LoadOperationSettings();
         ReloadLocalizedInterfaceOptions();
         _copy.Changed += (_, _) =>
@@ -139,6 +143,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(StartupPageOptions));
             OnPropertyChanged(nameof(SearchResultSummary));
             OnSearchTextChanged(SearchText);
+            if (_activeStatusKey is not null)
+                RenderActiveCopyStatus();
             _isInitializing = true;
             string selectedBackdropId = SelectedBackdropOption?.Id ?? _preferences.BackdropPreference;
             SelectedThemeOption = ThemeOptions.First(option => option.Preference == _themeService.Preference);
@@ -148,6 +154,11 @@ public sealed partial class SettingsViewModel : ObservableObject
             _isInitializing = false;
             OnPropertyChanged(nameof(BackdropOptions));
             OnPropertyChanged(nameof(PackageVisualPreferences));
+            LoadGeneralSettings();
+            LoadElevatorOptions();
+            ReloadScheduledMaintenance();
+            LoadOperationSettings();
+            LoadCacheOptions();
         };
         _noticeCatalog = noticeCatalog ?? new NoticeCatalogService(_copy);
         _describe = new Describe(_copy);
@@ -170,6 +181,23 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public string SettingsText(string key, int languageRevision) => _copy.Get(new($"settings.{key}"));
     public string this[string key] => _copy.Get(new(key));
+
+    private void SetCopyStatus(string key, params CopyArgument[] arguments)
+    {
+        _activeStatusKey = key;
+        _activeStatusArguments = arguments;
+        _activeStatusCount = null;
+        RenderActiveCopyStatus();
+    }
+
+    private void RenderActiveCopyStatus()
+    {
+        if (_activeStatusKey is null)
+            return;
+        StatusText = _activeStatusCount is { } count
+            ? _copy.Plural(new(_activeStatusKey), count, _activeStatusArguments)
+            : _copy.Get(new(_activeStatusKey), _activeStatusArguments);
+    }
 
     private void ReloadLocalizedInterfaceOptions()
     {

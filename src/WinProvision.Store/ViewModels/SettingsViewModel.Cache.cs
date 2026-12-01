@@ -1,7 +1,7 @@
-using System.Globalization;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using WinProvision.Copy;
 using WinProvision.Core.Services;
 using WinProvision.Store.Services;
 
@@ -11,12 +11,12 @@ public sealed partial class SettingsViewModel
 {
     private readonly ICacheSettingsService _cacheSettings;
     private readonly SettingsCatalogDescriptionProviderRegistry _cacheDescriptionProviders = new();
-    private static readonly CultureInfo BrazilianCulture = CultureInfo.GetCultureInfo("pt-BR");
+    private CacheSettingsSnapshot? _lastCacheSnapshot;
 
-    [ObservableProperty] public partial string ImagesCacheUsage { get; private set; } = "Ainda não medido.";
-    [ObservableProperty] public partial string CatalogCacheUsage { get; private set; } = "Ainda não medido.";
-    [ObservableProperty] public partial string InstallerCacheUsage { get; private set; } = "Ainda não medido.";
-    [ObservableProperty] public partial string ImagesMemoryUsage { get; private set; } = "Ainda não medido.";
+    [ObservableProperty] public partial string ImagesCacheUsage { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string CatalogCacheUsage { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string InstallerCacheUsage { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string ImagesMemoryUsage { get; private set; } = string.Empty;
     [ObservableProperty] public partial string ImageCacheClearNotice { get; private set; } = string.Empty;
     [ObservableProperty] public partial bool IsCacheBusy { get; private set; }
     [ObservableProperty] public partial bool IsCacheMeasuring { get; private set; }
@@ -53,15 +53,26 @@ public sealed partial class SettingsViewModel
     private void RegisterCacheDescriptionProviders()
     {
         _cacheDescriptionProviders.Register("cache-images-usage", () =>
-            IsCacheMeasuring ? "Medindo…" : $"O cache de imagens ocupa {ImagesCacheUsage}");
+            IsCacheMeasuring
+                ? _copy.Get(new("settings.cache.status.measuring"))
+                : _copy.Plural(new("settings.cache.images.usage.description"), _lastCacheSnapshot?.Images.Files ?? 0,
+                    CopyArgument.Text("usage", ImagesCacheUsage)));
         _cacheDescriptionProviders.Register("cache-images-memory", () =>
-            IsCacheMeasuring ? "Medindo…" : ImagesMemoryUsage);
+            IsCacheMeasuring ? _copy.Get(new("settings.cache.status.measuring"))
+                : _copy.Get(new("settings.cache.images.memory.provider"), CopyArgument.Text("usage", ImagesMemoryUsage)));
         _cacheDescriptionProviders.Register("cache-installers-usage", () =>
-            IsCacheMeasuring ? "Medindo…" : InstallerCacheUsage);
+            IsCacheMeasuring ? _copy.Get(new("settings.cache.status.measuring"))
+                : _copy.Get(new("settings.cache.installers.usage.provider"), CopyArgument.Text("usage", InstallerCacheUsage)));
     }
 
     public void LoadCacheOptions()
     {
+        if (_lastCacheSnapshot is { } snapshot)
+            RefreshCacheUsageText(snapshot);
+        else if (string.IsNullOrEmpty(ImagesCacheUsage))
+            SetCacheUsageText(_copy.Get(new("settings.cache.status.notMeasured")));
+        if (!string.IsNullOrEmpty(ImageCacheClearNotice))
+            ImageCacheClearNotice = _copy.Get(new("settings.cache.images.clear.notice"));
         LoadCacheCatalogSettings();
     }
 
@@ -84,7 +95,7 @@ public sealed partial class SettingsViewModel
                         description,
                         definition.RiskWarningTextKey is null ? null : _elevationCatalog.ResolveText(definition.RiskWarningTextKey),
                         value,
-                        _elevationCatalog.Text,
+                        _elevationCatalog.ResolveText,
                         ResolveCatalogAction(definition.ActionKey),
                         secondaryDescription: definition.DescriptionProviderId is null ? null : staticDescription);
                 }).ToArray();
@@ -134,24 +145,34 @@ public sealed partial class SettingsViewModel
                 option.SetDescription(description);
     }
 
-    private static string DescribeUsage(CacheUsage usage)
+    private string DescribeUsage(CacheUsage usage)
     {
-        string size = $"{(usage.Bytes / 1048576d).ToString("N1", BrazilianCulture)} MB";
-        string count = usage.Files.ToString("N0", BrazilianCulture);
-        string fileWord = usage.Files == 1 ? "arquivo" : "arquivos";
-        return $"{size} em {count} {fileWord}{(usage.Partial ? " · medição parcial" : string.Empty)}";
+        string measurement = usage.Partial ? _copy.Get(new("settings.cache.usage.partial")) : string.Empty;
+        return _copy.Plural(new("settings.cache.usage"), usage.Files,
+            CopyArgument.Number("size", usage.Bytes / 1048576m), CopyArgument.Number("count", usage.Files),
+            CopyArgument.Text("measurement", measurement));
     }
 
-    private static string DescribeMemory(CacheSettingsSnapshot usage) =>
-        $"{usage.MemoryImages.ToString("N0", BrazilianCulture)} imagens na memória · limite automático de {(usage.MemoryBudget / 1048576d).ToString("N0", BrazilianCulture)} MB";
+    private string DescribeMemory(CacheSettingsSnapshot usage) =>
+        _copy.Plural(new("settings.cache.memory"), usage.MemoryImages,
+            CopyArgument.Number("count", usage.MemoryImages), CopyArgument.Number("limit", usage.MemoryBudget / 1048576m));
 
-    private async Task<CacheSettingsSnapshot> UpdateCacheUsageAsync(CancellationToken token)
+    private void SetCacheUsageText(string text) =>
+        (ImagesCacheUsage, CatalogCacheUsage, InstallerCacheUsage, ImagesMemoryUsage) = (text, text, text, text);
+
+    private void RefreshCacheUsageText(CacheSettingsSnapshot usage)
     {
-        CacheSettingsSnapshot usage = await _cacheSettings.MeasureAsync(token);
+        _lastCacheSnapshot = usage;
         ImagesCacheUsage = DescribeUsage(usage.Images);
         CatalogCacheUsage = DescribeUsage(usage.Catalog);
         InstallerCacheUsage = DescribeUsage(usage.Installers);
         ImagesMemoryUsage = DescribeMemory(usage);
+    }
+
+    private async Task<CacheSettingsSnapshot> UpdateCacheUsageAsync(CancellationToken token)
+    {
+        CacheSettingsSnapshot usage = await _cacheSettings.MeasureAsync(token);
+        RefreshCacheUsageText(usage);
         RefreshCacheDescriptions();
         return usage;
     }
@@ -165,7 +186,7 @@ public sealed partial class SettingsViewModel
         try
         {
             await MeasureCacheUsageAsync(token);
-            StatusText = "Espaço ocupado pelos caches atualizado.";
+            SetCopyStatus("settings.cache.status.updated");
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -173,11 +194,9 @@ public sealed partial class SettingsViewModel
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             WinProvisionLog.Warning(exception, "Settings.Cache.Measure");
-            ImagesCacheUsage = "Não foi possível medir.";
-            CatalogCacheUsage = "Não foi possível medir.";
-            InstallerCacheUsage = "Não foi possível medir.";
-            ImagesMemoryUsage = "Não foi possível medir.";
-            StatusText = "Não foi possível medir todos os caches.";
+            _lastCacheSnapshot = null;
+            SetCacheUsageText(_copy.Get(new("settings.cache.status.measureFailed")));
+            SetCopyStatus("settings.cache.status.measureAllFailed");
         }
         finally
         {
@@ -188,10 +207,7 @@ public sealed partial class SettingsViewModel
     private async Task<CacheSettingsSnapshot> MeasureCacheUsageAsync(CancellationToken token)
     {
         IsCacheMeasuring = true;
-        ImagesCacheUsage = "Medindo…";
-        CatalogCacheUsage = "Medindo…";
-        InstallerCacheUsage = "Medindo…";
-        ImagesMemoryUsage = "Medindo…";
+        SetCacheUsageText(_copy.Get(new("settings.cache.status.measuring")));
         RefreshCacheDescriptions();
         try
         {
@@ -206,15 +222,15 @@ public sealed partial class SettingsViewModel
 
     private Task ReleaseImageMemoryAsync(CancellationToken token) =>
         ClearCacheCategoryAsync(_cacheSettings.ReleaseMemoryAsync,
-            "Cache de imagens liberado da memória. Os arquivos no disco foram preservados.", token);
+            "settings.cache.status.memoryReleased", token);
 
     private Task ClearImagesCacheAsync(CancellationToken token) =>
         ClearCacheCategoryAsync(_cacheSettings.ClearImagesAsync,
-            "Cache de imagens limpo.", token, showImageClearNotice: true);
+            "settings.cache.status.cleared", token, showImageClearNotice: true);
 
     private Task ClearCatalogCacheAsync(CancellationToken token) =>
         ClearCacheCategoryAsync(_cacheSettings.ClearCatalogAsync,
-            "Cache do catálogo e metadados limpo. Imagens e instaladores foram preservados.", token);
+            "settings.cache.status.cleared", token);
 
     private async Task ClearInstallerCacheAsync(CancellationToken token)
     {
@@ -226,28 +242,28 @@ public sealed partial class SettingsViewModel
         {
             CacheSettingsSnapshot usage = await MeasureCacheUsageAsync(token);
 
-            string message = _elevationCatalog.ResolveText("cache.installers.confirm.message")
-                .Replace("{size}", $"{(usage.Installers.Bytes / 1048576d).ToString("N1", BrazilianCulture)} MB", StringComparison.Ordinal)
-                .Replace("{files}", usage.Installers.Files.ToString("N0", BrazilianCulture), StringComparison.Ordinal);
+            string message = _copy.Plural(new("settings.cache.installers.confirm.message"), usage.Installers.Files,
+                CopyArgument.Number("size", usage.Installers.Bytes / 1048576m),
+                CopyArgument.Number("files", usage.Installers.Files));
             bool confirmed = await _presentation.ConfirmAsync(
-                _elevationCatalog.ResolveText("cache.installers.confirm.title"),
+                _elevationCatalog.ResolveText("settings.cache.installers.confirm.title"),
                 message,
-                _elevationCatalog.ResolveText("cache.installers.confirm.action"));
+                _elevationCatalog.ResolveText("settings.cache.installers.confirm.action"));
             if (!confirmed)
                 return;
 
             await _cacheSettings.ClearInstallersAsync(token);
             await MeasureCacheUsageAsync(token);
-            StatusText = "Instaladores reutilizáveis removidos.";
+            SetCopyStatus("settings.cache.status.installersRemoved");
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            StatusText = "Limpeza cancelada; parte dos arquivos pode ter sido removida.";
+            SetCopyStatus("settings.cache.status.clearCanceled");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             WinProvisionLog.Warning(exception, "Settings.Cache.ClearInstallers");
-            StatusText = "Não foi possível concluir a limpeza dos instaladores reutilizáveis.";
+            SetCopyStatus("settings.cache.status.installerClearFailed");
         }
         finally
         {
@@ -257,7 +273,7 @@ public sealed partial class SettingsViewModel
 
     private async Task ClearCacheCategoryAsync(
         Func<CancellationToken, Task> clear,
-        string success,
+        string successKey,
         CancellationToken token,
         bool showImageClearNotice = false)
     {
@@ -271,16 +287,16 @@ public sealed partial class SettingsViewModel
             await MeasureCacheUsageAsync(token);
             if (showImageClearNotice)
                 ImageCacheClearNotice = _elevationCatalog.ResolveText("cache.images.clear.notice");
-            StatusText = success;
+            SetCopyStatus(successKey);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            StatusText = "Limpeza cancelada; parte dos arquivos pode ter sido removida.";
+            SetCopyStatus("settings.cache.status.clearCanceled");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             WinProvisionLog.Warning(exception, "Settings.Cache.Clear");
-            StatusText = "Não foi possível concluir a limpeza. Alguns arquivos podem estar em uso.";
+            SetCopyStatus("settings.cache.status.clearFailed");
         }
         finally
         {
@@ -304,7 +320,7 @@ public sealed partial class SettingsViewModel
         if (!option.IsCombo || !option.Options.Any(choice => choice.Value.Equals(value, StringComparison.Ordinal)))
         {
             option.Value = previous;
-            StatusText = "O valor selecionado não está disponível nesta configuração.";
+            SetCopyStatus("settings.cache.status.optionUnavailable");
             return;
         }
 
@@ -322,7 +338,7 @@ public sealed partial class SettingsViewModel
             option.RefreshBindings();
             _appLog.Write(AppLogLevel.Debug, "App", "Settings.Cache", "Preferência de cache alterada.",
                 eventName: "PreferenceChanged");
-            StatusText = "Preferência aplicada.";
+            SetCopyStatus("settings.cache.status.applied");
         }
         catch (Exception exception) when (exception is ArgumentException or IOException
             or UnauthorizedAccessException or InvalidOperationException)
@@ -342,16 +358,14 @@ public sealed partial class SettingsViewModel
             option.Value = previous;
             option.RefreshBindings();
             WinProvisionLog.Warning(exception, "Settings.Cache.PreferenceApply");
-            StatusText = rolledBack
-                ? "Não foi possível aplicar a opção. O valor anterior foi mantido."
-                : "Não foi possível aplicar a opção nem confirmar a restauração do valor anterior.";
+            SetCopyStatus(rolledBack ? "settings.cache.status.rollback" : "settings.cache.status.rollbackUnknown");
             if (_toastMessages is not null)
             {
                 await _toastMessages.PublishAsync(new Notification(
                     Guid.NewGuid().ToString("N"),
                     NotificationCategories.BlockingError,
                     NotificationSeverity.Error,
-                    "Não foi possível aplicar a configuração",
+                    _copy.Get(new("settings.cache.notice.applyFailed.title")),
                     StatusText));
             }
         }

@@ -49,7 +49,7 @@ public sealed partial class SettingsViewModel
                         _elevationCatalog.ResolveText(definition.DescriptionTextKey),
                         definition.RiskWarningTextKey is null ? null : _elevationCatalog.ResolveText(definition.RiskWarningTextKey),
                         definition.StorageKey is null ? definition.DefaultTextValue : _operationPreferences.GetCatalogValue(definition.StorageKey),
-                        _elevationCatalog.Text,
+                        _elevationCatalog.ResolveText,
                         ResolveCatalogAction(definition.ActionKey)))
                     .ToArray();
                 return new SettingsCatalogGroupOption(
@@ -87,7 +87,7 @@ public sealed partial class SettingsViewModel
         if (!IsCatalogValueValid(option, value))
         {
             await RefreshCatalogOptionAsync(option, previous);
-            StatusText = "O valor selecionado não está disponível nesta configuração.";
+            SetCopyStatus("settings.execution.status.optionUnavailable");
             return;
         }
 
@@ -101,7 +101,7 @@ public sealed partial class SettingsViewModel
                 bool confirmed = await _presentation.ConfirmAsync(
                     option.Title,
                     option.RiskWarning ?? option.Description,
-                    "Continuar");
+                    _copy.Get(new("settings.execution.confirm.continue")));
                 if (!confirmed)
                 {
                     await RefreshCatalogOptionAsync(option, previous);
@@ -115,26 +115,26 @@ public sealed partial class SettingsViewModel
             _appLog.Write(AppLogLevel.Debug, relaxesSecurity ? "Security" : "App",
                 "Settings.OperationPreferences", "Preferência de operação alterada.",
                 eventName: "PreferenceChanged");
-            StatusText = "Preferência aplicada.";
+            SetCopyStatus("settings.execution.status.applied");
         }
         catch (Exception exception) when (exception is ArgumentException or IOException
             or UnauthorizedAccessException or InvalidOperationException)
         {
             await RefreshCatalogOptionAsync(option, previous);
             WinProvisionLog.Warning(exception, "Settings.OperationPreferences.Save");
-            StatusText = option.IsFolder
-                ? "Não foi possível usar essa pasta. Verifique se ela existe e permite gravação."
-                : "Não foi possível salvar. A preferência anterior foi mantida.";
+            SetCopyStatus(option.IsFolder
+                ? "settings.execution.status.folderFailed"
+                : "settings.execution.status.saveFailed");
             if (_toastMessages is not null)
             {
                 await _toastMessages.PublishAsync(new Notification(
                     Guid.NewGuid().ToString("N"),
                     NotificationCategories.BlockingError,
                     NotificationSeverity.Error,
-                    "Não foi possível aplicar a configuração",
-                    option.IsFolder
-                        ? "A pasta escolhida não foi aplicada. Verifique se ela existe e permite gravação."
-                        : "A preferência anterior foi mantida."));
+                    _copy.Get(new("settings.execution.notice.applyFailed.title")),
+                    _copy.Get(new(option.IsFolder
+                        ? "settings.execution.notice.folderFailed"
+                        : "settings.execution.notice.previousKept"))));
             }
         }
     }
@@ -238,15 +238,24 @@ public sealed partial class SettingsViewModel
         if (!Enum.TryParse(NotificationLevel, ignoreCase: true, out WinProvision.Core.Services.NotificationLevel level)
             || !Enum.IsDefined(level))
         {
-            StatusText = "Selecione um nível de notificação válido.";
+            SetCopyStatus("settings.notifications.level.invalid");
             return;
         }
 
-        Run(() => _operationPreferences.Save(_operationPreferences.Load() with
+        try
         {
-            NotificationLevel = level,
-            BackgroundWindowsNotificationsEnabled = BackgroundWindowsNotificationsEnabled
-        }), "Preferências de notificação salvas. O modo Não incomodar do Windows também se aplica.");
+            _operationPreferences.Save(_operationPreferences.Load() with
+            {
+                NotificationLevel = level,
+                BackgroundWindowsNotificationsEnabled = BackgroundWindowsNotificationsEnabled
+            });
+            SetCopyStatus("settings.notifications.saved");
+        }
+        catch (Exception exception)
+        {
+            Services.WinProvisionLog.Warning(exception, "Settings.Notifications.Save");
+            SetCopyStatus("settings.notifications.saveFailed");
+        }
     }
 
     private void ClearNotificationHistory()
@@ -255,12 +264,12 @@ public sealed partial class SettingsViewModel
         {
             _toastMessages?.ClearHistory();
             NotificationHistory.Clear();
-            StatusText = "Histórico de notificações limpo.";
+            SetCopyStatus("settings.notifications.historyCleared");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             Services.WinProvisionLog.Warning(exception, "Settings.Notifications.ClearHistory");
-            StatusText = "Não foi possível limpar o histórico.";
+            SetCopyStatus("settings.notifications.historyClearFailed");
         }
     }
 

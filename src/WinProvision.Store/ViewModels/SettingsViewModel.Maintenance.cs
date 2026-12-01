@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Globalization;
 using System.Windows.Input;
+using WinProvision.Copy;
 using WinProvision.Core.Services;
 using WinProvision.Store.Services;
 
@@ -26,8 +27,8 @@ public sealed partial class SettingsViewModel
     [ObservableProperty] public partial string ScheduledUpdateInterval { get; set; } = "60";
     [ObservableProperty] public partial string ScheduledUpdateTime { get; set; } = "09:00";
     [ObservableProperty] public partial string ScheduledUpdateDay { get; set; } = "Monday";
-    [ObservableProperty] public partial string ScheduledUpdateHistory { get; private set; } = "Ainda não executada.";
-    [ObservableProperty] public partial string ScheduledUpdateNext { get; private set; } = "Agenda desativada.";
+    [ObservableProperty] public partial string ScheduledUpdateHistory { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string ScheduledUpdateNext { get; private set; } = string.Empty;
     [ObservableProperty] public partial bool IsMaintenanceBusy { get; private set; }
     public bool CanEditMaintenance => !IsMaintenanceBusy;
     public bool IsIntervalSchedule => ScheduledUpdateFrequency == "Interval";
@@ -86,7 +87,7 @@ public sealed partial class SettingsViewModel
                             definition.StorageKey is not null
                                 ? storedValues.GetValueOrDefault(definition.StorageKey, definition.DefaultTextValue)
                                 : definition.DefaultTextValue,
-                            _elevationCatalog.Text,
+                            _elevationCatalog.ResolveText,
                             ResolveMaintenanceAction(definition.ActionKey)))
                         .ToArray();
                     SettingsCatalogSettingOption? primary = options.FirstOrDefault(option => option.IsToggleCard);
@@ -190,7 +191,7 @@ public sealed partial class SettingsViewModel
                 StringComparer.OrdinalIgnoreCase);
         if (!_preferences.IsScheduledMaintenanceCatalogValuesValid(values))
         {
-            StatusText = _elevationCatalog.ResolveText("maintenance.invalidOptions");
+            SetCopyStatus("settings.maintenance.status.invalid");
             return false;
         }
 
@@ -223,7 +224,7 @@ public sealed partial class SettingsViewModel
             UpdateMaintenanceActionDescription();
             _appLog.Write(AppLogLevel.Debug, "App", "Settings.Maintenance",
                 "Preferências da manutenção agendada aplicadas.", eventName: "PreferenceChanged");
-            StatusText = enabled ? "Agenda aplicada." : "Agenda desativada.";
+            SetCopyStatus(enabled ? "settings.maintenance.status.applied" : "settings.maintenance.status.disabled");
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
@@ -248,15 +249,15 @@ public sealed partial class SettingsViewModel
             }
 
             ReloadScheduledMaintenance();
-            StatusText = "Não foi possível aplicar a agenda. A configuração anterior foi mantida.";
+            SetCopyStatus("settings.maintenance.status.applyFailed");
             if (_toastMessages is not null)
             {
                 await _toastMessages.PublishAsync(new Notification(
                     Guid.NewGuid().ToString("N"),
                     NotificationCategories.BlockingError,
                     NotificationSeverity.Error,
-                    "Não foi possível aplicar a agenda",
-                    "A configuração anterior foi mantida. Consulte os logs para obter detalhes."));
+                    _copy.Get(new("settings.maintenance.notice.applyFailed.title")),
+                    _copy.Get(new("settings.maintenance.notice.applyFailed.message"))));
             }
             return false;
         }
@@ -276,14 +277,15 @@ public sealed partial class SettingsViewModel
         IsMaintenanceBusy = true;
         try
         {
-            StatusText = "Executando a configuração atual pela CLI...";
+            SetCopyStatus("settings.maintenance.status.running");
             int result = await _backgroundUpdates.RunNowAsync(token);
-            StatusText = result switch
+            string statusKey = result switch
             {
-                0 => "Execução concluída.",
-                3 => "Já existe uma execução em andamento.",
-                _ => "A execução encontrou falhas. Consulte os logs."
+                0 => "settings.maintenance.status.completed",
+                3 => "settings.maintenance.status.alreadyRunning",
+                _ => "settings.maintenance.status.failed"
             };
+            SetCopyStatus(statusKey);
             RefreshMaintenanceHistory();
             UpdateMaintenanceActionDescription();
         }
@@ -291,7 +293,7 @@ public sealed partial class SettingsViewModel
             or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
             WinProvisionLog.Error(exception, "Settings.Maintenance.Run");
-            StatusText = "Não foi possível executar a manutenção pela CLI.";
+            SetCopyStatus("settings.maintenance.status.runFailed");
         }
         finally
         {
@@ -302,29 +304,36 @@ public sealed partial class SettingsViewModel
     private void RefreshMaintenanceHistory()
     {
         var state = BackgroundUpdateRunStore.Read();
-        ScheduledUpdateHistory = state is null ? "Última execução: ainda não executada."
-            : state.CompletedUtc is null ? $"Iniciada em {state.StartedUtc.ToLocalTime():g}; conclusão não registrada."
-            : $"Última execução: {state.CompletedUtc.Value.ToLocalTime():g} — {(state.ExitCode == 0 ? "concluída" : state.ExitCode == 130 ? "cancelada" : "com falhas")}.";
-        if (!_preferences.AutoUpdateAtStartup) { ScheduledUpdateNext = "Próxima execução: agenda desativada."; return; }
-        if (_preferences.UpdateSchedule == BackgroundUpdateSchedule.AtLogon) { ScheduledUpdateNext = "Próxima execução: ao entrar no Windows."; return; }
+        ScheduledUpdateHistory = state is null ? _copy.Get(new("settings.maintenance.history.notRun"))
+            : state.CompletedUtc is null
+                ? _copy.Get(new("settings.maintenance.history.incomplete"), CopyArgument.Date("date", state.StartedUtc.ToLocalTime()))
+                : _copy.Get(new("settings.maintenance.history.complete"),
+                    CopyArgument.Date("date", state.CompletedUtc.Value.ToLocalTime()),
+                    CopyArgument.Text("result", _copy.Get(new(state.ExitCode == 0
+                        ? "settings.maintenance.history.success"
+                        : state.ExitCode == 130 ? "settings.maintenance.history.canceled" : "settings.maintenance.history.failed"))));
+        if (!_preferences.AutoUpdateAtStartup) { ScheduledUpdateNext = _copy.Get(new("settings.maintenance.next.disabled")); return; }
+        if (_preferences.UpdateSchedule == BackgroundUpdateSchedule.AtLogon) { ScheduledUpdateNext = _copy.Get(new("settings.maintenance.next.logon")); return; }
         if (_preferences.UpdateSchedule == BackgroundUpdateSchedule.Interval)
         {
             var anchor = (_preferences.UpdateScheduleAnchorUtc ?? DateTimeOffset.UtcNow).ToLocalTime();
             anchor = anchor.AddSeconds(-anchor.Second).AddTicks(-(anchor.Ticks % TimeSpan.TicksPerSecond));
             double elapsed = Math.Max(0, (DateTimeOffset.Now - anchor).TotalMinutes);
             var nextInterval = anchor.AddMinutes((Math.Floor(elapsed / _preferences.UpdateIntervalMinutes) + 1) * _preferences.UpdateIntervalMinutes);
-            ScheduledUpdateNext = $"Próxima execução prevista: {nextInterval:g} — a cada {_preferences.UpdateIntervalMinutes} minuto(s).";
+            ScheduledUpdateNext = _copy.Plural(new("settings.maintenance.next.interval"), _preferences.UpdateIntervalMinutes,
+                CopyArgument.Date("date", nextInterval));
             return;
         }
         var time = TimeOnly.ParseExact(_preferences.UpdateScheduleTime, "HH:mm", CultureInfo.InvariantCulture);
         DateTime next = DateTime.Today.Add(time.ToTimeSpan());
         while (next <= DateTime.Now || (_preferences.UpdateSchedule == BackgroundUpdateSchedule.Weekly && next.DayOfWeek != _preferences.UpdateScheduleDay)) next = next.AddDays(1);
-        ScheduledUpdateNext = $"Próxima execução prevista: {next:g}.";
+        ScheduledUpdateNext = _copy.Get(new("settings.maintenance.next.date"), CopyArgument.Date("date", new DateTimeOffset(next)));
     }
 
     private void UpdateMaintenanceActionDescription()
     {
-        string status = $"{ScheduledUpdateHistory} · {ScheduledUpdateNext}";
+        string status = _copy.Get(new("settings.maintenance.actionDescription"),
+            CopyArgument.Text("history", ScheduledUpdateHistory), CopyArgument.Text("next", ScheduledUpdateNext));
         foreach (SettingsCatalogSettingOption option in ScheduledMaintenanceGroups
                      .SelectMany(group => group.Settings)
                      .Where(option => option.IsAction))

@@ -24,11 +24,17 @@ public sealed class ElevationSettingsCatalogService
     {
         if (_copy is not null)
         {
-            try { return _copy.Get(new($"settings.{key}")); }
+            try { return _copy.Get(new(key)); }
+            catch (KeyNotFoundException) { }
+            string scopedKey = key.StartsWith("settings.", StringComparison.Ordinal) ? key : $"settings.{key}";
+            try { return _copy.Get(new(scopedKey)); }
             catch (KeyNotFoundException) { }
         }
         return Text.TryGetValue(key, out string? value) ? value : key;
     }
+
+    public IReadOnlyDictionary<string, string> GetLocalizedTextTable() =>
+        Text.Keys.ToDictionary(key => key, ResolveText, StringComparer.Ordinal);
 
     private static ElevationSettingsCatalog LoadCatalog()
     {
