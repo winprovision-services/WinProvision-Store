@@ -1,4 +1,5 @@
 using System.Text.Json;
+using WinProvision.Copy;
 using WinProvision.Core.Services;
 
 namespace WinProvision.Store.Services;
@@ -7,9 +8,11 @@ public sealed class ElevationSettingsCatalogService
 {
     private const string CatalogResourceName = "WinProvision.Store.Assets.elevation-settings.json";
     private const string TextResourceName = "WinProvision.Store.Assets.Localization.elevation-settings.pt-BR.json";
+    private readonly ICopyProvider? _copy;
 
-    public ElevationSettingsCatalogService()
+    public ElevationSettingsCatalogService(ICopyProvider? copy = null)
     {
+        _copy = copy;
         Catalog = LoadCatalog();
         Text = LoadText();
     }
@@ -17,8 +20,15 @@ public sealed class ElevationSettingsCatalogService
     public ElevationSettingsCatalog Catalog { get; }
     public IReadOnlyDictionary<string, string> Text { get; }
 
-    public string ResolveText(string key) =>
-        Text.TryGetValue(key, out string? value) ? value : key;
+    public string ResolveText(string key)
+    {
+        if (_copy is not null)
+        {
+            try { return _copy.Get(new($"settings.{key}")); }
+            catch (KeyNotFoundException) { }
+        }
+        return Text.TryGetValue(key, out string? value) ? value : key;
+    }
 
     private static ElevationSettingsCatalog LoadCatalog()
     {

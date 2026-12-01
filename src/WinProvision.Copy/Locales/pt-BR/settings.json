@@ -1,0 +1,742 @@
+{
+  "settings.general.update.automatic.description": {
+    "role": "Subtitle",
+    "text": "Verificar atualizações e avisar sobre novas versões.",
+    "draft": true
+  },
+  "settings.general.group.related": {
+    "role": "Title",
+    "text": "Relacionadas",
+    "draft": true
+  },
+  "settings.elevator.admin": {
+    "role": "Title",
+    "text": "Acesso administrativo",
+    "draft": true
+  },
+  "settings.interface.backdrop.description": {
+    "role": "Subtitle",
+    "text": "Escolher o material da janela.",
+    "draft": true
+  },
+  "settings.interface.startupPage": {
+    "role": "Title",
+    "text": "Página inicial",
+    "draft": true
+  },
+  "settings.elevator.external.description": {
+    "role": "Subtitle",
+    "text": "Usar opções registradas na origem, após validação.",
+    "draft": true
+  },
+  "settings.general.update.release.button": {
+    "role": "Action",
+    "text": "Abrir página",
+    "draft": true
+  },
+  "settings.general.update.prerelease.title": {
+    "role": "Title",
+    "text": "Incluir versões de teste",
+    "draft": true
+  },
+  "settings.provisioning.menu": {
+    "role": "Title",
+    "text": "Menu de provisionamento",
+    "draft": true
+  },
+  "settings.elevator.authorized": {
+    "role": "Status",
+    "text": "Autorizada",
+    "draft": true
+  },
+  "settings.category.general": {
+    "role": "Title",
+    "text": "Preferências gerais",
+    "draft": true
+  },
+  "settings.general.update.prerelease.description": {
+    "role": "Subtitle",
+    "text": "Incluir versões beta e nightly, menos estáveis.",
+    "draft": true
+  },
+  "settings.elevator.allow.description": {
+    "role": "Subtitle",
+    "text": "Permitir que operações solicitem autorização do Windows.",
+    "draft": true
+  },
+  "settings.elevator.restrictions": {
+    "role": "Title",
+    "text": "Restrições de instalação",
+    "draft": true
+  },
+  "settings.elevator.notChecked": {
+    "role": "Status",
+    "text": "Não verificada",
+    "draft": true
+  },
+  "settings.category.elevator": {
+    "role": "Title",
+    "text": "Acesso administrativo",
+    "draft": true
+  },
+  "settings.elevator.external": {
+    "role": "Title",
+    "text": "Aceitar opções externas",
+    "draft": true
+  },
+  "settings.category.interface": {
+    "role": "Title",
+    "text": "Interface",
+    "draft": true
+  },
+  "settings.interface.searchOnDemand.name": {
+    "role": "Title",
+    "text": "Carregar após pesquisar",
+    "draft": true
+  },
+  "settings.interface.launch.description": {
+    "role": "Subtitle",
+    "text": "Verificar atualizações ao entrar, sem abrir o aplicativo.",
+    "draft": true
+  },
+  "settings.category.elevator.subtitle": {
+    "role": "Subtitle",
+    "text": "Gerenciar autorizações e segurança do aplicativo.",
+    "draft": true
+  },
+  "settings.general.related.maintenance.title": {
+    "role": "Title",
+    "text": "Manutenção",
+    "draft": true
+  },
+  "settings.interface.theme.description": {
+    "role": "Subtitle",
+    "text": "Escolher as cores do aplicativo.",
+    "draft": true
+  },
+  "settings.search.found": {
+    "role": "Title",
+    "text": "Opções encontradas",
+    "draft": true
+  },
+  "settings.elevator.session.description": {
+    "role": "Subtitle",
+    "text": "A autorização termina após cinco minutos sem atividade.",
+    "draft": true
+  },
+  "settings.general.group.updater": {
+    "role": "Title",
+    "text": "Atualizador",
+    "draft": true
+  },
+  "settings.general.update.disabled": {
+    "role": "Status",
+    "text": "Desativado",
+    "draft": true
+  },
+  "settings.interface.startup": {
+    "role": "Title",
+    "text": "Inicialização",
+    "draft": true
+  },
+  "settings.general.update.check.button": {
+    "role": "Action",
+    "text": "Verificar",
+    "draft": true
+  },
+  "settings.elevator.allow": {
+    "role": "Title",
+    "text": "Permitir acesso administrativo",
+    "draft": true
+  },
+  "settings.interface.disabled": {
+    "role": "Status",
+    "text": "Desativado",
+    "draft": true
+  },
+  "settings.general.update.enabled": {
+    "role": "Status",
+    "text": "Ativado",
+    "draft": true
+  },
+  "settings.elevator.locationDetails": {
+    "role": "Title",
+    "text": "Informações do componente",
+    "draft": true
+  },
+  "settings.general.update.cancelDownload.button": {
+    "role": "Action",
+    "text": "Cancelar",
+    "draft": true
+  },
+  "settings.elevator.manual.warning": {
+    "role": "DialogMessage",
+    "text": "Opções personalizadas podem alterar a instalação e serão validadas.",
+    "draft": true
+  },
+  "settings.general.manage.reset.button": {
+    "role": "Action",
+    "text": "Restaurar",
+    "draft": true
+  },
+  "settings.elevator.checking": {
+    "role": "Status",
+    "text": "Verificando",
+    "draft": true
+  },
+  "settings.general.update.download.button": {
+    "role": "Action",
+    "text": "Baixar",
+    "draft": true
+  },
+  "settings.general.update.downloading.button": {
+    "role": "Status",
+    "text": "Baixando",
+    "draft": true
+  },
+  "settings.interface.theme": {
+    "role": "Title",
+    "text": "Tema",
+    "draft": true
+  },
+  "settings.interface.appearance": {
+    "role": "Title",
+    "text": "Aparência",
+    "draft": true
+  },
+  "settings.elevator.manual": {
+    "role": "Title",
+    "text": "Permitir opções manuais",
+    "draft": true
+  },
+  "settings.back": {
+    "role": "Action",
+    "text": "Voltar",
+    "draft": true
+  },
+  "settings.elevator.details": {
+    "role": "Title",
+    "text": "Detalhes",
+    "draft": true
+  },
+  "settings.interface.windowBackdrop": {
+    "role": "Title",
+    "text": "Plano de fundo",
+    "draft": true
+  },
+  "settings.provisioning.menu.name": {
+    "role": "Title",
+    "text": "Exibir provisionamento",
+    "draft": true
+  },
+  "settings.subtitle": {
+    "role": "Subtitle",
+    "text": "Controlar as preferências do aplicativo.",
+    "draft": true
+  },
+  "settings.general.update.checking.button": {
+    "role": "Status",
+    "text": "Verificando",
+    "draft": true
+  },
+  "settings.title": {
+    "role": "Title",
+    "text": "Configurações",
+    "draft": true
+  },
+  "settings.interface.startupPage.name": {
+    "role": "Title",
+    "text": "Página inicial",
+    "draft": true
+  },
+  "settings.elevator.manual.description": {
+    "role": "Subtitle",
+    "text": "Editar opções de instalação na lista de dispositivos.",
+    "draft": true
+  },
+  "settings.elevator.external.warning": {
+    "role": "DialogMessage",
+    "text": "Opções externas podem alterar a instalação e serão validadas.",
+    "draft": true
+  },
+  "settings.elevator.authorize": {
+    "role": "Action",
+    "text": "Autorizar",
+    "draft": true
+  },
+  "settings.category.interface.subtitle": {
+    "role": "Subtitle",
+    "text": "Tema, página inicial e comportamento visual.",
+    "draft": true
+  },
+  "settings.interface.searchOnDemand": {
+    "role": "Title",
+    "text": "Pesquisar antes de carregar",
+    "draft": true
+  },
+  "settings.general.manage.reset.description": {
+    "role": "Subtitle",
+    "text": "Restaurar tema, página inicial e preferências de operação.",
+    "draft": true
+  },
+  "settings.interface.system": {
+    "role": "Action",
+    "text": "Sistema",
+    "draft": true
+  },
+  "settings.general.related.open.button": {
+    "role": "Action",
+    "text": "Abrir",
+    "draft": true
+  },
+  "settings.elevator.session": {
+    "role": "Title",
+    "text": "Autorização da sessão",
+    "draft": true
+  },
+  "settings.general.related.execution.title": {
+    "role": "Title",
+    "text": "Operações",
+    "draft": true
+  },
+  "settings.elevator.notAuthorized": {
+    "role": "Status",
+    "text": "Não autorizada",
+    "draft": true
+  },
+  "settings.elevator.allow.warning": {
+    "role": "DialogMessage",
+    "text": "Ao ativar, operações compatíveis poderão solicitar autorização administrativa.",
+    "draft": true
+  },
+  "settings.general.manage.logs.button": {
+    "role": "Action",
+    "text": "Abrir pasta",
+    "draft": true
+  },
+  "settings.general.related.execution.description": {
+    "role": "Subtitle",
+    "text": "Gerenciar instalação, atualização e downloads.",
+    "draft": true
+  },
+  "settings.interface.backdrop": {
+    "role": "Title",
+    "text": "Plano de fundo",
+    "draft": true
+  },
+  "settings.elevator.integrity": {
+    "role": "Title",
+    "text": "Integridade",
+    "draft": true
+  },
+  "settings.general.update.automatic.title": {
+    "role": "Title",
+    "text": "Atualizar automaticamente",
+    "draft": true
+  },
+  "settings.general.update.capability.description": {
+    "role": "Subtitle",
+    "text": "Esta versão não pode baixar nem aplicar atualizações.",
+    "draft": true
+  },
+  "settings.category.provisioning": {
+    "role": "Title",
+    "text": "Provisionamento",
+    "draft": true
+  },
+  "settings.interface.startupPage.description": {
+    "role": "Subtitle",
+    "text": "Escolher a seção aberta ao iniciar.",
+    "draft": true
+  },
+  "settings.general.update.cancelCheck.button": {
+    "role": "Action",
+    "text": "Cancelar",
+    "draft": true
+  },
+  "settings.interface.searchOnDemand.description": {
+    "role": "Subtitle",
+    "text": "Carregar após pesquisar. Limpar a busca libera memória.",
+    "draft": true
+  },
+  "settings.interface.light": {
+    "role": "Action",
+    "text": "Claro",
+    "draft": true
+  },
+  "settings.search.empty": {
+    "role": "Subtitle",
+    "text": "Nenhuma opção corresponde à busca. Tente outro termo.",
+    "draft": true
+  },
+  "settings.interface.enabled": {
+    "role": "Status",
+    "text": "Ativado",
+    "draft": true
+  },
+  "settings.general.group.manage": {
+    "role": "Title",
+    "text": "Preferências",
+    "draft": true
+  },
+  "settings.provisioning.menu.description": {
+    "role": "Subtitle",
+    "text": "Exibir a área de perfis do Windows na navegação.",
+    "draft": true
+  },
+  "settings.elevator.revoke": {
+    "role": "Action",
+    "text": "Encerrar",
+    "draft": true
+  },
+  "settings.interface.dark": {
+    "role": "Action",
+    "text": "Escuro",
+    "draft": true
+  },
+  "settings.general.update.applying.button": {
+    "role": "Status",
+    "text": "Aplicando",
+    "draft": true
+  },
+  "settings.interface.launch": {
+    "role": "Title",
+    "text": "Iniciar com o Windows",
+    "draft": true
+  },
+  "settings.general.update.apply.button": {
+    "role": "Action",
+    "text": "Aplicar",
+    "draft": true
+  },
+  "settings.category.general.subtitle": {
+    "role": "Subtitle",
+    "text": "Idioma, tema e preferências do aplicativo.",
+    "draft": true
+  },
+  "settings.general.related.maintenance.description": {
+    "role": "Subtitle",
+    "text": "Configurar a verificação periódica de atualizações.",
+    "draft": true
+  },
+  "settings.elevator.refresh": {
+    "role": "Action",
+    "text": "Verificar",
+    "draft": true
+  },
+  "settings.setting.allowExternalArguments.description": {
+    "role": "Subtitle",
+    "text": "Usar opções registradas na origem, após validação.",
+    "draft": true
+  },
+  "settings.setting.allowManualArguments.warning": {
+    "role": "DialogMessage",
+    "text": "Opções personalizadas podem alterar a instalação e serão validadas.",
+    "draft": true
+  },
+  "settings.setting.allowElevation.title": {
+    "role": "Title",
+    "text": "Permitir acesso administrativo",
+    "draft": true
+  },
+  "settings.authorization.description": {
+    "role": "Subtitle",
+    "text": "A autorização termina após cinco minutos sem atividade.",
+    "draft": true
+  },
+  "settings.setting.allowManualArguments.description": {
+    "role": "Subtitle",
+    "text": "Editar opções de instalação na lista de dispositivos.",
+    "draft": true
+  },
+  "settings.group.adminRequests": {
+    "role": "Title",
+    "text": "Acesso administrativo",
+    "draft": true
+  },
+  "settings.setting.allowManualArguments.title": {
+    "role": "Title",
+    "text": "Permitir opções manuais",
+    "draft": true
+  },
+  "settings.setting.allowExternalArguments.warning": {
+    "role": "DialogMessage",
+    "text": "Opções externas podem alterar a instalação e serão validadas.",
+    "draft": true
+  },
+  "settings.setting.allowElevation.warning": {
+    "role": "DialogMessage",
+    "text": "Ao ativar, operações compatíveis poderão solicitar autorização administrativa.",
+    "draft": true
+  },
+  "settings.setting.allowElevation.description": {
+    "role": "Subtitle",
+    "text": "Permitir que operações solicitem autorização do Windows.",
+    "draft": true
+  },
+  "settings.group.installationRestrictions": {
+    "role": "Title",
+    "text": "Restrições de instalação",
+    "draft": true
+  },
+  "settings.setting.allowExternalArguments.title": {
+    "role": "Title",
+    "text": "Aceitar opções externas",
+    "draft": true
+  },
+  "settings.elevator.integrityVerified": {
+    "role": "Status",
+    "text": "Verificado",
+    "draft": true
+  },
+  "settings.elevator.sessionInactive": {
+    "role": "DialogMessage",
+    "text": "Sem autorização ativa. A próxima operação pode pedir autorização.",
+    "draft": true
+  },
+  "settings.elevator.integrityMissing": {
+    "role": "DialogMessage",
+    "text": "Componente não encontrado. Reinstale o aplicativo.",
+    "draft": true
+  },
+  "settings.elevator.sessionActive": {
+    "role": "DialogMessage",
+    "text": "Autorização disponível. Termina após cinco minutos sem atividade.",
+    "draft": true
+  },
+  "settings.elevator.inspectFailed": {
+    "role": "DialogMessage",
+    "text": "Não foi possível verificar. Tente novamente.",
+    "draft": true
+  },
+  "settings.elevator.authFailed": {
+    "role": "DialogMessage",
+    "text": "Autorização não concluída. Tente novamente.",
+    "draft": true
+  },
+  "settings.elevator.authCanceled": {
+    "role": "Status",
+    "text": "Solicitação cancelada",
+    "draft": true
+  },
+  "settings.elevator.revokeFailed": {
+    "role": "DialogMessage",
+    "text": "Não foi possível encerrar a autorização. Tente novamente.",
+    "draft": true
+  },
+  "settings.elevator.logs.description": {
+    "role": "Subtitle",
+    "text": "Consultar atividades administrativas.",
+    "draft": true
+  },
+  "settings.elevator.integrityFailed": {
+    "role": "DialogMessage",
+    "text": "Não foi possível verificar. Reinstale o aplicativo.",
+    "draft": true
+  },
+  "settings.elevator.sessionBlockedActive": {
+    "role": "DialogMessage",
+    "text": "Pedidos bloqueados; há autorização ativa. Encerre-a para invalidar.",
+    "draft": true
+  },
+  "settings.elevator.authRevoked": {
+    "role": "DialogMessage",
+    "text": "Autorização encerrada. A próxima operação pode pedir novamente.",
+    "draft": true
+  },
+  "settings.elevator.policy": {
+    "role": "Title",
+    "text": "Ver política",
+    "draft": true
+  },
+  "settings.elevator.policy.description": {
+    "role": "Subtitle",
+    "text": "Consultar as configurações de segurança.",
+    "draft": true
+  },
+  "settings.elevator.logs": {
+    "role": "Title",
+    "text": "Registros",
+    "draft": true
+  },
+  "settings.elevator.authBlocked": {
+    "role": "DialogMessage",
+    "text": "Pedidos bloqueados. Altere a preferência para autorizar.",
+    "draft": true
+  },
+  "settings.elevator.sessionBlocked": {
+    "role": "Status",
+    "text": "Pedidos bloqueados",
+    "draft": true
+  },
+  "settings.startup.updates": {
+    "role": "Title",
+    "text": "Atualizações",
+    "draft": true
+  },
+  "settings.startup.installed": {
+    "role": "Title",
+    "text": "Aplicativos instalados",
+    "draft": true
+  },
+  "settings.startup.discover": {
+    "role": "Title",
+    "text": "Descobrir",
+    "draft": true
+  },
+  "settings.interface.visual.screenshots.title": {
+    "role": "Title",
+    "text": "Capturas de tela",
+    "draft": true
+  },
+  "settings.interface.backdrop.none": {
+    "role": "Title",
+    "text": "Nenhum",
+    "draft": true
+  },
+  "settings.interface.backdrop.alternate": {
+    "role": "Title",
+    "text": "Padrão alternativo",
+    "draft": true
+  },
+  "settings.interface.backdrop.available": {
+    "role": "Status",
+    "text": "Disponível",
+    "draft": true
+  },
+  "settings.interface.backdrop.translucentLight": {
+    "role": "Title",
+    "text": "Transparência leve",
+    "draft": true
+  },
+  "settings.interface.visual.screenshots.description": {
+    "role": "Subtitle",
+    "text": "Exibir imagens nos detalhes do aplicativo.",
+    "draft": true
+  },
+  "settings.interface.backdrop.standard": {
+    "role": "Title",
+    "text": "Padrão",
+    "draft": true
+  },
+  "settings.interface.backdrop.unsupported": {
+    "role": "Status",
+    "text": "Indisponível no dispositivo",
+    "draft": true
+  },
+  "settings.interface.visual.icons.description": {
+    "role": "Subtitle",
+    "text": "Exibir ícones nas listas, nos cartões e nos detalhes.",
+    "draft": true
+  },
+  "settings.interface.backdrop.translucent": {
+    "role": "Title",
+    "text": "Transparente",
+    "draft": true
+  },
+  "settings.interface.visual.icons.title": {
+    "role": "Title",
+    "text": "Ícones dos aplicativos",
+    "draft": true
+  },
+  "settings.status.themeSaveFailed": {
+    "role": "DialogMessage",
+    "text": "Não foi possível salvar o tema. A preferência anterior foi mantida.",
+    "draft": true
+  },
+  "settings.status.provisioningSaveFailed": {
+    "role": "DialogMessage",
+    "text": "Não foi possível salvar esta opção. A preferência anterior foi mantida.",
+    "draft": true
+  },
+  "settings.status.searchSaveFailed": {
+    "role": "DialogMessage",
+    "text": "Não foi possível salvar esta opção. A preferência anterior foi mantida.",
+    "draft": true
+  },
+  "settings.status.searchOn": {
+    "role": "DialogMessage",
+    "text": "Carregar a vitrine após pesquisar.",
+    "draft": true
+  },
+  "settings.status.startupSaveFailed": {
+    "role": "DialogMessage",
+    "text": "Não foi possível salvar a página inicial. A preferência anterior foi mantida.",
+    "draft": true
+  },
+  "settings.status.backdropApplied": {
+    "role": "DialogMessage",
+    "text": "Plano de fundo {backdrop} aplicado e salvo.",
+    "draft": true
+  },
+  "settings.status.provisioningOff": {
+    "role": "Status",
+    "text": "Menu oculto.",
+    "draft": true
+  },
+  "settings.status.optionUnavailable": {
+    "role": "DialogMessage",
+    "text": "O valor selecionado não está disponível nesta configuração.",
+    "draft": true
+  },
+  "settings.status.searchOff": {
+    "role": "DialogMessage",
+    "text": "Carregar a vitrine ao abrir.",
+    "draft": true
+  },
+  "settings.status.preferenceSaveFailed": {
+    "role": "DialogMessage",
+    "text": "Não foi possível salvar. A preferência anterior foi mantida.",
+    "draft": true
+  },
+  "settings.status.provisioningOn": {
+    "role": "Status",
+    "text": "Menu ativo.",
+    "draft": true
+  },
+  "settings.status.visualSaveFailed": {
+    "role": "DialogMessage",
+    "text": "Não foi possível salvar {name}. A preferência anterior foi mantida.",
+    "draft": true
+  },
+  "settings.status.themeApplied": {
+    "role": "DialogMessage",
+    "text": "Tema aplicado e salvo neste dispositivo.",
+    "draft": true
+  },
+  "settings.status.preferenceApplied": {
+    "role": "Status",
+    "text": "Preferência aplicada.",
+    "draft": true
+  },
+  "settings.status.visualSaved": {
+    "role": "Status",
+    "text": "Salvo",
+    "draft": true
+  },
+  "settings.status.startupApplied": {
+    "role": "Status",
+    "text": "O aplicativo abrirá em {page}.",
+    "draft": true
+  },
+  "settings.status.backdropSaveFailed": {
+    "role": "DialogMessage",
+    "text": "Não foi possível salvar o plano de fundo. A preferência anterior foi mantida.",
+    "draft": true
+  },
+  "settings.search.summary.other": {
+    "role": "DialogMessage",
+    "text": "{count} opções encontradas. Selecione para abrir uma configuração.",
+    "draft": true
+  },
+  "settings.search.accessibleName": {
+    "role": "DialogMessage",
+    "text": "{title}, {category}",
+    "draft": true
+  },
+  "settings.search.summary.one": {
+    "role": "DialogMessage",
+    "text": "1 opção encontrada. Selecione para abrir essa configuração.",
+    "draft": true
+  }
+}

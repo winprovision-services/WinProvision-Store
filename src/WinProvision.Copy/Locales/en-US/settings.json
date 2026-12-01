@@ -1,0 +1,742 @@
+{
+  "settings.general.update.automatic.description": {
+    "role": "Subtitle",
+    "text": "Check for updates and notify about new versions.",
+    "draft": true
+  },
+  "settings.general.group.related": {
+    "role": "Title",
+    "text": "Related settings",
+    "draft": true
+  },
+  "settings.elevator.admin": {
+    "role": "Title",
+    "text": "Administrator access",
+    "draft": true
+  },
+  "settings.interface.backdrop.description": {
+    "role": "Subtitle",
+    "text": "Choose the window material.",
+    "draft": true
+  },
+  "settings.interface.startupPage": {
+    "role": "Title",
+    "text": "Home page",
+    "draft": true
+  },
+  "settings.elevator.external.description": {
+    "role": "Subtitle",
+    "text": "Use options registered by the source after validation.",
+    "draft": true
+  },
+  "settings.general.update.release.button": {
+    "role": "Action",
+    "text": "Open page",
+    "draft": true
+  },
+  "settings.general.update.prerelease.title": {
+    "role": "Title",
+    "text": "Include test versions",
+    "draft": true
+  },
+  "settings.provisioning.menu": {
+    "role": "Title",
+    "text": "Provisioning menu",
+    "draft": true
+  },
+  "settings.elevator.authorized": {
+    "role": "Status",
+    "text": "Authorized",
+    "draft": true
+  },
+  "settings.category.general": {
+    "role": "Title",
+    "text": "General preferences",
+    "draft": true
+  },
+  "settings.general.update.prerelease.description": {
+    "role": "Subtitle",
+    "text": "Include beta and nightly versions, which are less stable.",
+    "draft": true
+  },
+  "settings.elevator.allow.description": {
+    "role": "Subtitle",
+    "text": "Allow operations to request Windows authorization.",
+    "draft": true
+  },
+  "settings.elevator.restrictions": {
+    "role": "Title",
+    "text": "Installation limits",
+    "draft": true
+  },
+  "settings.elevator.notChecked": {
+    "role": "Status",
+    "text": "Not checked",
+    "draft": true
+  },
+  "settings.category.elevator": {
+    "role": "Title",
+    "text": "Administrator access",
+    "draft": true
+  },
+  "settings.elevator.external": {
+    "role": "Title",
+    "text": "Accept external options",
+    "draft": true
+  },
+  "settings.category.interface": {
+    "role": "Title",
+    "text": "Interface",
+    "draft": true
+  },
+  "settings.interface.searchOnDemand.name": {
+    "role": "Title",
+    "text": "Load after searching",
+    "draft": true
+  },
+  "settings.interface.launch.description": {
+    "role": "Subtitle",
+    "text": "Check for updates at sign-in without opening the app.",
+    "draft": true
+  },
+  "settings.category.elevator.subtitle": {
+    "role": "Subtitle",
+    "text": "Manage authorization and app security.",
+    "draft": true
+  },
+  "settings.general.related.maintenance.title": {
+    "role": "Title",
+    "text": "Maintenance",
+    "draft": true
+  },
+  "settings.interface.theme.description": {
+    "role": "Subtitle",
+    "text": "Choose the app colors.",
+    "draft": true
+  },
+  "settings.search.found": {
+    "role": "Title",
+    "text": "Options found",
+    "draft": true
+  },
+  "settings.elevator.session.description": {
+    "role": "Subtitle",
+    "text": "Authorization ends after five minutes of inactivity.",
+    "draft": true
+  },
+  "settings.general.group.updater": {
+    "role": "Title",
+    "text": "Updater",
+    "draft": true
+  },
+  "settings.general.update.disabled": {
+    "role": "Status",
+    "text": "Off",
+    "draft": true
+  },
+  "settings.interface.startup": {
+    "role": "Title",
+    "text": "Startup",
+    "draft": true
+  },
+  "settings.general.update.check.button": {
+    "role": "Action",
+    "text": "Check",
+    "draft": true
+  },
+  "settings.elevator.allow": {
+    "role": "Title",
+    "text": "Allow administrator access",
+    "draft": true
+  },
+  "settings.interface.disabled": {
+    "role": "Status",
+    "text": "Off",
+    "draft": true
+  },
+  "settings.general.update.enabled": {
+    "role": "Status",
+    "text": "On",
+    "draft": true
+  },
+  "settings.elevator.locationDetails": {
+    "role": "Title",
+    "text": "Component information",
+    "draft": true
+  },
+  "settings.general.update.cancelDownload.button": {
+    "role": "Action",
+    "text": "Cancel",
+    "draft": true
+  },
+  "settings.elevator.manual.warning": {
+    "role": "DialogMessage",
+    "text": "Custom options can change the installation and will be validated.",
+    "draft": true
+  },
+  "settings.general.manage.reset.button": {
+    "role": "Action",
+    "text": "Restore",
+    "draft": true
+  },
+  "settings.elevator.checking": {
+    "role": "Status",
+    "text": "Checking",
+    "draft": true
+  },
+  "settings.general.update.download.button": {
+    "role": "Action",
+    "text": "Download",
+    "draft": true
+  },
+  "settings.general.update.downloading.button": {
+    "role": "Status",
+    "text": "Downloading",
+    "draft": true
+  },
+  "settings.interface.theme": {
+    "role": "Title",
+    "text": "Theme",
+    "draft": true
+  },
+  "settings.interface.appearance": {
+    "role": "Title",
+    "text": "Appearance",
+    "draft": true
+  },
+  "settings.elevator.manual": {
+    "role": "Title",
+    "text": "Allow manual options",
+    "draft": true
+  },
+  "settings.back": {
+    "role": "Action",
+    "text": "Back",
+    "draft": true
+  },
+  "settings.elevator.details": {
+    "role": "Title",
+    "text": "Details",
+    "draft": true
+  },
+  "settings.interface.windowBackdrop": {
+    "role": "Title",
+    "text": "Background",
+    "draft": true
+  },
+  "settings.provisioning.menu.name": {
+    "role": "Title",
+    "text": "Show provisioning",
+    "draft": true
+  },
+  "settings.subtitle": {
+    "role": "Subtitle",
+    "text": "Manage app preferences.",
+    "draft": true
+  },
+  "settings.general.update.checking.button": {
+    "role": "Status",
+    "text": "Checking",
+    "draft": true
+  },
+  "settings.title": {
+    "role": "Title",
+    "text": "Settings",
+    "draft": true
+  },
+  "settings.interface.startupPage.name": {
+    "role": "Title",
+    "text": "Home page",
+    "draft": true
+  },
+  "settings.elevator.manual.description": {
+    "role": "Subtitle",
+    "text": "Edit installation options in the device list.",
+    "draft": true
+  },
+  "settings.elevator.external.warning": {
+    "role": "DialogMessage",
+    "text": "External options can change the installation and will be validated.",
+    "draft": true
+  },
+  "settings.elevator.authorize": {
+    "role": "Action",
+    "text": "Authorize",
+    "draft": true
+  },
+  "settings.category.interface.subtitle": {
+    "role": "Subtitle",
+    "text": "Theme, home page, and visual behavior.",
+    "draft": true
+  },
+  "settings.interface.searchOnDemand": {
+    "role": "Title",
+    "text": "Search before loading",
+    "draft": true
+  },
+  "settings.general.manage.reset.description": {
+    "role": "Subtitle",
+    "text": "Restore theme, home page, and operation preferences.",
+    "draft": true
+  },
+  "settings.interface.system": {
+    "role": "Action",
+    "text": "System",
+    "draft": true
+  },
+  "settings.general.related.open.button": {
+    "role": "Action",
+    "text": "Open",
+    "draft": true
+  },
+  "settings.elevator.session": {
+    "role": "Title",
+    "text": "Session authorization",
+    "draft": true
+  },
+  "settings.general.related.execution.title": {
+    "role": "Title",
+    "text": "Operations",
+    "draft": true
+  },
+  "settings.elevator.notAuthorized": {
+    "role": "Status",
+    "text": "Not authorized",
+    "draft": true
+  },
+  "settings.elevator.allow.warning": {
+    "role": "DialogMessage",
+    "text": "When enabled, supported operations can request administrator authorization.",
+    "draft": true
+  },
+  "settings.general.manage.logs.button": {
+    "role": "Action",
+    "text": "Open folder",
+    "draft": true
+  },
+  "settings.general.related.execution.description": {
+    "role": "Subtitle",
+    "text": "Manage installation, updates, and downloads.",
+    "draft": true
+  },
+  "settings.interface.backdrop": {
+    "role": "Title",
+    "text": "Window background",
+    "draft": true
+  },
+  "settings.elevator.integrity": {
+    "role": "Title",
+    "text": "Integrity",
+    "draft": true
+  },
+  "settings.general.update.automatic.title": {
+    "role": "Title",
+    "text": "Update automatically",
+    "draft": true
+  },
+  "settings.general.update.capability.description": {
+    "role": "Subtitle",
+    "text": "This version cannot download or apply updates.",
+    "draft": true
+  },
+  "settings.category.provisioning": {
+    "role": "Title",
+    "text": "Provisioning",
+    "draft": true
+  },
+  "settings.interface.startupPage.description": {
+    "role": "Subtitle",
+    "text": "Choose the section to open at startup.",
+    "draft": true
+  },
+  "settings.general.update.cancelCheck.button": {
+    "role": "Action",
+    "text": "Cancel",
+    "draft": true
+  },
+  "settings.interface.searchOnDemand.description": {
+    "role": "Subtitle",
+    "text": "Load after search. Clearing search frees memory.",
+    "draft": true
+  },
+  "settings.interface.light": {
+    "role": "Action",
+    "text": "Light",
+    "draft": true
+  },
+  "settings.search.empty": {
+    "role": "Subtitle",
+    "text": "No options match your search. Try another term.",
+    "draft": true
+  },
+  "settings.interface.enabled": {
+    "role": "Status",
+    "text": "On",
+    "draft": true
+  },
+  "settings.general.group.manage": {
+    "role": "Title",
+    "text": "Preferences",
+    "draft": true
+  },
+  "settings.provisioning.menu.description": {
+    "role": "Subtitle",
+    "text": "Show Windows profiles in navigation.",
+    "draft": true
+  },
+  "settings.elevator.revoke": {
+    "role": "Action",
+    "text": "End",
+    "draft": true
+  },
+  "settings.interface.dark": {
+    "role": "Action",
+    "text": "Dark",
+    "draft": true
+  },
+  "settings.general.update.applying.button": {
+    "role": "Status",
+    "text": "Applying",
+    "draft": true
+  },
+  "settings.interface.launch": {
+    "role": "Title",
+    "text": "Start with Windows",
+    "draft": true
+  },
+  "settings.general.update.apply.button": {
+    "role": "Action",
+    "text": "Apply",
+    "draft": true
+  },
+  "settings.category.general.subtitle": {
+    "role": "Subtitle",
+    "text": "Language, theme, and app preferences.",
+    "draft": true
+  },
+  "settings.general.related.maintenance.description": {
+    "role": "Subtitle",
+    "text": "Set periodic checks for app updates.",
+    "draft": true
+  },
+  "settings.elevator.refresh": {
+    "role": "Action",
+    "text": "Check",
+    "draft": true
+  },
+  "settings.setting.allowExternalArguments.description": {
+    "role": "Subtitle",
+    "text": "Use options registered by the source after validation.",
+    "draft": true
+  },
+  "settings.setting.allowManualArguments.warning": {
+    "role": "DialogMessage",
+    "text": "Custom options can change the installation and will be validated.",
+    "draft": true
+  },
+  "settings.setting.allowElevation.title": {
+    "role": "Title",
+    "text": "Allow administrator access",
+    "draft": true
+  },
+  "settings.authorization.description": {
+    "role": "Subtitle",
+    "text": "Authorization ends after five minutes of inactivity.",
+    "draft": true
+  },
+  "settings.setting.allowManualArguments.description": {
+    "role": "Subtitle",
+    "text": "Edit installation options in the device list.",
+    "draft": true
+  },
+  "settings.group.adminRequests": {
+    "role": "Title",
+    "text": "Administrator access",
+    "draft": true
+  },
+  "settings.setting.allowManualArguments.title": {
+    "role": "Title",
+    "text": "Allow manual options",
+    "draft": true
+  },
+  "settings.setting.allowExternalArguments.warning": {
+    "role": "DialogMessage",
+    "text": "External options can change the installation and will be validated.",
+    "draft": true
+  },
+  "settings.setting.allowElevation.warning": {
+    "role": "DialogMessage",
+    "text": "When enabled, supported operations can request administrator authorization.",
+    "draft": true
+  },
+  "settings.setting.allowElevation.description": {
+    "role": "Subtitle",
+    "text": "Allow operations to request Windows authorization.",
+    "draft": true
+  },
+  "settings.group.installationRestrictions": {
+    "role": "Title",
+    "text": "Installation limits",
+    "draft": true
+  },
+  "settings.setting.allowExternalArguments.title": {
+    "role": "Title",
+    "text": "Accept external options",
+    "draft": true
+  },
+  "settings.elevator.integrityVerified": {
+    "role": "Status",
+    "text": "Verified",
+    "draft": true
+  },
+  "settings.elevator.sessionInactive": {
+    "role": "DialogMessage",
+    "text": "No active authorization. The next operation may request it.",
+    "draft": true
+  },
+  "settings.elevator.integrityMissing": {
+    "role": "DialogMessage",
+    "text": "Component not found. Reinstall the app.",
+    "draft": true
+  },
+  "settings.elevator.sessionActive": {
+    "role": "DialogMessage",
+    "text": "Authorization is available. It ends after five minutes of inactivity.",
+    "draft": true
+  },
+  "settings.elevator.inspectFailed": {
+    "role": "DialogMessage",
+    "text": "Could not verify. Try again.",
+    "draft": true
+  },
+  "settings.elevator.authFailed": {
+    "role": "DialogMessage",
+    "text": "Authorization did not complete. Try again.",
+    "draft": true
+  },
+  "settings.elevator.authCanceled": {
+    "role": "Status",
+    "text": "Request canceled",
+    "draft": true
+  },
+  "settings.elevator.revokeFailed": {
+    "role": "DialogMessage",
+    "text": "Could not end authorization. Try again.",
+    "draft": true
+  },
+  "settings.elevator.logs.description": {
+    "role": "Subtitle",
+    "text": "Review administrator activity.",
+    "draft": true
+  },
+  "settings.elevator.integrityFailed": {
+    "role": "DialogMessage",
+    "text": "Could not verify. Reinstall the app.",
+    "draft": true
+  },
+  "settings.elevator.sessionBlockedActive": {
+    "role": "DialogMessage",
+    "text": "Requests are blocked; authorization is active. End it to invalidate it.",
+    "draft": true
+  },
+  "settings.elevator.authRevoked": {
+    "role": "DialogMessage",
+    "text": "Authorization ended. The next operation may request it again.",
+    "draft": true
+  },
+  "settings.elevator.policy": {
+    "role": "Title",
+    "text": "View policy",
+    "draft": true
+  },
+  "settings.elevator.policy.description": {
+    "role": "Subtitle",
+    "text": "Review security preferences.",
+    "draft": true
+  },
+  "settings.elevator.logs": {
+    "role": "Title",
+    "text": "Activity",
+    "draft": true
+  },
+  "settings.elevator.authBlocked": {
+    "role": "DialogMessage",
+    "text": "Requests are blocked. Change the preference to allow them.",
+    "draft": true
+  },
+  "settings.elevator.sessionBlocked": {
+    "role": "Status",
+    "text": "Requests blocked",
+    "draft": true
+  },
+  "settings.startup.updates": {
+    "role": "Title",
+    "text": "Updates",
+    "draft": true
+  },
+  "settings.startup.installed": {
+    "role": "Title",
+    "text": "Installed apps",
+    "draft": true
+  },
+  "settings.startup.discover": {
+    "role": "Title",
+    "text": "Discover",
+    "draft": true
+  },
+  "settings.interface.visual.screenshots.title": {
+    "role": "Title",
+    "text": "Screenshots",
+    "draft": true
+  },
+  "settings.interface.backdrop.none": {
+    "role": "Title",
+    "text": "None",
+    "draft": true
+  },
+  "settings.interface.backdrop.alternate": {
+    "role": "Title",
+    "text": "Alternate standard",
+    "draft": true
+  },
+  "settings.interface.backdrop.available": {
+    "role": "Status",
+    "text": "Available",
+    "draft": true
+  },
+  "settings.interface.backdrop.translucentLight": {
+    "role": "Title",
+    "text": "Light transparency",
+    "draft": true
+  },
+  "settings.interface.visual.screenshots.description": {
+    "role": "Subtitle",
+    "text": "Show images in app details.",
+    "draft": true
+  },
+  "settings.interface.backdrop.standard": {
+    "role": "Title",
+    "text": "Standard",
+    "draft": true
+  },
+  "settings.interface.backdrop.unsupported": {
+    "role": "Status",
+    "text": "Unavailable on this device",
+    "draft": true
+  },
+  "settings.interface.visual.icons.description": {
+    "role": "Subtitle",
+    "text": "Show icons in lists, cards, and details.",
+    "draft": true
+  },
+  "settings.interface.backdrop.translucent": {
+    "role": "Title",
+    "text": "Transparent",
+    "draft": true
+  },
+  "settings.interface.visual.icons.title": {
+    "role": "Title",
+    "text": "App icons",
+    "draft": true
+  },
+  "settings.status.themeSaveFailed": {
+    "role": "DialogMessage",
+    "text": "Could not save the theme. The previous preference was kept.",
+    "draft": true
+  },
+  "settings.status.provisioningSaveFailed": {
+    "role": "DialogMessage",
+    "text": "Could not save this preference. The previous value was kept.",
+    "draft": true
+  },
+  "settings.status.searchSaveFailed": {
+    "role": "DialogMessage",
+    "text": "Could not save this preference. The previous value was kept.",
+    "draft": true
+  },
+  "settings.status.searchOn": {
+    "role": "DialogMessage",
+    "text": "Load the storefront after searching.",
+    "draft": true
+  },
+  "settings.status.startupSaveFailed": {
+    "role": "DialogMessage",
+    "text": "Could not save the home page. The previous preference was kept.",
+    "draft": true
+  },
+  "settings.status.backdropApplied": {
+    "role": "DialogMessage",
+    "text": "Window background {backdrop} applied and saved.",
+    "draft": true
+  },
+  "settings.status.provisioningOff": {
+    "role": "Status",
+    "text": "Menu hidden.",
+    "draft": true
+  },
+  "settings.status.optionUnavailable": {
+    "role": "DialogMessage",
+    "text": "The selected value is unavailable for this setting.",
+    "draft": true
+  },
+  "settings.status.searchOff": {
+    "role": "DialogMessage",
+    "text": "Load the storefront when opened.",
+    "draft": true
+  },
+  "settings.status.preferenceSaveFailed": {
+    "role": "DialogMessage",
+    "text": "Could not save. The previous preference was kept.",
+    "draft": true
+  },
+  "settings.status.provisioningOn": {
+    "role": "Status",
+    "text": "Menu enabled.",
+    "draft": true
+  },
+  "settings.status.visualSaveFailed": {
+    "role": "DialogMessage",
+    "text": "Could not save {name}. The previous preference was kept.",
+    "draft": true
+  },
+  "settings.status.themeApplied": {
+    "role": "DialogMessage",
+    "text": "Theme applied and saved on this device.",
+    "draft": true
+  },
+  "settings.status.preferenceApplied": {
+    "role": "Status",
+    "text": "Preference applied.",
+    "draft": true
+  },
+  "settings.status.visualSaved": {
+    "role": "Status",
+    "text": "Saved",
+    "draft": true
+  },
+  "settings.status.startupApplied": {
+    "role": "Status",
+    "text": "The app will open to {page}.",
+    "draft": true
+  },
+  "settings.status.backdropSaveFailed": {
+    "role": "DialogMessage",
+    "text": "Could not save the window background. The previous preference was kept.",
+    "draft": true
+  },
+  "settings.search.summary.other": {
+    "role": "DialogMessage",
+    "text": "{count} options found. Select to open a setting.",
+    "draft": true
+  },
+  "settings.search.accessibleName": {
+    "role": "DialogMessage",
+    "text": "{title}, {category}",
+    "draft": true
+  },
+  "settings.search.summary.one": {
+    "role": "DialogMessage",
+    "text": "1 option found. Select to open this setting.",
+    "draft": true
+  }
+}
