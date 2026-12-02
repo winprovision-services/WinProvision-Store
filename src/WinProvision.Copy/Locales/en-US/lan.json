@@ -554,5 +554,10 @@
     "text": "Open logs",
     "draft": true,
     "role": "Action"
+  },
+  "lan.client.syncedItem": {
+    "text": "Synced",
+    "draft": true,
+    "role": "Status"
   }
 }

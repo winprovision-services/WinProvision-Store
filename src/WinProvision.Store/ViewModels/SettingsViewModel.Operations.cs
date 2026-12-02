@@ -2,10 +2,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Core.Models;
 using WinProvision.Core.Services;
+using WinProvision.Copy;
 using WinProvision.Store.Services;
 namespace WinProvision.Store.ViewModels;
 public sealed partial class SettingsViewModel
 {
+    private string? _activeUpdateSubtitleKey;
+    private CopyArgument[] _activeUpdateSubtitleArguments = [];
+
     private readonly ApplicationPreferencesService _preferences;
     private readonly InstallationPreferencesService _installation;
     private readonly IDesktopIntegrationService _desktop;
@@ -20,7 +24,8 @@ public sealed partial class SettingsViewModel
     private string? _downloadedUpdateInstallerPath;
     private bool _hasCheckedForUpdates;
     public Task EnsureUpdateCheckAsync() => _hasCheckedForUpdates ? Task.CompletedTask : CheckUpdateCommand.ExecuteAsync(null);
-    public string VersionText => $"Versão {AppUpdateService.GetCurrentVersion().ToString(3)}";
+    public string VersionText => _copy.Get(new("settings.general.version"),
+        CopyArgument.Text("version", AppUpdateService.GetCurrentVersion().ToString(3)));
     public bool LaunchAtStartup => _preferences.LaunchAtStartup;
     public string LogDirectoryPath => _appLog.LogDirectory;
     public string LogMinimumLevelName
@@ -64,7 +69,7 @@ public sealed partial class SettingsViewModel
         set
         {
             if (value == _preferences.UseViperOfficeDownload) return;
-            Run(() => _preferences.SetUseViperOfficeDownload(value), "Mecanismo de download offline do Office salvo.");
+            Run(() => _preferences.SetUseViperOfficeDownload(value), "settings.operations.office.status.saved");
             OnPropertyChanged();
         }
     }
@@ -74,7 +79,7 @@ public sealed partial class SettingsViewModel
         set
         {
             if (Enum.TryParse<WinGetEnginePreference>(value, out var engine) && engine != _installation.PreferredWinGetEngine)
-                Run(() => _installation.SetPreferredWinGetEngine(engine), _copy.Get(new("settings.developer.engine.saved")));
+                Run(() => _installation.SetPreferredWinGetEngine(engine), "settings.developer.engine.saved");
             OnPropertyChanged();
             OnPropertyChanged(nameof(WinGetEngineDescription));
         }
@@ -85,7 +90,7 @@ public sealed partial class SettingsViewModel
         WinGetEnginePreference.Automatic => "settings.developer.engine.automatic.description",
         _ => "settings.developer.engine.command.description"
     }));
-    [ObservableProperty] public partial string UpdateSubtitle { get; set; } = "Ainda não verificado.";
+    [ObservableProperty] public partial string UpdateSubtitle { get; set; } = string.Empty;
     public AppUpdateWorkflowState UpdateState => _updateWorkflow.State;
     public bool IsUpdateBusy => UpdateState is AppUpdateWorkflowState.Checking
         or AppUpdateWorkflowState.Downloading or AppUpdateWorkflowState.Applying;
@@ -107,6 +112,19 @@ public sealed partial class SettingsViewModel
     public event EventHandler? RestartRequested;
     partial void OnUpdateProgressChanged(double value) => RefreshGeneralUpdateAction();
 
+    private void SetUpdateSubtitle(string key, params CopyArgument[] arguments)
+    {
+        _activeUpdateSubtitleKey = key;
+        _activeUpdateSubtitleArguments = arguments;
+        RenderUpdateSubtitle();
+    }
+
+    private void RenderUpdateSubtitle()
+    {
+        if (_activeUpdateSubtitleKey is not null)
+            UpdateSubtitle = _copy.Get(new(_activeUpdateSubtitleKey), _activeUpdateSubtitleArguments);
+    }
+
     private async Task CheckUpdateAsync(CancellationToken cancellationToken)
     {
         _hasCheckedForUpdates = true;
@@ -116,7 +134,7 @@ public sealed partial class SettingsViewModel
         _downloadedUpdateInstallerPath = null;
         try
         {
-            UpdateSubtitle = "Verificando…";
+            SetUpdateSubtitle("settings.general.update.status.checking");
             NotifyUpdateState();
             var result = await _updater.CheckForUpdateAsync(
                 cancellationToken, _preferences.IncludePrereleaseAppUpdates);
@@ -130,7 +148,7 @@ public sealed partial class SettingsViewModel
             if (!result.Success)
             {
                 _updateWorkflow.CompleteCheck(updateAvailable: false);
-                UpdateSubtitle = "Sem conexão ou não foi possível consultar as versões.";
+                SetUpdateSubtitle("settings.general.update.status.unavailable");
                 NotifyUpdateState();
                 return;
             }
@@ -138,29 +156,31 @@ public sealed partial class SettingsViewModel
             if (!result.UpdateAvailable)
             {
                 _updateWorkflow.CompleteCheck(updateAvailable: false);
-                UpdateSubtitle = "Atualizado";
+                SetUpdateSubtitle("settings.general.update.status.current");
                 NotifyUpdateState();
                 return;
             }
 
             _pendingUpdate = result;
             _updateWorkflow.CompleteCheck(updateAvailable: true);
-            UpdateSubtitle = result.LatestVersion is not null
-                ? $"Nova versão {result.LatestVersion.ToString(3)} disponível"
-                : "Novo build nightly disponível";
+            if (result.LatestVersion is { } latestVersion)
+                SetUpdateSubtitle("settings.general.update.status.available",
+                    CopyArgument.Text("version", latestVersion.ToString(3)));
+            else
+                SetUpdateSubtitle("settings.general.update.status.nightly");
             NotifyUpdateState();
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             _updateWorkflow.CancelCheck();
-            UpdateSubtitle = "Verificação de atualizações cancelada.";
+            SetUpdateSubtitle("settings.general.update.status.checkCanceled");
             NotifyUpdateState();
         }
         catch (Exception ex)
         {
             WinProvisionLog.Error(ex, "Settings.CheckUpdate");
             _updateWorkflow.CompleteCheck(updateAvailable: false);
-            UpdateSubtitle = "Não foi possível verificar atualizações.";
+            SetUpdateSubtitle("settings.general.update.status.checkFailed");
             NotifyUpdateState();
         }
     }
@@ -173,7 +193,7 @@ public sealed partial class SettingsViewModel
         _updateWorkflow.BeginDownload();
         NotifyUpdateState();
         UpdateProgress = 0;
-        UpdateSubtitle = "Baixando a atualização WinUI...";
+        SetUpdateSubtitle("settings.general.update.status.downloading");
         string? setupPath = null;
         var progress = new Progress<double>(fraction => UpdateProgress = Math.Clamp(fraction, 0, 1));
 
@@ -184,20 +204,20 @@ public sealed partial class SettingsViewModel
             _downloadedUpdateInstallerPath = setupPath;
             setupPath = null;
             _updateWorkflow.CompleteDownload();
-            UpdateSubtitle = "Download verificado. Confirme para fechar e aplicar a atualização.";
+            SetUpdateSubtitle("settings.general.update.status.ready");
             NotifyUpdateState();
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             _updateWorkflow.CancelDownload();
-            UpdateSubtitle = "Download da atualização cancelado.";
+            SetUpdateSubtitle("settings.general.update.status.downloadCanceled");
             NotifyUpdateState();
         }
         catch (Exception exception)
         {
             WinProvisionLog.Error(exception, "Settings.DownloadUpdate");
             _updateWorkflow.FailDownload();
-            UpdateSubtitle = "Falha ao baixar e preparar a atualização.";
+            SetUpdateSubtitle("settings.general.update.status.downloadFailed");
             NotifyUpdateState();
         }
         finally
@@ -219,22 +239,23 @@ public sealed partial class SettingsViewModel
         NotifyUpdateState();
         try
         {
-            if (!await _presentation.ConfirmAsync("Aplicar atualização?",
-                    "O download foi verificado. O WinProvision Store será fechado; o instalador externo atualizará o aplicativo e o abrirá novamente.",
-                    "Fechar e atualizar", "Agora não"))
+            if (!await _presentation.ConfirmAsync(_copy.Get(new("settings.general.update.confirm.title")),
+                    _copy.Get(new("settings.general.update.confirm.message")),
+                    _copy.Get(new("settings.general.update.confirm.action")),
+                    _copy.Get(new("settings.general.update.confirm.cancel"))))
             {
                 _updateWorkflow.CancelApply();
-                UpdateSubtitle = "Atualização não aplicada. Você pode confirmar novamente quando estiver pronto.";
+                SetUpdateSubtitle("settings.general.update.status.notApplied");
                 NotifyUpdateState();
                 return;
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            UpdateSubtitle = "Preparando a atualização e a autorização necessária...";
+            SetUpdateSubtitle("settings.general.update.status.applying");
             await AppUpdateService.ScheduleSilentInstallAndRestartAsync(setupPath, "WinProvision.Store.exe", cancellationToken);
             _downloadedUpdateInstallerPath = null;
             _updateWorkflow.CompleteApply();
-            UpdateSubtitle = "Atualização preparada. O aplicativo será fechado e reiniciado.";
+            SetUpdateSubtitle("settings.general.update.status.applied");
             NotifyUpdateState();
             await Task.Delay(TimeSpan.FromMilliseconds(500), CancellationToken.None);
             RestartRequested?.Invoke(this, EventArgs.Empty);
@@ -242,7 +263,7 @@ public sealed partial class SettingsViewModel
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             _updateWorkflow.CancelApply();
-            UpdateSubtitle = "Aplicação da atualização cancelada.";
+            SetUpdateSubtitle("settings.general.update.status.applyCanceled");
             NotifyUpdateState();
         }
         catch (Exception exception)
@@ -252,7 +273,7 @@ public sealed partial class SettingsViewModel
                 TryDeleteUpdateInstaller(failedPath);
             _downloadedUpdateInstallerPath = null;
             _updateWorkflow.FailApply();
-            UpdateSubtitle = "Falha ao preparar a atualização. Verifique novamente para tentar outra vez.";
+            SetUpdateSubtitle("settings.general.update.status.applyFailed");
             NotifyUpdateState();
         }
     }
@@ -287,7 +308,7 @@ public sealed partial class SettingsViewModel
                 && uri.Scheme == Uri.UriSchemeHttps && uri.Host == "github.com")
                 await _desktop.OpenUriAsync(uri);
         }
-        catch (Exception ex) { WinProvisionLog.Error(ex, "Settings.OpenRelease"); UpdateSubtitle = "Não foi possível abrir a página da release."; }
+        catch (Exception ex) { WinProvisionLog.Error(ex, "Settings.OpenRelease"); SetUpdateSubtitle("settings.general.update.status.releaseFailed"); }
     }
     private void DarkTheme() => ApplyTheme(AppThemePreference.Dark);
     private void SystemTheme() => ApplyTheme(AppThemePreference.System);
@@ -301,29 +322,31 @@ public sealed partial class SettingsViewModel
                 : await _backgroundUpdates.ConfigureApplicationStartupAsync(enabled);
             if (!result.Item1)
             {
-                StatusText = result.Item2 ?? "Não foi possível configurar a inicialização elevada.";
+                SetCopyStatus("settings.general.startup.status.failed");
                 return;
             }
             _preferences.SetLaunchAtStartup(enabled);
-            StatusText = enabled ? "Inicialização elevada e minimizada ativada." : "Inicialização automática desativada.";
+            SetCopyStatus(enabled
+                ? "settings.general.startup.status.enabled"
+                : "settings.general.startup.status.disabled");
             OnPropertyChanged(nameof(LaunchAtStartup));
         }
         catch (Exception ex)
         {
             WinProvisionLog.Error(ex, "Settings.ChangeStartup");
-            StatusText = "Não foi possível configurar a inicialização automática.";
+            SetCopyStatus("settings.general.startup.status.failed");
         }
     }
     private async Task ResetPreferencesAsync()
     {
         bool confirmed = await _presentation.ConfirmAsync(
-            "Restaurar padrões?",
-            "Serão restaurados o tema, o plano de fundo, as preferências visuais de pacotes, a página inicial, a inicialização do Windows e os métodos de instalação e atualização. Preferências de notificações, manutenção agendada, gerenciadores de pacotes, configurações portáteis e dados de conta não serão alterados.",
-            "Restaurar padrões");
+            _copy.Get(new("settings.general.reset.confirm.title")),
+            _copy.Get(new("settings.general.reset.confirm.message")),
+            _copy.Get(new("settings.general.reset.confirm.action")));
         if (!confirmed)
             return;
 
-        Run(() => { ApplyTheme(AppThemePreference.System); _preferences.SetBackdropPreference(WindowBackdropCatalog.Default.Document.Default); SelectedBackdropOption = BackdropOptions.Single(option => option.Id == WindowBackdropCatalog.Default.Document.Default); ResetPackageVisualPreferences(); SelectedStartupPageOption = StartupPageOptions.Single(option => option.Page == ApplicationStartupPage.Discover); _preferences.SetLaunchAtStartup(false); _installation.SetPreferredWinGetEngine(WinGetEnginePreference.WingetCli); }, "Configurações restauradas para os padrões originais.");
+        Run(() => { ApplyTheme(AppThemePreference.System); _preferences.SetBackdropPreference(WindowBackdropCatalog.Default.Document.Default); SelectedBackdropOption = BackdropOptions.Single(option => option.Id == WindowBackdropCatalog.Default.Document.Default); ResetPackageVisualPreferences(); SelectedStartupPageOption = StartupPageOptions.Single(option => option.Page == ApplicationStartupPage.Discover); _preferences.SetLaunchAtStartup(false); _installation.SetPreferredWinGetEngine(WinGetEnginePreference.WingetCli); }, "settings.general.reset.status.done");
         NotifyPreferences();
     }
     private async Task ClearCacheAsync()
@@ -332,33 +355,33 @@ public sealed partial class SettingsViewModel
         {
             await _cache.ClearAsync();
             AsyncImage.ClearCache();
-            StatusText = "Caches locais de busca, instalação e imagens limpos.";
+            SetCopyStatus("settings.operations.cache.status.cleared");
         }
-        catch (Exception ex) { WinProvisionLog.Error(ex, "Settings.ClearCache"); StatusText = "Não foi possível limpar os caches."; }
+        catch (Exception ex) { WinProvisionLog.Error(ex, "Settings.ClearCache"); SetCopyStatus("settings.operations.cache.status.failed"); }
     }
     private async Task RefreshCatalogAsync(CancellationToken token)
     {
-        StatusText = "Buscando a versão mais recente do catálogo...";
+        SetCopyStatus("settings.operations.catalog.status.refreshing");
         try
         {
             int count = await _cache.RefreshCatalogAsync(token);
-            StatusText = $"Catálogo atualizado: {count:N0} aplicativos. Instaladores e imagens em cache foram preservados.";
+            SetCopyPluralStatus("settings.operations.catalog.status.updated", count);
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { StatusText = "Atualização do catálogo cancelada."; }
-        catch (Exception ex) { WinProvisionLog.Error(ex, "Settings.RefreshCatalog"); StatusText = "Não foi possível atualizar o catálogo. Os dados anteriores foram mantidos."; }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { SetCopyStatus("settings.operations.catalog.status.canceled"); }
+        catch (Exception ex) { WinProvisionLog.Error(ex, "Settings.RefreshCatalog"); SetCopyStatus("settings.operations.catalog.status.failed"); }
     }
     private void OpenLogs() => Run(() =>
     {
         string path = _appLog.LogDirectory;
         Directory.CreateDirectory(path);
         _desktop.OpenFolder(path);
-    }, "Pasta de logs aberta.");
+    }, "settings.operations.logs.status.opened");
 
     private void CopyLogsPath()
     {
-        StatusText = _settingsClipboard?.TrySetText(_appLog.LogDirectory) == true
-            ? "Caminho da pasta de logs copiado."
-            : "Não foi possível copiar o caminho da pasta de logs.";
+        SetCopyStatus(_settingsClipboard?.TrySetText(_appLog.LogDirectory) == true
+            ? "settings.operations.logs.status.pathCopied"
+            : "settings.operations.logs.status.copyFailed");
     }
 
     private async Task ExportLogsAsync(CancellationToken cancellationToken)
@@ -370,16 +393,16 @@ public sealed partial class SettingsViewModel
             if (path is null)
                 return;
             await AppLogExportService.ExportRedactedZipAsync(_appLog.LogDirectory, path, cancellationToken);
-            StatusText = "Logs exportados em um arquivo ZIP com redação.";
+            SetCopyStatus("settings.operations.logs.status.exported");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            StatusText = "Exportação dos logs cancelada.";
+            SetCopyStatus("settings.operations.logs.status.exportCanceled");
         }
         catch (Exception exception)
         {
             WinProvisionLog.Error(exception, "Settings.ExportLogs");
-            StatusText = "Não foi possível exportar os logs.";
+            SetCopyStatus("settings.operations.logs.status.exportFailed");
         }
     }
 
@@ -388,12 +411,12 @@ public sealed partial class SettingsViewModel
         try
         {
             await _appLog.CleanupAsync();
-            StatusText = "Logs fora do prazo ou do limite de armazenamento removidos.";
+            SetCopyStatus("settings.operations.logs.status.cleaned");
         }
         catch (Exception exception)
         {
             WinProvisionLog.Error(exception, "Settings.CleanLogs");
-            StatusText = "Não foi possível limpar os logs antigos.";
+            SetCopyStatus("settings.operations.logs.status.cleanFailed");
         }
     }
 
@@ -406,21 +429,21 @@ public sealed partial class SettingsViewModel
             OnPropertyChanged(nameof(LogMinimumLevelName));
             OnPropertyChanged(nameof(LogRetentionDays));
             OnPropertyChanged(nameof(LogMaximumMegabytes));
-            StatusText = "Preferências dos registros salvas.";
+            SetCopyStatus("settings.operations.logs.status.preferencesSaved");
         }
         catch (Exception exception)
         {
             WinProvisionLog.Error(exception, "Settings.SaveLogPreferences");
-            StatusText = "Não foi possível salvar as preferências dos registros.";
+            SetCopyStatus("settings.operations.logs.status.preferencesFailed");
             OnPropertyChanged(nameof(LogMinimumLevelName));
             OnPropertyChanged(nameof(LogRetentionDays));
             OnPropertyChanged(nameof(LogMaximumMegabytes));
         }
     }
-    private void Run(Action action, string status)
+    private void Run(Action action, string statusKey)
     {
-        try { action(); StatusText = status; }
-        catch (Exception ex) { WinProvisionLog.Error(ex, "Settings.Preferences"); StatusText = "Não foi possível aplicar a configuração."; }
+        try { action(); SetCopyStatus(statusKey); }
+        catch (Exception ex) { WinProvisionLog.Error(ex, "Settings.Preferences"); SetCopyStatus("settings.operations.status.applyFailed"); }
     }
     private void NotifyPreferences() { OnPropertyChanged(nameof(LaunchAtStartup)); OnPropertyChanged(nameof(SelectedWinGetEngineName)); OnPropertyChanged(nameof(WinGetEngineDescription)); }
     public async Task ShutdownAsync()

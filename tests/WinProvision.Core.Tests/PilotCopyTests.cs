@@ -704,6 +704,34 @@ public sealed class PilotCopyTests
     }
 
     [Fact]
+    public void SettingsOperationsUseCatalogForVisibleStatusAndConfirmation()
+    {
+        const string relative = "ViewModels/SettingsViewModel.Operations.cs";
+        string source = File.ReadAllText(FileFromStore(relative));
+        Match literal = Regex.Match(source,
+            @"(?:UpdateSubtitle|StatusText)\s*=\s*(?:\$?@?)""(?<text>(?!settings\.)[^""]*[A-Za-zÀ-ÿ][^""]*)""");
+        Assert.False(literal.Success,
+            $"{relative}: literal visível detectado: \"{literal.Groups["text"].Value}\"");
+
+        literal = Regex.Match(source,
+            @"_presentation\.ConfirmAsync\(\s*""(?<text>[^""]*[A-Za-zÀ-ÿ][^""]*)""");
+        Assert.False(literal.Success,
+            $"{relative}: literal visível detectado: \"{literal.Groups["text"].Value}\"");
+
+        literal = Regex.Match(source,
+            @"Run\([^\r\n]*,[ \t]*""(?<text>(?!settings\.)[^""\r\n]*[A-Za-zÀ-ÿ][^""\r\n]*)""[ \t]*\);");
+        Assert.False(literal.Success,
+            $"{relative}: literal visível detectado: \"{literal.Groups["text"].Value}\"");
+        Assert.Contains("settings.operations.logs.status.opened", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("Pasta de logs aberta.", source, StringComparison.Ordinal);
+
+        string lan = File.ReadAllText(FileFromStore("ViewModels/SettingsViewModel.Lan.cs"));
+        Assert.Contains("lan.client.syncedItem", lan, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sincronizado", lan, StringComparison.Ordinal);
+        Assert.DoesNotContain("Assinatura não verificada.", lan, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void MigratedCSharpPresentationSinksDoNotRenderCopyLiterals()
     {
         AssertXamlHasNoCopyLiterals("Controls/DiscoverShowcase.xaml", ["★"]);

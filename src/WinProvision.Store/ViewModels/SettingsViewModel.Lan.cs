@@ -621,7 +621,7 @@ public sealed partial class SettingsViewModel
             (bool allowManualArguments, bool allowExternalArguments) = GetLanArgumentPreferences();
             IReadOnlyList<LanInstallerSyncItem> syncItems = result.Items
                 ?? result.Installers.Select(installer => new LanInstallerSyncItem(installer.Availability.Installer,
-                    installer, "Sincronizado")).ToArray();
+                    installer, _copy.Get(new("lan.client.syncedItem")))).ToArray();
             foreach (LanInstallerSyncItem item in syncItems)
             {
                 if (item.CachedInstaller is null)
@@ -631,7 +631,7 @@ public sealed partial class SettingsViewModel
                 }
                 LanInstallerSecurityInfo security = item.CachedInstaller.SecurityInfo
                     ?? new LanInstallerSecurityInfo(item.CachedInstaller.Availability.Installer.Sha256,
-                        "Assinatura não verificada.", false);
+                        _copy.Get(new("lan.details.signatureUnverified")), false);
                 LanClientInstallers.Add(new LanInstallerOptionViewModel(
                     item.CachedInstaller, security, _copy, allowManualArguments, allowExternalArguments));
             }

@@ -131,6 +131,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _noticeDismissals = noticeDismissals ?? new NoticeDismissalStore();
         _copy = copy ?? App.CurrentApp.Services.GetRequiredService<ICopyProvider>();
         _elevationCatalog = new(_copy);
+        SetUpdateSubtitle("settings.general.update.status.notChecked");
         SetCacheUsageText(_copy.Get(new("settings.cache.status.notMeasured")));
         LoadOperationSettings();
         ReloadLocalizedInterfaceOptions();
@@ -142,10 +143,13 @@ public sealed partial class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(ThemeOptions));
             OnPropertyChanged(nameof(StartupPageOptions));
             OnPropertyChanged(nameof(WinGetEngineDescription));
+            OnPropertyChanged(nameof(VersionText));
             OnPropertyChanged(nameof(SearchResultSummary));
             OnSearchTextChanged(SearchText);
             if (_activeStatusKey is not null)
                 RenderActiveCopyStatus();
+            if (_activeUpdateSubtitleKey is not null)
+                RenderUpdateSubtitle();
             _isInitializing = true;
             string selectedBackdropId = SelectedBackdropOption?.Id ?? _preferences.BackdropPreference;
             SelectedThemeOption = ThemeOptions.First(option => option.Preference == _themeService.Preference);
@@ -188,6 +192,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         _activeStatusKey = key;
         _activeStatusArguments = arguments;
         _activeStatusCount = null;
+        RenderActiveCopyStatus();
+    }
+
+    private void SetCopyPluralStatus(string key, decimal count, params CopyArgument[] arguments)
+    {
+        _activeStatusKey = key;
+        _activeStatusArguments = arguments;
+        _activeStatusCount = count;
         RenderActiveCopyStatus();
     }
 

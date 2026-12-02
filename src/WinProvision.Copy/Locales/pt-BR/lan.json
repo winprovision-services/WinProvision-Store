@@ -443,5 +443,9 @@
   "lan.action.openLogs": {
     "role": "Action",
     "text": "Abrir logs"
+  },
+  "lan.client.syncedItem": {
+    "role": "Status",
+    "text": "Sincronizado"
   }
 }
