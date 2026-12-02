@@ -1,0 +1,564 @@
+{
+  "fase": "14b",
+  "snapshot": "estado Fase 14 imediatamente antes da migração Fase 14b",
+  "files_scanned": {
+    "count": 23,
+    "denominator": 23,
+    "pattern": "src/WinProvision.Store/**/(Settings*.xaml|Settings*.cs), incluindo Settings.xaml"
+  },
+  "counts": {
+    "outside_catalog": 52,
+    "by_section": [
+      {
+        "section": "Geral",
+        "count": 31
+      },
+      {
+        "section": "Operações",
+        "count": 17
+      },
+      {
+        "section": "Desenvolvedor",
+        "count": 4
+      },
+      {
+        "section": "não confirmado",
+        "count": 1
+      }
+    ]
+  },
+  "guard": "PilotCopyTests.SettingsCatalogPanelsDoNotRenderVisibleLiterals mais leitura dos sinks StatusText/UpdateSubtitle/ConfirmAsync em SettingsViewModel.Operations.cs",
+  "items": [
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 23,
+      "section": "Geral",
+      "scenario": "Ao exibir a versão do aplicativo",
+      "role": "subtítulo",
+      "text": "Versão {version}",
+      "origin": "montado_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 88,
+      "section": "Geral",
+      "scenario": "Após a ação terminar",
+      "role": "subtítulo",
+      "text": "Ainda não verificado.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 119,
+      "section": "Geral",
+      "scenario": "Ao consultar, baixar ou aplicar atualização",
+      "role": "subtítulo",
+      "text": "Verificando…",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 133,
+      "section": "Geral",
+      "scenario": "Ao consultar, baixar ou aplicar atualização",
+      "role": "subtítulo",
+      "text": "Sem conexão ou não foi possível consultar as versões.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 141,
+      "section": "Geral",
+      "scenario": "Ao consultar, baixar ou aplicar atualização",
+      "role": "subtítulo",
+      "text": "Atualizado",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 148,
+      "section": "Geral",
+      "scenario": "Ao consultar, baixar ou aplicar atualização",
+      "role": "subtítulo",
+      "text": "Nova versão {version} disponível",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 148,
+      "section": "Geral",
+      "scenario": "Ao consultar, baixar ou aplicar atualização",
+      "role": "subtítulo",
+      "text": "Novo build nightly disponível",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 156,
+      "section": "Geral",
+      "scenario": "Ao consultar, baixar ou aplicar atualização",
+      "role": "subtítulo",
+      "text": "Verificação de atualizações cancelada.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 163,
+      "section": "Geral",
+      "scenario": "Ao consultar, baixar ou aplicar atualização",
+      "role": "subtítulo",
+      "text": "Não foi possível verificar atualizações.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 176,
+      "section": "Geral",
+      "scenario": "Ao consultar, baixar ou aplicar atualização",
+      "role": "subtítulo",
+      "text": "Baixando a atualização WinUI...",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 187,
+      "section": "Geral",
+      "scenario": "Ao consultar, baixar ou aplicar atualização",
+      "role": "subtítulo",
+      "text": "Download verificado. Confirme para fechar e aplicar a atualização.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 193,
+      "section": "Geral",
+      "scenario": "Ao consultar, baixar ou aplicar atualização",
+      "role": "subtítulo",
+      "text": "Download da atualização cancelado.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 200,
+      "section": "Geral",
+      "scenario": "Ao consultar, baixar ou aplicar atualização",
+      "role": "subtítulo",
+      "text": "Falha ao baixar e preparar a atualização.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 222,
+      "section": "Geral",
+      "scenario": "Ao confirmar atualização ou restauração de padrões",
+      "role": "título",
+      "text": "Aplicar atualização?",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 223,
+      "section": "Geral",
+      "scenario": "Ao confirmar atualização ou restauração de padrões",
+      "role": "mensagem",
+      "text": "O download foi verificado. O WinProvision Store será fechado; o instalador externo atualizará o aplicativo e o abrirá novamente.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 224,
+      "section": "Geral",
+      "scenario": "Ao confirmar atualização ou restauração de padrões",
+      "role": "ação",
+      "text": "Fechar e atualizar",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 224,
+      "section": "Geral",
+      "scenario": "Ao confirmar atualização ou restauração de padrões",
+      "role": "ação",
+      "text": "Agora não",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 227,
+      "section": "Geral",
+      "scenario": "Ao consultar, baixar ou aplicar atualização",
+      "role": "subtítulo",
+      "text": "Atualização não aplicada. Você pode confirmar novamente quando estiver pronto.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 233,
+      "section": "Geral",
+      "scenario": "Ao consultar, baixar ou aplicar atualização",
+      "role": "subtítulo",
+      "text": "Preparando a atualização e a autorização necessária...",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 237,
+      "section": "Geral",
+      "scenario": "Ao consultar, baixar ou aplicar atualização",
+      "role": "subtítulo",
+      "text": "Atualização preparada. O aplicativo será fechado e reiniciado.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 245,
+      "section": "Geral",
+      "scenario": "Ao consultar, baixar ou aplicar atualização",
+      "role": "subtítulo",
+      "text": "Aplicação da atualização cancelada.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 255,
+      "section": "Geral",
+      "scenario": "Ao consultar, baixar ou aplicar atualização",
+      "role": "subtítulo",
+      "text": "Falha ao preparar a atualização. Verifique novamente para tentar outra vez.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 290,
+      "section": "Geral",
+      "scenario": "Ao consultar, baixar ou aplicar atualização",
+      "role": "subtítulo",
+      "text": "Não foi possível abrir a página da release.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 304,
+      "section": "Geral",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Não foi possível configurar a inicialização elevada.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 308,
+      "section": "Geral",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Inicialização elevada e minimizada ativada.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 308,
+      "section": "Geral",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Inicialização automática desativada.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 314,
+      "section": "Geral",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Não foi possível configurar a inicialização automática.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 320,
+      "section": "Geral",
+      "scenario": "Ao confirmar atualização ou restauração de padrões",
+      "role": "título",
+      "text": "Restaurar padrões?",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 321,
+      "section": "Geral",
+      "scenario": "Ao confirmar atualização ou restauração de padrões",
+      "role": "mensagem",
+      "text": "Serão restaurados o tema, o plano de fundo, as preferências visuais de pacotes, a página inicial, a inicialização do Windows e os métodos de instalação e atualização. Preferências de notificações, manutenção agendada, gerenciadores de pacotes, configurações portáteis e dados de conta não serão alterados.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 322,
+      "section": "Geral",
+      "scenario": "Ao confirmar atualização ou restauração de padrões",
+      "role": "ação",
+      "text": "Restaurar padrões",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 326,
+      "section": "Geral",
+      "scenario": "Após a ação terminar",
+      "role": "status",
+      "text": "Configurações restauradas para os padrões originais.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 335,
+      "section": "Operações",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Caches locais de busca, instalação e imagens limpos.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 337,
+      "section": "Operações",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Não foi possível limpar os caches.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 341,
+      "section": "Operações",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Buscando a versão mais recente do catálogo...",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 345,
+      "section": "Operações",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Catálogo atualizado: {count} aplicativos. Instaladores e imagens em cache foram preservados.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 347,
+      "section": "Operações",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Atualização do catálogo cancelada.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 348,
+      "section": "Operações",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Não foi possível atualizar o catálogo. Os dados anteriores foram mantidos.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 355,
+      "section": "Operações",
+      "scenario": "Após a ação terminar",
+      "role": "status",
+      "text": "Pasta de logs aberta.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 360,
+      "section": "Operações",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Caminho da pasta de logs copiado.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 361,
+      "section": "Operações",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Não foi possível copiar o caminho da pasta de logs.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 373,
+      "section": "Operações",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Logs exportados em um arquivo ZIP com redação.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 377,
+      "section": "Operações",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Exportação dos logs cancelada.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 382,
+      "section": "Operações",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Não foi possível exportar os logs.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 391,
+      "section": "Operações",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Logs fora do prazo ou do limite de armazenamento removidos.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 396,
+      "section": "Operações",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Não foi possível limpar os logs antigos.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 409,
+      "section": "Operações",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Preferências dos registros salvas.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 414,
+      "section": "Operações",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Não foi possível salvar as preferências dos registros.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 423,
+      "section": "Operações",
+      "scenario": "Após ação, falha, cancelamento ou atualização de dados",
+      "role": "status",
+      "text": "Não foi possível aplicar a configuração.",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/Views/SettingsPage.xaml",
+      "line": 469,
+      "section": "Desenvolvedor",
+      "scenario": "Na lista de atividade técnica LAN",
+      "role": "detalhe_tecnico",
+      "text": "HTTP",
+      "origin": "literal_XAML",
+      "exception": "visível somente no Expander técnico recolhido"
+    },
+    {
+      "file": "src/WinProvision.Store/Views/SettingsPage.xaml",
+      "line": 503,
+      "section": "Desenvolvedor",
+      "scenario": "Exemplo no campo de endereço do cliente",
+      "role": "dica",
+      "text": "192.168.1.20:8080",
+      "origin": "literal_XAML",
+      "exception": "exemplo de campo; não traduzido por decisão anterior"
+    },
+    {
+      "file": "src/WinProvision.Store/Views/SettingsPage.xaml",
+      "line": 567,
+      "section": "Desenvolvedor",
+      "scenario": "Detalhes do instalador sincronizado",
+      "role": "dado_externo",
+      "text": "Signature (valor variável de security.Signature)",
+      "origin": "binding_dado_externo",
+      "exception": "valor originado do provedor de segurança, fora do catálogo"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Operations.cs",
+      "line": 67,
+      "section": "não confirmado",
+      "scenario": "Setter de preferência sem binding XAML localizado",
+      "role": "status",
+      "text": "Mecanismo de download offline do Office salvo.",
+      "origin": "literal_CSharp",
+      "reason": "Nenhuma referência de interface ao membro UseViperOfficeDownload foi encontrada na busca do escopo"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Lan.cs",
+      "line": 624,
+      "section": "Desenvolvedor",
+      "scenario": "Sincronização sem lista de itens detalhada",
+      "role": "status",
+      "text": "Sincronizado",
+      "origin": "literal_CSharp"
+    },
+    {
+      "file": "src/WinProvision.Store/ViewModels/SettingsViewModel.Lan.cs",
+      "line": 634,
+      "section": "Desenvolvedor",
+      "scenario": "Sem dados de assinatura do instalador",
+      "role": "status técnico",
+      "text": "Assinatura não verificada.",
+      "origin": "literal_CSharp"
+    }
+  ],
+  "post_migration_balance": {
+    "uncataloged_fixed_literals": 2,
+    "items": [
+      {
+        "file": "src/WinProvision.Store/Views/SettingsPage.xaml",
+        "line": 469,
+        "text": "HTTP",
+        "reason": "visível somente dentro dos detalhes técnicos recolhidos"
+      },
+      {
+        "file": "src/WinProvision.Store/Views/SettingsPage.xaml",
+        "line": 503,
+        "text": "192.168.1.20:8080",
+        "reason": "exemplo de campo, mantido sem tradução por decisão anterior"
+      }
+    ],
+    "external_dynamic_values": 1,
+    "external_items": [
+      {
+        "file": "src/WinProvision.Store/Views/SettingsPage.xaml",
+        "line": 567,
+        "binding": "Signature",
+        "source": "security.Signature",
+        "reason": "valor externo variável de segurança do instalador"
+      }
+    ],
+    "formatting_literals": [
+      {
+        "file": "src/WinProvision.Store/Views/SettingsPage.xaml",
+        "line": 454,
+        "text": " · ",
+        "reason": "separador de formatação"
+      },
+      {
+        "file": "src/WinProvision.Store/Views/SettingsPage.xaml",
+        "line": 469,
+        "text": "  ",
+        "reason": "espaço de formatação"
+      }
+    ]
+  }
+}
