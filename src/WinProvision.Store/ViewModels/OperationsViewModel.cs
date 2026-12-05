@@ -69,7 +69,8 @@ public sealed partial class OperationViewModel : ObservableObject, IDisposable
     public double TitleFontSize => Theme.TitleFontSize;
     public double ActionFontSize => Theme.ActionFontSize;
     public double RowIconHeight => Layout.RowIconHeight;
-    public string AccessibleDescription => $"{DisplayTitle} · {PackageAndStatus}";
+    public string AccessibleDescription => _texts.Get(new("operations.queue.accessibleDescription"),
+        CopyArgument.Text("title", DisplayTitle), CopyArgument.Text("packageStatus", PackageAndStatus));
     public OperationActionContext ActionContext
     {
         get
@@ -152,7 +153,10 @@ public sealed partial class OperationViewModel : ObservableObject, IDisposable
         }
     }
 
-    public string PackageAndStatus => string.IsNullOrEmpty(QueueStatusText) ? PackageName : $"{PackageName} · {QueueStatusText}";
+    public string PackageAndStatus => string.IsNullOrEmpty(QueueStatusText)
+        ? PackageName
+        : _texts.Get(new("operations.queue.packageStatus"),
+            CopyArgument.Text("package", PackageName), CopyArgument.Text("status", QueueStatusText));
     public string DescriptionToolTip => _texts.Get(new("operations.menu.item.output"));
     public string TitleToolTip => (Operation.VersionFrom ?? Operation.VersionTo) is { Length: > 0 } version
         ? _texts.Get(new("operation.version"), CopyArgument.Text("package", PackageName), CopyArgument.Text("version", version))

@@ -44,6 +44,7 @@ public sealed partial class SettingsCatalogSettingOption : ObservableObject
     private readonly string _emptyFolderDescription;
     private readonly string _enabledText;
     private readonly string _disabledText;
+    private readonly string? _enabledWithValueTemplate;
     public ElevationSettingDefinition Definition { get; }
     public string Key => Definition.Key;
     public string Title { get; }
@@ -70,7 +71,10 @@ public sealed partial class SettingsCatalogSettingOption : ObservableObject
     public bool HasRiskWarning => !string.IsNullOrWhiteSpace(RiskWarning);
     public bool ToggleValue => bool.TryParse(Value, out bool enabled) && enabled;
     public string StateText => ToggleValue
-        ? string.IsNullOrWhiteSpace(_stateValue) ? _enabledText : $"{_enabledText} · {_stateValue}"
+        ? string.IsNullOrWhiteSpace(_stateValue) || _enabledWithValueTemplate is null
+            ? _enabledText
+            : _enabledWithValueTemplate.Replace("{enabled}", _enabledText, StringComparison.Ordinal)
+                .Replace("{state}", _stateValue, StringComparison.Ordinal)
         : _disabledText;
     public string? Icon => Definition.Icon;
     public bool HasIcon => !string.IsNullOrWhiteSpace(Icon);
@@ -135,6 +139,10 @@ public sealed partial class SettingsCatalogSettingOption : ObservableObject
                     string.Empty, string.Empty, null, false, "none", null, null),
                 title, riskWarning, null, _ => { });
         _emptyFolderDescription = resolveText("operations.folder.noFolder");
+        string enabledWithValueTemplate = resolveText("settings.setting.enabledWithValue");
+        _enabledWithValueTemplate = enabledWithValueTemplate.Contains("{enabled}", StringComparison.Ordinal)
+            && enabledWithValueTemplate.Contains("{state}", StringComparison.Ordinal)
+                ? enabledWithValueTemplate : null;
         string? enabledText = ResolveText(resolveText, definition.EnabledTextKey);
         string? disabledText = ResolveText(resolveText, definition.DisabledTextKey);
         _enabledText = string.IsNullOrWhiteSpace(enabledText)

@@ -1,0 +1,198 @@
+[
+  {
+    "file": "src/WinProvision.Store/MainWindow.xaml",
+    "line": 1,
+    "text": "WinProvision Store",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/MainWindow.xaml",
+    "line": 25,
+    "text": "WinProvision Store",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/MainWindow.xaml",
+    "line": 102,
+    "text": "WinProvision",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/ViewModels/PackageItemViewModel.cs",
+    "line": 17,
+    "text": "SourceLabel",
+    "reason": "Nome de produto Microsoft 365, preservado como marca na origem do pacote",
+    "kind": "csharp-property"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/AccountSyncPage.xaml",
+    "line": 56,
+    "text": "github.com/login/device",
+    "reason": "Endereço fixo de integração externa exibido como link",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/PackageManagersPage.xaml",
+    "line": 225,
+    "text": "Office",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/PackageManagersPage.xaml",
+    "line": 229,
+    "text": "Office",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/PackageManagersPage.xaml",
+    "line": 462,
+    "text": "WinProvision API",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/PackageManagersPage.xaml",
+    "line": 465,
+    "text": "WinProvision API",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/ProvisioningPage.xaml",
+    "line": 138,
+    "text": "Edge",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/ProvisioningPage.xaml",
+    "line": 144,
+    "text": "Word",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/ProvisioningPage.xaml",
+    "line": 145,
+    "text": "Excel",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/ProvisioningPage.xaml",
+    "line": 146,
+    "text": "PowerPoint",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/ProvisioningPage.xaml",
+    "line": 147,
+    "text": "OneNote",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/ProvisioningPage.xaml",
+    "line": 148,
+    "text": "Teams",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/ProvisioningPage.xaml",
+    "line": 150,
+    "text": "OneDrive",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/ProvisioningPage.xaml",
+    "line": 152,
+    "text": "Photoshop",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/ProvisioningPage.xaml",
+    "line": 163,
+    "text": "Microsoft Edge",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/ProvisioningPage.xaml",
+    "line": 170,
+    "text": "Microsoft Edge",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/ProvisioningPage.xaml",
+    "line": 190,
+    "text": "Abrir Copilot",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/ProvisioningPage.xaml",
+    "line": 191,
+    "text": "Abrir Explorador",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/ProvisioningPage.xaml",
+    "line": 192,
+    "text": "Abrir Edge",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/ProvisioningPage.xaml",
+    "line": 193,
+    "text": "Abrir Microsoft Store",
+    "reason": "Literal de marca ou integração de produto",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/ProvisioningPage.xaml",
+    "line": 194,
+    "text": "Abrir Teams",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/ProvisioningPage.xaml",
+    "line": 195,
+    "text": "Abrir Outlook",
+    "reason": "Marca ou nome de produto preservado fora do catálogo",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/SettingsPage.xaml",
+    "line": 469,
+    "text": "HTTP",
+    "reason": "Protocolo técnico somente em detalhes técnicos recolhidos",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/SettingsPage.xaml",
+    "line": 503,
+    "text": "192.168.1.20:8080",
+    "reason": "Exemplo de endereço de campo mantido sem tradução por decisão anterior",
+    "kind": "xaml"
+  },
+  {
+    "file": "src/WinProvision.Store/Views/SettingsPage.xaml",
+    "line": 567,
+    "text": "{Binding Signature}",
+    "reason": "Valor externo variável de assinatura fora do catálogo",
+    "kind": "binding"
+  }
+]

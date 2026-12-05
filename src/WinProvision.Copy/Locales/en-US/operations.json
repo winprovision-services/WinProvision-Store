@@ -243,5 +243,35 @@
     "role": "Hint",
     "text": "Install location unavailable",
     "draft": true
+  },
+  "operations.queue.accessibleDescription": {
+    "role": "Hint",
+    "text": "{title} · {packageStatus}",
+    "draft": true
+  },
+  "operations.queue.packageStatus": {
+    "role": "Hint",
+    "text": "{package} · {status}",
+    "draft": true
+  },
+  "operations.folder.noFolder": {
+    "role": "Hint",
+    "text": "No folder selected",
+    "draft": true
+  },
+  "operations.state.enabled": {
+    "role": "Status",
+    "text": "Enabled",
+    "draft": true
+  },
+  "operations.state.disabled": {
+    "role": "Status",
+    "text": "Disabled",
+    "draft": true
+  },
+  "operations.defaultSuffix": {
+    "role": "Hint",
+    "text": " (default)",
+    "draft": true
   }
 }

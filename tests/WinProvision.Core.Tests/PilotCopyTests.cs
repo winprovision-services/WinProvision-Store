@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Xml;
 using System.Xml.Linq;
 using WinProvision.Copy;
 using WinProvision.Core.Models;
@@ -155,6 +156,63 @@ public sealed class PilotCopyTests
         Assert.Contains("IsExpanded = false", page, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void AllAppSelectorsUseStableSelectionChannels()
+    {
+        string store = Path.Combine(Root, "src", "WinProvision.Store");
+        int comboBoxes = 0;
+        int radioButtons = 0;
+        int toggleSwitches = 0;
+        foreach (string path in Directory.GetFiles(store, "*.xaml", SearchOption.AllDirectories)
+                     .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
+                                 && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)))
+        {
+            XDocument document = XDocument.Load(path);
+            foreach (XElement selector in document.Descendants())
+            {
+                switch (selector.Name.LocalName)
+                {
+                    case "ComboBox":
+                        comboBoxes++;
+                        string? selectedValue = (string?)selector.Attribute("SelectedValue");
+                        string? selectedItem = (string?)selector.Attribute("SelectedItem");
+                        string? selectedPath = (string?)selector.Attribute("SelectedValuePath");
+                        string? selectedIndex = (string?)selector.Attribute("SelectedIndex");
+                        bool stablePath = selectedPath is "Value" or "Tag" or "Id";
+                        bool explicitStableTag = selector.Descendants().Where(element => element.Name.LocalName == "ComboBoxItem")
+                            .All(element => !string.IsNullOrWhiteSpace((string?)element.Attribute("Tag")));
+                        string codeBehind = path + ".cs";
+                        bool codeBehindStableValue = selector.Attribute("SelectionChanged") is not null
+                            && File.Exists(codeBehind)
+                            && (File.ReadAllText(codeBehind).Contains("SourceOption", StringComparison.Ordinal)
+                                || File.ReadAllText(codeBehind).Contains("SortSelector.SelectedValue", StringComparison.Ordinal)
+                                    && File.ReadAllText(codeBehind).Contains("SortBy", StringComparison.Ordinal));
+                        Assert.True(selectedValue is not null && stablePath
+                            || stablePath && explicitStableTag
+                            || selectedItem is not null || selectedIndex is not null && explicitStableTag
+                            || codeBehindStableValue,
+                            $"{Path.GetRelativePath(Root, path)}: ComboBox sem canal de seleção verificável.");
+                        if (selectedValue is not null)
+                            Assert.Contains(selectedPath, new[] { "Value", "Tag", "Id" });
+                        break;
+                    case "RadioButton":
+                        radioButtons++;
+                        break;
+                    case "ToggleSwitch":
+                        toggleSwitches++;
+                        string? isOn = (string?)selector.Attribute("IsOn");
+                        Assert.True(isOn is "True" or "False" || isOn?.StartsWith("{Binding ", StringComparison.Ordinal) == true
+                            || isOn?.StartsWith("{x:Bind ", StringComparison.Ordinal) == true,
+                            $"{Path.GetRelativePath(Root, path)}: ToggleSwitch deve usar bool, não texto exibido.");
+                        break;
+                }
+            }
+        }
+        Assert.Equal(38, comboBoxes);
+        Assert.Equal(0, radioButtons);
+        Assert.Equal(17, toggleSwitches);
+    }
+
     [Theory]
     [InlineData("pt-BR")]
     [InlineData("en-US")]
@@ -195,6 +253,7 @@ public sealed class PilotCopyTests
             "ViewModels/CollectionsPackageScreenProvider.cs", "Views/ProvisioningPage.xaml", "ViewModels/ProvisioningViewModel.cs",
             "ViewModels/SettingsViewModel.cs", "ViewModels/SettingsViewModel.Lan.cs", "Views/SettingsPage.xaml", "Views/SettingsPage.xaml.cs",
             "Views/OfficePage.xaml", "Views/OfficePreferencesPage.xaml", "Views/OfficePreferencesPage.xaml.cs",
+            "ViewModels/SettingsCatalogOptions.cs",
             "ViewModels/OfficeViewModel.cs", "ViewModels/OfficePackageScreenProvider.cs", "Services/OfficePageCatalogService.cs",
             "Assets/office-page.json", "Views/AccountSyncPage.xaml", "Views/AccountSyncPage.xaml.cs",
             "ViewModels/AccountSyncViewModel.cs", "ViewModels/CloudBackupFileRow.cs",
@@ -702,6 +761,182 @@ public sealed class PilotCopyTests
         Assert.DoesNotContain("{Binding Title, ElementName=Root}", navigation, StringComparison.Ordinal);
         Assert.DoesNotContain("{Binding Description, ElementName=Root}", navigation, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void AppWideXamlVisibleLiteralsAreEitherCatalogBindingsOrExactExceptions()
+    {
+        string store = Path.Combine(Root, "src", "WinProvision.Store");
+        string exceptionPath = Path.Combine(Root, "tests", "WinProvision.Core.Tests", "VisibleTextExceptions.json");
+        using JsonDocument exceptionDocument = JsonDocument.Parse(File.ReadAllText(exceptionPath));
+        VisibleTextException[] exceptions = exceptionDocument.RootElement.EnumerateArray()
+            .Select(item => new VisibleTextException(
+                item.GetProperty("file").GetString()!,
+                item.GetProperty("line").GetInt32(),
+                item.GetProperty("text").GetString()!,
+                item.GetProperty("reason").GetString()!,
+                item.GetProperty("kind").GetString()!))
+            .ToArray();
+        var allowed = exceptions.Where(item => item.Kind == "xaml")
+            .ToDictionary(item => $"{item.File}:{item.Line}:{item.Text}", StringComparer.Ordinal);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        string[] visibleAttributes = [
+            "Text", "Content", "Header", "Title", "Description", "PlaceholderText", "ToolTip",
+            "ToolTipService.ToolTip", "AutomationProperties.Name", "AutomationProperties.HelpText",
+            "PrimaryButtonText", "SecondaryButtonText", "CloseButtonText", "Message", "ErrorMessage",
+            "OnContent", "OffContent"
+        ];
+
+        foreach (string path in Directory.GetFiles(store, "*.xaml", SearchOption.AllDirectories)
+                     .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
+                                 && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)))
+        {
+            string relative = Path.GetRelativePath(Root, path).Replace('\\', '/');
+            XDocument document = XDocument.Load(path, LoadOptions.SetLineInfo);
+            foreach (XElement element in document.Descendants())
+            foreach (XAttribute attribute in element.Attributes())
+            {
+                string property = attribute.Name.LocalName;
+                string text = attribute.Value.Trim();
+                if (!visibleAttributes.Contains(property, StringComparer.Ordinal)
+                    || text.Length == 0 || text.StartsWith("{", StringComparison.Ordinal)
+                    || !text.Any(char.IsLetterOrDigit))
+                    continue;
+
+                int line = ((IXmlLineInfo)element).LineNumber;
+                string id = $"{relative}:{line}:{text}";
+                Assert.True(allowed.ContainsKey(id), $"{relative}:{line}: literal visível fora do catálogo: \"{text}\"");
+                seen.Add(id);
+            }
+
+            foreach (XElement element in document.Descendants().Where(element => !element.HasElements
+                         && element.Name.LocalName is "TextBlock" or "Run" or "Button" or "HyperlinkButton"
+                             or "MenuFlyoutItem" or "ComboBoxItem" or "ToggleSwitch"))
+            {
+                string text = element.Value.Trim();
+                if (text.Length == 0 || !text.Any(char.IsLetter)) continue;
+                int line = ((IXmlLineInfo)element).LineNumber;
+                string id = $"{relative}:{line}:{text}";
+                Assert.True(allowed.ContainsKey(id), $"{relative}:{line}: texto XAML visível fora do catálogo: \"{text}\"");
+                seen.Add(id);
+            }
+        }
+
+        foreach (VisibleTextException exception in exceptions.Where(item => item.Kind == "binding"))
+        {
+            string path = Path.Combine(Root, exception.File.Replace('/', Path.DirectorySeparatorChar));
+            Assert.Contains(exception.Text, File.ReadAllText(path), StringComparison.Ordinal);
+            seen.Add($"{exception.File}:{exception.Line}:{exception.Text}");
+        }
+        Assert.All(allowed.Keys, key => Assert.Contains(key, seen));
+    }
+
+    [Fact]
+    public void AppWideXamlLiteralGuardDetectsAttributeAndElementTextMutations()
+    {
+        const string mutated = "<Page xmlns=\"urn:test\"><TextBlock Text=\"Literal de mutação\"/><Button>Outro literal</Button></Page>";
+        XDocument document = XDocument.Parse(mutated, LoadOptions.SetLineInfo);
+        string[] visible = document.Descendants()
+            .SelectMany(element => element.Attributes().Where(attribute => attribute.Name.LocalName == "Text")
+                .Select(attribute => attribute.Value)
+                .Concat(element.Name.LocalName == "Button" && !element.HasElements
+                    ? new[] { element.Value.Trim() } : Array.Empty<string>()))
+            .ToArray();
+        Assert.Contains("Literal de mutação", visible);
+        Assert.Contains("Outro literal", visible);
+    }
+
+    [Fact]
+    public void AppWideBoundViewModelAndModelTextExpressionsUseCatalogs()
+    {
+        string store = Path.Combine(Root, "src", "WinProvision.Store");
+        var boundProperties = new HashSet<string>(StringComparer.Ordinal);
+        using JsonDocument exceptionDocument = JsonDocument.Parse(File.ReadAllText(
+            Path.Combine(Root, "tests", "WinProvision.Core.Tests", "VisibleTextExceptions.json")));
+        var productExceptions = exceptionDocument.RootElement.EnumerateArray()
+            .Where(item => item.GetProperty("kind").GetString() == "csharp-property")
+            .Select(item => $"{item.GetProperty("file").GetString()}:{item.GetProperty("line").GetInt32()}:{item.GetProperty("text").GetString()}")
+            .ToHashSet(StringComparer.Ordinal);
+        var seenProductExceptions = new HashSet<string>(StringComparer.Ordinal);
+        string[] visibleAttributes = [
+            "Text", "Content", "Header", "Title", "Description", "PlaceholderText", "ToolTip",
+            "ToolTipService.ToolTip", "AutomationProperties.Name", "AutomationProperties.HelpText",
+            "PrimaryButtonText", "SecondaryButtonText", "CloseButtonText", "Message", "ErrorMessage",
+            "OnContent", "OffContent"
+        ];
+        foreach (string path in Directory.GetFiles(store, "*.xaml", SearchOption.AllDirectories)
+                     .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
+                                 && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)))
+        {
+            XDocument xaml = XDocument.Load(path);
+            foreach (XAttribute attribute in xaml.Descendants().Attributes()
+                         .Where(attribute => visibleAttributes.Contains(attribute.Name.LocalName, StringComparer.Ordinal)))
+            foreach (Match binding in Regex.Matches(attribute.Value, @"\{(?:Binding|x:Bind)\s+(?:ViewModel\.)?(?<property>[A-Za-z_]\w*)"))
+                boundProperties.Add(binding.Groups["property"].Value);
+            foreach (XAttribute displayPath in xaml.Descendants().Attributes()
+                         .Where(attribute => attribute.Name.LocalName == "DisplayMemberPath"))
+                boundProperties.Add(displayPath.Value);
+        }
+
+        string[] sourceFiles = Directory.GetFiles(store, "*.cs", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
+                        && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        var declarations = sourceFiles.SelectMany(path => Regex.Matches(File.ReadAllText(path),
+                @"public\s+string\??\s+(?<name>\w+)\s*=>\s*(?<expression>[^;]+);")
+            .Select(match => match.Groups["name"].Value))
+            .GroupBy(name => name, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+        foreach (string path in sourceFiles)
+        {
+            string source = File.ReadAllText(path);
+            foreach (Match property in Regex.Matches(source,
+                         @"public\s+string\??\s+(?<name>\w+)\s*=>\s*(?<expression>[^;]+);"))
+            {
+                string relative = Path.GetRelativePath(Root, path).Replace('\\', '/');
+                int line = source[..property.Index].Count(character => character == '\n') + 1;
+                string exceptionKey = $"{relative}:{line}:{property.Groups["name"].Value}";
+                if (productExceptions.Contains(exceptionKey))
+                {
+                    seenProductExceptions.Add(exceptionKey);
+                    continue;
+                }
+                if (!boundProperties.Contains(property.Groups["name"].Value)
+                    || declarations[property.Groups["name"].Value] != 1
+                    || !HasUncatalogedTextConstruction(property.Groups["expression"].Value))
+                    continue;
+                Assert.Fail($"{relative}:{line}: propriedade de texto ligada à interface montada fora do catálogo: {property.Groups["name"].Value}");
+            }
+        }
+        Assert.All(productExceptions, key => Assert.Contains(key, seenProductExceptions));
+    }
+
+    [Theory]
+    [InlineData("$\"{title} · {status}\"", true)]
+    [InlineData("\"Texto visível\"", true)]
+    [InlineData("_copy.Get(new(\"common.status\"))", false)]
+    [InlineData("Template.Replace(\"{value}\", value)", false)]
+    public void BoundTextConstructionMutationCasesAreRecognized(string expression, bool expected)
+    {
+        Assert.Equal(expected, HasUncatalogedTextConstruction(expression));
+    }
+
+    private static bool HasUncatalogedTextConstruction(string expression)
+    {
+        bool constructsText = Regex.IsMatch(expression, @"\$@?""")
+            || Regex.IsMatch(expression, @"^\s*""[^""]*[A-Za-zÀ-ÿ][^""]*""")
+            || Regex.IsMatch(expression, @"(?:\?|:|=>|return|\+)\s*@?""[^""]*[A-Za-zÀ-ÿ][^""]*""");
+        bool usesCopy = Regex.IsMatch(expression,
+            @"(?:_copy|_texts|copy|copyProvider|CopyProvider|Texts)\.(?:Get|Plural)\s*\(")
+            || expression.Contains("GetText(", StringComparison.Ordinal)
+            || expression.Contains("ResolveText(", StringComparison.Ordinal)
+            || expression.Contains("Copy(", StringComparison.Ordinal)
+            || expression.Contains("formatRepeat?.Invoke", StringComparison.Ordinal)
+            || expression.Contains("EmptyState(", StringComparison.Ordinal)
+            || expression.Contains("Template.Replace(", StringComparison.Ordinal);
+        return constructsText && !usesCopy;
+    }
+
+    private sealed record VisibleTextException(string File, int Line, string Text, string Reason, string Kind);
 
     [Fact]
     public void SettingsOperationsUseCatalogForVisibleStatusAndConfirmation()

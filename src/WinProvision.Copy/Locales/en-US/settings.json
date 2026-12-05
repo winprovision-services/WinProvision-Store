@@ -1606,5 +1606,6 @@
   "settings.operations.logs.status.cleanFailed": { "role": "Status", "text": "Could not remove old records.", "draft": true },
   "settings.operations.logs.status.preferencesSaved": { "role": "Status", "text": "Preferences saved.", "draft": true },
   "settings.operations.logs.status.preferencesFailed": { "role": "Status", "text": "Could not save preferences.", "draft": true },
-  "settings.operations.status.applyFailed": { "role": "Status", "text": "Could not apply setting.", "draft": true }
+  "settings.operations.status.applyFailed": { "role": "Status", "text": "Could not apply setting.", "draft": true },
+  "settings.setting.enabledWithValue": { "role": "Hint", "text": "{enabled} · {state}", "draft": true }
 }

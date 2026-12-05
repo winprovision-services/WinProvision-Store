@@ -202,5 +202,29 @@
   "operations.tooltip.installLocationMissing": {
     "text": "Local de instalação indisponível",
     "role": "Hint"
+  },
+  "operations.queue.accessibleDescription": {
+    "text": "{title} · {packageStatus}",
+    "role": "Hint"
+  },
+  "operations.queue.packageStatus": {
+    "text": "{package} · {status}",
+    "role": "Hint"
+  },
+  "operations.folder.noFolder": {
+    "text": "Nenhuma pasta selecionada",
+    "role": "Hint"
+  },
+  "operations.state.enabled": {
+    "text": "Ativado",
+    "role": "Status"
+  },
+  "operations.state.disabled": {
+    "text": "Desativado",
+    "role": "Status"
+  },
+  "operations.defaultSuffix": {
+    "text": " (padrão)",
+    "role": "Hint"
   }
 }

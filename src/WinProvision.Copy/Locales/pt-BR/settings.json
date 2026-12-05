@@ -1606,5 +1606,6 @@
   "settings.operations.logs.status.cleanFailed": { "role": "Status", "text": "Falha ao remover registros.", "draft": true },
   "settings.operations.logs.status.preferencesSaved": { "role": "Status", "text": "Preferências salvas.", "draft": true },
   "settings.operations.logs.status.preferencesFailed": { "role": "Status", "text": "Falha ao salvar preferências.", "draft": true },
-  "settings.operations.status.applyFailed": { "role": "Status", "text": "Não foi possível aplicar.", "draft": true }
+  "settings.operations.status.applyFailed": { "role": "Status", "text": "Não foi possível aplicar.", "draft": true },
+  "settings.setting.enabledWithValue": { "role": "Hint", "text": "{enabled} · {state}" }
 }
