@@ -54,10 +54,14 @@ public sealed partial class CopyProvider : ICopyProvider
     public const string English = "en-US";
     private static readonly IReadOnlyDictionary<string, string> Portuguese = Load(DefaultLanguage);
     private static readonly IReadOnlyDictionary<string, string> AmericanEnglish = Load(English);
-    private volatile string _language = DefaultLanguage;
+    private const string LanguageEnvironmentVariable = "WINPROVISION_LANGUAGE";
+    private volatile string _language = ResolveInitialLanguage(Environment.GetEnvironmentVariable(LanguageEnvironmentVariable));
 
     public string Language => _language;
     public event EventHandler? Changed;
+
+    internal static string ResolveInitialLanguage(string? language) =>
+        string.Equals(language, English, StringComparison.OrdinalIgnoreCase) ? English : DefaultLanguage;
 
     public void SetLanguage(string language)
     {
