@@ -204,6 +204,16 @@
     "text": "Remove item",
     "draft": true
   },
+  "empty.operations.title": {
+    "role": "Title",
+    "text": "No technical details",
+    "draft": true
+  },
+  "empty.operations.subtitle": {
+    "role": "Subtitle",
+    "text": "This operation produced no output.",
+    "draft": true
+  },
   "operations.output.copy": {
     "role": "Action",
     "text": "Copy",
