@@ -100,7 +100,13 @@ public sealed partial class CopyProvider : ICopyProvider
     private static string Format(string text, string language, CopyArgument[] arguments)
     {
         var culture = CultureInfo.GetCultureInfo(language);
-        var values = arguments.ToDictionary(argument => argument.Name, StringComparer.Ordinal);
+        var values = new Dictionary<string, CopyArgument>(StringComparer.Ordinal);
+        foreach (CopyArgument argument in arguments)
+        {
+            if (!values.TryAdd(argument.Name, argument))
+                throw new ArgumentException($"Copy argument '{argument.Name}' was supplied more than once.", nameof(arguments));
+        }
+
         return Placeholder().Replace(text, match => values.TryGetValue(match.Groups[1].Value, out CopyArgument value)
             ? value.Format(culture)
             : throw new FormatException(match.Value));

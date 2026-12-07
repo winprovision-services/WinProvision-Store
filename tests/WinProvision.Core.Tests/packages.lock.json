@@ -376,6 +376,9 @@
           "WinProvision.Providers.WinGet.Com": "[1.0.0, )"
         }
       },
+      "winprovision.copy": {
+        "type": "Project"
+      },
       "winprovision.core": {
         "type": "Project",
         "dependencies": {
