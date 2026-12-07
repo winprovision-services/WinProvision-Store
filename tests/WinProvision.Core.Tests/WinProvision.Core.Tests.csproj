@@ -10,6 +10,9 @@
   <ItemGroup>
     <ProjectReference Include="../../src/WinProvision.Copy/WinProvision.Copy.csproj" />
     <Compile Include="../../src/WinProvision.Store/Services/OperationCopy.cs" Link="OperationCopy.cs" />
+    <Compile Include="../../src/WinProvision.Store/Services/ElevationSettingsCatalogService.cs" Link="Services/ElevationSettingsCatalogService.cs" />
+    <EmbeddedResource Include="../../src/WinProvision.Store/Assets/elevation-settings.json" LogicalName="WinProvision.Store.Assets.elevation-settings.json" />
+    <EmbeddedResource Include="../../src/WinProvision.Store/Assets/Localization/elevation-settings.pt-BR.json" LogicalName="WinProvision.Store.Assets.Localization.elevation-settings.pt-BR.json" WithCulture="false" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
