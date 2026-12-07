@@ -68,7 +68,7 @@ public sealed partial class CopyProvider : ICopyProvider
     }
 
     public static PluralForm GetPluralForm(string language, decimal count) =>
-        language == DefaultLanguage ? Math.Truncate(count) is 0 or 1 ? PluralForm.One : PluralForm.Other
+        language == DefaultLanguage ? count == 1 ? PluralForm.One : PluralForm.Other
             : count == 1 && decimal.GetBits(count)[3] == 0 ? PluralForm.One : PluralForm.Other;
 
     public string Get(CopyKey key, params CopyArgument[] arguments) =>

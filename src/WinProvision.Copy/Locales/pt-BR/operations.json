@@ -5,7 +5,7 @@
   },
   "operation.install.completed": {
     "role": "Title",
-    "text": "Instalação concluída"
+    "text": "Instalado"
   },
   "operation.update.running": {
     "role": "Title",
@@ -13,7 +13,7 @@
   },
   "operation.update.completed": {
     "role": "Title",
-    "text": "Atualização concluída"
+    "text": "Atualizado"
   },
   "operation.uninstall.running": {
     "role": "Title",
@@ -21,7 +21,7 @@
   },
   "operation.uninstall.completed": {
     "role": "Title",
-    "text": "Remoção concluída"
+    "text": "Removido"
   },
   "operation.download.running": {
     "role": "Title",
@@ -29,7 +29,7 @@
   },
   "operation.download.completed": {
     "role": "Title",
-    "text": "Download concluído"
+    "text": "Baixado"
   },
   "operation.queued": {
     "role": "Status",

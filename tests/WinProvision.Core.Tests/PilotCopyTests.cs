@@ -74,8 +74,18 @@ public sealed class PilotCopyTests
         copy.SetLanguage("en-US");
         copy.SetLanguage("fr-FR");
         Assert.Equal(["Operations", "Operações"], results);
-        Assert.Equal(PluralForm.One, CopyProvider.GetPluralForm("pt-BR", 0));
+        Assert.Equal(PluralForm.Other, CopyProvider.GetPluralForm("pt-BR", 0));
         Assert.Equal(PluralForm.Other, CopyProvider.GetPluralForm("en-US", 0));
+    }
+
+    [Fact]
+    public void ZeroCollectionCountUsesPluralCatalogForms()
+    {
+        var copy = new CopyProvider();
+        Assert.Equal("0 aplicativos na coleção", copy.Plural(new("collections.subtitle"), 0));
+
+        copy.SetLanguage("en-US");
+        Assert.Equal("0 apps in the collection", copy.Plural(new("collections.subtitle"), 0));
     }
 
     [Fact]
@@ -404,59 +414,37 @@ public sealed class PilotCopyTests
     }
 
     [Fact]
-    public void PackageKeysUsePortugueseFallbackInEnglish()
+    public void EnglishHistoryAndPackageCatalogsUseEnglishCopy()
     {
-        var portuguese = new CopyProvider();
-        var english = new CopyProvider();
-        english.SetLanguage("en-US");
-        var catalog = ReadCatalog("pt-BR");
-        foreach (string key in catalog.Keys.Where(key => key.StartsWith("packages.", StringComparison.Ordinal)))
-        {
-            if (key is "packages.location.default" or "packages.sourceDescription") continue;
-            CopyArgument[] arguments = Placeholders(catalog[key].Text)
-                .Select(name => CopyArgument.Text(name.Trim('{', '}'), "valor"))
-                .ToArray();
-            Assert.Equal(portuguese.Get(new(key), arguments), english.Get(new(key), arguments));
-        }
-        Assert.Equal("System default location", english.Get(new("packages.location.default")));
-        Assert.Equal("Manager: source", english.Get(new("packages.sourceDescription"),
+        var copy = new CopyProvider();
+        copy.SetLanguage("en-US");
+
+        Assert.Equal("History", copy.Get(new("history.tab.history")));
+        Assert.Equal("No operations found", copy.Get(new("empty.history.title")));
+        Assert.Equal("Package details", copy.Get(new("packages.details.title")));
+        Assert.Equal("Close", copy.Get(new("packages.action.closeEsc")));
+        Assert.Equal("Copy checksum", copy.Get(new("packages.action.copyHash")));
+        Assert.Equal("System default location", copy.Get(new("packages.location.default")));
+        Assert.Equal("Manager: source", copy.Get(new("packages.sourceDescription"),
             CopyArgument.Text("manager", "Manager"), CopyArgument.Text("source", "source")));
+        Assert.Equal("Undo", copy.Get(new("history.action.undo")));
     }
 
-    [Fact]
-    public void HistoryKeysUsePortugueseFallbackInEnglish()
+    [Theory]
+    [InlineData("pt-BR", "operation.install.completed", "Instalado")]
+    [InlineData("pt-BR", "operation.update.completed", "Atualizado")]
+    [InlineData("pt-BR", "operation.uninstall.completed", "Removido")]
+    [InlineData("pt-BR", "operation.download.completed", "Baixado")]
+    [InlineData("en-US", "operation.install.completed", "Installed")]
+    [InlineData("en-US", "operation.update.completed", "Updated")]
+    [InlineData("en-US", "operation.uninstall.completed", "Uninstalled")]
+    [InlineData("en-US", "operation.download.completed", "Downloaded")]
+    public void CompletedOperationLabelsUseConciseLocalizedText(string language, string key, string expected)
     {
-        var portuguese = new CopyProvider();
-        var english = new CopyProvider();
-        english.SetLanguage("en-US");
-        var catalog = ReadCatalog("pt-BR");
-        foreach (string key in catalog.Keys.Where(key => key.StartsWith("history.", StringComparison.Ordinal)
-                                                           && !key.EndsWith(".one", StringComparison.Ordinal)
-                                                           && !key.EndsWith(".other", StringComparison.Ordinal)))
-        {
-            CopyArgument[] arguments = Placeholders(catalog[key].Text)
-                .Where(name => name != "{count}")
-                .Select(name => CopyArgument.Text(name.Trim('{', '}'), "valor"))
-                .ToArray();
-            if (catalog.ContainsKey(key + ".one") && catalog.ContainsKey(key + ".other"))
-            {
-                foreach (int count in new[] { 1, 2 })
-                    Assert.Equal(portuguese.Plural(new(key), count, arguments), english.Plural(new(key), count, arguments));
-            }
-            else
-                Assert.Equal(portuguese.Get(new(key), arguments), english.Get(new(key), arguments));
-        }
-        foreach (string stem in catalog.Keys.Where(key => key.StartsWith("history.", StringComparison.Ordinal)
-                                                            && key.EndsWith(".one", StringComparison.Ordinal))
-                     .Select(key => key[..key.LastIndexOf('.')]).Distinct(StringComparer.Ordinal))
-        {
-            CopyArgument[] arguments = Placeholders(catalog[stem + ".other"].Text)
-                .Where(name => name != "{count}")
-                .Select(name => CopyArgument.Text(name.Trim('{', '}'), "valor"))
-                .ToArray();
-            foreach (int count in new[] { 1, 2 })
-                Assert.Equal(portuguese.Plural(new(stem), count, arguments), english.Plural(new(stem), count, arguments));
-        }
+        var copy = new CopyProvider();
+        copy.SetLanguage(language);
+
+        Assert.Equal(expected, copy.Get(new(key)));
     }
 
     [Fact]

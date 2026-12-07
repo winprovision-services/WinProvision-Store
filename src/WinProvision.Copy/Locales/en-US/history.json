@@ -1,22 +1,22 @@
 {
   "empty.history.title": {
     "role": "Title",
-    "text": "Nenhuma operação encontrada",
+    "text": "No operations found",
     "draft": true
   },
   "empty.history.subtitle": {
     "role": "Subtitle",
-    "text": "Ajustar os filtros ou aguardar novas operações.",
+    "text": "Adjust the filters or wait for new operations.",
     "draft": true
   },
   "history.action.undo": {
     "role": "Action",
-    "text": "Desfazer",
+    "text": "Undo",
     "draft": true
   },
   "history.filter.source.all": {
     "role": "Hint",
-    "text": "Todas as origens",
+    "text": "All sources",
     "draft": true
   },
   "history.time.date": {
@@ -26,27 +26,27 @@
   },
   "history.action.repeat": {
     "role": "Action",
-    "text": "Repetir",
+    "text": "Repeat",
     "draft": true
   },
   "history.filter.status.label": {
     "role": "Hint",
-    "text": "Filtrar por status",
+    "text": "Filter by status",
     "draft": true
   },
   "history.time.hours.other": {
     "role": "Hint",
-    "text": "há {count} horas",
+    "text": "{count} hours ago",
     "draft": true
   },
   "history.status.repeatFailed": {
     "role": "Status",
-    "text": "Não foi possível repetir",
+    "text": "Could not repeat the operation",
     "draft": true
   },
   "history.time.days.other": {
     "role": "Hint",
-    "text": "há {count} dias",
+    "text": "{count} days ago",
     "draft": true
   },
   "history.version.to": {
@@ -61,57 +61,57 @@
   },
   "history.confirm.revert.action": {
     "role": "Action",
-    "text": "Reverter",
+    "text": "Revert",
     "draft": true
   },
   "history.type.uninstall": {
     "role": "Status",
-    "text": "Desinstalação",
+    "text": "Uninstall",
     "draft": true
   },
   "history.type.update": {
     "role": "Status",
-    "text": "Atualização",
+    "text": "Update",
     "draft": true
   },
   "history.confirm.clear.other": {
     "role": "Subtitle",
-    "text": "Remover {count} registros e suas saídas?",
+    "text": "Remove {count} records and their output?",
     "draft": true
   },
   "history.confirm.undoInstall.title": {
     "role": "Title",
-    "text": "Desfazer instalação",
+    "text": "Undo installation",
     "draft": true
   },
   "history.confirm.undoUpdate.title": {
     "role": "Title",
-    "text": "Desfazer atualização",
+    "text": "Undo update",
     "draft": true
   },
   "history.status.undoFailed": {
     "role": "Status",
-    "text": "Não foi possível desfazer",
+    "text": "Could not undo the operation",
     "draft": true
   },
   "history.column.source": {
     "role": "Hint",
-    "text": "Origem",
+    "text": "Source",
     "draft": true
   },
   "history.action.details": {
     "role": "Action",
-    "text": "Detalhes",
+    "text": "Details",
     "draft": true
   },
   "history.technical.expand": {
     "role": "Hint",
-    "text": "Detalhes técnicos",
+    "text": "Technical details",
     "draft": true
   },
   "history.confirm.undoUpdate": {
     "role": "Subtitle",
-    "text": "Reverter {package} para a versão {version}?",
+    "text": "Roll back {package} to version {version}?",
     "draft": true
   },
   "history.time.tooltip": {
@@ -121,42 +121,42 @@
   },
   "history.source.unknown": {
     "role": "Status",
-    "text": "Desconhecida",
+    "text": "Unknown",
     "draft": true
   },
   "history.confirm.clear.one": {
     "role": "Subtitle",
-    "text": "Remover {count} registro e suas saídas?",
+    "text": "Remove {count} record and its output?",
     "draft": true
   },
   "history.type.install": {
     "role": "Status",
-    "text": "Instalação",
+    "text": "Install",
     "draft": true
   },
   "history.action.remove": {
     "role": "Action",
-    "text": "Remover",
+    "text": "Remove",
     "draft": true
   },
   "history.tab.technicalDetails": {
     "role": "Title",
-    "text": "Detalhes técnicos",
+    "text": "Technical details",
     "draft": true
   },
   "history.status.cleared": {
     "role": "Status",
-    "text": "Histórico limpo",
+    "text": "History cleared",
     "draft": true
   },
   "history.status.undoVersionUnavailable": {
     "role": "Status",
-    "text": "Versão anterior indisponível",
+    "text": "Previous version unavailable",
     "draft": true
   },
   "history.filter.type.all": {
     "role": "Hint",
-    "text": "Todos os tipos",
+    "text": "All types",
     "draft": true
   },
   "history.type.download": {
@@ -166,32 +166,32 @@
   },
   "history.status.repeatUnavailable": {
     "role": "Status",
-    "text": "Operação indisponível",
+    "text": "Operation unavailable",
     "draft": true
   },
   "history.time.minutes.other": {
     "role": "Hint",
-    "text": "há {count} minutos",
+    "text": "{count} minutes ago",
     "draft": true
   },
   "history.filter.status.all": {
     "role": "Hint",
-    "text": "Todos os status",
+    "text": "All statuses",
     "draft": true
   },
   "history.confirm.package": {
     "role": "Subtitle",
-    "text": "Continuar com {package}?",
+    "text": "Continue with {package}?",
     "draft": true
   },
   "history.confirm.repeatUninstall": {
     "role": "Subtitle",
-    "text": "Desinstalar {package}?",
+    "text": "Uninstall {package}?",
     "draft": true
   },
   "history.time.minutes.one": {
     "role": "Hint",
-    "text": "há {count} minuto",
+    "text": "{count} minute ago",
     "draft": true
   },
   "history.source.named": {
@@ -201,7 +201,7 @@
   },
   "history.filter.type.label": {
     "role": "Hint",
-    "text": "Filtrar por tipo",
+    "text": "Filter by type",
     "draft": true
   },
   "history.version.from": {
@@ -211,67 +211,67 @@
   },
   "history.confirm.uninstall.action": {
     "role": "Action",
-    "text": "Desinstalar",
+    "text": "Uninstall",
     "draft": true
   },
   "history.confirm.clear.title": {
     "role": "Title",
-    "text": "Limpar histórico",
+    "text": "Clear history",
     "draft": true
   },
   "history.time.hours.one": {
     "role": "Hint",
-    "text": "há {count} hora",
+    "text": "{count} hour ago",
     "draft": true
   },
   "history.column.package": {
     "role": "Hint",
-    "text": "Aplicativo",
+    "text": "Package",
     "draft": true
   },
   "history.package.unknown": {
     "role": "Status",
-    "text": "Aplicativo desconhecido",
+    "text": "Unknown app",
     "draft": true
   },
   "history.column.date": {
     "role": "Hint",
-    "text": "Data",
+    "text": "Date",
     "draft": true
   },
   "history.filter.source.label": {
     "role": "Hint",
-    "text": "Filtrar por origem",
+    "text": "Filter by source",
     "draft": true
   },
   "history.time.days.one": {
     "role": "Hint",
-    "text": "há {count} dia",
+    "text": "{count} day ago",
     "draft": true
   },
   "history.action.clear": {
     "role": "Action",
-    "text": "Limpar histórico",
+    "text": "Clear history",
     "draft": true
   },
   "history.tab.history": {
     "role": "Title",
-    "text": "Histórico",
+    "text": "History",
     "draft": true
   },
   "history.column.version": {
     "role": "Hint",
-    "text": "Versão",
+    "text": "Version",
     "draft": true
   },
   "history.column.operation": {
     "role": "Hint",
-    "text": "Operação",
+    "text": "Operation",
     "draft": true
   },
   "history.column.actions": {
     "role": "Hint",
-    "text": "Ações",
+    "text": "Actions",
     "draft": true
   },
   "history.version.range": {
@@ -281,32 +281,32 @@
   },
   "history.output.title": {
     "role": "Title",
-    "text": "Detalhes de {package}",
+    "text": "Details for {package}",
     "draft": true
   },
   "history.search.placeholder": {
     "role": "Hint",
-    "text": "Pesquisar operações",
+    "text": "Search operations",
     "draft": true
   },
   "history.technical.copy": {
     "role": "Action",
-    "text": "Copiar registro",
+    "text": "Copy record",
     "draft": true
   },
   "history.technical.export": {
     "role": "Action",
-    "text": "Exportar registro",
+    "text": "Export record",
     "draft": true
   },
   "history.technical.source": {
     "role": "Hint",
-    "text": "Origem do registro",
+    "text": "Record source",
     "draft": true
   },
   "history.technical.reload": {
     "role": "Action",
-    "text": "Recarregar",
+    "text": "Reload",
     "draft": true
   },
   "history.details.summary": {
@@ -316,7 +316,7 @@
   },
   "history.confirm.repeatUninstall.title": {
     "role": "Title",
-    "text": "Repetir desinstalação",
+    "text": "Repeat uninstall",
     "draft": true
   }
 }

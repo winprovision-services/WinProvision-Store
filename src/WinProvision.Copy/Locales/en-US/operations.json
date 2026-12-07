@@ -6,7 +6,7 @@
   },
   "operation.install.completed": {
     "role": "Title",
-    "text": "Installation complete",
+    "text": "Installed",
     "draft": true
   },
   "operation.update.running": {
@@ -16,7 +16,7 @@
   },
   "operation.update.completed": {
     "role": "Title",
-    "text": "Update complete",
+    "text": "Updated",
     "draft": true
   },
   "operation.uninstall.running": {
@@ -26,7 +26,7 @@
   },
   "operation.uninstall.completed": {
     "role": "Title",
-    "text": "Uninstall complete",
+    "text": "Uninstalled",
     "draft": true
   },
   "operation.download.running": {
@@ -36,7 +36,7 @@
   },
   "operation.download.completed": {
     "role": "Title",
-    "text": "Download complete",
+    "text": "Downloaded",
     "draft": true
   },
   "operation.queued": {
