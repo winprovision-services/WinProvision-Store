@@ -604,6 +604,11 @@
     "text": "Action not completed",
     "draft": true
   },
+  "collections.default.name": {
+    "role": "Title",
+    "text": "Default collection",
+    "draft": true
+  },
   "collections.error.generic": {
     "role": "Subtitle",
     "text": "Try again later",

@@ -33,7 +33,11 @@ public sealed partial class CollectionProfile : ObservableObject
         Title = string.IsNullOrWhiteSpace(manifest.Name) ? "Coleção" : manifest.Name;
     }
 
-    partial void OnTitleChanged(string value) => Manifest.Name = value;
+    partial void OnTitleChanged(string value)
+    {
+        if (!IsDefault)
+            Manifest.Name = value;
+    }
 
     public ProfileManifest Snapshot()
     {
@@ -315,6 +319,8 @@ public sealed partial class CollectionsViewModel : PageViewModel
     private CollectionProfile AddProfile(ProfileManifest manifest, bool isDefault = false)
     {
         var profile = new CollectionProfile(manifest, isDefault);
+        if (isDefault)
+            profile.Title = _copy.Get(new("collections.default.name"));
         foreach (ProfileAppRef reference in manifest.Apps)
             profile.Items.Add(CreateItem(FromReference(reference), reference));
         profile.PropertyChanged += Profile_PropertyChanged;

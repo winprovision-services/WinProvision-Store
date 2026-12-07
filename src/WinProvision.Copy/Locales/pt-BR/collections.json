@@ -483,6 +483,11 @@
     "role": "Title",
     "text": "Ação não concluída"
   },
+  "collections.default.name": {
+    "role": "Title",
+    "text": "Coleção padrão",
+    "draft": true
+  },
   "collections.error.generic": {
     "role": "Subtitle",
     "text": "Tentar novamente mais tarde"
