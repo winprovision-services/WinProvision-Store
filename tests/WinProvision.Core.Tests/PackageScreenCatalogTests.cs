@@ -1,4 +1,5 @@
 using WinProvision.Core.Models;
+using WinProvision.Copy;
 using Xunit;
 
 namespace WinProvision.Core.Tests;
@@ -21,6 +22,63 @@ public sealed class PackageScreenCatalogTests
         Assert.Equal("Nome", catalog.GetColumn("name").Title);
         Assert.Equal("Recarregar", catalog.GetAction("refresh").Title);
         Assert.False(string.IsNullOrWhiteSpace(catalog.ResolveIcon("winget")));
+    }
+
+    [Fact]
+    public void EmbeddedCopyCatalogsContainAllSharedPackageScreenLabels()
+    {
+        PackageScreenCatalog catalog = PackageScreenCatalog.Default;
+        var copy = new CopyProvider();
+        string[] chromeKeys =
+        [
+            "title", "action.retry", "action.filters", "action.reload", "action.more", "action.primary",
+            "sort.label", "view.list", "view.details", "view.grid", "action.selectAll", "status.card", "status.loading"
+        ];
+
+        foreach (PackageScreenDefinition screen in catalog.Screens)
+        {
+            foreach (string key in chromeKeys)
+                Assert.False(string.IsNullOrWhiteSpace(copy.Get(new($"{screen.Id}.{key}"))), $"{screen.Id}.{key}");
+
+            foreach (string column in screen.Views.List.Columns.Concat(screen.Views.Details.Columns).Distinct(StringComparer.OrdinalIgnoreCase))
+                Assert.False(string.IsNullOrWhiteSpace(copy.Get(new($"{screen.Id}.column.{column}"))), $"{screen.Id}.column.{column}");
+
+            foreach (PackageScreenSidebarSectionDefinition section in screen.Sidebar.Sections)
+            {
+                Assert.False(string.IsNullOrWhiteSpace(copy.Get(new($"{screen.Id}.filter.section.{section.Id}"))),
+                    $"{screen.Id}.filter.section.{section.Id}");
+                if (section.Type.Equals("search-options", StringComparison.OrdinalIgnoreCase))
+                {
+                    Assert.False(string.IsNullOrWhiteSpace(copy.Get(new($"{screen.Id}.filter.searchMode"))),
+                        $"{screen.Id}.filter.searchMode");
+                    foreach (string mode in section.Modes)
+                        Assert.False(string.IsNullOrWhiteSpace(copy.Get(new($"{screen.Id}.filter.mode.{mode}"))),
+                            $"{screen.Id}.filter.mode.{mode}");
+                }
+                if (!section.Type.Equals("sources", StringComparison.OrdinalIgnoreCase))
+                    foreach (PackageScreenSidebarItemDefinition item in section.Items.Where(item =>
+                        !item.Id.Equals("search", StringComparison.OrdinalIgnoreCase)))
+                        Assert.False(string.IsNullOrWhiteSpace(copy.Get(new($"{screen.Id}.filter.{item.Id}"))),
+                            $"{screen.Id}.filter.{item.Id}");
+            }
+
+            Assert.False(string.IsNullOrWhiteSpace(copy.Plural(new($"{screen.Id}.selection"), 1)), $"{screen.Id}.selection.one");
+            Assert.False(string.IsNullOrWhiteSpace(copy.Plural(new($"{screen.Id}.selection"), 2)), $"{screen.Id}.selection.other");
+        }
+
+        Assert.False(string.IsNullOrWhiteSpace(copy.Get(new("office.label.defaultChannel"))));
+        Assert.False(string.IsNullOrWhiteSpace(copy.Plural(new("collections.subtitle"), 1)));
+        Assert.False(string.IsNullOrWhiteSpace(copy.Plural(new("collections.subtitle"), 2)));
+
+        PackageScreenDefinition collections = catalog.Get("collections");
+        IEnumerable<string> collectionActions = new[] { collections.Toolbar.Primary.Action }
+            .Concat(collections.Toolbar.Primary.Menu)
+            .Concat(collections.Toolbar.Overflow)
+            .Concat(collections.Row.ContextActions)
+            .Concat(collections.Sidebar.Sections.SelectMany(section => section.BulkActions))
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+        foreach (string action in collectionActions)
+            Assert.False(string.IsNullOrWhiteSpace(copy.Get(new($"collections.action.{action}"))), $"collections.action.{action}");
     }
 
     [Fact]

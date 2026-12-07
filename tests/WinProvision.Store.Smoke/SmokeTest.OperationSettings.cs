@@ -3,8 +3,10 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.Graphics;
+using WinProvision.Copy;
 using WinProvision.Store.Controls;
 using WinProvision.Core.Services;
+using WinProvision.Store.Services;
 using WinProvision.Store.ViewModels;
 
 namespace WinProvision.Store;
@@ -13,6 +15,18 @@ internal static partial class SmokeTest
 {
     private static void VerifyOperationSettingsRenderer()
     {
+        var copyProvider = new CopyProvider();
+        var elevationCatalog = new ElevationSettingsCatalogService(copyProvider);
+        string enabledWithValueTemplate = elevationCatalog.ResolveText("settings.setting.enabledWithValue");
+        Check(enabledWithValueTemplate.Contains("{enabled}", StringComparison.Ordinal)
+            && enabledWithValueTemplate.Contains("{state}", StringComparison.Ordinal),
+            "Configurações: template de estado preserva placeholders para resolução tardia");
+        copyProvider.SetLanguage(CopyProvider.English);
+        string englishEnabledWithValueTemplate = elevationCatalog.ResolveText("settings.setting.enabledWithValue");
+        Check(englishEnabledWithValueTemplate.Contains("{enabled}", StringComparison.Ordinal)
+            && englishEnabledWithValueTemplate.Contains("{state}", StringComparison.Ordinal),
+            "Configurações: template de estado preserva placeholders em inglês");
+
         var texts = new Dictionary<string, string>
         {
             ["choice.first"] = "Primeira opção",

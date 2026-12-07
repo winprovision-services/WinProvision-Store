@@ -8,6 +8,7 @@ public sealed class ElevationSettingsCatalogService
 {
     private const string CatalogResourceName = "WinProvision.Store.Assets.elevation-settings.json";
     private const string TextResourceName = "WinProvision.Store.Assets.Localization.elevation-settings.pt-BR.json";
+    private const string EnabledWithValueTemplateKey = "settings.setting.enabledWithValue";
     private readonly ICopyProvider? _copy;
 
     public ElevationSettingsCatalogService(ICopyProvider? copy = null)
@@ -24,10 +25,16 @@ public sealed class ElevationSettingsCatalogService
     {
         if (_copy is not null)
         {
-            try { return _copy.Get(new(key)); }
+            CopyArgument[] arguments = key == EnabledWithValueTemplateKey
+                ? [CopyArgument.Text("enabled", "{enabled}"), CopyArgument.Text("state", "{state}")]
+                : [];
+            try { return _copy.Get(new(key), arguments); }
             catch (KeyNotFoundException) { }
             string scopedKey = key.StartsWith("settings.", StringComparison.Ordinal) ? key : $"settings.{key}";
-            try { return _copy.Get(new(scopedKey)); }
+            CopyArgument[] scopedArguments = scopedKey == EnabledWithValueTemplateKey
+                ? [CopyArgument.Text("enabled", "{enabled}"), CopyArgument.Text("state", "{state}")]
+                : [];
+            try { return _copy.Get(new(scopedKey), scopedArguments); }
             catch (KeyNotFoundException) { }
         }
         return Text.TryGetValue(key, out string? value) ? value : key;

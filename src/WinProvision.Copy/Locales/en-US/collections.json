@@ -1,4 +1,114 @@
 {
+  "collections.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Collections"
+  },
+  "collections.action.filters": {
+    "draft": true,
+    "role": "Action",
+    "text": "Filters"
+  },
+  "collections.action.reload": {
+    "draft": true,
+    "role": "Action",
+    "text": "Reload"
+  },
+  "collections.action.more": {
+    "draft": true,
+    "role": "Action",
+    "text": "More actions"
+  },
+  "collections.action.retry": {
+    "draft": true,
+    "role": "Action",
+    "text": "Try again"
+  },
+  "collections.action.primary": {
+    "draft": true,
+    "role": "Action",
+    "text": "Primary action"
+  },
+  "collections.sort.label": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Sort by:"
+  },
+  "collections.view.list": {
+    "draft": true,
+    "role": "Action",
+    "text": "List"
+  },
+  "collections.view.details": {
+    "draft": true,
+    "role": "Action",
+    "text": "Details"
+  },
+  "collections.view.grid": {
+    "draft": true,
+    "role": "Action",
+    "text": "Grid"
+  },
+  "collections.status.card": {
+    "draft": true,
+    "role": "Status",
+    "text": "Status"
+  },
+  "collections.status.loading": {
+    "draft": true,
+    "role": "Status",
+    "text": "Loading packages…"
+  },
+  "collections.column.id": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Identifier"
+  },
+  "collections.column.name": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Name"
+  },
+  "collections.column.source": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Source"
+  },
+  "collections.column.version": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Version"
+  },
+  "collections.filter.section.filters": {
+    "draft": true,
+    "role": "Title",
+    "text": "Filters"
+  },
+  "collections.filter.section.profiles": {
+    "draft": true,
+    "role": "Title",
+    "text": "Profiles"
+  },
+  "collections.filter.section.search": {
+    "draft": true,
+    "role": "Title",
+    "text": "Search options"
+  },
+  "collections.filter.section.sources": {
+    "draft": true,
+    "role": "Title",
+    "text": "Sources"
+  },
+  "collections.selection.one": {
+    "draft": true,
+    "role": "Status",
+    "text": "{count} selected"
+  },
+  "collections.selection.other": {
+    "draft": true,
+    "role": "Status",
+    "text": "{count} selected"
+  },
   "empty.collections.title": {
     "role": "Title",
     "text": "Empty collection",
@@ -12,6 +122,16 @@
   "collections.action.retryFailed": {
     "role": "Action",
     "text": "Retry",
+    "draft": true
+  },
+  "collections.action.cancel": {
+    "role": "Action",
+    "text": "Cancel",
+    "draft": true
+  },
+  "collections.action.select-all": {
+    "role": "Action",
+    "text": "Select all",
     "draft": true
   },
   "collections.hint.retryUnavailable": {
@@ -127,6 +247,36 @@
   "collections.filter.profile": {
     "role": "Hint",
     "text": "Collection",
+    "draft": true
+  },
+  "collections.filter.searchMode": {
+    "role": "Hint",
+    "text": "Search by",
+    "draft": true
+  },
+  "collections.filter.selected": {
+    "role": "Hint",
+    "text": "Selected only",
+    "draft": true
+  },
+  "collections.filter.mode.name": {
+    "role": "Hint",
+    "text": "Name",
+    "draft": true
+  },
+  "collections.filter.mode.id": {
+    "role": "Hint",
+    "text": "Package name",
+    "draft": true
+  },
+  "collections.filter.mode.both": {
+    "role": "Hint",
+    "text": "Name and package",
+    "draft": true
+  },
+  "collections.filter.mode.exact": {
+    "role": "Hint",
+    "text": "Exact match",
     "draft": true
   },
   "collections.action.install": {

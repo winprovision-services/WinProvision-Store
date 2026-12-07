@@ -1,4 +1,76 @@
 {
+  "office.title": {
+    "role": "Title",
+    "text": "Office"
+  },
+  "office.action.filters": {
+    "role": "Action",
+    "text": "Filtros"
+  },
+  "office.action.reload": {
+    "role": "Action",
+    "text": "Recarregar"
+  },
+  "office.action.more": {
+    "role": "Action",
+    "text": "Mais ações"
+  },
+  "office.action.retry": {
+    "role": "Action",
+    "text": "Tentar novamente"
+  },
+  "office.action.primary": {
+    "role": "Action",
+    "text": "Ação principal"
+  },
+  "office.sort.label": {
+    "role": "Hint",
+    "text": "Classificar por:"
+  },
+  "office.view.list": {
+    "role": "Action",
+    "text": "Lista"
+  },
+  "office.view.details": {
+    "role": "Action",
+    "text": "Detalhes"
+  },
+  "office.view.grid": {
+    "role": "Action",
+    "text": "Grade"
+  },
+  "office.status.card": {
+    "role": "Status",
+    "text": "Estado"
+  },
+  "office.status.loading": {
+    "role": "Status",
+    "text": "Carregando apps do Office…"
+  },
+  "office.column.id": {
+    "role": "Hint",
+    "text": "Identificador"
+  },
+  "office.column.name": {
+    "role": "Hint",
+    "text": "Aplicativo"
+  },
+  "office.column.source": {
+    "role": "Hint",
+    "text": "Origem"
+  },
+  "office.column.state": {
+    "role": "Hint",
+    "text": "Estado"
+  },
+  "office.filter.section.selection": {
+    "role": "Title",
+    "text": "Aplicativos"
+  },
+  "office.label.defaultChannel": {
+    "role": "Hint",
+    "text": "Canal padrão"
+  },
   "empty.office.title": {
     "role": "Title",
     "text": "Nenhum aplicativo"

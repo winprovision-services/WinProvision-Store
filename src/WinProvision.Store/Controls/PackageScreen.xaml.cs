@@ -495,8 +495,8 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
         if (option.Kind.Equals("choice", StringComparison.OrdinalIgnoreCase))
         {
             var combo = new ComboBox { Header = Copy($"filter.{option.Id}"), SelectedValuePath = "Tag", Tag = option, HorizontalAlignment = HorizontalAlignment.Stretch };
-            foreach (var choice in option.Values) combo.Items.Add(new ComboBoxItem { Content = Copy(FilterValueKey(option.Id, choice.Id)), Tag = choice.Id });
-            ToolTipService.SetToolTip(combo, option.Values.FirstOrDefault(value => value.Id == option.SelectedValue) is { } selected ? Copy(FilterValueKey(option.Id, selected.Id)) : null);
+            foreach (var choice in option.Values) combo.Items.Add(new ComboBoxItem { Content = GetFilterValueTitle(option, choice), Tag = choice.Id });
+            ToolTipService.SetToolTip(combo, option.Values.FirstOrDefault(value => value.Id == option.SelectedValue) is { } selected ? GetFilterValueTitle(option, selected) : null);
             combo.SetBinding(ComboBox.SelectedValueProperty, new Binding { Source = option, Path = new PropertyPath(nameof(PackageScreenFilterOption.SelectedValue)), Mode = BindingMode.TwoWay });
             combo.SelectionChanged += ChoiceFilter_Changed;
             return combo;
@@ -550,6 +550,11 @@ public sealed partial class PackageScreen : UserControl, ITitleBarSearchTarget
 
     private static string FilterValueKey(string filterId, string valueId) => filterId.Equals("category", StringComparison.OrdinalIgnoreCase)
         ? $"filter.category.value.{valueId}" : $"filter.mode.{valueId}";
+
+    private string GetFilterValueTitle(PackageScreenFilterOption option, PackageScreenFilterValue value) =>
+        option.Id.Equals("profile", StringComparison.OrdinalIgnoreCase)
+            ? value.Title
+            : Copy(FilterValueKey(option.Id, value.Id));
 
     private MenuFlyoutItem CreateActionMenuItem(string actionId)
     {

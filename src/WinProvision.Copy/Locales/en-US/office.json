@@ -1,4 +1,94 @@
 {
+  "office.title": {
+    "draft": true,
+    "role": "Title",
+    "text": "Office"
+  },
+  "office.action.filters": {
+    "draft": true,
+    "role": "Action",
+    "text": "Filters"
+  },
+  "office.action.reload": {
+    "draft": true,
+    "role": "Action",
+    "text": "Reload"
+  },
+  "office.action.more": {
+    "draft": true,
+    "role": "Action",
+    "text": "More actions"
+  },
+  "office.action.retry": {
+    "draft": true,
+    "role": "Action",
+    "text": "Try again"
+  },
+  "office.action.primary": {
+    "draft": true,
+    "role": "Action",
+    "text": "Primary action"
+  },
+  "office.sort.label": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Sort by:"
+  },
+  "office.view.list": {
+    "draft": true,
+    "role": "Action",
+    "text": "List"
+  },
+  "office.view.details": {
+    "draft": true,
+    "role": "Action",
+    "text": "Details"
+  },
+  "office.view.grid": {
+    "draft": true,
+    "role": "Action",
+    "text": "Grid"
+  },
+  "office.status.card": {
+    "draft": true,
+    "role": "Status",
+    "text": "Status"
+  },
+  "office.status.loading": {
+    "draft": true,
+    "role": "Status",
+    "text": "Loading Office apps…"
+  },
+  "office.column.id": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Identifier"
+  },
+  "office.column.name": {
+    "draft": true,
+    "role": "Hint",
+    "text": "App"
+  },
+  "office.column.source": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Source"
+  },
+  "office.column.state": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Status"
+  },
+  "office.filter.section.selection": {
+    "draft": true,
+    "role": "Title",
+    "text": "Apps"
+  },
+  "office.label.defaultChannel": {
+    "draft": true,
+    "role": "Hint",
+    "text": "Default channel"
+  },
   "empty.office.title": {
     "draft": true,
     "role": "Title",

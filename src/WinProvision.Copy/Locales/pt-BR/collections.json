@@ -1,4 +1,92 @@
 {
+  "collections.title": {
+    "role": "Title",
+    "text": "Coleções"
+  },
+  "collections.action.filters": {
+    "role": "Action",
+    "text": "Filtros"
+  },
+  "collections.action.reload": {
+    "role": "Action",
+    "text": "Recarregar"
+  },
+  "collections.action.more": {
+    "role": "Action",
+    "text": "Mais ações"
+  },
+  "collections.action.retry": {
+    "role": "Action",
+    "text": "Tentar novamente"
+  },
+  "collections.action.primary": {
+    "role": "Action",
+    "text": "Ação principal"
+  },
+  "collections.sort.label": {
+    "role": "Hint",
+    "text": "Classificar por:"
+  },
+  "collections.view.list": {
+    "role": "Action",
+    "text": "Lista"
+  },
+  "collections.view.details": {
+    "role": "Action",
+    "text": "Detalhes"
+  },
+  "collections.view.grid": {
+    "role": "Action",
+    "text": "Grade"
+  },
+  "collections.status.card": {
+    "role": "Status",
+    "text": "Estado"
+  },
+  "collections.status.loading": {
+    "role": "Status",
+    "text": "Carregando pacotes…"
+  },
+  "collections.column.id": {
+    "role": "Hint",
+    "text": "Identificador"
+  },
+  "collections.column.name": {
+    "role": "Hint",
+    "text": "Nome"
+  },
+  "collections.column.source": {
+    "role": "Hint",
+    "text": "Origem"
+  },
+  "collections.column.version": {
+    "role": "Hint",
+    "text": "Versão"
+  },
+  "collections.filter.section.filters": {
+    "role": "Title",
+    "text": "Filtros"
+  },
+  "collections.filter.section.profiles": {
+    "role": "Title",
+    "text": "Coleções"
+  },
+  "collections.filter.section.search": {
+    "role": "Title",
+    "text": "Opções de pesquisa"
+  },
+  "collections.filter.section.sources": {
+    "role": "Title",
+    "text": "Fontes"
+  },
+  "collections.selection.one": {
+    "role": "Status",
+    "text": "{count} selecionado"
+  },
+  "collections.selection.other": {
+    "role": "Status",
+    "text": "{count} selecionados"
+  },
   "empty.collections.title": {
     "role": "Title",
     "text": "Coleção vazia"
@@ -10,6 +98,14 @@
   "collections.action.retryFailed": {
     "role": "Action",
     "text": "Tentar novamente"
+  },
+  "collections.action.cancel": {
+    "role": "Action",
+    "text": "Cancelar"
+  },
+  "collections.action.select-all": {
+    "role": "Action",
+    "text": "Selecionar todas"
   },
   "collections.hint.retryUnavailable": {
     "role": "Hint",
@@ -102,6 +198,30 @@
   "collections.filter.profile": {
     "role": "Hint",
     "text": "Coleção"
+  },
+  "collections.filter.searchMode": {
+    "role": "Hint",
+    "text": "Pesquisar por"
+  },
+  "collections.filter.selected": {
+    "role": "Hint",
+    "text": "Somente selecionados"
+  },
+  "collections.filter.mode.name": {
+    "role": "Hint",
+    "text": "Nome"
+  },
+  "collections.filter.mode.id": {
+    "role": "Hint",
+    "text": "Nome do pacote"
+  },
+  "collections.filter.mode.both": {
+    "role": "Hint",
+    "text": "Nome e pacote"
+  },
+  "collections.filter.mode.exact": {
+    "role": "Hint",
+    "text": "Correspondência exata"
   },
   "collections.action.install": {
     "role": "Action",
