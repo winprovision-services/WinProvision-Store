@@ -149,13 +149,13 @@ public sealed partial class SettingsViewModel
     {
         string measurement = usage.Partial ? _copy.Get(new("settings.cache.usage.partial")) : string.Empty;
         return _copy.Plural(new("settings.cache.usage"), usage.Files,
-            CopyArgument.Number("size", usage.Bytes / 1048576m), CopyArgument.Number("count", usage.Files),
+            CopyArgument.Number("size", usage.Bytes / 1048576m),
             CopyArgument.Text("measurement", measurement));
     }
 
     private string DescribeMemory(CacheSettingsSnapshot usage) =>
         _copy.Plural(new("settings.cache.memory"), usage.MemoryImages,
-            CopyArgument.Number("count", usage.MemoryImages), CopyArgument.Number("limit", usage.MemoryBudget / 1048576m));
+            CopyArgument.Number("limit", usage.MemoryBudget / 1048576m));
 
     private void SetCacheUsageText(string text) =>
         (ImagesCacheUsage, CatalogCacheUsage, InstallerCacheUsage, ImagesMemoryUsage) = (text, text, text, text);
