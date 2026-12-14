@@ -14,6 +14,9 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
     - `src/WinProvision.Core/WindowsApi/WindowsInstallerLock.cs` ← `UniGetUI.PackageEngine.Managers.WinGet/Helpers/WindowsInstallerLock.cs`.
     - `src/WinProvision.Core/Storage/ArpRegistryReader.cs` ← `UniGetUI.PackageEngine.PackageManagerClasses/Manager/Helpers/ArpRegistryHelper.cs`.
 
+  - **Arquivos portados (BLOCO-03)**, com cabeçalho de atribuição no topo de cada arquivo:
+    - `src/WinProvision.Engine.Base/Parsing/ProgressLineCollapser.cs` ← `UniGetUI.PackageOperations/ProgressLineCollapser.cs` (lógica de dobragem de linhas de progresso; tipo de linha próprio).
+
 - **Windows Package Manager (`microsoft/winget-cli`)**
   - Copyright (c) Microsoft Corporation — **MIT License**.
   - Origem: https://github.com/microsoft/winget-cli/blob/master/LICENSE
