@@ -13,7 +13,7 @@ public sealed record ToolLocation(string Name, string Version, string Executable
 /// Resolves tools from <c>Tools/&lt;name&gt;/tool.json</c>: locates the binary for the current runtime id
 /// (<c>win-x64</c> / <c>win-arm64</c>) and refuses to return it unless its SHA-256 matches the manifest.
 /// </summary>
-public sealed class ToolRegistry
+public sealed class ToolRegistry : IToolLocator
 {
     private const string ManifestFileName = "tool.json";
     private const int MaxToolNameLength = 64;

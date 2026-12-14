@@ -151,6 +151,8 @@ public sealed class OperationResultsTests
     [Fact]
     public void WinGetNoManifestFoundUsesDocumentedHResult()
     {
-        Assert.Equal(0x8A150014u, (uint)WinGetHResult.NoManifestFound);
+        // Valores oficiais (winget-cli returnCodes.md): 0x8A150014 = NO_APPLICATIONS_FOUND, 0x8A150017 = NO_MANIFEST_FOUND.
+        Assert.Equal(0x8A150017u, (uint)WinGetHResult.NoManifestFound);
+        Assert.Equal(0x8A150014u, (uint)WinGetHResult.NoApplicationsFound);
     }
 }

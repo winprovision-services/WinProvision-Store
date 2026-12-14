@@ -4,9 +4,14 @@
     <Project Path="src/WinProvision.Core/WinProvision.Core.csproj" />
     <Project Path="src/WinProvision.Engine.Base/WinProvision.Engine.Base.csproj" />
   </Folder>
+  <Folder Name="/src/Providers/WinGet/">
+    <Project Path="src/Providers/WinGet/WinGet.Interop/WinGet.Interop.csproj" />
+    <Project Path="src/Providers/WinGet/WinGet.Bootstrap/WinGet.Bootstrap.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WinProvision.Architecture.Tests/WinProvision.Architecture.Tests.csproj" />
     <Project Path="tests/WinProvision.Core.Tests/WinProvision.Core.Tests.csproj" />
     <Project Path="tests/WinProvision.Engine.Tests/WinProvision.Engine.Tests.csproj" />
+    <Project Path="tests/WinProvision.Providers.Tests/WinProvision.Providers.Tests.csproj" />
   </Folder>
 </Solution>

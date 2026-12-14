@@ -17,10 +17,15 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
   - **Arquivos portados (BLOCO-03)**, com cabeçalho de atribuição no topo de cada arquivo:
     - `src/WinProvision.Engine.Base/Parsing/ProgressLineCollapser.cs` ← `UniGetUI.PackageOperations/ProgressLineCollapser.cs` (lógica de dobragem de linhas de progresso; tipo de linha próprio).
 
+  - **Arquivos portados (BLOCO-04)**, com cabeçalho de atribuição no topo de cada arquivo:
+    - `src/Providers/WinGet/WinGet.Bootstrap/WinGetBootstrap.cs` ← `UniGetUI.PackageEngine.Managers.WinGet/WinGetRepair.cs` (sequência de reparo: reset de sources, reinstalação via `Microsoft.WinGet.Client` / `Repair-WinGetPackageManager` e `Reset-AppxPackage`; adaptada para `-EncodedCommand` com re-verificação).
+
 - **Windows Package Manager (`microsoft/winget-cli`)**
   - Copyright (c) Microsoft Corporation — **MIT License**.
   - Origem: https://github.com/microsoft/winget-cli/blob/master/LICENSE
   - Escopo de reuso: tabelas oficiais de `HRESULT` (`0x8A1500XX`), contratos COM (`Microsoft.WindowsPackageManager.ComInterop`) e semântica de opções de CLI.
+  - **Arquivos portados (BLOCO-04)**:
+    - `src/Providers/WinGet/WinGet.Interop/WinGetReturnCodes.cs` ← tabela `returnCodes.md` do winget-cli (commit `000f6b55151cb0f1afd2933bb54c62a4724b9ca8`), 202 códigos `APPINSTALLER_CLI_ERROR_*`, com cabeçalho de atribuição.
 
 ## 2. Ferramentas Isoladas em `Tools/` (Agregação de Binários)
 
