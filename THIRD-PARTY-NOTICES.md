@@ -20,6 +20,13 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
   - **Arquivos portados (BLOCO-04)**, com cabeçalho de atribuição no topo de cada arquivo:
     - `src/Providers/WinGet/WinGet.Bootstrap/WinGetBootstrap.cs` ← `UniGetUI.PackageEngine.Managers.WinGet/WinGetRepair.cs` (sequência de reparo: reset de sources, reinstalação via `Microsoft.WinGet.Client` / `Repair-WinGetPackageManager` e `Reset-AppxPackage`; adaptada para `-EncodedCommand` com re-verificação).
 
+  - **Arquivos portados (BLOCO-07)**, com cabeçalho de atribuição no topo de cada arquivo:
+    - `src/WinProvision.Engine.Base/Parsing/BoxDrawingTableParser.cs` ← `UniGetUI.PackageEngine.Managers.MicrosoftStore/MicrosoftStoreOutput.cs` (`ParseBoxTable` e helpers de tabela com caixa, fusão de células quebradas).
+    - `src/Providers/MicrosoftStore/MicrosoftStore.Catalog/StoreCatalog.cs` ← `MicrosoftStoreOutput.cs` (`ParseShow`, `ParseKeyValues`, seções de `store show`).
+    - `src/Providers/MicrosoftStore/MicrosoftStore.Inventory/StoreInventory.cs` ← `MicrosoftStoreOutput.cs` (`ParseInstalled`, `ParseUpdates`).
+    - `src/Providers/MicrosoftStore/MicrosoftStore.Inventory/InstalledAppxIndex.cs` ← `UniGetUI.PackageEngine.Managers.MicrosoftStore/Internal/InstalledAppxIndex.cs` (porte parcial: leitura do AppModel e índice com TTL; resolução de nomes `ms-resource:` não portada).
+    - Fixtures de `tests/WinProvision.Providers.Tests/MicrosoftStoreTests.cs` ← `UniGetUI.PackageEngine.Tests/Fixtures/MicrosoftStore/` (saídas do `store.exe`, copiadas e recortadas onde indicado).
+
 - **Windows Package Manager (`microsoft/winget-cli`)**
   - Copyright (c) Microsoft Corporation — **MIT License**.
   - Origem: https://github.com/microsoft/winget-cli/blob/master/LICENSE

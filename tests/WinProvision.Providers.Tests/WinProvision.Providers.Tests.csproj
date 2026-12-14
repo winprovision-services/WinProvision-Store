@@ -17,5 +17,9 @@
     <ProjectReference Include="..\..\src\Providers\WinGet\WinGet.Inventory\WinGet.Inventory.csproj" />
     <ProjectReference Include="..\..\src\Providers\WinGet\WinGet.Installer\WinGet.Installer.csproj" />
     <ProjectReference Include="..\..\src\Providers\WinGet\WinGet.Orchestrator\WinGet.Orchestrator.csproj" />
+    <ProjectReference Include="..\..\src\Providers\MicrosoftStore\MicrosoftStore.Interop\MicrosoftStore.Interop.csproj" />
+    <ProjectReference Include="..\..\src\Providers\MicrosoftStore\MicrosoftStore.Bootstrap\MicrosoftStore.Bootstrap.csproj" />
+    <ProjectReference Include="..\..\src\Providers\MicrosoftStore\MicrosoftStore.Catalog\MicrosoftStore.Catalog.csproj" />
+    <ProjectReference Include="..\..\src\Providers\MicrosoftStore\MicrosoftStore.Inventory\MicrosoftStore.Inventory.csproj" />
   </ItemGroup>
 </Project>
