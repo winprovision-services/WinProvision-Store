@@ -33,5 +33,6 @@ public enum OperationErrorCode
     PackageNotFound = 12,
     ProviderUnavailable = 13,
     CatalogError = 14,
-    RegistryError = 15
+    RegistryError = 15,
+    PurchaseRequired = 16
 }

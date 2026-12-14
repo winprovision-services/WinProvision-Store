@@ -27,6 +27,10 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
     - `src/Providers/MicrosoftStore/MicrosoftStore.Inventory/InstalledAppxIndex.cs` ← `UniGetUI.PackageEngine.Managers.MicrosoftStore/Internal/InstalledAppxIndex.cs` (porte parcial: leitura do AppModel e índice com TTL; resolução de nomes `ms-resource:` não portada).
     - Fixtures de `tests/WinProvision.Providers.Tests/MicrosoftStoreTests.cs` ← `UniGetUI.PackageEngine.Tests/Fixtures/MicrosoftStore/` (saídas do `store.exe`, copiadas e recortadas onde indicado).
 
+  - **Arquivos portados (BLOCO-08)**, com cabeçalho de atribuição no topo de cada arquivo:
+    - `src/Providers/MicrosoftStore/MicrosoftStore.Installer/StoreOperationOutput.cs` ← `MicrosoftStoreOutput.cs` (`EvaluateOperationOutput`, `IsErrorLine`, `MentionsPurchaseRequired`) e `MicrosoftStore.cs` (códigos de autoatualização `0xC000013A`, `0x40010004` e `1067`).
+    - Não é porte: `WinRtAppxPackageRemover.cs` usa a API WinRT `PackageManager.RemovePackageAsync` conforme a especificação do BLOCO-08. O UniGetUI remove o pacote com `Remove-AppxPackage`, e essa diferença é deliberada.
+
 - **Windows Package Manager (`microsoft/winget-cli`)**
   - Copyright (c) Microsoft Corporation — **MIT License**.
   - Origem: https://github.com/microsoft/winget-cli/blob/master/LICENSE

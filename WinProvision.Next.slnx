@@ -17,6 +17,8 @@
     <Project Path="src/Providers/MicrosoftStore/MicrosoftStore.Bootstrap/MicrosoftStore.Bootstrap.csproj" />
     <Project Path="src/Providers/MicrosoftStore/MicrosoftStore.Catalog/MicrosoftStore.Catalog.csproj" />
     <Project Path="src/Providers/MicrosoftStore/MicrosoftStore.Inventory/MicrosoftStore.Inventory.csproj" />
+    <Project Path="src/Providers/MicrosoftStore/MicrosoftStore.Installer/MicrosoftStore.Installer.csproj" />
+    <Project Path="src/Providers/MicrosoftStore/MicrosoftStore.Orchestrator/MicrosoftStore.Orchestrator.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WinProvision.Architecture.Tests/WinProvision.Architecture.Tests.csproj" />
