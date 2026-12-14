@@ -40,8 +40,12 @@
 - **Validação**: testes de seleção, de ferramenta ausente (sem carregar DLL) e de resolução real do export na `winrtact.dll` verificada.
 - **Commit**: `[BLOCO-16A] Ativar winrtact.dll via COM AOT-safe em WinGet.Interop e selecionar transporte COM/CLI`
 
-### `BLOCO-16B` — Bootstrap WinRT Direto Offline/LTSC (pendente)
-- **Escopo**: o item de bootstrap do `BLOCO-16` original abaixo (download com `aria2c` + verificação de hash e `PackageManager.AddPackageAsync`). Requer aprovação da dependência de projeção WinRT e dos hashes oficiais antes de iniciar.
+### `BLOCO-16B` — Bootstrap WinRT Direto Offline/LTSC (concluído)
+- **O que foi feito**: `WinGetDirectBootstrap` baixa via `IDownloadService` (com SHA-256) o pacote oficial de dependências e o App Installer da release v1.30.320, extrai e verifica cada dependência por hash e registra tudo com `IWinGetPackageRegistrar` (`WinRtPackageRegistrar`, `PackageManager.AddPackageByUriAsync`). `WinGetBootstrap` usa esse caminho primeiro e cai no reparo PowerShell se ele falhar. Os hashes ficam em `WinGetReleasePins.Official`.
+- **Dependência de projeção**: a projeção WinRT já vem do TFM `net10.0-windows10.0.26100.0` (como em `MicrosoftStore.Installer`), então nenhum pacote NuGet novo foi adicionado.
+- **Validação**: 10 testes em `WinGetDirectBootstrapTests.cs` (ordem de instalação, hash do arquivo e de cada dependência, arquitetura sem pin, falha de registro, limpeza, `EnsureReady` com e sem fallback). Publicação NativeAOT do CLI sem warnings.
+- **Limite**: o registro real via `AddPackageByUriAsync` não foi executado neste ambiente, para não alterar o sistema do usuário. Só os hashes e o fluxo foram verificados.
+- **Commit**: `[BLOCO-16B] Bootstrap WinRT direto do WinGet com hashes oficiais fixados e fallback PowerShell`
 
 ### `BLOCO-16` (escopo original, referência)
 - **O que fazer**:

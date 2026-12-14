@@ -34,12 +34,19 @@ public sealed class WinGetBootstrap : IEngineBootstrap
     private readonly WinGetClient _client;
     private readonly IWinGetFileProbe _files;
     private readonly IExecutionEnvironment _environment;
+    private readonly WinGetDirectBootstrap? _direct;
 
-    public WinGetBootstrap(WinGetClient client, IWinGetFileProbe files, IExecutionEnvironment environment)
+    /// <param name="direct">Primary WinRT bootstrap for user repairs. When null, repairs go straight to the PowerShell script.</param>
+    public WinGetBootstrap(
+        WinGetClient client,
+        IWinGetFileProbe files,
+        IExecutionEnvironment environment,
+        WinGetDirectBootstrap? direct = null)
     {
         _client = client ?? throw new ArgumentNullException(nameof(client));
         _files = files ?? throw new ArgumentNullException(nameof(files));
         _environment = environment ?? throw new ArgumentNullException(nameof(environment));
+        _direct = direct;
     }
 
     public string EngineId => "winget";
@@ -100,6 +107,21 @@ public sealed class WinGetBootstrap : IEngineBootstrap
 
         progress?.Report(new OperationProgress(ProgressStage, Message: $"Reparando WinGet ({state.Health})..."));
         ClearCache();
+
+        if (_direct is not null)
+        {
+            var direct = await _direct.InstallAsync(progress, cancellationToken).ConfigureAwait(false);
+            if (direct.IsSuccess)
+            {
+                var afterDirect = await ProbeAsync(cancellationToken).ConfigureAwait(false);
+                if (afterDirect.Value is { IsUsable: true } directReady)
+                    return OperationResult.Ok($"WinGet instalado pelo caminho WinRT direto ({directReady.Health}).");
+            }
+
+            progress?.Report(new OperationProgress(
+                ProgressStage,
+                Message: $"Caminho WinRT direto indisponível ({direct.Message}). Usando reparo PowerShell..."));
+        }
 
         var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(RepairScript));
         var run = await _client.RunProcessAsync(

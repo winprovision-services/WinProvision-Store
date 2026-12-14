@@ -25,6 +25,7 @@ using WinProvision.Providers.WinGet.Bootstrap;
 using WinProvision.Providers.WinGet.Catalog;
 using WinProvision.Providers.WinGet.Installer;
 using WinProvision.Providers.WinGet.Interop;
+using WinProvision.Providers.WinGet.Interop.WinRt;
 using WinProvision.Providers.WinGet.Inventory;
 using WinProvision.Providers.WinGet.Orchestrator;
 
@@ -53,7 +54,16 @@ public static class CliComposition
         var winGetClient = new WinGetClient(processRunner, tools, winGetFiles);
         var winGet = new Lazy<WinGetOrchestrator>(() => new WinGetOrchestrator(
             winGetClient,
-            new WinGetBootstrap(winGetClient, winGetFiles, environment),
+            new WinGetBootstrap(
+                winGetClient,
+                winGetFiles,
+                environment,
+                new WinGetDirectBootstrap(
+                    downloads,
+                    new WinRtPackageRegistrar(),
+                    winGetFiles,
+                    WinGetReleasePins.Official,
+                    WinGetReleasePins.CurrentArchitecture)),
             new WinGetCatalog(winGetClient),
             new WinGetInventory(winGetClient, new ArpRegistryReader()),
             new WinGetInstaller(winGetClient),
