@@ -460,7 +460,7 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
 
         var phase = ParsePhase(cli.Value("phase")!);
         var resumeCommand = phase == ExecutionPhase.SetupComplete
-            ? $"\"{services.ExecutablePath}\" apply \"{fullPath}\" --phase first-logon"
+            ? ProvisioningPaths.Default.BuildResumeCommand(services.ExecutablePath)
             : null;
 
         using var log = OpenPhaseLog(phase);

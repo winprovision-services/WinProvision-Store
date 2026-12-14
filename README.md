@@ -14,3 +14,17 @@ Para manter a documentação organizada, direta e fácil de navegar, o planejame
 - **[docs/05-ESPECIFICACAO-CLI.md](docs/05-ESPECIFICACAO-CLI.md)** — Especificação da CLI consonante com `winget.exe` e `store.exe`.
 - **[docs/06-PLANO-DE-IMPLANTACAO-BLOCOS.md](docs/06-PLANO-DE-IMPLANTACAO-BLOCOS.md)** — Plano completo de implantação dividido em blocos numerados (`BLOCO-01` a `BLOCO-14`).
 - **[Tools/README.md](Tools/README.md)** & **[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)** — Organização de binários de terceiros e conformidade de licenças.
+
+## Perfis, testes e medições
+
+- **[samples/workstation-profile.json](samples/workstation-profile.json)** — Perfil de exemplo documentado em [samples/README.md](samples/README.md) (tweaks `Machine`/`User` e limpeza Appx).
+- **[scripts/Test-ProvisioningPhases.ps1](scripts/Test-ProvisioningPhases.ps1)** — Harness do ciclo `doctor` → `SetupComplete` → `FirstLogon`. Sem `-Live` só faz verificações estáticas. Com `-Live` altera o sistema: use somente em uma VM descartável como Administrador.
+- **[scripts/Measure-Footprint.ps1](scripts/Measure-Footprint.ps1)** — Mede startup, CPU, pico de RAM (limite 25 MB) e arquivos órfãos do binário NativeAOT.
+
+Publicação NativeAOT (x64):
+
+```powershell
+dotnet publish src/WinProvision.Cli/WinProvision.Cli.csproj -c Release -r win-x64
+```
+
+O link NativeAOT exige o Visual Studio com o workload "Desktop development with C++". Se o `vswhere.exe` não estiver no PATH, inclua `C:\Program Files (x86)\Microsoft Visual Studio\Installer`.

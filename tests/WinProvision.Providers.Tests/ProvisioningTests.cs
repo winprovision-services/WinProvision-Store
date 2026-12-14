@@ -338,7 +338,119 @@ public sealed class ProvisioningTests
         });
     }
 
+    [Fact]
+    public async Task SetupCompleteResumeCommandPointsAtPendingManifestNotOriginalProfile()
+    {
+        await WithRig(async rig =>
+        {
+            var command = new ProvisioningPaths(rig.PendingPath)
+                .BuildResumeCommand(@"C:\Program Files\WinProvision\winprovision.exe");
+
+            var result = await rig.Orchestrator.ApplyAsync(SampleProfile(), ExecutionPhase.SetupComplete, command);
+
+            Assert.True(result.IsSuccess, result.Message);
+            var registered = rig.Registry.GetString(RegistryHive.LocalMachine, ProvisioningPaths.RunOnceSubKey, ProvisioningPaths.RunOnceValueName);
+            Assert.Equal(command, registered);
+            Assert.Contains($"\"{rig.PendingPath}\"", registered);
+            Assert.Contains("--phase first-logon", registered);
+        });
+    }
+
+    [Fact]
+    public async Task FirstLogonFromPendingManifestRemovesItOnSuccess()
+    {
+        await WithRig(async rig =>
+        {
+            var setup = await rig.Orchestrator.ApplyAsync(SampleProfile(), ExecutionPhase.SetupComplete, "resume");
+            Assert.True(setup.IsSuccess, setup.Message);
+            Assert.True(File.Exists(rig.PendingPath));
+
+            var pending = ProvisioningProfileCodec.Parse(File.ReadAllText(rig.PendingPath));
+            Assert.True(pending.IsSuccess, pending.Message);
+
+            var firstLogon = await rig.Orchestrator.ApplyAsync(pending.Value!, ExecutionPhase.FirstLogon);
+
+            Assert.True(firstLogon.IsSuccess, firstLogon.Message);
+            Assert.Equal("0", rig.Registry.GetString(RegistryHive.CurrentUser, UserSubKey, "SubscribedContent-338389Enabled"));
+            Assert.False(File.Exists(rig.PendingPath));
+        });
+    }
+
+    [Fact]
+    public async Task FirstLogonKeepsPendingManifestWhenAStepFails()
+    {
+        await WithRig(async rig =>
+        {
+            await rig.Orchestrator.ApplyAsync(SampleProfile(), ExecutionPhase.SetupComplete, "resume");
+            var failing = new ProvisioningOrchestrator(
+                new SystemTweakEngine(new ThrowingRegistry(rig.Registry)),
+                new AppxCleanupService(rig.Runner),
+                new OfficeInstaller(new ProvisioningFakeDownloads(), rig.Runner, Path.GetTempPath()),
+                new ThrowingRegistry(rig.Registry),
+                new ProvisioningPaths(rig.PendingPath));
+
+            var pending = ProvisioningProfileCodec.Parse(File.ReadAllText(rig.PendingPath));
+            var result = await failing.ApplyAsync(pending.Value!, ExecutionPhase.FirstLogon);
+
+            Assert.False(result.IsSuccess);
+            Assert.True(File.Exists(rig.PendingPath));
+        });
+    }
+
+    [Fact]
+    public async Task SamplesWorkstationProfileRunsMachineWorkNowAndDefersUserWork()
+    {
+        var parsed = ProvisioningProfileCodec.Parse(File.ReadAllText(FindSampleProfile()));
+        Assert.True(parsed.IsSuccess, parsed.Message);
+
+        await WithRig(async rig =>
+        {
+            var setup = await rig.Orchestrator.ApplyAsync(parsed.Value!, ExecutionPhase.SetupComplete, "resume");
+
+            Assert.True(setup.IsSuccess, setup.Message);
+            Assert.Equal("1", rig.Registry.GetString(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry"));
+            Assert.Null(rig.Registry.GetString(RegistryHive.CurrentUser, UserSubKey, "SubscribedContent-338389Enabled"));
+            Assert.Single(rig.Runner.Calls); // Provisioned Appx removal runs now as SYSTEM.
+
+            var manifest = File.ReadAllText(rig.PendingPath);
+            Assert.Contains("SubscribedContent-338389Enabled", manifest);
+            Assert.DoesNotContain("AllowTelemetry", manifest);
+        });
+    }
+
+    private static string FindSampleProfile()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            var candidate = Path.Combine(dir.FullName, "samples", "workstation-profile.json");
+            if (File.Exists(candidate))
+                return candidate;
+            dir = dir.Parent;
+        }
+
+        throw new FileNotFoundException("samples/workstation-profile.json não encontrado acima de " + AppContext.BaseDirectory);
+    }
+
     // ---------- helpers ----------
+
+    /// <summary>Registry that fails every write, to prove a failed FirstLogon keeps the manifest.</summary>
+    private sealed class ThrowingRegistry(ProvisioningFakeRegistry inner) : IRegistryService
+    {
+        public string? GetString(RegistryHive hive, string subKey, string valueName, RegistryView view = RegistryView.Default) =>
+            inner.GetString(hive, subKey, valueName, view);
+
+        public void SetString(RegistryHive hive, string subKey, string valueName, string value, RegistryView view = RegistryView.Default) =>
+            throw new IOException("simulated registry failure");
+
+        public void SetDWord(RegistryHive hive, string subKey, string valueName, int value, RegistryView view = RegistryView.Default) =>
+            throw new IOException("simulated registry failure");
+
+        public void DeleteValue(RegistryHive hive, string subKey, string valueName, RegistryView view = RegistryView.Default) =>
+            throw new IOException("simulated registry failure");
+
+        public IReadOnlyList<string> GetSubKeyNames(RegistryHive hive, string subKey, RegistryView view = RegistryView.Default) => [];
+    }
 
     private static RegistryDWordTweak Tweak(TweakScope scope, int value) =>
         new("test-tweak", scope, scope == TweakScope.Machine ? MachineSubKey : UserSubKey, "AllowTelemetry", value);

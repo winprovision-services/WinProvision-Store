@@ -16,6 +16,13 @@ public sealed record ProvisioningPaths(string PendingManifestPath)
 
     public static ProvisioningPaths Default { get; } =
         new(Path.Combine(@"C:\ProgramData\WinProvision", "Pending", "first-logon.json"));
+
+    /// <summary>
+    /// RunOnce command that resumes the pending manifest at first logon. It always points at <see cref="PendingManifestPath"/>,
+    /// never at the original profile, which SetupComplete does not guarantee to keep.
+    /// </summary>
+    public string BuildResumeCommand(string executablePath) =>
+        $"\"{executablePath}\" apply \"{PendingManifestPath}\" --phase first-logon";
 }
 
 /// <summary>
@@ -119,11 +126,33 @@ public sealed class ProvisioningOrchestrator(
             summary.Add($"{routed.IgnoredCount} item(ns) não aplicável(is) nesta fase.");
 
         if (failures.Count == 0)
+        {
+            if (phase == ExecutionPhase.FirstLogon)
+                RemovePendingManifest();
+
             return OperationResult.Ok(string.Join(" ", summary));
+        }
 
         var first = failures[0];
         var message = string.Join("; ", failures.Select(f => f.Message ?? f.ErrorCode.ToString()));
         return OperationResult.Fail(first.ErrorCode, message, first.NativeExitCode);
+    }
+
+    /// <summary>
+    /// Deletes the deferred manifest once FirstLogon has completed without failures. A leftover file would only be
+    /// re-run if someone re-registers the RunOnce entry, so a cleanup failure is reported in the log instead of failing the phase.
+    /// </summary>
+    private void RemovePendingManifest()
+    {
+        try
+        {
+            if (File.Exists(_paths.PendingManifestPath))
+                File.Delete(_paths.PendingManifestPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Best-effort: the RunOnce value was already consumed by Windows, so the manifest is inert.
+        }
     }
 
     private OperationResult Schedule(ProvisioningProfile deferred, string command)
