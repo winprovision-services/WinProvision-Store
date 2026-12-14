@@ -29,5 +29,6 @@
     <ProjectReference Include="..\..\src\Providers\Chocolatey\Chocolatey.Inventory\Chocolatey.Inventory.csproj" />
     <ProjectReference Include="..\..\src\Providers\Chocolatey\Chocolatey.Installer\Chocolatey.Installer.csproj" />
     <ProjectReference Include="..\..\src\Providers\Chocolatey\Chocolatey.Orchestrator\Chocolatey.Orchestrator.csproj" />
+    <ProjectReference Include="..\..\src\WinProvision.Orchestration\WinProvision.Orchestration.csproj" />
   </ItemGroup>
 </Project>

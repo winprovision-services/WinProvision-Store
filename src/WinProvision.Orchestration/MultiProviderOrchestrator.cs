@@ -1,0 +1,253 @@
+using WinProvision.Contracts.Operations;
+using WinProvision.Contracts.Packages;
+using WinProvision.Contracts.Providers;
+using WinProvision.Engine.Base.Bundles;
+
+namespace WinProvision.Orchestration;
+
+/// <summary>Falha de um provedor dentro de uma consulta agregada. Os demais resultados continuam válidos.</summary>
+public sealed record ProviderFailure(string ProviderId, OperationResult Result);
+
+/// <summary>Resultado de uma consulta a todos os provedores: itens válidos mais as falhas por provedor.</summary>
+public sealed record AggregatedResult<T>(IReadOnlyList<T> Items, IReadOnlyList<ProviderFailure> Failures)
+{
+    public bool IsComplete => Failures.Count == 0;
+}
+
+/// <summary>Resultado de aplicar uma entrada de bundle.</summary>
+public sealed record BundleItemResult(BundleEntry Entry, OperationResult Result);
+
+/// <summary>
+/// Orquestra vários provedores. Consultas (busca, instalados, upgrades) rodam em paralelo com timeout por provedor
+/// e deduplicação. Mutações (instalar, atualizar, remover) passam por uma fila serializada, pois os instaladores
+/// disputam o lock do MSI e o estado do sistema. Cada operação fica registrada no histórico leve.
+/// </summary>
+public sealed class MultiProviderOrchestrator : IDisposable
+{
+    public static readonly TimeSpan DefaultProviderTimeout = TimeSpan.FromSeconds(30);
+
+    private readonly ProviderRegistry _registry;
+    private readonly OperationHistory _history;
+    private readonly SemaphoreSlim _mutationGate = new(1, 1);
+
+    public MultiProviderOrchestrator(ProviderRegistry registry, OperationHistory? history = null)
+    {
+        _registry = registry ?? throw new ArgumentNullException(nameof(registry));
+        _history = history ?? new OperationHistory();
+    }
+
+    public ProviderRegistry Registry => _registry;
+
+    public OperationHistory History => _history;
+
+    public void Dispose() => _mutationGate.Dispose();
+
+    /// <summary>Busca em todos os provedores em paralelo. Resultados duplicados (mesmo provedor e id) são removidos.</summary>
+    public Task<AggregatedResult<PackageSearchResult>> SearchAsync(
+        string query,
+        int limit = 25,
+        TimeSpan? providerTimeout = null,
+        CancellationToken cancellationToken = default) =>
+        FanOutAsync<PackageSearchResult>(
+            (provider, token) => provider.SearchAsync(query, limit, token),
+            result => result.Identity,
+            providerTimeout ?? DefaultProviderTimeout,
+            cancellationToken);
+
+    /// <summary>Lista os pacotes instalados de todos os provedores, sem duplicatas.</summary>
+    public Task<AggregatedResult<InstalledPackage>> GetInstalledAsync(
+        TimeSpan? providerTimeout = null,
+        CancellationToken cancellationToken = default) =>
+        FanOutAsync<InstalledPackage>(
+            (provider, token) => provider.GetInstalledAsync(token),
+            package => package.Identity,
+            providerTimeout ?? DefaultProviderTimeout,
+            cancellationToken);
+
+    /// <summary>Lista as atualizações disponíveis de todos os provedores.</summary>
+    public Task<AggregatedResult<InstalledPackage>> GetUpgradesAsync(
+        TimeSpan? providerTimeout = null,
+        CancellationToken cancellationToken = default) =>
+        FanOutAsync<InstalledPackage>(
+            (provider, token) => provider.GetUpgradesAsync(token),
+            package => package.Identity,
+            providerTimeout ?? DefaultProviderTimeout,
+            cancellationToken);
+
+    public Task<OperationResult> InstallAsync(
+        InstallRequest request,
+        IProgress<OperationProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return MutateAsync("install", request.Identity,
+            provider => provider.InstallAsync(request, progress, cancellationToken), cancellationToken);
+    }
+
+    public Task<OperationResult> UpgradeAsync(
+        InstallRequest request,
+        IProgress<OperationProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return MutateAsync("upgrade", request.Identity,
+            provider => provider.UpgradeAsync(request, progress, cancellationToken), cancellationToken);
+    }
+
+    public Task<OperationResult> UninstallAsync(
+        UninstallRequest request,
+        IProgress<OperationProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return MutateAsync("uninstall", request.Identity,
+            provider => provider.UninstallAsync(request, progress, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>
+    /// Instala cada entrada de um bundle, em ordem. Uma falha não interrompe as demais; cada resultado é devolvido.
+    /// </summary>
+    public async Task<IReadOnlyList<BundleItemResult>> ApplyBundleAsync(
+        PackageBundle bundle,
+        IProgress<OperationProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(bundle);
+
+        var results = new List<BundleItemResult>(bundle.Entries.Count);
+        foreach (var entry in bundle.Entries)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var version = string.IsNullOrWhiteSpace(entry.Version) ? null : entry.Version;
+            var request = new InstallRequest(new PackageIdentity(entry.ProviderId, entry.PackageId), version);
+            var result = await InstallAsync(request, progress, cancellationToken).ConfigureAwait(false);
+            results.Add(new BundleItemResult(entry, result));
+        }
+
+        return results;
+    }
+
+    /// <summary>Gera as entradas de um bundle a partir dos pacotes instalados (para exportação).</summary>
+    public async Task<AggregatedResult<BundleEntry>> SnapshotBundleAsync(
+        TimeSpan? providerTimeout = null,
+        CancellationToken cancellationToken = default)
+    {
+        var installed = await GetInstalledAsync(providerTimeout, cancellationToken).ConfigureAwait(false);
+        var entries = installed.Items
+            .Select(package => new BundleEntry(
+                package.Identity.ProviderId,
+                package.Identity.PackageId,
+                package.Name,
+                package.InstalledVersion,
+                package.Identity.Source))
+            .ToList();
+
+        return new AggregatedResult<BundleEntry>(entries, installed.Failures);
+    }
+
+    private async Task<AggregatedResult<T>> FanOutAsync<T>(
+        Func<IPackageProvider, CancellationToken, Task<OperationResult<IReadOnlyList<T>>>> call,
+        Func<T, PackageIdentity> identityOf,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
+    {
+        var providerIds = _registry.ProviderIds;
+        var outcomes = await Task.WhenAll(
+            providerIds.Select(id => QueryProviderAsync(id, call, timeout, cancellationToken))).ConfigureAwait(false);
+
+        var seen = new HashSet<(string, string)>();
+        var items = new List<T>();
+        var failures = new List<ProviderFailure>();
+
+        foreach (var outcome in outcomes)
+        {
+            if (!outcome.Result.IsSuccess)
+                failures.Add(new ProviderFailure(outcome.ProviderId, outcome.Result));
+
+            foreach (var item in outcome.Items)
+            {
+                var identity = identityOf(item);
+                if (seen.Add((identity.ProviderId.ToLowerInvariant(), identity.PackageId.ToLowerInvariant())))
+                    items.Add(item);
+            }
+        }
+
+        return new AggregatedResult<T>(items, failures);
+    }
+
+    /// <summary>Consulta um provedor com timeout próprio. Timeout e exceções viram falha daquele provedor apenas.</summary>
+    private async Task<ProviderOutcome<T>> QueryProviderAsync<T>(
+        string providerId,
+        Func<IPackageProvider, CancellationToken, Task<OperationResult<IReadOnlyList<T>>>> call,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
+    {
+        var resolved = _registry.Resolve(providerId);
+        if (!resolved.IsSuccess || resolved.Value is null)
+        {
+            return new ProviderOutcome<T>(providerId, [],
+                OperationResult.Fail(resolved.ErrorCode, resolved.Message ?? "Provedor indisponível."));
+        }
+
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(timeout);
+
+        try
+        {
+            var result = await call(resolved.Value, timeoutCts.Token).ConfigureAwait(false);
+            return new ProviderOutcome<T>(providerId, result.Value ?? [], result);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new ProviderOutcome<T>(providerId, [],
+                OperationResult.Fail(OperationErrorCode.Timeout, $"'{providerId}' excedeu o limite de {timeout.TotalSeconds:0} s."));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return new ProviderOutcome<T>(providerId, [],
+                OperationResult.Fail(OperationErrorCode.Unknown, $"'{providerId}': {ex.Message}"));
+        }
+    }
+
+    private sealed record ProviderOutcome<T>(string ProviderId, IReadOnlyList<T> Items, OperationResult Result);
+
+    private async Task<OperationResult> MutateAsync(
+        string action,
+        PackageIdentity identity,
+        Func<IPackageProvider, Task<OperationResult>> work,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+
+        var resolved = _registry.Resolve(identity.ProviderId);
+        if (!resolved.IsSuccess || resolved.Value is null)
+        {
+            var failed = OperationResult.Fail(resolved.ErrorCode, resolved.Message ?? "Provedor indisponível.");
+            _history.Add(action, identity, failed);
+            return failed;
+        }
+
+        await _mutationGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        OperationResult result;
+        try
+        {
+            result = await work(resolved.Value).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            result = OperationResult.CancelledResult();
+        }
+        catch (Exception ex)
+        {
+            result = OperationResult.Fail(OperationErrorCode.Unknown, ex.Message);
+        }
+        finally
+        {
+            _mutationGate.Release();
+        }
+
+        _history.Add(action, identity, result);
+        return result;
+    }
+}

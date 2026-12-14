@@ -3,6 +3,7 @@
     <Project Path="src/WinProvision.Contracts/WinProvision.Contracts.csproj" />
     <Project Path="src/WinProvision.Core/WinProvision.Core.csproj" />
     <Project Path="src/WinProvision.Engine.Base/WinProvision.Engine.Base.csproj" />
+    <Project Path="src/WinProvision.Orchestration/WinProvision.Orchestration.csproj" />
   </Folder>
   <Folder Name="/src/Providers/WinGet/">
     <Project Path="src/Providers/WinGet/WinGet.Interop/WinGet.Interop.csproj" />

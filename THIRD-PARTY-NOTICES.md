@@ -31,12 +31,16 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
     - `src/Providers/MicrosoftStore/MicrosoftStore.Installer/StoreOperationOutput.cs` ← `MicrosoftStoreOutput.cs` (`EvaluateOperationOutput`, `IsErrorLine`, `MentionsPurchaseRequired`) e `MicrosoftStore.cs` (códigos de autoatualização `0xC000013A`, `0x40010004` e `1067`).
     - Não é porte: `WinRtAppxPackageRemover.cs` usa a API WinRT `PackageManager.RemovePackageAsync` conforme a especificação do BLOCO-08. O UniGetUI remove o pacote com `Remove-AppxPackage`, e essa diferença é deliberada.
 
+  - **Formatos de bundle (BLOCO-10)**, com cabeçalho de atribuição no topo do arquivo:
+    - `src/WinProvision.Engine.Base/Bundles/PackageBundleCodec.cs` ← formato `.ubundle` de `UniGetUI.PackageEngine.Serializable/SerializableBundle.cs` e `SerializablePackage.cs` (esquema JSON, `export_version` 3, campos `Id`/`Name`/`Version`/`Source`/`ManagerName`). Apenas o formato de dados foi reproduzido; nenhum código foi copiado.
+
 - **Windows Package Manager (`microsoft/winget-cli`)**
   - Copyright (c) Microsoft Corporation — **MIT License**.
   - Origem: https://github.com/microsoft/winget-cli/blob/master/LICENSE
   - Escopo de reuso: tabelas oficiais de `HRESULT` (`0x8A1500XX`), contratos COM (`Microsoft.WindowsPackageManager.ComInterop`) e semântica de opções de CLI.
   - **Arquivos portados (BLOCO-04)**:
     - `src/Providers/WinGet/WinGet.Interop/WinGetReturnCodes.cs` ← tabela `returnCodes.md` do winget-cli (commit `000f6b55151cb0f1afd2933bb54c62a4724b9ca8`), 202 códigos `APPINSTALLER_CLI_ERROR_*`, com cabeçalho de atribuição.
+  - **Formato `winget export` 2.0 (BLOCO-10)**: `src/WinProvision.Engine.Base/Bundles/PackageBundleCodec.cs` reproduz o esquema JSON público (`https://aka.ms/winget-packages.schema.2.0.json`) para leitura e escrita. Sem código copiado.
 
 ## 2. Ferramentas Isoladas em `Tools/` (Agregação de Binários)
 
