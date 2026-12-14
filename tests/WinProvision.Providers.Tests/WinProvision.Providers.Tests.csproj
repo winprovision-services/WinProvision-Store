@@ -15,5 +15,7 @@
     <ProjectReference Include="..\..\src\Providers\WinGet\WinGet.Bootstrap\WinGet.Bootstrap.csproj" />
     <ProjectReference Include="..\..\src\Providers\WinGet\WinGet.Catalog\WinGet.Catalog.csproj" />
     <ProjectReference Include="..\..\src\Providers\WinGet\WinGet.Inventory\WinGet.Inventory.csproj" />
+    <ProjectReference Include="..\..\src\Providers\WinGet\WinGet.Installer\WinGet.Installer.csproj" />
+    <ProjectReference Include="..\..\src\Providers\WinGet\WinGet.Orchestrator\WinGet.Orchestrator.csproj" />
   </ItemGroup>
 </Project>

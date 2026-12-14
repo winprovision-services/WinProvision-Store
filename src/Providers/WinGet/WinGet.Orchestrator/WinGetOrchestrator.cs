@@ -1,0 +1,204 @@
+using WinProvision.Contracts.Execution;
+using WinProvision.Contracts.Operations;
+using WinProvision.Contracts.Packages;
+using WinProvision.Contracts.Providers;
+using WinProvision.Core.Elevation;
+using WinProvision.Engine.Base;
+using WinProvision.Providers.WinGet.Bootstrap;
+using WinProvision.Providers.WinGet.Catalog;
+using WinProvision.Providers.WinGet.Installer;
+using WinProvision.Providers.WinGet.Interop;
+using WinProvision.Providers.WinGet.Inventory;
+
+namespace WinProvision.Providers.WinGet.Orchestrator;
+
+/// <summary>
+/// The only public entry point of the WinGet domain (<see cref="IPackageProvider"/>). Orchestrates the Bootstrap,
+/// Catalog, Inventory and Installer specialists and decides the executable to use per context:
+/// <list type="bullet">
+/// <item><c>NT AUTHORITY\SYSTEM</c> (SetupComplete): only <c>pinget.exe</c> from <c>Tools/</c>; installs default to machine scope.</item>
+/// <item>User context: <c>winget.exe</c> when registered; otherwise falls back to a verified <c>pinget.exe</c>.</item>
+/// </list>
+/// Installed-package listings are cached in the shared snapshot and invalidated after every mutation.
+/// </summary>
+public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider
+{
+    public const string Id = WinGetCatalog.ProviderId;
+
+    private readonly WinGetClient _client;
+    private readonly WinGetBootstrap _bootstrap;
+    private readonly WinGetCatalog _catalog;
+    private readonly WinGetInventory _inventory;
+    private readonly WinGetInstaller _installer;
+    private readonly IExecutionEnvironment _environment;
+
+    public WinGetOrchestrator(
+        WinGetClient client,
+        WinGetBootstrap bootstrap,
+        WinGetCatalog catalog,
+        WinGetInventory inventory,
+        WinGetInstaller installer,
+        IExecutionEnvironment environment,
+        TimeSpan? snapshotTtl = null,
+        TimeProvider? clock = null)
+        : base(Id, snapshotTtl, clock)
+    {
+        _client = client ?? throw new ArgumentNullException(nameof(client));
+        _bootstrap = bootstrap ?? throw new ArgumentNullException(nameof(bootstrap));
+        _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+        _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+        _installer = installer ?? throw new ArgumentNullException(nameof(installer));
+        _environment = environment ?? throw new ArgumentNullException(nameof(environment));
+    }
+
+    public async Task<OperationResult<bool>> CheckHealthAsync(CancellationToken cancellationToken = default)
+    {
+        var probe = await _bootstrap.ProbeAsync(cancellationToken).ConfigureAwait(false);
+        if (probe.Value is null)
+        {
+            SetHealth(ProviderHealth.Unavailable);
+            return OperationResults.Fail<bool>(probe.ErrorCode, probe.Message ?? "Falha ao sondar o WinGet.", probe.NativeExitCode);
+        }
+
+        SetHealth(probe.Value.IsUsable ? ProviderHealth.Healthy : ProviderHealth.Unavailable);
+        return OperationResults.Ok(probe.Value.IsUsable, probe.Value.Health.ToString());
+    }
+
+    /// <summary>Makes WinGet usable through the Bootstrap specialist (repair is allowed only in user context).</summary>
+    public async Task<OperationResult> ProvisionAsync(
+        IProgress<OperationProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _bootstrap.EnsureReadyAsync(progress, cancellationToken).ConfigureAwait(false);
+        InvalidateSnapshot();
+        return result;
+    }
+
+    public Task<OperationResult<IReadOnlyList<PackageSearchResult>>> SearchAsync(
+        string query,
+        int limit = 25,
+        CancellationToken cancellationToken = default) =>
+        _catalog.SearchAsync(query, limit, cancellationToken);
+
+    public async Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetInstalledAsync(CancellationToken cancellationToken = default)
+    {
+        if (InstalledSnapshot.TryGet(out var cached) && cached is not null)
+            return OperationResults.Ok(cached);
+
+        var listing = await _inventory.ListInstalledAsync(cancellationToken).ConfigureAwait(false);
+        if (listing.Value is { } installed)
+            InstalledSnapshot.Store(installed);
+
+        return listing;
+    }
+
+    public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(CancellationToken cancellationToken = default) =>
+        _inventory.ListUpgradesAsync(cancellationToken);
+
+    /// <summary>Installs a package. Skips the work when the same package (and requested version) is already installed.</summary>
+    public async Task<OperationResult> InstallAsync(
+        InstallRequest request,
+        IProgress<OperationProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (!IsWinGet(request.Identity))
+            return OperationResult.Fail(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor WinGet.");
+
+        var executable = await ResolveExecutableAsync(cancellationToken).ConfigureAwait(false);
+        if (executable.Value is null)
+            return FailFrom(executable);
+
+        // A failed listing (for example under SYSTEM, where the MSIX client is unavailable) must not block the install.
+        var installed = await GetInstalledAsync(cancellationToken).ConfigureAwait(false);
+        if (installed.Value is { } current && IsAlreadySatisfied(current, request.Identity, request.Version))
+            return OperationResult.Ok($"'{request.Identity.PackageId}' já está instalado.");
+
+        var scoped = request with { Scope = ResolveScope(request.Scope) };
+        return Complete(await _installer.InstallAsync(scoped, executable.Value, progress, cancellationToken).ConfigureAwait(false));
+    }
+
+    public async Task<OperationResult> UpgradeAsync(
+        InstallRequest request,
+        IProgress<OperationProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (!IsWinGet(request.Identity))
+            return OperationResult.Fail(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor WinGet.");
+
+        var executable = await ResolveExecutableAsync(cancellationToken).ConfigureAwait(false);
+        if (executable.Value is null)
+            return FailFrom(executable);
+
+        var scoped = request with { Scope = ResolveScope(request.Scope) };
+        return Complete(await _installer.UpgradeAsync(scoped, executable.Value, progress, cancellationToken).ConfigureAwait(false));
+    }
+
+    public async Task<OperationResult> UninstallAsync(
+        UninstallRequest request,
+        IProgress<OperationProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (!IsWinGet(request.Identity))
+            return OperationResult.Fail(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor WinGet.");
+
+        var executable = await ResolveExecutableAsync(cancellationToken).ConfigureAwait(false);
+        if (executable.Value is null)
+            return FailFrom(executable);
+
+        var scoped = request with { Scope = ResolveScope(request.Scope) };
+        return Complete(await _installer.UninstallAsync(scoped, executable.Value, progress, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// Chooses the executable for mutating operations: <c>pinget.exe</c> under SYSTEM, <c>winget.exe</c> when registered,
+    /// otherwise the verified <c>pinget.exe</c> fallback.
+    /// </summary>
+    private async Task<OperationResult<string>> ResolveExecutableAsync(CancellationToken cancellationToken)
+    {
+        var privilege = _environment.GetCurrent().Privilege;
+        if (privilege == PrivilegeLevel.System)
+        {
+            var pinget = await _client.ResolvePingetAsync(cancellationToken).ConfigureAwait(false);
+            return pinget.Value is { } portable
+                ? OperationResults.Ok(portable.ExecutablePath)
+                : OperationResults.Fail<string>(OperationErrorCode.ProviderUnavailable,
+                    "Em SYSTEM, o pinget.exe precisa estar em Tools/pinget com SHA-256 válido.");
+        }
+
+        if (_client.ResolveWinGetExecutable() is { } alias)
+            return OperationResults.Ok(alias);
+
+        var fallback = await _client.ResolvePingetAsync(cancellationToken).ConfigureAwait(false);
+        return fallback.Value is { } fallbackTool
+            ? OperationResults.Ok(fallbackTool.ExecutablePath)
+            : OperationResults.Fail<string>(OperationErrorCode.ProviderUnavailable,
+                "winget.exe não está registrado para este usuário e pinget.exe está indisponível.");
+    }
+
+    /// <summary>Under SYSTEM every install is machine-scoped, because there is no user profile to install into.</summary>
+    private PackageScope ResolveScope(PackageScope requested)
+    {
+        if (requested != PackageScope.Default)
+            return requested;
+
+        return _environment.GetCurrent().Privilege == PrivilegeLevel.System
+            ? PackageScope.Machine
+            : PackageScope.Default;
+    }
+
+    private OperationResult Complete(OperationResult result)
+    {
+        if (result.IsSuccess)
+            InvalidateSnapshot();
+        return result;
+    }
+
+    private static bool IsWinGet(PackageIdentity identity) =>
+        string.Equals(identity.ProviderId, Id, StringComparison.OrdinalIgnoreCase);
+
+    private static OperationResult FailFrom(OperationResult<string> resolved) =>
+        OperationResult.Fail(resolved.ErrorCode, resolved.Message ?? "Nenhum executável do WinGet disponível.", resolved.NativeExitCode);
+}

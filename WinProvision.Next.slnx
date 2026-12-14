@@ -9,6 +9,8 @@
     <Project Path="src/Providers/WinGet/WinGet.Bootstrap/WinGet.Bootstrap.csproj" />
     <Project Path="src/Providers/WinGet/WinGet.Catalog/WinGet.Catalog.csproj" />
     <Project Path="src/Providers/WinGet/WinGet.Inventory/WinGet.Inventory.csproj" />
+    <Project Path="src/Providers/WinGet/WinGet.Installer/WinGet.Installer.csproj" />
+    <Project Path="src/Providers/WinGet/WinGet.Orchestrator/WinGet.Orchestrator.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WinProvision.Architecture.Tests/WinProvision.Architecture.Tests.csproj" />
