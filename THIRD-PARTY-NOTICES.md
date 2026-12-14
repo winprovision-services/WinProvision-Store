@@ -1,0 +1,27 @@
+# Avisos e Licenças de Terceiros (Third-Party Notices)
+
+O código-fonte original do **WinProvision.Next** é licenciado sob a **MIT License** (ver `LICENSE`).
+Todo código adaptado de projetos da comunidade sob licença permissiva e todos os utilitários distribuídos na pasta `Tools/` mantêm seus direitos autorais, avisos e licenças originais conforme listado abaixo.
+
+## 1. Código e Padrões Adaptados (Compatíveis com MIT)
+
+- **UniGetUI (`Devolutions/UniGetUI` / `marticliment/UniGetUI`)**
+  - Copyright (c) 2025 Martí Climent — **MIT License**.
+  - Origem: https://github.com/Devolutions/UniGetUI/blob/main/LICENSE
+  - Escopo de reuso autorizado: parsers de saída de CLI (`store.exe`, `winget.exe`, `choco.exe`), detecção de lock `Global\_MSIExecute` (`WindowsInstallerLock`), reconciliação ARP (`Uninstall` registry), cliente NuGet V3/V2 e fluxos de reparo de gerenciadores. Todo arquivo C# que portar ou adaptar algoritmos do UniGetUI DEVE manter cabeçalho de atribuição ao autor original.
+
+- **Windows Package Manager (`microsoft/winget-cli`)**
+  - Copyright (c) Microsoft Corporation — **MIT License**.
+  - Origem: https://github.com/microsoft/winget-cli/blob/master/LICENSE
+  - Escopo de reuso: tabelas oficiais de `HRESULT` (`0x8A1500XX`), contratos COM (`Microsoft.WindowsPackageManager.ComInterop`) e semântica de opções de CLI.
+
+## 2. Ferramentas Isoladas em `Tools/` (Agregação de Binários)
+
+Cada utilitário de terceiro reside exclusivamente em `Tools/<NomeDaFerramenta>/` com seu próprio arquivo `LICENSE` / `LICENSE.txt` e manifesto `tool.json` (contendo versão, URL oficial e hash SHA-256):
+
+- **`Tools/gsudo/`** — Baseado em `gsudo` (Gerardo Grignoli), **MIT License**.
+- **`Tools/winget-interop/`** — `winrtact.dll` (`Microsoft.WinGet.Client`), **MIT License**.
+- **`Tools/pinget/`** — `Devolutions/pinget` (`pinget.exe`), **MIT License**.
+- **`Tools/aria2/`** — `aria2c.exe` (`aria2/aria2`), **GPL-2.0-or-later**.
+  - *Nota de Conformidade MIT + GPLv2*: O `aria2c.exe` NUNCA é linkado estática ou dinamicamente ao código do WinProvision. É distribuído sem modificações em subpasta isolada como *mera agregação* e invocado exclusivamente fora de processo (CLI / stdio / JSON-RPC), acompanhado da licença GPL-2.0 integral e referência oficial ao código-fonte da versão exata em `Tools/aria2/tool.json`.
+- **`Tools/7zip-extra/`** — `7zr.exe` (Igor Pavlov / 7-Zip Extra), **Domínio Público / BSD / LGPL-2.1+** (executável standalone não modificado invocado fora de processo).

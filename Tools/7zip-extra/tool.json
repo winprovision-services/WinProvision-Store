@@ -1,0 +1,13 @@
+{
+  "name": "7zip-extra",
+  "version": "24.09",
+  "license": "Public-Domain-BSD-LGPL-2.1",
+  "invocationMode": "out-of-process",
+  "homepage": "https://www.7-zip.org/",
+  "sourceUrl": "https://www.7-zip.org/download.html",
+  "purpose": "Extração leve de pacotes .7z e arquivos comprimidos sem bibliotecas nativas em processo",
+  "binaries": {
+    "win-x64": "win-x64/7zr.exe"
+  },
+  "status": "pending-provision-in-BLOCO-02"
+}

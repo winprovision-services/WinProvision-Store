@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>WinProvision.Core</AssemblyName>
+    <RootNamespace>WinProvision.Core</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WinProvision.Contracts\WinProvision.Contracts.csproj" />
+  </ItemGroup>
+</Project>

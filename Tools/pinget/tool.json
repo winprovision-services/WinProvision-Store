@@ -1,0 +1,14 @@
+{
+  "name": "pinget",
+  "version": "0.15.0",
+  "license": "MIT",
+  "invocationMode": "out-of-process",
+  "homepage": "https://github.com/Devolutions/pinget",
+  "sourceUrl": "https://github.com/Devolutions/pinget",
+  "purpose": "Cliente WinGet portátil em Rust sem dependência de registro MSIX de usuário (essencial para NT AUTHORITY\\SYSTEM no SetupComplete)",
+  "binaries": {
+    "win-x64": "win-x64/pinget.exe",
+    "win-arm64": "win-arm64/pinget.exe"
+  },
+  "status": "pending-provision-in-BLOCO-02"
+}

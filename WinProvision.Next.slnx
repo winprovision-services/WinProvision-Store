@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WinProvision.Contracts/WinProvision.Contracts.csproj" />
+    <Project Path="src/WinProvision.Core/WinProvision.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WinProvision.Architecture.Tests/WinProvision.Architecture.Tests.csproj" />
+    <Project Path="tests/WinProvision.Core.Tests/WinProvision.Core.Tests.csproj" />
+  </Folder>
+</Solution>

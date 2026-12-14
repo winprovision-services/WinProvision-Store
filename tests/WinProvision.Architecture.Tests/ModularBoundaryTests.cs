@@ -1,0 +1,114 @@
+using System.Xml.Linq;
+using Xunit;
+
+namespace WinProvision.Architecture.Tests;
+
+public sealed class ModularBoundaryTests
+{
+    private static string SrcRoot => Path.GetFullPath(
+        Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src"));
+
+    [Fact]
+    public void ContractsMustHaveZeroProjectReferences()
+    {
+        var csproj = Path.Combine(SrcRoot, "WinProvision.Contracts", "WinProvision.Contracts.csproj");
+        var refs = GetProjectReferences(csproj);
+        Assert.Empty(refs);
+    }
+
+    [Fact]
+    public void CoreMayOnlyReferenceContracts()
+    {
+        var csproj = Path.Combine(SrcRoot, "WinProvision.Core", "WinProvision.Core.csproj");
+        var refs = GetProjectReferences(csproj);
+        Assert.All(refs, r => Assert.Equal("WinProvision.Contracts", Path.GetFileNameWithoutExtension(r)));
+    }
+
+    [Fact]
+    public void EngineBaseMayOnlyReferenceContractsAndCore()
+    {
+        var csproj = Path.Combine(SrcRoot, "WinProvision.Engine.Base", "WinProvision.Engine.Base.csproj");
+        if (!File.Exists(csproj))
+            return;
+
+        var refs = GetProjectReferences(csproj).Select(Path.GetFileNameWithoutExtension);
+        Assert.All(refs, r => Assert.True(
+            r is "WinProvision.Contracts" or "WinProvision.Core",
+            $"WinProvision.Engine.Base cannot reference '{r}'."));
+    }
+
+    [Fact]
+    public void ProviderSubmodulesMustNeverReferenceSiblingBusinessOrOtherProviderModules()
+    {
+        var providersDir = Path.Combine(SrcRoot, "Providers");
+        if (!Directory.Exists(providersDir))
+            return;
+
+        foreach (var domainDir in Directory.GetDirectories(providersDir))
+        {
+            var domainName = Path.GetFileName(domainDir);
+            var interopProject = $"{domainName}.Interop";
+            var orchestratorProject = $"{domainName}.Orchestrator";
+
+            foreach (var csproj in Directory.GetFiles(domainDir, "*.csproj", SearchOption.AllDirectories))
+            {
+                var projectName = Path.GetFileNameWithoutExtension(csproj);
+                var isOrchestrator = projectName.Equals(orchestratorProject, StringComparison.OrdinalIgnoreCase);
+                var isInterop = projectName.Equals(interopProject, StringComparison.OrdinalIgnoreCase);
+
+                var refs = GetProjectReferences(csproj)
+                    .Select(r => Path.GetFileNameWithoutExtension(r)!)
+                    .ToList();
+
+                foreach (var target in refs)
+                {
+                    if (target is "WinProvision.Contracts" or "WinProvision.Core" or "WinProvision.Engine.Base")
+                        continue;
+
+                    if (isOrchestrator)
+                    {
+                        Assert.StartsWith($"{domainName}.", target, StringComparison.OrdinalIgnoreCase);
+                    }
+                    else if (!isInterop && target.Equals(interopProject, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // Specialist modules of the same domain may use their own domain's low-level Interop layer.
+                        continue;
+                    }
+                    else
+                    {
+                        Assert.Fail(
+                            $"Specialist module '{projectName}' violated isolation by referencing '{target}'.");
+                    }
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void CliMustNeverReferenceGuiOrWindowsAppSdk()
+    {
+        var cliCsproj = Path.Combine(SrcRoot, "WinProvision.Cli", "WinProvision.Cli.csproj");
+        if (!File.Exists(cliCsproj))
+            return;
+
+        var doc = XDocument.Load(cliCsproj);
+        var projectRefs = GetProjectReferences(cliCsproj);
+        Assert.DoesNotContain(projectRefs, r => r.Contains("WinProvision.Gui", StringComparison.OrdinalIgnoreCase));
+
+        var packageRefs = doc.Descendants("PackageReference")
+            .Select(e => e.Attribute("Include")?.Value ?? string.Empty);
+        Assert.DoesNotContain(packageRefs, p =>
+            p.Contains("Avalonia", StringComparison.OrdinalIgnoreCase) ||
+            p.Contains("WindowsAppSDK", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static List<string> GetProjectReferences(string csprojPath)
+    {
+        var doc = XDocument.Load(csprojPath);
+        return doc.Descendants("ProjectReference")
+            .Select(e => e.Attribute("Include")?.Value)
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Cast<string>()
+            .ToList();
+    }
+}

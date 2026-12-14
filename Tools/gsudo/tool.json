@@ -1,0 +1,13 @@
+{
+  "name": "gsudo",
+  "version": "2.6.1.2",
+  "license": "MIT",
+  "invocationMode": "out-of-process",
+  "homepage": "https://github.com/gerardog/gsudo",
+  "sourceUrl": "https://github.com/gerardog/gsudo",
+  "purpose": "Elevação UAC segura com cache de sessão controlada",
+  "binaries": {
+    "win-x64": "win-x64/WinProvision Elevator.exe"
+  },
+  "status": "provisioned"
+}
