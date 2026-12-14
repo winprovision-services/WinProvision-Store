@@ -1,0 +1,112 @@
+using WinProvision.Core.Download;
+using WinProvision.Core.Process;
+using WinProvision.Core.Storage;
+using WinProvision.Core.Tools;
+using WinProvision.Core.Elevation;
+using WinProvision.Engine.Base.NuGet;
+using WinProvision.Orchestration;
+using WinProvision.Providers.Chocolatey.Bootstrap;
+using WinProvision.Providers.Chocolatey.Catalog;
+using WinProvision.Providers.Chocolatey.Interop;
+using WinProvision.Providers.Chocolatey.Inventory;
+using WinProvision.Providers.Chocolatey.Installer;
+using WinProvision.Providers.Chocolatey.Orchestrator;
+using WinProvision.Providers.MicrosoftStore.Bootstrap;
+using WinProvision.Providers.MicrosoftStore.Catalog;
+using WinProvision.Providers.MicrosoftStore.Installer;
+using WinProvision.Providers.MicrosoftStore.Interop;
+using WinProvision.Providers.MicrosoftStore.Inventory;
+using WinProvision.Providers.MicrosoftStore.Orchestrator;
+using WinProvision.Providers.Provisioning.AppxCleanup;
+using WinProvision.Providers.Provisioning.Office;
+using WinProvision.Providers.Provisioning.Orchestrator;
+using WinProvision.Providers.Provisioning.SystemTweaks;
+using WinProvision.Providers.WinGet.Bootstrap;
+using WinProvision.Providers.WinGet.Catalog;
+using WinProvision.Providers.WinGet.Installer;
+using WinProvision.Providers.WinGet.Interop;
+using WinProvision.Providers.WinGet.Inventory;
+using WinProvision.Providers.WinGet.Orchestrator;
+
+namespace WinProvision.Cli.Runtime;
+
+/// <summary>
+/// Raiz de composição: a única parte que conhece os especialistas concretos. Cada motor é criado sob demanda
+/// (<see cref="Lazy{T}"/>), então um motor ausente não atrasa os demais comandos.
+/// </summary>
+public static class CliComposition
+{
+    public static CliServices Create(string appDirectory, string executablePath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(appDirectory);
+        ArgumentException.ThrowIfNullOrWhiteSpace(executablePath);
+
+        var processRunner = new ProcessRunner();
+        var toolsRoot = Path.Combine(appDirectory, "Tools");
+        var tools = new ToolRegistry(toolsRoot);
+        var downloads = new DownloadService(tools, processRunner);
+        var environment = new ExecutionEnvironment();
+        var registryService = new WindowsRegistryService();
+
+        // WinGet
+        var winGetFiles = new SystemWinGetFileProbe();
+        var winGetClient = new WinGetClient(processRunner, tools, winGetFiles);
+        var winGet = new Lazy<WinGetOrchestrator>(() => new WinGetOrchestrator(
+            winGetClient,
+            new WinGetBootstrap(winGetClient, winGetFiles, environment),
+            new WinGetCatalog(winGetClient),
+            new WinGetInventory(winGetClient, new ArpRegistryReader()),
+            new WinGetInstaller(winGetClient),
+            environment));
+
+        // Microsoft Store
+        var storeFiles = new SystemStoreFileProbe();
+        var storeClient = new StoreClient(processRunner, storeFiles);
+        var storeIdentities = new StoreIdentityMap();
+        var appxIndex = new InstalledAppxIndex(new RegistryAppxPackageSource());
+        var store = new Lazy<StoreOrchestrator>(() => new StoreOrchestrator(
+            storeClient,
+            new StoreBootstrap(storeClient, storeFiles, environment),
+            new StoreCatalog(storeClient, storeIdentities),
+            new StoreInventory(storeClient, storeIdentities, appxIndex),
+            new StoreInstaller(storeClient, new WinRtAppxPackageRemover()),
+            storeIdentities,
+            appxIndex,
+            environment));
+
+        // Chocolatey
+        var chocoFiles = new SystemChocolateyFileProbe();
+        var chocoClient = new ChocolateyClient(processRunner, tools, chocoFiles);
+        var chocolatey = new Lazy<ChocolateyOrchestrator>(() => new ChocolateyOrchestrator(
+            new ChocolateyBootstrap(chocoClient, chocoFiles, environment, downloads),
+            new ChocolateyCatalog(chocoClient, new NuGetLiteClient(new HttpClient())),
+            new ChocolateyInventory(chocoClient),
+            new ChocolateyInstaller(chocoClient, environment)));
+
+        var registry = new ProviderRegistry();
+        registry.Register(ProviderIds.WinGet, () => winGet.Value);
+        registry.Register(ProviderIds.MicrosoftStore, () => store.Value);
+        registry.Register(ProviderIds.Chocolatey, () => chocolatey.Value);
+
+        var packages = new MultiProviderOrchestrator(registry);
+        var engines = new ProviderEngines(registry, winGet, store, chocolatey);
+        var provisioning = new ProvisioningOrchestrator(
+            new SystemTweakEngine(registryService),
+            new AppxCleanupService(processRunner),
+            new OfficeInstaller(downloads, processRunner),
+            registryService);
+
+        var logDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "WinProvision", "Logs");
+
+        return new CliServices(
+            registry,
+            packages,
+            engines,
+            provisioning,
+            environment,
+            toolsRoot,
+            logDirectory,
+            executablePath);
+    }
+}

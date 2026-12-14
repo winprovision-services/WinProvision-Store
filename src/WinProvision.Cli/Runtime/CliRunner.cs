@@ -1,0 +1,624 @@
+using System.Globalization;
+using System.Text.Json;
+using WinProvision.Cli.Output;
+using WinProvision.Cli.Parsing;
+using WinProvision.Contracts.Execution;
+using WinProvision.Contracts.Operations;
+using WinProvision.Contracts.Packages;
+using WinProvision.Contracts.Providers;
+using WinProvision.Core.Diagnostics;
+using WinProvision.Engine.Base.Bundles;
+using WinProvision.Orchestration;
+using WinProvision.Providers.Provisioning.Orchestrator;
+
+namespace WinProvision.Cli.Runtime;
+
+/// <summary>
+/// Executa um comando já analisado. Não conhece especialistas: fala só com <see cref="MultiProviderOrchestrator"/>,
+/// <see cref="ICliEngines"/> e <see cref="ProvisioningOrchestrator"/>.
+/// </summary>
+public sealed class CliRunner(CliServices services, TextWriter stdout, TextWriter stderr)
+{
+    private const int DefaultSearchLimit = 25;
+    private const int ShowSearchLimit = 50;
+
+    public async Task<int> RunAsync(IReadOnlyList<string> args, CancellationToken cancellationToken = default)
+    {
+        CliArguments cli;
+        try
+        {
+            cli = CliParser.Parse(args);
+        }
+        catch (CliUsageException ex)
+        {
+            stderr.WriteLine($"erro de sintaxe: {ex.Message}");
+            stderr.WriteLine("Use 'winprovision --help' para ver a sintaxe.");
+            return ExitCodes.Usage;
+        }
+
+        if (cli.ShowHelp)
+        {
+            stdout.Write(CliHelp.Text);
+            return ExitCodes.Success;
+        }
+
+        try
+        {
+            return cli.Verb switch
+            {
+                "search" => await SearchAsync(cli, cancellationToken),
+                "show" => await ShowAsync(cli, cancellationToken),
+                "list" => await ListAsync(cli, cancellationToken),
+                "updates" => await UpdatesAsync(cli, cancellationToken),
+                "install" => await InstallAsync(cli, cancellationToken),
+                "upgrade" => await UpgradeAsync(cli, cancellationToken),
+                "uninstall" => await UninstallAsync(cli, cancellationToken),
+                "source" => SourceVerb(cli),
+                "export" => await ExportAsync(cli, cancellationToken),
+                "import" => await ImportAsync(cli, cancellationToken),
+                "doctor" => await DoctorAsync(cli, cancellationToken),
+                "bootstrap" => await BootstrapAsync(cli, cancellationToken),
+                "error" => ErrorVerb(cli),
+                "apply" => await ApplyAsync(cli, cancellationToken),
+                _ => ExitCodes.Usage,
+            };
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            stderr.WriteLine("Operação cancelada.");
+            return ExitCodes.Cancelled;
+        }
+    }
+
+    /// <summary>Converte o nome de fonte da CLI no identificador do provedor. <c>null</c> ou <c>all</c> significa todos.</summary>
+    public static string? ProviderIdFor(string? source) => source switch
+    {
+        null or "all" => null,
+        "winget" => ProviderIds.WinGet,
+        "msstore" => ProviderIds.MicrosoftStore,
+        "choco" or "chocolatey" => ProviderIds.Chocolatey,
+        _ => null,
+    };
+
+    public static PackageScope ParseScope(string? scope) => scope switch
+    {
+        "user" => PackageScope.User,
+        "machine" => PackageScope.Machine,
+        _ => PackageScope.Default,
+    };
+
+    private async Task<int> SearchAsync(CliArguments cli, CancellationToken ct)
+    {
+        var query = cli.Positional(0)!;
+        var limit = LimitOf(cli);
+        var result = await QueryAsync<PackageSearchResult>(
+            cli.Value("source"),
+            orchestrator => orchestrator.SearchAsync(query, limit, null, ct),
+            (provider, token) => provider.SearchAsync(query, limit, token),
+            ct);
+
+        var exact = cli.Has("exact");
+        var matches = result.Items
+            .Where(package => !exact || Same(package.Name, query) || Same(package.Identity.PackageId, query))
+            .ToList();
+
+        var items = matches.Select(package => PackageItem(package.Identity, package.Name, package.Version, null)).ToList();
+        var code = matches.Count == 0 ? ExitCodes.Failure : ExitCodes.Success;
+        var message = matches.Count == 0 ? "Nenhum pacote encontrado." : null;
+        return Emit(cli, "search", code, StatusFor(code), message, items, FailuresOf(result));
+    }
+
+    private async Task<int> ShowAsync(CliArguments cli, CancellationToken ct)
+    {
+        var id = cli.Positional(0)!;
+        if (cli.Has("versions") && !cli.Has("json"))
+            stderr.WriteLine("aviso: --versions ainda não é suportado pelos provedores; exibindo a versão atual.");
+
+        var result = await QueryAsync<PackageSearchResult>(
+            cli.Value("source"),
+            orchestrator => orchestrator.SearchAsync(id, ShowSearchLimit, null, ct),
+            (provider, token) => provider.SearchAsync(id, ShowSearchLimit, token),
+            ct);
+
+        var matches = result.Items.Where(package => Same(package.Identity.PackageId, id)).ToList();
+        var items = matches.Select(package => PackageItem(package.Identity, package.Name, package.Version, null)).ToList();
+        var code = matches.Count == 0 ? ExitCodes.Failure : ExitCodes.Success;
+        var message = matches.Count == 0 ? $"Pacote '{id}' não encontrado." : null;
+        return Emit(cli, "show", code, StatusFor(code), message, items, FailuresOf(result));
+    }
+
+    private async Task<int> ListAsync(CliArguments cli, CancellationToken ct)
+    {
+        var filter = cli.Value("query");
+        var result = await QueryAsync<InstalledPackage>(
+            cli.Value("source"),
+            orchestrator => orchestrator.GetInstalledAsync(null, ct),
+            (provider, token) => provider.GetInstalledAsync(token),
+            ct);
+
+        var items = result.Items
+            .Where(package => filter is null || Contains(package.Name, filter) || Contains(package.Identity.PackageId, filter))
+            .Select(package => PackageItem(package.Identity, package.Name, package.InstalledVersion, package.AvailableVersion))
+            .ToList();
+
+        var message = items.Count == 0 ? "Nenhum pacote instalado encontrado." : null;
+        return Emit(cli, "list", ExitCodes.Success, StatusFor(ExitCodes.Success), message, items, FailuresOf(result));
+    }
+
+    private async Task<int> UpdatesAsync(CliArguments cli, CancellationToken ct)
+    {
+        var result = await QueryAsync<InstalledPackage>(
+            cli.Value("source"),
+            orchestrator => orchestrator.GetUpgradesAsync(null, ct),
+            (provider, token) => provider.GetUpgradesAsync(token),
+            ct);
+
+        var items = result.Items
+            .Select(package => PackageItem(package.Identity, package.Name, package.InstalledVersion, package.AvailableVersion))
+            .ToList();
+
+        var message = items.Count == 0 ? "Nenhuma atualização disponível." : null;
+        return Emit(cli, "updates", ExitCodes.Success, StatusFor(ExitCodes.Success), message, items, FailuresOf(result));
+    }
+
+    private async Task<int> InstallAsync(CliArguments cli, CancellationToken ct)
+    {
+        var id = cli.Positional(0)!;
+        var providerId = ProviderIdFor(cli.Value("source")) ?? ProviderIds.WinGet;
+        if (cli.Has("force") && !cli.Has("json"))
+            stderr.WriteLine("aviso: --force ainda não altera o comportamento dos provedores.");
+
+        var request = new InstallRequest(
+            new PackageIdentity(providerId, id),
+            cli.Value("version"),
+            ParseScope(cli.Value("scope")),
+            Silent: !cli.Has("interactive"),
+            CustomArguments: cli.Value("override"));
+
+        var result = await services.Packages.InstallAsync(request, ProgressFor(cli), ct);
+        return EmitOperation(cli, "install", $"{id} ({providerId})", result);
+    }
+
+    private async Task<int> UpgradeAsync(CliArguments cli, CancellationToken ct)
+    {
+        var progress = ProgressFor(cli);
+
+        if (!cli.Has("all"))
+        {
+            var id = cli.Positional(0)!;
+            var providerId = ProviderIdFor(cli.Value("source")) ?? ProviderIds.WinGet;
+            var single = await services.Packages.UpgradeAsync(
+                new InstallRequest(new PackageIdentity(providerId, id)), progress, ct);
+            return EmitOperation(cli, "upgrade", $"{id} ({providerId})", single);
+        }
+
+        var upgrades = await QueryAsync<InstalledPackage>(
+            cli.Value("source"),
+            orchestrator => orchestrator.GetUpgradesAsync(null, ct),
+            (provider, token) => provider.GetUpgradesAsync(token),
+            ct);
+
+        var failures = FailuresOf(upgrades);
+        var items = new List<CliItem>();
+        var code = upgrades.Items.Count == 0 && failures.Count > 0 ? ExitCodes.Failure : ExitCodes.Success;
+
+        foreach (var package in upgrades.Items)
+        {
+            ct.ThrowIfCancellationRequested();
+            var result = await services.Packages.UpgradeAsync(new InstallRequest(package.Identity), progress, ct);
+            code = ExitCodes.Combine(code, ExitCodes.From(result));
+            items.Add(OperationItem(package.Identity.PackageId, package.Identity.ProviderId, package.Name, result));
+            if (!result.IsSuccess)
+                failures.Add(FailureOf($"{package.Identity.ProviderId}/{package.Identity.PackageId}", result));
+        }
+
+        var message = upgrades.Items.Count == 0 ? "Nenhuma atualização disponível." : null;
+        return Emit(cli, "upgrade", code, StatusFor(code), message, items, failures);
+    }
+
+    private async Task<int> UninstallAsync(CliArguments cli, CancellationToken ct)
+    {
+        var id = cli.Positional(0)!;
+        var providerId = ProviderIdFor(cli.Value("source")) ?? ProviderIds.WinGet;
+        var request = new UninstallRequest(new PackageIdentity(providerId, id), ParseScope(cli.Value("scope")), Silent: true);
+        var result = await services.Packages.UninstallAsync(request, ProgressFor(cli), ct);
+        return EmitOperation(cli, "uninstall", $"{id} ({providerId})", result);
+    }
+
+    /// <summary>
+    /// Gerenciamento de fontes. <c>list</c> funciona. <c>add</c>, <c>remove</c> e <c>reset</c> não são expostos
+    /// pelo contrato <see cref="IPackageProvider"/> ainda, então falham de forma explícita e não alteram nada.
+    /// </summary>
+    private int SourceVerb(CliArguments cli)
+    {
+        if (cli.Subcommand == "list")
+        {
+            var filter = ProviderIdFor(cli.Value("provider"));
+            var items = new List<CliItem>();
+            foreach (var providerId in services.Registry.ProviderIds.Where(id => filter is null || id == filter))
+            {
+                var resolved = services.Registry.Resolve(providerId);
+                items.Add(new CliItem("source", null, providerId, null, null, null,
+                    resolved.IsSuccess ? "disponível" : "indisponível",
+                    resolved.IsSuccess ? null : resolved.Message));
+            }
+
+            return Emit(cli, "source list", ExitCodes.Success, "success", null, items);
+        }
+
+        var target = cli.Value("provider") ?? cli.Value("name") ?? "todas";
+        var failure = new CliFailure(target, "NotImplemented",
+            $"'source {cli.Subcommand}' ainda não é suportado pelos provedores. Nenhuma alteração foi feita.");
+        return Emit(cli, $"source {cli.Subcommand}", ExitCodes.Failure, "failed", null, null, [failure]);
+    }
+
+    private async Task<int> ExportAsync(CliArguments cli, CancellationToken ct)
+    {
+        var fullPath = Path.GetFullPath(cli.Positional(0)!);
+        var snapshot = await services.Packages.SnapshotBundleAsync(null, ct);
+        var filter = ProviderIdFor(cli.Value("source"));
+        var includeVersions = cli.Has("include-versions");
+
+        var entries = snapshot.Items
+            .Where(entry => filter is null || entry.ProviderId == filter)
+            .Select(entry => includeVersions ? entry : entry with { Version = null })
+            .ToList();
+
+        var format = fullPath.EndsWith(".ubundle", StringComparison.OrdinalIgnoreCase)
+            ? BundleFormat.UniGetUI
+            : BundleFormat.Winget;
+
+        try
+        {
+            using var stream = File.Create(fullPath);
+            PackageBundleCodec.Write(stream, new PackageBundle(entries), format);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            var failure = new CliFailure(fullPath, "Unknown", $"não foi possível gravar o bundle: {ex.Message}");
+            return Emit(cli, "export", ExitCodes.Failure, "failed", null, null, [failure]);
+        }
+
+        var code = ExitCodes.Success;
+        return Emit(cli, "export", code, StatusFor(code),
+            $"{entries.Count} pacote(s) exportado(s) para {fullPath}.", null, FailuresOf(snapshot));
+    }
+
+    private async Task<int> ImportAsync(CliArguments cli, CancellationToken ct)
+    {
+        var fullPath = Path.GetFullPath(cli.Positional(0)!);
+        if (!File.Exists(fullPath))
+        {
+            return Emit(cli, "import", ExitCodes.Usage, "invalid_argument", null, null,
+                [new CliFailure(fullPath, nameof(OperationErrorCode.InvalidArgument), "arquivo de bundle não encontrado.")]);
+        }
+
+        var parsed = PackageBundleCodec.Parse(await File.ReadAllBytesAsync(fullPath, ct));
+        if (!parsed.IsSuccess || parsed.Value is null)
+        {
+            return Emit(cli, "import", ExitCodes.From(parsed), "invalid_argument", null, null,
+                [FailureOf(fullPath, parsed)]);
+        }
+
+        var ignoreVersions = cli.Has("ignore-versions");
+        var entries = parsed.Value.Entries
+            .Select(entry => ignoreVersions ? entry with { Version = null } : entry)
+            .ToList();
+
+        var applied = await services.Packages.ApplyBundleAsync(new PackageBundle(entries), ProgressFor(cli), ct);
+
+        var ignoreUnavailable = cli.Has("ignore-unavailable");
+        var items = new List<CliItem>();
+        var failures = new List<CliFailure>();
+        var code = ExitCodes.Success;
+        var skipped = 0;
+
+        foreach (var item in applied)
+        {
+            var result = item.Result;
+            var unavailable = result.ErrorCode is OperationErrorCode.PackageNotFound or OperationErrorCode.ProviderUnavailable;
+            if (!result.IsSuccess && ignoreUnavailable && unavailable)
+            {
+                skipped++;
+                items.Add(OperationItem(item.Entry.PackageId, item.Entry.ProviderId, item.Entry.Name, result, "ignorado"));
+                continue;
+            }
+
+            code = ExitCodes.Combine(code, ExitCodes.From(result));
+            items.Add(OperationItem(item.Entry.PackageId, item.Entry.ProviderId, item.Entry.Name, result));
+            if (!result.IsSuccess)
+                failures.Add(FailureOf($"{item.Entry.ProviderId}/{item.Entry.PackageId}", result));
+        }
+
+        var message = $"{applied.Count} pacote(s) processado(s), {skipped} ignorado(s).";
+        return Emit(cli, "import", code, StatusFor(code), message, items, failures);
+    }
+
+    private async Task<int> DoctorAsync(CliArguments cli, CancellationToken ct)
+    {
+        var items = new List<CliItem>();
+        var environment = services.Environment.GetCurrent();
+        var healthy = true;
+
+        items.Add(new CliItem("check", null, "privilégios", null, null, null,
+            environment.Privilege == PrivilegeLevel.StandardUser ? "info" : "ok", environment.Privilege.ToString()));
+        items.Add(new CliItem("check", null, "arquitetura", null, null, null, "info", environment.Architecture));
+
+        var toolsPresent = Directory.Exists(services.ToolsRoot);
+        items.Add(new CliItem("check", null, "tools", null, null, null, toolsPresent ? "ok" : "missing", services.ToolsRoot));
+        healthy &= toolsPresent;
+
+        foreach (var providerId in services.Registry.ProviderIds)
+        {
+            var resolved = services.Registry.Resolve(providerId);
+            if (!resolved.IsSuccess || resolved.Value is null)
+            {
+                items.Add(new CliItem("engine", null, providerId, null, null, null, "unavailable", resolved.Message));
+                healthy = false;
+                continue;
+            }
+
+            var health = await resolved.Value.CheckHealthAsync(ct);
+            var ready = health.IsSuccess && health.Value is true;
+            items.Add(new CliItem("engine", null, providerId, null, null, null,
+                ready ? "ok" : "fail", health.Message ?? (ready ? "pronto" : "indisponível")));
+            healthy &= ready;
+        }
+
+        var code = healthy ? ExitCodes.Success : ExitCodes.Failure;
+        return Emit(cli, "doctor", code, StatusFor(code), null, items);
+    }
+
+    private async Task<int> BootstrapAsync(CliArguments cli, CancellationToken ct)
+    {
+        var target = cli.Positional(0) ?? "all";
+        var force = cli.Has("force");
+        var engines = target switch
+        {
+            "all" => new[] { ProviderIds.WinGet, ProviderIds.MicrosoftStore, ProviderIds.Chocolatey },
+            "winget" => new[] { ProviderIds.WinGet },
+            "msstore" => new[] { ProviderIds.MicrosoftStore },
+            "choco" => new[] { ProviderIds.Chocolatey },
+            _ => Array.Empty<string>(),
+        };
+
+        var items = new List<CliItem>();
+        var failures = new List<CliFailure>();
+        var code = ExitCodes.Success;
+
+        foreach (var engineId in engines)
+        {
+            var health = await services.Engines.CheckHealthAsync(engineId, ct);
+            if (health.IsSuccess && health.Value is true && !force)
+            {
+                items.Add(new CliItem("engine", null, engineId, null, null, null, "ok", "já disponível"));
+                continue;
+            }
+
+            var result = await services.Engines.ProvisionAsync(engineId, ProgressFor(cli), ct);
+            code = ExitCodes.Combine(code, ExitCodes.From(result));
+            items.Add(new CliItem("engine", null, engineId, null, null, null, StatusName(result.Status), result.Message));
+            if (!result.IsSuccess)
+                failures.Add(FailureOf(engineId, result));
+        }
+
+        if (target is "all" or "tools")
+        {
+            var toolsPresent = Directory.Exists(services.ToolsRoot);
+            items.Add(new CliItem("tools", null, "Tools", null, null, null, toolsPresent ? "ok" : "missing", services.ToolsRoot));
+            if (!toolsPresent)
+                code = ExitCodes.Combine(code, ExitCodes.Failure);
+        }
+
+        return Emit(cli, "bootstrap", code, StatusFor(code), null, items, failures);
+    }
+
+    private int ErrorVerb(CliArguments cli)
+    {
+        var raw = cli.Positional(0)!;
+        if (!ErrorCodeCatalog.TryParse(raw, out var code))
+        {
+            return Emit(cli, "error", ExitCodes.Usage, "invalid_argument", null, null,
+                [new CliFailure(raw, nameof(OperationErrorCode.InvalidArgument), "código inválido; use decimal ou 0x hexadecimal.")]);
+        }
+
+        var entry = ErrorCodeCatalog.Find(code);
+        if (entry is null)
+        {
+            return Emit(cli, "error", ExitCodes.Failure, "failed", null, null,
+                [new CliFailure($"0x{code:X8}", nameof(OperationErrorCode.Unknown), "código não reconhecido.")]);
+        }
+
+        return Emit(cli, "error", ExitCodes.Success, "success",
+            $"0x{code:X8}  {entry.Name}  {entry.Description}");
+    }
+
+    private async Task<int> ApplyAsync(CliArguments cli, CancellationToken ct)
+    {
+        var fullPath = Path.GetFullPath(cli.Positional(0)!);
+        if (!File.Exists(fullPath))
+        {
+            return Emit(cli, "apply", ExitCodes.Usage, "invalid_argument", null, null,
+                [new CliFailure(fullPath, nameof(OperationErrorCode.InvalidArgument), "perfil não encontrado.")]);
+        }
+
+        var parsed = ProvisioningProfileCodec.Parse(await File.ReadAllTextAsync(fullPath, ct));
+        if (!parsed.IsSuccess || parsed.Value is null)
+        {
+            return Emit(cli, "apply", ExitCodes.From(parsed), "invalid_argument", null, null,
+                [FailureOf(fullPath, parsed)]);
+        }
+
+        if (services.Provisioning is null)
+        {
+            return Emit(cli, "apply", ExitCodes.Failure, "failed", null, null,
+                [new CliFailure(fullPath, nameof(OperationErrorCode.ProviderUnavailable), "motor de provisionamento indisponível.")]);
+        }
+
+        if (cli.Has("continue-on-error") && !cli.Has("json"))
+            stderr.WriteLine("aviso: --continue-on-error ainda não é aplicado pelo motor de provisionamento.");
+
+        var phase = ParsePhase(cli.Value("phase")!);
+        var resumeCommand = phase == ExecutionPhase.SetupComplete
+            ? $"\"{services.ExecutablePath}\" apply \"{fullPath}\" --phase first-logon"
+            : null;
+
+        using var log = OpenPhaseLog(phase);
+        log?.Log(LogLevel.Info, "apply", $"Início da fase {phase} com o perfil {fullPath}.");
+
+        var result = await services.Provisioning.ApplyAsync(parsed.Value, phase, resumeCommand, ProgressFor(cli), ct);
+        log?.Log(result.IsSuccess ? LogLevel.Info : LogLevel.Error, "apply",
+            $"Fim da fase {phase}: {StatusName(result.Status)} {result.Message}".TrimEnd());
+
+        return EmitOperation(cli, "apply", $"{phase} ({fullPath})", result);
+    }
+
+    private async Task<AggregatedResult<T>> QueryAsync<T>(
+        string? source,
+        Func<MultiProviderOrchestrator, Task<AggregatedResult<T>>> fanOut,
+        Func<IPackageProvider, CancellationToken, Task<OperationResult<IReadOnlyList<T>>>> single,
+        CancellationToken ct)
+    {
+        var providerId = ProviderIdFor(source);
+        if (providerId is null)
+            return await fanOut(services.Packages);
+
+        var resolved = services.Registry.Resolve(providerId);
+        if (!resolved.IsSuccess || resolved.Value is null)
+            return new AggregatedResult<T>(Array.Empty<T>(), new List<ProviderFailure> { new(providerId, resolved) });
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(MultiProviderOrchestrator.DefaultProviderTimeout);
+        try
+        {
+            var result = await single(resolved.Value, timeout.Token);
+            var failures = result.IsSuccess ? new List<ProviderFailure>() : new List<ProviderFailure> { new(providerId, result) };
+            IReadOnlyList<T> values = result.Value ?? Array.Empty<T>();
+            return new AggregatedResult<T>(values, failures);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            var timedOut = OperationResult.Fail(OperationErrorCode.Timeout,
+                $"'{providerId}' excedeu o limite de {MultiProviderOrchestrator.DefaultProviderTimeout.TotalSeconds:0} s.");
+            return new AggregatedResult<T>(Array.Empty<T>(), new List<ProviderFailure> { new(providerId, timedOut) });
+        }
+    }
+
+    private int EmitOperation(CliArguments cli, string command, string subject, OperationResult result)
+    {
+        var code = ExitCodes.From(result);
+        if (result.IsSuccess)
+        {
+            var message = result.Status == OperationStatus.NeedsReboot
+                ? $"{command} concluído: {subject}. Reinicialização necessária."
+                : $"{command} concluído: {subject}.";
+            return Emit(cli, command, code, StatusName(result.Status), message);
+        }
+
+        return Emit(cli, command, code, StatusName(result.Status), null, null, [FailureOf(subject, result)]);
+    }
+
+    private int Emit(
+        CliArguments cli,
+        string command,
+        int exitCode,
+        string status,
+        string? message,
+        List<CliItem>? items = null,
+        List<CliFailure>? failures = null)
+    {
+        var envelope = new CliEnvelope(command, exitCode, status, message,
+            items ?? new List<CliItem>(), failures ?? new List<CliFailure>());
+        if (cli.Has("json"))
+            stdout.WriteLine(JsonSerializer.Serialize(envelope, CliJsonContext.Default.CliEnvelope));
+        else
+            CliConsoleRenderer.Write(stdout, stderr, envelope);
+
+        return exitCode;
+    }
+
+    private ConsoleProgress? ProgressFor(CliArguments cli) =>
+        cli.Has("json") ? null : new ConsoleProgress(stderr);
+
+    private BoundedFileLogger? OpenPhaseLog(ExecutionPhase phase)
+    {
+        if (services.LogDirectory is null)
+            return null;
+
+        var name = phase switch
+        {
+            ExecutionPhase.SetupComplete => "setup-complete",
+            ExecutionPhase.FirstLogon => "first-logon",
+            _ => "interactive",
+        };
+
+        try
+        {
+            Directory.CreateDirectory(services.LogDirectory);
+            return new BoundedFileLogger(Path.Combine(services.LogDirectory, $"{name}.log"));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            stderr.WriteLine($"aviso: log em arquivo indisponível: {ex.Message}");
+            return null;
+        }
+    }
+
+    private static ExecutionPhase ParsePhase(string value) => value switch
+    {
+        "setup-complete" => ExecutionPhase.SetupComplete,
+        "first-logon" => ExecutionPhase.FirstLogon,
+        _ => ExecutionPhase.Interactive,
+    };
+
+    private static int LimitOf(CliArguments cli) =>
+        int.Parse(cli.Value("limit") ?? DefaultSearchLimit.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+
+    private static bool Same(string? left, string right) =>
+        string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
+
+    private static bool Contains(string? text, string fragment) =>
+        text is not null && text.Contains(fragment, StringComparison.OrdinalIgnoreCase);
+
+    private static CliItem PackageItem(PackageIdentity identity, string name, string version, string? available) =>
+        new("package", identity.ProviderId, identity.PackageId, name, version, available, null, null);
+
+    private static CliItem OperationItem(string id, string providerId, string? name, OperationResult result, string? statusOverride = null) =>
+        new("operation", providerId, id, name, null, null, statusOverride ?? StatusName(result.Status), result.Message);
+
+    private static List<CliFailure> FailuresOf<T>(AggregatedResult<T> result) =>
+        result.Failures.Select(failure => FailureOf(failure.ProviderId, failure.Result)).ToList();
+
+    private static CliFailure FailureOf(string provider, OperationResult result) =>
+        new(provider, result.ErrorCode.ToString(), result.Message ?? "Falha na operação.");
+
+    private static string StatusFor(int exitCode) => exitCode switch
+    {
+        ExitCodes.Success => "success",
+        ExitCodes.RebootRequired => "needs_reboot",
+        ExitCodes.AccessDenied => "requires_elevation",
+        ExitCodes.Cancelled => "cancelled",
+        _ => "failed",
+    };
+
+    private static string StatusName(OperationStatus status) => status switch
+    {
+        OperationStatus.Success => "success",
+        OperationStatus.PartialSuccess => "partial",
+        OperationStatus.NeedsReboot => "needs_reboot",
+        OperationStatus.RequiresElevation => "requires_elevation",
+        OperationStatus.Cancelled => "cancelled",
+        OperationStatus.Failed => "failed",
+        _ => "unknown",
+    };
+
+    /// <summary>Progresso em linhas curtas no stderr. Não acumula nada na memória.</summary>
+    private sealed class ConsoleProgress(TextWriter writer) : IProgress<OperationProgress>
+    {
+        public void Report(OperationProgress value)
+        {
+            if (value.Message is { Length: > 0 } message)
+                writer.WriteLine($"[{value.Stage}] {message}");
+        }
+    }
+}

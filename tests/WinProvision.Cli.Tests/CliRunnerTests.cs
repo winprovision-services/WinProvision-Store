@@ -1,0 +1,259 @@
+using WinProvision.Cli.Output;
+using WinProvision.Cli.Runtime;
+using WinProvision.Contracts.Operations;
+using WinProvision.Contracts.Packages;
+using WinProvision.Contracts.Providers;
+using WinProvision.Core.Elevation;
+using WinProvision.Orchestration;
+using Xunit;
+
+namespace WinProvision.Cli.Tests;
+
+public sealed class CliRunnerTests
+{
+    private static readonly PackageSearchResult GitResult = new(
+        new PackageIdentity("winget", "Git.Git"), "Git", "2.45.0");
+
+    [Fact]
+    public async Task SearchReturnsJsonEnvelopeWithItems()
+    {
+        var harness = Build(new FakeProvider("winget", [GitResult]));
+
+        var code = await harness.Runner.RunAsync(["search", "git", "--json"]);
+
+        Assert.Equal(ExitCodes.Success, code);
+        Assert.Contains("\"command\":\"search\"", harness.Output.ToString());
+        Assert.Contains("\"id\":\"Git.Git\"", harness.Output.ToString());
+    }
+
+    [Fact]
+    public async Task SearchWithNoMatchesFailsWithExitOne()
+    {
+        var harness = Build(new FakeProvider("winget", []));
+
+        var code = await harness.Runner.RunAsync(["search", "nada"]);
+
+        Assert.Equal(ExitCodes.Failure, code);
+        Assert.Contains("Nenhum pacote encontrado.", harness.Error.ToString());
+    }
+
+    [Fact]
+    public async Task ExactSearchFiltersByNameOrId()
+    {
+        var harness = Build(new FakeProvider("winget", [GitResult]));
+
+        var code = await harness.Runner.RunAsync(["search", "Git", "--exact", "--json"]);
+        var miss = await harness.Runner.RunAsync(["search", "Gi", "--exact", "--json"]);
+
+        Assert.Equal(ExitCodes.Success, code);
+        Assert.Equal(ExitCodes.Failure, miss);
+    }
+
+    [Fact]
+    public async Task ListWithEmptyInstalledSucceeds()
+    {
+        var harness = Build(new FakeProvider("winget", []));
+
+        var code = await harness.Runner.RunAsync(["list"]);
+
+        Assert.Equal(ExitCodes.Success, code);
+        Assert.Contains("Nenhum pacote instalado encontrado.", harness.Output.ToString());
+    }
+
+    [Fact]
+    public async Task InstallOnUnregisteredSourceFailsCleanly()
+    {
+        var harness = Build(new FakeProvider("winget", []));
+
+        var code = await harness.Runner.RunAsync(["install", "Some.App", "--source", "msstore", "--json"]);
+
+        Assert.Equal(ExitCodes.Failure, code);
+        Assert.Contains("\"exitCode\":1", harness.Output.ToString());
+        Assert.Contains("ProviderUnavailable", harness.Output.ToString());
+    }
+
+    [Fact]
+    public async Task InstallSucceedsThroughOrchestrator()
+    {
+        var harness = Build(new FakeProvider("winget", []));
+
+        var code = await harness.Runner.RunAsync(["install", "Git.Git", "--json"]);
+
+        Assert.Equal(ExitCodes.Success, code);
+        Assert.Contains("\"status\":\"success\"", harness.Output.ToString());
+    }
+
+    [Fact]
+    public async Task UnknownCommandIsUsageError()
+    {
+        var harness = Build(new FakeProvider("winget", []));
+
+        var code = await harness.Runner.RunAsync(["frobnicate"]);
+
+        Assert.Equal(ExitCodes.Usage, code);
+        Assert.Contains("erro de sintaxe", harness.Error.ToString());
+    }
+
+    [Fact]
+    public async Task HelpPrintsUsageAndSucceeds()
+    {
+        var harness = Build(new FakeProvider("winget", []));
+
+        var code = await harness.Runner.RunAsync(["--help"]);
+
+        Assert.Equal(ExitCodes.Success, code);
+        Assert.Contains("winprovision search", harness.Output.ToString());
+    }
+
+    [Fact]
+    public async Task KnownErrorCodeTranslates()
+    {
+        var harness = Build(new FakeProvider("winget", []));
+
+        var code = await harness.Runner.RunAsync(["error", "0x8A150014"]);
+
+        Assert.Equal(ExitCodes.Success, code);
+        Assert.Contains("NoApplicationsFound", harness.Output.ToString());
+    }
+
+    [Fact]
+    public async Task UnknownErrorCodeFails()
+    {
+        var harness = Build(new FakeProvider("winget", []));
+
+        var code = await harness.Runner.RunAsync(["error", "0x12345678"]);
+
+        Assert.Equal(ExitCodes.Failure, code);
+    }
+
+    [Fact]
+    public async Task SourceAddIsReportedAsNotImplementedAndChangesNothing()
+    {
+        var harness = Build(new FakeProvider("winget", []));
+
+        var code = await harness.Runner.RunAsync(["source", "add", "--name", "x", "--url", "https://example.invalid", "--json"]);
+
+        Assert.Equal(ExitCodes.Failure, code);
+        Assert.Contains("NotImplemented", harness.Output.ToString());
+    }
+
+    [Fact]
+    public async Task SourceListShowsRegisteredProviders()
+    {
+        var harness = Build(new FakeProvider("winget", []));
+
+        var code = await harness.Runner.RunAsync(["source", "list"]);
+
+        Assert.Equal(ExitCodes.Success, code);
+        Assert.Contains("winget", harness.Output.ToString());
+    }
+
+    [Fact]
+    public async Task DoctorFailsWhenToolsFolderIsMissing()
+    {
+        var harness = Build(new FakeProvider("winget", []));
+
+        var code = await harness.Runner.RunAsync(["doctor"]);
+
+        Assert.Equal(ExitCodes.Failure, code);
+        Assert.Contains("missing", harness.Output.ToString());
+    }
+
+    [Fact]
+    public async Task ApplyWithoutProvisioningEngineFails()
+    {
+        var profile = Path.Combine(Path.GetTempPath(), $"wp-cli-{Guid.NewGuid():N}.json");
+        await File.WriteAllTextAsync(profile, "{\"schemaVersion\":1}");
+        try
+        {
+            var harness = Build(new FakeProvider("winget", []));
+
+            var code = await harness.Runner.RunAsync(["apply", profile, "--phase", "setup-complete"]);
+
+            Assert.Equal(ExitCodes.Failure, code);
+            Assert.Contains("indisponível", harness.Error.ToString());
+        }
+        finally
+        {
+            File.Delete(profile);
+        }
+    }
+
+    [Fact]
+    public async Task ApplyMalformedProfileIsUsageError()
+    {
+        var profile = Path.Combine(Path.GetTempPath(), $"wp-cli-{Guid.NewGuid():N}.json");
+        await File.WriteAllTextAsync(profile, "{ isto não é json");
+        try
+        {
+            var harness = Build(new FakeProvider("winget", []));
+
+            var code = await harness.Runner.RunAsync(["apply", profile, "--phase", "interactive"]);
+
+            Assert.Equal(ExitCodes.Usage, code);
+        }
+        finally
+        {
+            File.Delete(profile);
+        }
+    }
+
+    private static Harness Build(params IPackageProvider[] providers)
+    {
+        var registry = new ProviderRegistry();
+        foreach (var provider in providers)
+            registry.Register(provider.ProviderId, () => provider);
+
+        var orchestrator = new MultiProviderOrchestrator(registry);
+        var services = new CliServices(
+            registry,
+            orchestrator,
+            new FakeEngines(),
+            Provisioning: null,
+            Environment: new ExecutionEnvironment(),
+            ToolsRoot: Path.Combine(Path.GetTempPath(), $"wp-tools-missing-{Guid.NewGuid():N}"),
+            LogDirectory: null,
+            ExecutablePath: "winprovision.exe");
+
+        var output = new StringWriter();
+        var error = new StringWriter();
+        return new Harness(new CliRunner(services, output, error), output, error);
+    }
+
+    private sealed record Harness(CliRunner Runner, StringWriter Output, StringWriter Error);
+
+    private sealed class FakeEngines : ICliEngines
+    {
+        public Task<OperationResult<bool>> CheckHealthAsync(string providerId, CancellationToken cancellationToken) =>
+            Task.FromResult(OperationResults.Ok(true));
+
+        public Task<OperationResult> ProvisionAsync(string providerId, IProgress<OperationProgress>? progress, CancellationToken cancellationToken) =>
+            Task.FromResult(OperationResult.Ok());
+    }
+
+    private sealed class FakeProvider(string providerId, IReadOnlyList<PackageSearchResult> catalog) : IPackageProvider
+    {
+        public string ProviderId { get; } = providerId;
+
+        public Task<OperationResult<bool>> CheckHealthAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResults.Ok(true));
+
+        public Task<OperationResult<IReadOnlyList<PackageSearchResult>>> SearchAsync(string query, int limit = 25, CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResults.Ok(catalog));
+
+        public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetInstalledAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResults.Ok<IReadOnlyList<InstalledPackage>>(Array.Empty<InstalledPackage>()));
+
+        public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResults.Ok<IReadOnlyList<InstalledPackage>>(Array.Empty<InstalledPackage>()));
+
+        public Task<OperationResult> InstallAsync(InstallRequest request, IProgress<OperationProgress>? progress = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResult.Ok());
+
+        public Task<OperationResult> UpgradeAsync(InstallRequest request, IProgress<OperationProgress>? progress = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResult.Ok());
+
+        public Task<OperationResult> UninstallAsync(UninstallRequest request, IProgress<OperationProgress>? progress = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResult.Ok());
+    }
+}

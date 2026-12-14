@@ -1,0 +1,27 @@
+using WinProvision.Contracts.Operations;
+using WinProvision.Core.Elevation;
+using WinProvision.Orchestration;
+using WinProvision.Providers.Provisioning.Orchestrator;
+
+namespace WinProvision.Cli.Runtime;
+
+/// <summary>Bootstrap e saúde dos motores, por identificador canônico de provedor.</summary>
+public interface ICliEngines
+{
+    Task<OperationResult<bool>> CheckHealthAsync(string providerId, CancellationToken cancellationToken);
+
+    Task<OperationResult> ProvisionAsync(string providerId, IProgress<OperationProgress>? progress, CancellationToken cancellationToken);
+}
+
+/// <summary>Dependências que o runner usa. Montado por <see cref="CliComposition"/> ou por testes.</summary>
+/// <param name="Provisioning">Motor <c>SetupComplete</c>/<c>FirstLogon</c>. Nulo quando indisponível (testes).</param>
+/// <param name="LogDirectory">Pasta dos logs de <c>apply</c>. Nula desativa o log em arquivo.</param>
+public sealed record CliServices(
+    ProviderRegistry Registry,
+    MultiProviderOrchestrator Packages,
+    ICliEngines Engines,
+    ProvisioningOrchestrator? Provisioning,
+    IExecutionEnvironment Environment,
+    string ToolsRoot,
+    string? LogDirectory,
+    string ExecutablePath);

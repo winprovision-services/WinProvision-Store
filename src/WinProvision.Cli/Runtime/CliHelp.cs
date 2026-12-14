@@ -1,0 +1,38 @@
+namespace WinProvision.Cli.Runtime;
+
+/// <summary>Texto de ajuda. A sintaxe segue docs/05-ESPECIFICACAO-CLI.md.</summary>
+public static class CliHelp
+{
+    public const string Text = """
+        winprovision — gerenciador de pacotes e provisionamento (winget / store.exe / Chocolatey)
+
+        Pacotes:
+          winprovision search <consulta> [--source winget|msstore|choco|all] [--exact] [--limit <n>] [--json]
+          winprovision show <id> [--source <src>] [--versions] [--json]
+          winprovision list [--source <src>] [--query <filtro>] [--json]          (alias: installed)
+          winprovision updates [--source <src>] [--json]
+          winprovision install <id> [--source <src>] [--version <v>] [--scope user|machine]
+                       [--silent|--interactive] [--override <args>] [--force] [--json]
+          winprovision upgrade [<id>|--all] [--source <src>] [--include-unknown] [--silent] [--json]   (alias: update)
+          winprovision uninstall <id> [--source <src>] [--scope user|machine] [--silent] [--json]
+
+        Fontes e bundles:
+          winprovision source list [--provider winget|choco] [--json]
+          winprovision source add --name <nome> --url <url> [--provider winget|choco]
+          winprovision source remove --name <nome> [--provider winget|choco]
+          winprovision source reset [--provider winget|choco] [--force]
+          winprovision export <caminho.json|.ubundle> [--source <src>] [--include-versions]
+          winprovision import <caminho.json|.ubundle> [--ignore-unavailable] [--ignore-versions]
+
+        Diagnóstico e motores:
+          winprovision doctor [--json]
+          winprovision bootstrap [all|winget|msstore|choco|tools] [--force]
+          winprovision error <código-hex-ou-decimal>
+          winprovision apply <perfil.json> --phase setup-complete|first-logon|interactive [--continue-on-error] [--json]
+
+        Códigos de saída: 0 sucesso · 3010 sucesso com reinicialização · 1 falha · 2 sintaxe/argumento · 5 permissão · 130 cancelado.
+
+        Fonte padrão de install/upgrade/uninstall sem --source: winget.
+
+        """;
+}

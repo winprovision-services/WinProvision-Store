@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>winprovision</AssemblyName>
+    <RootNamespace>WinProvision.Cli</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <IsAotCompatible>true</IsAotCompatible>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WinProvision.Contracts\WinProvision.Contracts.csproj" />
+    <ProjectReference Include="..\WinProvision.Core\WinProvision.Core.csproj" />
+    <ProjectReference Include="..\WinProvision.Engine.Base\WinProvision.Engine.Base.csproj" />
+    <ProjectReference Include="..\WinProvision.Orchestration\WinProvision.Orchestration.csproj" />
+    <ProjectReference Include="..\Providers\WinGet\WinGet.Interop\WinGet.Interop.csproj" />
+    <ProjectReference Include="..\Providers\WinGet\WinGet.Bootstrap\WinGet.Bootstrap.csproj" />
+    <ProjectReference Include="..\Providers\WinGet\WinGet.Catalog\WinGet.Catalog.csproj" />
+    <ProjectReference Include="..\Providers\WinGet\WinGet.Inventory\WinGet.Inventory.csproj" />
+    <ProjectReference Include="..\Providers\WinGet\WinGet.Installer\WinGet.Installer.csproj" />
+    <ProjectReference Include="..\Providers\WinGet\WinGet.Orchestrator\WinGet.Orchestrator.csproj" />
+    <ProjectReference Include="..\Providers\MicrosoftStore\MicrosoftStore.Interop\MicrosoftStore.Interop.csproj" />
+    <ProjectReference Include="..\Providers\MicrosoftStore\MicrosoftStore.Bootstrap\MicrosoftStore.Bootstrap.csproj" />
+    <ProjectReference Include="..\Providers\MicrosoftStore\MicrosoftStore.Catalog\MicrosoftStore.Catalog.csproj" />
+    <ProjectReference Include="..\Providers\MicrosoftStore\MicrosoftStore.Inventory\MicrosoftStore.Inventory.csproj" />
+    <ProjectReference Include="..\Providers\MicrosoftStore\MicrosoftStore.Installer\MicrosoftStore.Installer.csproj" />
+    <ProjectReference Include="..\Providers\MicrosoftStore\MicrosoftStore.Orchestrator\MicrosoftStore.Orchestrator.csproj" />
+    <ProjectReference Include="..\Providers\Chocolatey\Chocolatey.Interop\Chocolatey.Interop.csproj" />
+    <ProjectReference Include="..\Providers\Chocolatey\Chocolatey.Bootstrap\Chocolatey.Bootstrap.csproj" />
+    <ProjectReference Include="..\Providers\Chocolatey\Chocolatey.Catalog\Chocolatey.Catalog.csproj" />
+    <ProjectReference Include="..\Providers\Chocolatey\Chocolatey.Inventory\Chocolatey.Inventory.csproj" />
+    <ProjectReference Include="..\Providers\Chocolatey\Chocolatey.Installer\Chocolatey.Installer.csproj" />
+    <ProjectReference Include="..\Providers\Chocolatey\Chocolatey.Orchestrator\Chocolatey.Orchestrator.csproj" />
+    <ProjectReference Include="..\Providers\Provisioning\Provisioning.SystemTweaks\Provisioning.SystemTweaks.csproj" />
+    <ProjectReference Include="..\Providers\Provisioning\Provisioning.AppxCleanup\Provisioning.AppxCleanup.csproj" />
+    <ProjectReference Include="..\Providers\Provisioning\Provisioning.Office\Provisioning.Office.csproj" />
+    <ProjectReference Include="..\Providers\Provisioning\Provisioning.Orchestrator\Provisioning.Orchestrator.csproj" />
+  </ItemGroup>
+</Project>
