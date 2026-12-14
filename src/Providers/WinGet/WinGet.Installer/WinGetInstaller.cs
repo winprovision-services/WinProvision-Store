@@ -61,7 +61,7 @@ public sealed class WinGetInstaller
     {
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(WinGetInstallAction.Install, executable, request.Identity, request.Scope,
-            request.Silent, request.Version, request.CustomArguments, progress, cancellationToken);
+            request.Silent, request.Version, request.CustomArguments, request.Force, progress, cancellationToken);
     }
 
     public Task<OperationResult> UpgradeAsync(
@@ -72,7 +72,7 @@ public sealed class WinGetInstaller
     {
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(WinGetInstallAction.Upgrade, executable, request.Identity, request.Scope,
-            request.Silent, request.Version, request.CustomArguments, progress, cancellationToken);
+            request.Silent, request.Version, request.CustomArguments, request.Force, progress, cancellationToken);
     }
 
     public Task<OperationResult> UninstallAsync(
@@ -83,7 +83,7 @@ public sealed class WinGetInstaller
     {
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(WinGetInstallAction.Uninstall, executable, request.Identity, request.Scope,
-            request.Silent, null, null, progress, cancellationToken);
+            request.Silent, null, null, force: false, progress, cancellationToken);
     }
 
     public Task<OperationResult> RepairAsync(
@@ -92,7 +92,7 @@ public sealed class WinGetInstaller
         IProgress<OperationProgress>? progress = null,
         CancellationToken cancellationToken = default) =>
         ExecuteAsync(WinGetInstallAction.Repair, executable, identity, PackageScope.Default,
-            silent: true, version: null, customArguments: null, progress, cancellationToken);
+            silent: true, version: null, customArguments: null, force: false, progress, cancellationToken);
 
     /// <summary>
     /// Builds the WinGet argument list for one action. Pure: no I/O, so every flag combination is testable.
@@ -103,7 +103,8 @@ public sealed class WinGetInstaller
         PackageScope scope = PackageScope.Default,
         bool silent = true,
         string? version = null,
-        string? customArguments = null)
+        string? customArguments = null,
+        bool force = false)
     {
         ArgumentNullException.ThrowIfNull(identity);
 
@@ -136,6 +137,8 @@ public sealed class WinGetInstaller
         if (action is WinGetInstallAction.Install or WinGetInstallAction.Upgrade)
         {
             arguments.AddRange(["--accept-package-agreements", "--accept-source-agreements"]);
+            if (force)
+                arguments.Add("--force"); // Overrides WinGet's non-security checks (for example an already-running installer check).
             if (!string.IsNullOrWhiteSpace(customArguments))
                 arguments.AddRange(["--custom", customArguments.Trim()]);
         }
@@ -204,6 +207,7 @@ public sealed class WinGetInstaller
         bool silent,
         string? version,
         string? customArguments,
+        bool force,
         IProgress<OperationProgress>? progress,
         CancellationToken cancellationToken)
     {
@@ -216,7 +220,7 @@ public sealed class WinGetInstaller
         if (invalid is not null)
             return invalid;
 
-        var arguments = BuildArguments(action, identity, scope, silent, version, customArguments);
+        var arguments = BuildArguments(action, identity, scope, silent, version, customArguments, force);
         progress?.Report(new OperationProgress(Stage, Message: $"{VerbPresentOf(action)} {identity.PackageId}..."));
 
         void Forward(string line)

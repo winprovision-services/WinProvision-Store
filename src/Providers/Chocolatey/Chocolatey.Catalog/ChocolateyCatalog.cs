@@ -76,11 +76,75 @@ public sealed class ChocolateyCatalog
 
         return OperationResults.Ok(versions.Value);
     }
+
+    /// <summary>Lists the Chocolatey sources through <c>choco source list -r</c>.</summary>
+    public async Task<OperationResult<IReadOnlyList<PackageSource>>> ListSourcesAsync(CancellationToken cancellationToken = default)
+    {
+        var run = await _client.RunChocoAsync(["source", "list", "-r", "--no-progress"], null, cancellationToken).ConfigureAwait(false);
+        if (run.Value is null)
+            return OperationResults.Fail<IReadOnlyList<PackageSource>>(run.ErrorCode, run.Message ?? "Falha ao listar fontes do Chocolatey.", run.NativeExitCode);
+        if (!run.Value.Succeeded)
+            return run.Value.FailureFor<IReadOnlyList<PackageSource>>("source list");
+
+        return OperationResults.Ok(ChocolateyCatalogParser.ParseSources(run.Value.StandardOutput));
+    }
+
+    /// <summary>Adds a source through <c>choco source add</c>. Chocolatey needs an elevated session for this.</summary>
+    public async Task<OperationResult> AddSourceAsync(string name, string url, CancellationToken cancellationToken = default)
+    {
+        var sourceName = name?.Trim() ?? string.Empty;
+        var sourceUrl = url?.Trim() ?? string.Empty;
+        if (!ChocolateyIdentity.IsValidArgument(sourceName) || !ChocolateyIdentity.IsValidArgument(sourceUrl))
+            return OperationResult.Fail(OperationErrorCode.InvalidArgument, "Nome e URL da fonte são obrigatórios e não podem começar com '-'.");
+
+        var run = await _client.RunChocoAsync(["source", "add", $"-n={sourceName}", $"-s={sourceUrl}", "--no-progress"], null, cancellationToken).ConfigureAwait(false);
+        return ToSourceResult(run, "source add");
+    }
+
+    /// <summary>Removes a source through <c>choco source remove</c>.</summary>
+    public async Task<OperationResult> RemoveSourceAsync(string name, CancellationToken cancellationToken = default)
+    {
+        var sourceName = name?.Trim() ?? string.Empty;
+        if (!ChocolateyIdentity.IsValidArgument(sourceName))
+            return OperationResult.Fail(OperationErrorCode.InvalidArgument, "O nome da fonte é obrigatório e não pode começar com '-'.");
+
+        var run = await _client.RunChocoAsync(["source", "remove", $"-n={sourceName}", "--no-progress"], null, cancellationToken).ConfigureAwait(false);
+        return ToSourceResult(run, "source remove");
+    }
+
+    private static OperationResult ToSourceResult(OperationResult<ChocolateyCommandResult> run, string operation)
+    {
+        if (run.Value is null)
+            return OperationResult.Fail(run.ErrorCode, run.Message ?? $"Falha em 'choco {operation}'.", run.NativeExitCode);
+
+        return run.Value.Succeeded
+            ? OperationResult.Ok($"choco {operation}: concluído.")
+            : run.Value.Failure(operation);
+    }
 }
 
 /// <summary>Pure parser for <c>choco search --limit-output</c>. No I/O, so every fixture is testable.</summary>
 public static class ChocolateyCatalogParser
 {
+    /// <summary>Parses <c>choco source list -r</c>: one <c>name|url|disabled|priority</c> line per source.</summary>
+    public static IReadOnlyList<PackageSource> ParseSources(string output)
+    {
+        var sources = new List<PackageSource>();
+        foreach (var rawLine in output.Split('\n'))
+        {
+            var cells = rawLine.Trim().Split('|');
+            if (cells.Length < 3 || string.IsNullOrWhiteSpace(cells[0]))
+                continue;
+
+            // Chocolatey's "disabled" flag is the enabled switch; PackageSource.IsTrusted is set from its inverse.
+            var disabled = string.Equals(cells[2].Trim(), "true", StringComparison.OrdinalIgnoreCase);
+            sources.Add(new PackageSource(ChocolateyIdentity.ProviderId, cells[0].Trim(),
+                string.IsNullOrWhiteSpace(cells[1]) ? null : cells[1].Trim(), IsTrusted: !disabled));
+        }
+
+        return sources;
+    }
+
     /// <summary>Each result line is <c>name|version</c>. Summary lines such as "3 packages found." carry no separator and are skipped.</summary>
     public static IReadOnlyList<PackageSearchResult> ParseLimitOutput(string output)
     {

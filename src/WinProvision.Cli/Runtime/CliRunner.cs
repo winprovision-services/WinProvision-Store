@@ -54,7 +54,7 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
                 "install" => await InstallAsync(cli, cancellationToken),
                 "upgrade" => await UpgradeAsync(cli, cancellationToken),
                 "uninstall" => await UninstallAsync(cli, cancellationToken),
-                "source" => SourceVerb(cli),
+                "source" => await SourceVerbAsync(cli, cancellationToken),
                 "export" => await ExportAsync(cli, cancellationToken),
                 "import" => await ImportAsync(cli, cancellationToken),
                 "doctor" => await DoctorAsync(cli, cancellationToken),
@@ -112,8 +112,8 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
     private async Task<int> ShowAsync(CliArguments cli, CancellationToken ct)
     {
         var id = cli.Positional(0)!;
-        if (cli.Has("versions") && !cli.Has("json"))
-            stderr.WriteLine("aviso: --versions ainda não é suportado pelos provedores; exibindo a versão atual.");
+        if (cli.Has("versions"))
+            return await ShowVersionsAsync(cli, id, ct);
 
         var result = await QueryAsync<PackageSearchResult>(
             cli.Value("source"),
@@ -126,6 +126,30 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
         var code = matches.Count == 0 ? ExitCodes.Failure : ExitCodes.Success;
         var message = matches.Count == 0 ? $"Pacote '{id}' não encontrado." : null;
         return Emit(cli, "show", code, StatusFor(code), message, items, FailuresOf(result));
+    }
+
+    /// <summary>Lists every version the provider offers for one package (<c>show --versions</c>), in the order the provider reports them.</summary>
+    private async Task<int> ShowVersionsAsync(CliArguments cli, string id, CancellationToken ct)
+    {
+        var providerId = ProviderIdFor(cli.Value("source")) ?? ProviderIds.WinGet;
+        var resolved = services.Registry.Resolve(providerId);
+        if (!resolved.IsSuccess || resolved.Value is null)
+            return Emit(cli, "show", ExitCodes.Failure, StatusFor(ExitCodes.Failure), null, null,
+                [new CliFailure(providerId, nameof(OperationErrorCode.ProviderUnavailable), resolved.Message ?? "provedor indisponível.")]);
+
+        if (resolved.Value is not IPackageDetailsProvider details)
+            return Emit(cli, "show", ExitCodes.Failure, StatusFor(ExitCodes.Failure), null, null,
+                [new CliFailure(providerId, nameof(OperationErrorCode.NotSupported), $"'show --versions' não é suportado pelo provedor {providerId}.")]);
+
+        var versions = await details.ListVersionsAsync(new PackageIdentity(providerId, id), ct);
+        if (versions.Value is null)
+            return Emit(cli, "show", ExitCodes.Failure, StatusFor(ExitCodes.Failure), null, null,
+                [new CliFailure(providerId, nameof(OperationErrorCode.Unknown), versions.Message ?? $"falha ao listar versões de '{id}'.")]);
+
+        var items = versions.Value.Select(version => PackageItem(new PackageIdentity(providerId, id), id, version, null)).ToList();
+        var message = items.Count == 0 ? $"Nenhuma versão encontrada para '{id}'." : null;
+        var code = items.Count == 0 ? ExitCodes.Failure : ExitCodes.Success;
+        return Emit(cli, "show", code, StatusFor(code), message, items);
     }
 
     private async Task<int> ListAsync(CliArguments cli, CancellationToken ct)
@@ -150,8 +174,8 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
     {
         var result = await QueryAsync<InstalledPackage>(
             cli.Value("source"),
-            orchestrator => orchestrator.GetUpgradesAsync(null, ct),
-            (provider, token) => provider.GetUpgradesAsync(token),
+            orchestrator => orchestrator.GetUpgradesAsync(includeUnknown: cli.Has("include-unknown"), cancellationToken: ct),
+            (provider, token) => provider.GetUpgradesAsync(cli.Has("include-unknown"), token),
             ct);
 
         var items = result.Items
@@ -166,15 +190,13 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
     {
         var id = cli.Positional(0)!;
         var providerId = ProviderIdFor(cli.Value("source")) ?? ProviderIds.WinGet;
-        if (cli.Has("force") && !cli.Has("json"))
-            stderr.WriteLine("aviso: --force ainda não altera o comportamento dos provedores.");
-
         var request = new InstallRequest(
             new PackageIdentity(providerId, id),
             cli.Value("version"),
             ParseScope(cli.Value("scope")),
             Silent: !cli.Has("interactive"),
-            CustomArguments: cli.Value("override"));
+            CustomArguments: cli.Value("override"),
+            Force: cli.Has("force"));
 
         var result = await services.Packages.InstallAsync(request, ProgressFor(cli), ct);
         return EmitOperation(cli, "install", $"{id} ({providerId})", result);
@@ -193,10 +215,11 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
             return EmitOperation(cli, "upgrade", $"{id} ({providerId})", single);
         }
 
+        var includeUnknown = cli.Has("include-unknown");
         var upgrades = await QueryAsync<InstalledPackage>(
             cli.Value("source"),
-            orchestrator => orchestrator.GetUpgradesAsync(null, ct),
-            (provider, token) => provider.GetUpgradesAsync(token),
+            orchestrator => orchestrator.GetUpgradesAsync(includeUnknown: includeUnknown, cancellationToken: ct),
+            (provider, token) => provider.GetUpgradesAsync(includeUnknown, token),
             ct);
 
         var failures = FailuresOf(upgrades);
@@ -227,10 +250,11 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
     }
 
     /// <summary>
-    /// Gerenciamento de fontes. <c>list</c> funciona. <c>add</c>, <c>remove</c> e <c>reset</c> não são expostos
-    /// pelo contrato <see cref="IPackageProvider"/> ainda, então falham de forma explícita e não alteram nada.
+    /// Gerenciamento de fontes. <c>list</c> lista os provedores registrados. <c>add</c>, <c>remove</c> e <c>reset</c>
+    /// são delegados ao provedor que implementa <see cref="IPackageSourceProvider"/>; se não implementa, falham com
+    /// <c>NotSupported</c> sem alterar nada.
     /// </summary>
-    private int SourceVerb(CliArguments cli)
+    private async Task<int> SourceVerbAsync(CliArguments cli, CancellationToken ct)
     {
         if (cli.Subcommand == "list")
         {
@@ -247,10 +271,28 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
             return Emit(cli, "source list", ExitCodes.Success, "success", null, items);
         }
 
-        var target = cli.Value("provider") ?? cli.Value("name") ?? "todas";
-        var failure = new CliFailure(target, "NotImplemented",
-            $"'source {cli.Subcommand}' ainda não é suportado pelos provedores. Nenhuma alteração foi feita.");
-        return Emit(cli, $"source {cli.Subcommand}", ExitCodes.Failure, "failed", null, null, [failure]);
+        var targetId = ProviderIdFor(cli.Value("provider")) ?? ProviderIds.WinGet;
+        var targetResolved = services.Registry.Resolve(targetId);
+        if (!targetResolved.IsSuccess || targetResolved.Value is null)
+        {
+            var unavailable = new CliFailure(targetId, nameof(OperationErrorCode.ProviderUnavailable), targetResolved.Message ?? "provedor indisponível.");
+            return Emit(cli, $"source {cli.Subcommand}", ExitCodes.Failure, "failed", null, null, [unavailable]);
+        }
+
+        if (targetResolved.Value is not IPackageSourceProvider targetSources)
+        {
+            var unsupported = new CliFailure(targetId, nameof(OperationErrorCode.NotSupported),
+                $"'source {cli.Subcommand}' não é suportado pelo provedor {targetId}. Nenhuma alteração foi feita.");
+            return Emit(cli, $"source {cli.Subcommand}", ExitCodes.Failure, "failed", null, null, [unsupported]);
+        }
+
+        var result = cli.Subcommand switch
+        {
+            "add" => await targetSources.AddSourceAsync(cli.Value("name")!, cli.Value("url")!, ct),
+            "remove" => await targetSources.RemoveSourceAsync(cli.Value("name")!, ct),
+            _ => await targetSources.ResetSourcesAsync(ct),
+        };
+        return EmitOperation(cli, $"source {cli.Subcommand}", targetId, result);
     }
 
     private async Task<int> ExportAsync(CliArguments cli, CancellationToken ct)

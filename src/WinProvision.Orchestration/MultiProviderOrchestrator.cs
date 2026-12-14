@@ -67,9 +67,10 @@ public sealed class MultiProviderOrchestrator : IDisposable
     /// <summary>Lista as atualizações disponíveis de todos os provedores.</summary>
     public Task<AggregatedResult<InstalledPackage>> GetUpgradesAsync(
         TimeSpan? providerTimeout = null,
+        bool includeUnknown = false,
         CancellationToken cancellationToken = default) =>
         FanOutAsync<InstalledPackage>(
-            (provider, token) => provider.GetUpgradesAsync(token),
+            (provider, token) => provider.GetUpgradesAsync(includeUnknown, token),
             package => package.Identity,
             providerTimeout ?? DefaultProviderTimeout,
             cancellationToken);

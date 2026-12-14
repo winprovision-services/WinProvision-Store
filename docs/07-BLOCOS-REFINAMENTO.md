@@ -57,7 +57,7 @@
 - **Validação**: Testes unitários do fluxo de seleção COM vs CLI, bootstrap WinRT (com mocks de download/registro) e zero warnings NativeAOT (`IlcTreatWarningsAsErrors=true`).
 - **Commit**: `[BLOCO-16] Implementar ativacao COM nativa em WinGet.Interop e bootstrap WinRT direto no WinGet.Bootstrap`
 
-### `BLOCO-17` — Fontes Reais (`IPackageSourceProvider`), Detalhes/Versões e Flags Completas da CLI
+### `BLOCO-17` — Fontes Reais (`IPackageSourceProvider`), Detalhes/Versões e Flags Completas da CLI (concluído)
 - **O que fazer**:
   - Adicionar em `WinProvision.Contracts`:
     - `PackageSourceInfo(string Name, string Url, string? Type)` e `IPackageSourceProvider` (`GetSourcesAsync`, `AddSourceAsync`, `RemoveSourceAsync`, `ResetSourcesAsync`).
@@ -71,6 +71,10 @@
   - Atualizar `CliRunner`: remover os avisos falsos e o `NotImplemented` de `source`; todas as flags documentadas em `docs/05-ESPECIFICACAO-CLI.md` passam a funcionar de verdade.
 - **Validação**: Testes em `WinProvision.Providers.Tests` e `WinProvision.Cli.Tests` cobrindo `source add/remove/reset`, `show --versions`, `install --force` e `upgrade --all --include-unknown`.
 - **Commit**: `[BLOCO-17] Implementar IPackageSourceProvider, show --versions, --force e --include-unknown reais`
+- **Limites honestos**:
+  - `MicrosoftStore`: `--include-unknown` é aceito pelo contrato e ignorado de propósito (a Store não tem essa flag).
+  - `Chocolatey`: `--include-unknown` também é ignorado (`choco outdated` não tem equivalente); `source reset` retorna `NotSupported` (o choco não tem restauração de fontes padrão); `GetDetailsAsync` retorna `NotSupported` (só `show --versions` é suportado).
+  - Testes de CLI cobrem `source add` (delegação real), `show --versions`, `upgrade --all --include-unknown` e `install --force`. `source remove`/`reset` e a emissão de `NotSupported` para provedores sem fontes não têm teste de CLI dedicado.
 
 ### `BLOCO-18` — Pacotes no `ProvisioningProfile` (`SetupComplete` -> `FirstLogon`) e `--continue-on-error`
 - **O que fazer**:

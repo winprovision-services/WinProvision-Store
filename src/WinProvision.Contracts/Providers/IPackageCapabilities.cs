@@ -1,0 +1,31 @@
+using WinProvision.Contracts.Operations;
+using WinProvision.Contracts.Packages;
+
+namespace WinProvision.Contracts.Providers;
+
+/// <summary>
+/// Optional capability: a provider that manages its package sources (repositories/feeds). Implemented by providers
+/// that really expose source commands; the CLI checks for it instead of assuming every provider has them.
+/// </summary>
+public interface IPackageSourceProvider
+{
+    Task<OperationResult<IReadOnlyList<PackageSource>>> GetSourcesAsync(CancellationToken cancellationToken = default);
+
+    Task<OperationResult> AddSourceAsync(string name, string url, CancellationToken cancellationToken = default);
+
+    Task<OperationResult> RemoveSourceAsync(string name, CancellationToken cancellationToken = default);
+
+    /// <summary>Restores the provider's default sources. Providers without that concept return <see cref="OperationErrorCode.NotSupported"/>.</summary>
+    Task<OperationResult> ResetSourcesAsync(CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Optional capability: detailed metadata for one package, including every version the provider offers.
+/// </summary>
+public interface IPackageDetailsProvider
+{
+    Task<OperationResult<PackageDetails>> GetDetailsAsync(PackageIdentity identity, CancellationToken cancellationToken = default);
+
+    /// <summary>Versions available from the provider, in the order the provider reports them (newest first for WinGet).</summary>
+    Task<OperationResult<IReadOnlyList<string>>> ListVersionsAsync(PackageIdentity identity, CancellationToken cancellationToken = default);
+}

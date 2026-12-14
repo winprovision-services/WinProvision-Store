@@ -34,5 +34,7 @@ public enum OperationErrorCode
     ProviderUnavailable = 13,
     CatalogError = 14,
     RegistryError = 15,
-    PurchaseRequired = 16
+    PurchaseRequired = 16,
+    /// <summary>The provider does not offer this operation (for example Chocolatey has no source reset).</summary>
+    NotSupported = 17
 }

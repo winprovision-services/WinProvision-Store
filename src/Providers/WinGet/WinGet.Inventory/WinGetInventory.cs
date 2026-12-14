@@ -44,10 +44,19 @@ public sealed class WinGetInventory
         return OperationResults.Ok(WinGetInventoryParser.ParseInstalled(PositionalTableParser.Parse(command.StandardOutput)));
     }
 
-    /// <summary>Installed packages that have a newer version available, as <c>winget upgrade</c> reports them.</summary>
-    public async Task<OperationResult<IReadOnlyList<InstalledPackage>>> ListUpgradesAsync(CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Installed packages that have a newer version available, as <c>winget upgrade</c> reports them.
+    /// <paramref name="includeUnknown"/> adds <c>--include-unknown</c>, which also lists packages whose installed version is unknown.
+    /// </summary>
+    public async Task<OperationResult<IReadOnlyList<InstalledPackage>>> ListUpgradesAsync(
+        bool includeUnknown = false,
+        CancellationToken cancellationToken = default)
     {
-        var run = await _client.RunWinGetAsync(["upgrade", "--disable-interactivity"], null, cancellationToken).ConfigureAwait(false);
+        List<string> arguments = ["upgrade", "--disable-interactivity"];
+        if (includeUnknown)
+            arguments.Add("--include-unknown");
+
+        var run = await _client.RunWinGetAsync(arguments, null, cancellationToken).ConfigureAwait(false);
         if (run.Value is null)
             return OperationResults.Fail<IReadOnlyList<InstalledPackage>>(run.ErrorCode, run.Message ?? "Falha ao listar atualizações.", run.NativeExitCode);
 

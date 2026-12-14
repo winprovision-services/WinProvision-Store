@@ -20,7 +20,10 @@ public interface IPackageProvider
     Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetInstalledAsync(
         CancellationToken cancellationToken = default);
 
+    /// <param name="includeUnknown">Also list packages whose installed version is unknown (<c>--include-unknown</c>).
+    /// Providers without an equivalent concept ignore it.</param>
     Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(
+        bool includeUnknown = false,
         CancellationToken cancellationToken = default);
 
     Task<OperationResult> InstallAsync(

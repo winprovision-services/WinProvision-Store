@@ -53,7 +53,8 @@ public sealed record InstallRequest(
     string? Version = null,
     PackageScope Scope = PackageScope.Default,
     bool Silent = true,
-    string? CustomArguments = null);
+    string? CustomArguments = null,
+    bool Force = false);
 
 public sealed record UninstallRequest(
     PackageIdentity Identity,

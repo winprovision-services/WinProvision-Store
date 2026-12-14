@@ -47,7 +47,7 @@ public sealed class ChocolateyInstaller
     {
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(ChocolateyInstallAction.Install, request.Identity, request.Scope, request.Version,
-            request.CustomArguments, progress, cancellationToken);
+            request.CustomArguments, request.Force, progress, cancellationToken);
     }
 
     public Task<OperationResult> UpgradeAsync(
@@ -57,7 +57,7 @@ public sealed class ChocolateyInstaller
     {
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(ChocolateyInstallAction.Upgrade, request.Identity, request.Scope, request.Version,
-            request.CustomArguments, progress, cancellationToken);
+            request.CustomArguments, request.Force, progress, cancellationToken);
     }
 
     public Task<OperationResult> UninstallAsync(
@@ -67,7 +67,7 @@ public sealed class ChocolateyInstaller
     {
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(ChocolateyInstallAction.Uninstall, request.Identity, request.Scope, null,
-            null, progress, cancellationToken);
+            null, force: false, progress, cancellationToken);
     }
 
     /// <summary>
@@ -78,7 +78,8 @@ public sealed class ChocolateyInstaller
         ChocolateyInstallAction action,
         PackageIdentity identity,
         string? version = null,
-        string? customArguments = null)
+        string? customArguments = null,
+        bool force = false)
     {
         ArgumentNullException.ThrowIfNull(identity);
 
@@ -90,6 +91,8 @@ public sealed class ChocolateyInstaller
                 arguments.AddRange(["--version", version.Trim()]);
             if (!string.IsNullOrWhiteSpace(customArguments))
                 arguments.AddRange(["--params", customArguments.Trim()]);
+            if (force)
+                arguments.Add("--force");
         }
 
         arguments.AddRange(["-y", "--no-progress"]);
@@ -117,6 +120,7 @@ public sealed class ChocolateyInstaller
         PackageScope scope,
         string? version,
         string? customArguments,
+        bool force,
         IProgress<OperationProgress>? progress,
         CancellationToken cancellationToken)
     {
@@ -133,7 +137,7 @@ public sealed class ChocolateyInstaller
         if (choco is null)
             return OperationResult.Fail(OperationErrorCode.ProviderUnavailable, "choco.exe não está instalado; execute ProvisionAsync primeiro.");
 
-        var arguments = BuildArguments(action, identity, version, customArguments);
+        var arguments = BuildArguments(action, identity, version, customArguments, force);
         var prepared = await _elevation.PrepareAsync(choco, arguments, cancellationToken).ConfigureAwait(false);
         if (prepared.Value is null)
             return prepared.ErrorCode == OperationErrorCode.ElevationRequired

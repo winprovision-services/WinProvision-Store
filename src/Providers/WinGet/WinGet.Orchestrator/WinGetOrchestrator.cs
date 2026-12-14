@@ -21,7 +21,7 @@ namespace WinProvision.Providers.WinGet.Orchestrator;
 /// </list>
 /// Installed-package listings are cached in the shared snapshot and invalidated after every mutation.
 /// </summary>
-public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider
+public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider
 {
     public const string Id = WinGetCatalog.ProviderId;
 
@@ -92,8 +92,38 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider
         return listing;
     }
 
-    public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(CancellationToken cancellationToken = default) =>
-        _inventory.ListUpgradesAsync(cancellationToken);
+    public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(
+        bool includeUnknown = false,
+        CancellationToken cancellationToken = default) =>
+        _inventory.ListUpgradesAsync(includeUnknown, cancellationToken);
+
+    public Task<OperationResult<PackageDetails>> GetDetailsAsync(PackageIdentity identity, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        return identity.ProviderId == Id
+            ? _catalog.ShowAsync(identity.PackageId, cancellationToken)
+            : Task.FromResult(OperationResults.Fail<PackageDetails>(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor WinGet."));
+    }
+
+    public Task<OperationResult<IReadOnlyList<string>>> ListVersionsAsync(PackageIdentity identity, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        return identity.ProviderId == Id
+            ? _catalog.ListVersionsAsync(identity.PackageId, cancellationToken)
+            : Task.FromResult(OperationResults.Fail<IReadOnlyList<string>>(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor WinGet."));
+    }
+
+    public Task<OperationResult<IReadOnlyList<PackageSource>>> GetSourcesAsync(CancellationToken cancellationToken = default) =>
+        _catalog.ListSourcesAsync(cancellationToken);
+
+    public Task<OperationResult> AddSourceAsync(string name, string url, CancellationToken cancellationToken = default) =>
+        _catalog.AddSourceAsync(name, url, null, cancellationToken);
+
+    public Task<OperationResult> RemoveSourceAsync(string name, CancellationToken cancellationToken = default) =>
+        _catalog.RemoveSourceAsync(name, cancellationToken);
+
+    public Task<OperationResult> ResetSourcesAsync(CancellationToken cancellationToken = default) =>
+        _catalog.ResetSourcesAsync(cancellationToken);
 
     /// <summary>Installs a package. Skips the work when the same package (and requested version) is already installed.</summary>
     public async Task<OperationResult> InstallAsync(

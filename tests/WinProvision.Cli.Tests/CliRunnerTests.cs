@@ -128,14 +128,49 @@ public sealed class CliRunnerTests
     }
 
     [Fact]
-    public async Task SourceAddIsReportedAsNotImplementedAndChangesNothing()
+    public async Task SourceAddIsDelegatedToTheProviderThatSupportsSources()
     {
-        var harness = Build(new FakeProvider("winget", []));
+        var provider = new FakeProvider("winget", []);
+        var harness = Build(provider);
 
         var code = await harness.Runner.RunAsync(["source", "add", "--name", "x", "--url", "https://example.invalid", "--json"]);
 
-        Assert.Equal(ExitCodes.Failure, code);
-        Assert.Contains("NotImplemented", harness.Output.ToString());
+        Assert.Equal(ExitCodes.Success, code);
+        Assert.Contains("add:x", provider.SourceCalls);
+    }
+
+    [Fact]
+    public async Task ShowVersionsListsEveryVersionTheProviderOffers()
+    {
+        var harness = Build(new FakeProvider("winget", []));
+
+        var code = await harness.Runner.RunAsync(["show", "Some.App", "--versions", "--json"]);
+
+        Assert.Equal(ExitCodes.Success, code);
+        Assert.Contains("2.0.0", harness.Output.ToString());
+        Assert.Contains("1.0.0", harness.Output.ToString());
+    }
+
+    [Fact]
+    public async Task UpgradeAllForwardsIncludeUnknownToTheProvider()
+    {
+        var provider = new FakeProvider("winget", []);
+        var harness = Build(provider);
+
+        await harness.Runner.RunAsync(["upgrade", "--all", "--include-unknown", "--json"]);
+
+        Assert.True(provider.LastIncludeUnknown);
+    }
+
+    [Fact]
+    public async Task InstallForwardsForceToTheProvider()
+    {
+        var provider = new FakeProvider("winget", []);
+        var harness = Build(provider);
+
+        await harness.Runner.RunAsync(["install", "Some.App", "--force", "--json"]);
+
+        Assert.True(provider.LastInstall?.Force);
     }
 
     [Fact]
@@ -249,9 +284,43 @@ public sealed class CliRunnerTests
             Task.FromResult(OperationResult.Ok());
     }
 
-    private sealed class FakeProvider(string providerId, IReadOnlyList<PackageSearchResult> catalog) : IPackageProvider
+    private sealed class FakeProvider(string providerId, IReadOnlyList<PackageSearchResult> catalog)
+        : IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider
     {
         public string ProviderId { get; } = providerId;
+
+        public List<string> SourceCalls { get; } = [];
+
+        public bool LastIncludeUnknown { get; private set; }
+
+        public InstallRequest? LastInstall { get; private set; }
+
+        public Task<OperationResult<IReadOnlyList<string>>> ListVersionsAsync(PackageIdentity identity, CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResults.Ok<IReadOnlyList<string>>(["2.0.0", "1.0.0"]));
+
+        public Task<OperationResult<PackageDetails>> GetDetailsAsync(PackageIdentity identity, CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResults.Fail<PackageDetails>(OperationErrorCode.NotSupported, "não usado neste teste."));
+
+        public Task<OperationResult<IReadOnlyList<PackageSource>>> GetSourcesAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResults.Ok<IReadOnlyList<PackageSource>>([]));
+
+        public Task<OperationResult> AddSourceAsync(string name, string url, CancellationToken cancellationToken = default)
+        {
+            SourceCalls.Add($"add:{name}");
+            return Task.FromResult(OperationResult.Ok());
+        }
+
+        public Task<OperationResult> RemoveSourceAsync(string name, CancellationToken cancellationToken = default)
+        {
+            SourceCalls.Add($"remove:{name}");
+            return Task.FromResult(OperationResult.Ok());
+        }
+
+        public Task<OperationResult> ResetSourcesAsync(CancellationToken cancellationToken = default)
+        {
+            SourceCalls.Add("reset");
+            return Task.FromResult(OperationResult.Ok());
+        }
 
         public Task<OperationResult<bool>> CheckHealthAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(OperationResults.Ok(true));
@@ -262,11 +331,17 @@ public sealed class CliRunnerTests
         public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetInstalledAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(OperationResults.Ok<IReadOnlyList<InstalledPackage>>(Array.Empty<InstalledPackage>()));
 
-        public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(OperationResults.Ok<IReadOnlyList<InstalledPackage>>(Array.Empty<InstalledPackage>()));
+        public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(bool includeUnknown = false, CancellationToken cancellationToken = default)
+        {
+            LastIncludeUnknown = includeUnknown;
+            return Task.FromResult(OperationResults.Ok<IReadOnlyList<InstalledPackage>>(Array.Empty<InstalledPackage>()));
+        }
 
-        public Task<OperationResult> InstallAsync(InstallRequest request, IProgress<OperationProgress>? progress = null, CancellationToken cancellationToken = default) =>
-            Task.FromResult(OperationResult.Ok());
+        public Task<OperationResult> InstallAsync(InstallRequest request, IProgress<OperationProgress>? progress = null, CancellationToken cancellationToken = default)
+        {
+            LastInstall = request;
+            return Task.FromResult(OperationResult.Ok());
+        }
 
         public Task<OperationResult> UpgradeAsync(InstallRequest request, IProgress<OperationProgress>? progress = null, CancellationToken cancellationToken = default) =>
             Task.FromResult(OperationResult.Ok());

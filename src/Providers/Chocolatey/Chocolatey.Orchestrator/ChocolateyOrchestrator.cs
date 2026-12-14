@@ -19,7 +19,7 @@ namespace WinProvision.Providers.Chocolatey.Orchestrator;
 /// <item>Installed listings are cached in the shared snapshot and invalidated after every mutation.</item>
 /// </list>
 /// </summary>
-public sealed class ChocolateyOrchestrator : PackageProviderBase, IPackageProvider
+public sealed class ChocolateyOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider
 {
     public const string Id = ChocolateyIdentity.ProviderId;
 
@@ -84,8 +84,40 @@ public sealed class ChocolateyOrchestrator : PackageProviderBase, IPackageProvid
         return listing;
     }
 
-    public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(CancellationToken cancellationToken = default) =>
+    /// <summary>
+    /// <c>choco outdated</c> has no "include unknown" flag, so <paramref name="includeUnknown"/> is accepted and ignored on purpose.
+    /// </summary>
+    public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(
+        bool includeUnknown = false,
+        CancellationToken cancellationToken = default) =>
         _inventory.ListUpgradesAsync(cancellationToken);
+
+    public Task<OperationResult<IReadOnlyList<PackageSource>>> GetSourcesAsync(CancellationToken cancellationToken = default) =>
+        _catalog.ListSourcesAsync(cancellationToken);
+
+    public Task<OperationResult> AddSourceAsync(string name, string url, CancellationToken cancellationToken = default) =>
+        _catalog.AddSourceAsync(name, url, cancellationToken);
+
+    public Task<OperationResult> RemoveSourceAsync(string name, CancellationToken cancellationToken = default) =>
+        _catalog.RemoveSourceAsync(name, cancellationToken);
+
+    /// <summary>Chocolatey has no command that restores default sources, so this is reported as not supported instead of faked.</summary>
+    public Task<OperationResult> ResetSourcesAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(OperationResult.Fail(OperationErrorCode.NotSupported,
+            "O Chocolatey não tem comando para restaurar as fontes padrão. Nenhuma alteração foi feita."));
+
+    /// <summary>Chocolatey exposes no per-package details command here; only versions are supported.</summary>
+    public Task<OperationResult<PackageDetails>> GetDetailsAsync(PackageIdentity identity, CancellationToken cancellationToken = default) =>
+        Task.FromResult(OperationResults.Fail<PackageDetails>(OperationErrorCode.NotSupported,
+            "Detalhes de pacote não são expostos pelo provedor Chocolatey; use show --versions."));
+
+    public Task<OperationResult<IReadOnlyList<string>>> ListVersionsAsync(PackageIdentity identity, CancellationToken cancellationToken = default)
+    {
+        if (Guard(identity) is { } blocked)
+            return Task.FromResult(OperationResults.Fail<IReadOnlyList<string>>(blocked.ErrorCode, blocked.Message ?? "Identidade inválida."));
+
+        return _catalog.ListVersionsAsync(identity.PackageId, cancellationToken);
+    }
 
     /// <summary>Installs a package. Skips the work when the same package (and version, if given) is already installed.</summary>
     public async Task<OperationResult> InstallAsync(

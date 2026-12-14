@@ -34,7 +34,7 @@ internal sealed class ScriptedPackageProvider(string providerId) : IPackageProvi
             ? Task.FromResult(OperationResults.Ok<IReadOnlyList<InstalledPackage>>([]))
             : OnInstalled(cancellationToken);
 
-    public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(CancellationToken cancellationToken = default) =>
+    public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(bool includeUnknown = false, CancellationToken cancellationToken = default) =>
         Task.FromResult(OperationResults.Ok<IReadOnlyList<InstalledPackage>>([]));
 
     public Task<OperationResult> InstallAsync(

@@ -99,7 +99,13 @@ public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider
         return listing;
     }
 
-    public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(CancellationToken cancellationToken = default) =>
+    /// <summary>
+    /// The Store has no "include unknown" flag (<c>store updates</c> has none), so <paramref name="includeUnknown"/>
+    /// is accepted for the contract and ignored on purpose.
+    /// </summary>
+    public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(
+        bool includeUnknown = false,
+        CancellationToken cancellationToken = default) =>
         _inventory.ListUpgradesAsync(cancellationToken);
 
     /// <summary>Installs a Store product. Skips the work when the same product is already installed.</summary>
