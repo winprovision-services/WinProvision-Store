@@ -518,9 +518,6 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
                 [new CliFailure(fullPath, nameof(OperationErrorCode.ProviderUnavailable), "motor de provisionamento indisponível.")]);
         }
 
-        if (cli.Has("continue-on-error") && !cli.Has("json"))
-            stderr.WriteLine("aviso: --continue-on-error ainda não é aplicado pelo motor de provisionamento.");
-
         var phase = ParsePhase(cli.Value("phase")!);
         var resumeCommand = phase == ExecutionPhase.SetupComplete
             ? ProvisioningPaths.Default.BuildResumeCommand(services.ExecutablePath)
@@ -529,7 +526,8 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
         using var log = OpenPhaseLog(phase);
         log?.Log(LogLevel.Info, "apply", $"Início da fase {phase} com o perfil {fullPath}.");
 
-        var result = await services.Provisioning.ApplyAsync(parsed.Value, phase, resumeCommand, ProgressFor(cli), ct);
+        var result = await services.Provisioning.ApplyAsync(
+            parsed.Value, phase, resumeCommand, cli.Has("continue-on-error"), ProgressFor(cli), ct);
         log?.Log(result.IsSuccess ? LogLevel.Info : LogLevel.Error, "apply",
             $"Fim da fase {phase}: {StatusName(result.Status)} {result.Message}".TrimEnd());
 

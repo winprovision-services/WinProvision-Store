@@ -105,7 +105,9 @@ public static class CliComposition
             new SystemTweakEngine(registryService),
             new AppxCleanupService(processRunner),
             new OfficeInstaller(downloads, processRunner),
-            registryService);
+            registryService,
+            paths: null,
+            packages: new ProfilePackageApplier(packages));
 
         var logDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "WinProvision", "Logs");

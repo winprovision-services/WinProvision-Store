@@ -12,7 +12,8 @@ public sealed record ProvisioningProfile(
     int SchemaVersion,
     List<ProfileTweak>? Tweaks = null,
     ProfileAppxCleanup? AppxCleanup = null,
-    ProfileOffice? Office = null)
+    ProfileOffice? Office = null,
+    List<ProfilePackage>? Packages = null)
 {
     public const int CurrentSchemaVersion = 1;
 
@@ -20,8 +21,20 @@ public sealed record ProvisioningProfile(
     public bool IsEmpty =>
         (Tweaks is null || Tweaks.Count == 0)
         && (AppxCleanup is null || AppxCleanup.Packages.Count == 0)
-        && Office is null;
+        && Office is null
+        && (Packages is null || Packages.Count == 0);
 }
+
+/// <summary>
+/// A package the profile installs. <c>Provider</c> is <c>winget</c>, <c>choco</c> or <c>msstore</c>. <c>Scope</c> is
+/// <c>Machine</c>, <c>User</c> or <c>Default</c> (also when omitted). <c>msstore</c> always runs in the user context.
+/// </summary>
+public sealed record ProfilePackage(
+    string Provider,
+    string Id,
+    string? Version = null,
+    string? Scope = null,
+    string? CustomArguments = null);
 
 public sealed record ProfileTweak(string Id, string Scope, string SubKey, string ValueName, int Value);
 
@@ -94,6 +107,21 @@ public static class ProvisioningProfileCodec
         if (profile.AppxCleanup is { } appx && ProvisioningRouting.ParseAppxScope(appx.Scope) is null)
             return OperationResult.Fail(OperationErrorCode.InvalidArgument,
                 "Escopo de AppxCleanup inválido: use Provisioned ou CurrentUser.");
+
+        foreach (var package in profile.Packages ?? [])
+        {
+            if (!ProvisioningRouting.IsKnownProfileProvider(package.Provider))
+                return OperationResult.Fail(OperationErrorCode.InvalidArgument,
+                    $"Provedor de pacote inválido em '{package.Id}': use winget, choco ou msstore.");
+
+            if (string.IsNullOrWhiteSpace(package.Id))
+                return OperationResult.Fail(OperationErrorCode.InvalidArgument,
+                    "Pacote sem identificador no perfil.");
+
+            if (ProvisioningRouting.ParsePackageScope(package.Scope) is null)
+                return OperationResult.Fail(OperationErrorCode.InvalidArgument,
+                    $"Escopo de pacote inválido em '{package.Id}': use Machine, User ou Default.");
+        }
 
         return OperationResult.Ok();
     }

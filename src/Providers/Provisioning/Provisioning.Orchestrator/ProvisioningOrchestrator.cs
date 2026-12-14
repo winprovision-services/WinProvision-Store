@@ -1,6 +1,7 @@
 using Microsoft.Win32;
 using WinProvision.Contracts.Execution;
 using WinProvision.Contracts.Operations;
+using WinProvision.Contracts.Packages;
 using WinProvision.Core.Storage;
 using WinProvision.Providers.Provisioning.AppxCleanup;
 using WinProvision.Providers.Provisioning.Office;
@@ -28,35 +29,44 @@ public sealed record ProvisioningPaths(string PendingManifestPath)
 /// <summary>
 /// The only public entry point of the Provisioning domain. It interprets a <see cref="ProvisioningProfile"/> for a phase:
 /// <list type="bullet">
-/// <item><c>SetupComplete</c> (SYSTEM): runs Machine tweaks, Provisioned Appx removal and Office now. User-scoped work
-/// (User tweaks, CurrentUser Appx removal) is written to the pending manifest and resumed by a RunOnce entry at first logon.</item>
+/// <item><c>SetupComplete</c> (SYSTEM): runs Machine tweaks, Provisioned Appx removal, Machine-scope packages (<c>winget</c>/<c>choco</c>)
+/// and Office now. User-scoped work (User tweaks, CurrentUser Appx removal, <c>msstore</c> and <c>Scope = User</c> packages) is written
+/// to the pending manifest and resumed by a RunOnce entry at first logon.</item>
 /// <item><c>FirstLogon</c> (user session): runs the User-scoped work. Machine-scoped items were already handled in <c>SetupComplete</c>
 /// and are reported as ignored.</item>
 /// <item><c>Interactive</c>: runs everything immediately, nothing is deferred.</item>
 /// </list>
 /// Deferral is written before anything is applied, so a failure to schedule stops the run with nothing half-applied.
+/// Steps run in order (tweaks, Appx, packages, Office). By default the first failed step stops the run and the remaining steps
+/// are reported as not executed; with <c>continueOnError</c> every step runs and all failures are reported together.
 /// </summary>
 public sealed class ProvisioningOrchestrator(
     SystemTweakEngine tweaks,
     AppxCleanupService appx,
     OfficeInstaller office,
     IRegistryService registry,
-    ProvisioningPaths? paths = null)
+    ProvisioningPaths? paths = null,
+    IProfilePackageApplier? packages = null)
 {
     private readonly SystemTweakEngine _tweaks = tweaks ?? throw new ArgumentNullException(nameof(tweaks));
     private readonly AppxCleanupService _appx = appx ?? throw new ArgumentNullException(nameof(appx));
     private readonly OfficeInstaller _office = office ?? throw new ArgumentNullException(nameof(office));
     private readonly IRegistryService _registry = registry ?? throw new ArgumentNullException(nameof(registry));
     private readonly ProvisioningPaths _paths = paths ?? ProvisioningPaths.Default;
+    private readonly IProfilePackageApplier? _packages = packages;
 
     /// <param name="firstLogonCommand">
     /// Full command that resumes the pending manifest at first logon (for example <c>"C:\...\winprovision.exe" apply "...first-logon.json" --phase first-logon</c>).
     /// Required only in <c>SetupComplete</c> when something must be deferred.
     /// </param>
+    /// <param name="continueOnError">
+    /// <c>false</c> (default): the first failed step stops the run. <c>true</c>: every step runs and all failures are reported.
+    /// </param>
     public async Task<OperationResult> ApplyAsync(
         ProvisioningProfile profile,
         ExecutionPhase phase,
         string? firstLogonCommand = null,
+        bool continueOnError = false,
         IProgress<OperationProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
@@ -69,6 +79,11 @@ public sealed class ProvisioningOrchestrator(
             return validation;
 
         var routed = ProvisioningRouting.Route(profile, phase);
+
+        // Checked before anything is scheduled or applied, so a missing package host never leaves a half-applied run.
+        if (routed.Immediate.Packages.Count > 0 && _packages is null)
+            return OperationResult.Fail(OperationErrorCode.ProviderUnavailable,
+                "O perfil tem pacotes para esta fase, mas o instalador de pacotes não está disponível.");
 
         if (!routed.DeferredProfile.IsEmpty)
         {
@@ -84,46 +99,103 @@ public sealed class ProvisioningOrchestrator(
 
         var failures = new List<OperationResult>();
         var summary = new List<string>();
+        var notExecuted = 0;
+        var halted = false;
 
         foreach (var tweak in routed.Immediate.Tweaks)
         {
+            if (halted)
+            {
+                notExecuted++;
+                continue;
+            }
+
             progress?.Report(new OperationProgress("tweaks", Message: tweak.Id));
             var result = _tweaks.Apply(tweak);
             if (result.IsSuccess)
+            {
                 summary.Add(result.Value?.Action == TweakAction.AlreadyApplied ? $"{tweak.Id}: já aplicado" : $"{tweak.Id}: aplicado");
+            }
             else
+            {
                 failures.Add(result);
+                halted = !continueOnError;
+            }
         }
 
         if (routed.Immediate.Appx is { } appxRequest)
         {
-            progress?.Report(new OperationProgress("appx", Message: $"Removendo {appxRequest.Packages.Count} pacote(s) Appx."));
-            var cleanup = await _appx.RemoveAsync(appxRequest.Scope, appxRequest.Packages, cancellationToken).ConfigureAwait(false);
-            if (!cleanup.IsSuccess || cleanup.Value is null)
+            if (halted)
             {
-                failures.Add(cleanup);
+                notExecuted += appxRequest.Packages.Count;
             }
             else
             {
-                summary.Add(cleanup.Message ?? "Limpeza Appx concluída.");
-                if (cleanup.Value.Failed.Count > 0)
-                    failures.Add(OperationResult.Fail(OperationErrorCode.ProcessNonZeroExit,
-                        $"Falha ao remover: {string.Join(", ", cleanup.Value.Failed)}."));
+                progress?.Report(new OperationProgress("appx", Message: $"Removendo {appxRequest.Packages.Count} pacote(s) Appx."));
+                var cleanup = await _appx.RemoveAsync(appxRequest.Scope, appxRequest.Packages, cancellationToken).ConfigureAwait(false);
+                if (!cleanup.IsSuccess || cleanup.Value is null)
+                {
+                    failures.Add(cleanup);
+                    halted = !continueOnError;
+                }
+                else
+                {
+                    summary.Add(cleanup.Message ?? "Limpeza Appx concluída.");
+                    if (cleanup.Value.Failed.Count > 0)
+                    {
+                        failures.Add(OperationResult.Fail(OperationErrorCode.ProcessNonZeroExit,
+                            $"Falha ao remover: {string.Join(", ", cleanup.Value.Failed)}."));
+                        halted = !continueOnError;
+                    }
+                }
+            }
+        }
+
+        foreach (var package in routed.Immediate.Packages)
+        {
+            if (halted)
+            {
+                notExecuted++;
+                continue;
+            }
+
+            progress?.Report(new OperationProgress("packages", Message: $"Instalando {package.PackageId} ({package.Provider})."));
+            var installed = await _packages!.InstallAsync(package, progress, cancellationToken).ConfigureAwait(false);
+            if (installed.IsSuccess)
+            {
+                summary.Add($"{package.PackageId}: instalado");
+            }
+            else
+            {
+                failures.Add(OperationResult.Fail(installed.ErrorCode,
+                    $"'{package.PackageId}' ({package.Provider}): {installed.Message ?? "falha na instalação."}",
+                    installed.NativeExitCode));
+                halted = !continueOnError;
             }
         }
 
         if (routed.Immediate.Office is { } officeRequest)
         {
-            progress?.Report(new OperationProgress("office", Message: "Instalando o Office."));
-            var installed = await _office.InstallAsync(officeRequest.Tool, officeRequest.Plan, progress, cancellationToken).ConfigureAwait(false);
-            if (installed.IsSuccess)
-                summary.Add("Office instalado.");
+            if (halted)
+            {
+                notExecuted++;
+            }
             else
-                failures.Add(installed);
+            {
+                progress?.Report(new OperationProgress("office", Message: "Instalando o Office."));
+                var installed = await _office.InstallAsync(officeRequest.Tool, officeRequest.Plan, progress, cancellationToken).ConfigureAwait(false);
+                if (installed.IsSuccess)
+                    summary.Add("Office instalado.");
+                else
+                    failures.Add(installed);
+            }
         }
 
         if (routed.IgnoredCount > 0)
             summary.Add($"{routed.IgnoredCount} item(ns) não aplicável(is) nesta fase.");
+
+        if (notExecuted > 0)
+            summary.Add($"{notExecuted} item(ns) não executado(s) após a falha (use --continue-on-error para seguir).");
 
         if (failures.Count == 0)
         {
@@ -187,7 +259,8 @@ public sealed class ProvisioningOrchestrator(
 internal sealed record ImmediateWork(
     List<RegistryDWordTweak> Tweaks,
     AppxRequest? Appx,
-    OfficeRequest? Office);
+    OfficeRequest? Office,
+    List<PackageApplyItem> Packages);
 
 internal sealed record AppxRequest(AppxRemovalScope Scope, List<string> Packages);
 
@@ -212,6 +285,18 @@ internal static class ProvisioningRouting
         "CurrentUser" => AppxRemovalScope.CurrentUser,
         _ => null
     };
+
+    /// <summary>Omitted or <c>Default</c> means <see cref="PackageScope.Default"/>; any other unknown value is <c>null</c>.</summary>
+    public static PackageScope? ParsePackageScope(string? value) => value switch
+    {
+        null or "" or "Default" => PackageScope.Default,
+        "Machine" => PackageScope.Machine,
+        "User" => PackageScope.User,
+        _ => null
+    };
+
+    /// <summary>The profile's package vocabulary. The host maps these names to canonical providers.</summary>
+    public static bool IsKnownProfileProvider(string? value) => value is "winget" or "choco" or "msstore";
 
     public static RoutedProfile Route(ProvisioningProfile profile, ExecutionPhase phase)
     {
@@ -254,6 +339,29 @@ internal static class ProvisioningRouting
             }
         }
 
+        // Packages: msstore and Scope = User run in the user context (FirstLogon); the rest run as SYSTEM (SetupComplete).
+        var packagesNow = new List<PackageApplyItem>();
+        var packagesLater = new List<ProfilePackage>();
+        foreach (var package in profile.Packages ?? [])
+        {
+            var scope = ParsePackageScope(package.Scope)!.Value;
+            var userContext = package.Provider == "msstore" || scope == PackageScope.User;
+            var item = new PackageApplyItem(package.Provider, package.Id, package.Version, scope, package.CustomArguments);
+
+            switch (phase)
+            {
+                case ExecutionPhase.Interactive:
+                    packagesNow.Add(item);
+                    break;
+                case ExecutionPhase.SetupComplete:
+                    if (userContext) packagesLater.Add(package); else packagesNow.Add(item);
+                    break;
+                default: // FirstLogon
+                    if (userContext) packagesNow.Add(item); else ignored++;
+                    break;
+            }
+        }
+
         // Office runs only where SYSTEM or an interactive admin can install it.
         OfficeRequest? officeNow = null;
         if (profile.Office is { } office)
@@ -267,13 +375,15 @@ internal static class ProvisioningRouting
         var immediate = new ImmediateWork(
             tweaksNow.Select(ToDefinition).ToList(),
             appxNowSource is null ? null : new AppxRequest(ParseAppxScope(appxNowSource.Scope)!.Value, appxNowSource.Packages),
-            officeNow);
+            officeNow,
+            packagesNow);
 
         var deferred = new ProvisioningProfile(
             ProvisioningProfile.CurrentSchemaVersion,
             tweaksLater.Count == 0 ? null : tweaksLater,
             appxLaterSource,
-            null);
+            null,
+            packagesLater.Count == 0 ? null : packagesLater);
 
         return new RoutedProfile(immediate, deferred, ignored);
     }

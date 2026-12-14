@@ -21,5 +21,21 @@
     "packages": [
       "Microsoft.BingWeather_8wekyb3d8bbwe"
     ]
-  }
+  },
+  "packages": [
+    {
+      "provider": "winget",
+      "id": "Git.Git",
+      "scope": "Machine"
+    },
+    {
+      "provider": "choco",
+      "id": "7zip",
+      "scope": "Default"
+    },
+    {
+      "provider": "msstore",
+      "id": "9N0DX20HK701"
+    }
+  ]
 }

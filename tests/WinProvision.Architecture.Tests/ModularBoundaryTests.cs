@@ -98,6 +98,28 @@ public sealed class ModularBoundaryTests
             $"WinProvision.Orchestration cannot reference specialist module '{r}'."));
     }
 
+    /// <summary>
+    /// The Provisioning domain reaches packages only through <c>IProfilePackageApplier</c> (Contracts). It must never
+    /// reference the WinGet, Chocolatey or Store domains, nor the orchestration layer that composes them.
+    /// </summary>
+    [Fact]
+    public void ProvisioningDomainMustNotReferencePackageProviderDomains()
+    {
+        var provisioningDir = Path.Combine(SrcRoot, "Providers", "Provisioning");
+        if (!Directory.Exists(provisioningDir))
+            return;
+
+        foreach (var csproj in Directory.GetFiles(provisioningDir, "*.csproj", SearchOption.AllDirectories))
+        {
+            var refs = GetProjectReferences(csproj).Select(r => Path.GetFileNameWithoutExtension(r)!);
+            Assert.DoesNotContain(refs, r =>
+                r.StartsWith("WinGet.", StringComparison.Ordinal)
+                || r.StartsWith("Chocolatey.", StringComparison.Ordinal)
+                || r.StartsWith("MicrosoftStore.", StringComparison.Ordinal)
+                || r == "WinProvision.Orchestration");
+        }
+    }
+
     [Fact]
     public void ProvidersMustNotReferenceCli()
     {

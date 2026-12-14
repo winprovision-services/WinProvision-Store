@@ -3,6 +3,7 @@ using Microsoft.Win32;
 using WinProvision.Contracts.Download;
 using WinProvision.Contracts.Execution;
 using WinProvision.Contracts.Operations;
+using WinProvision.Contracts.Packages;
 using WinProvision.Core.Process;
 using WinProvision.Core.Storage;
 using WinProvision.Providers.Provisioning.AppxCleanup;
@@ -331,11 +332,221 @@ public sealed class ProvisioningTests
                     new ProfileTweak("good", "Machine", MachineSubKey, "AllowTelemetry", 0)
                 ]);
 
-            var result = await rig.Orchestrator.ApplyAsync(profile, ExecutionPhase.SetupComplete, "cmd");
+            var result = await rig.Orchestrator.ApplyAsync(profile, ExecutionPhase.SetupComplete, "cmd", continueOnError: true);
 
             Assert.False(result.IsSuccess);
             Assert.Equal("0", rig.Registry.GetString(RegistryHive.LocalMachine, MachineSubKey, "AllowTelemetry"));
         });
+    }
+
+    [Fact]
+    public async Task DefaultStopsAtFirstFailedStepAndSkipsTheRest()
+    {
+        await WithRig(async rig =>
+        {
+            var profile = new ProvisioningProfile(1,
+                [
+                    new ProfileTweak("bad", "Machine", @"\Absolute", "V", 1),
+                    new ProfileTweak("good", "Machine", MachineSubKey, "AllowTelemetry", 0)
+                ],
+                null,
+                null,
+                [new ProfilePackage("winget", "Contoso.App")]);
+
+            var result = await rig.Orchestrator.ApplyAsync(profile, ExecutionPhase.Interactive);
+
+            Assert.False(result.IsSuccess);
+            Assert.Null(rig.Registry.GetString(RegistryHive.LocalMachine, MachineSubKey, "AllowTelemetry"));
+            Assert.Empty(rig.Packages.Calls);
+        });
+    }
+
+    // ---------- Packages (BLOCO-18) ----------
+
+    [Fact]
+    public async Task SetupCompleteInstallsMachinePackagesNowAndDefersMsStoreAndUserScope()
+    {
+        await WithRig(async rig =>
+        {
+            var profile = new ProvisioningProfile(1, null, null, null,
+                [
+                    new ProfilePackage("winget", "Git.Git", Scope: "Machine"),
+                    new ProfilePackage("choco", "7zip"),
+                    new ProfilePackage("winget", "Contoso.UserApp", Scope: "User"),
+                    new ProfilePackage("msstore", "9N0DX20HK701")
+                ]);
+
+            var result = await rig.Orchestrator.ApplyAsync(profile, ExecutionPhase.SetupComplete, "resume");
+
+            Assert.True(result.IsSuccess, result.Message);
+            Assert.Equal(["Git.Git", "7zip"], rig.Packages.Calls.Select(c => c.PackageId));
+            var manifest = File.ReadAllText(rig.PendingPath);
+            Assert.Contains("Contoso.UserApp", manifest);
+            Assert.Contains("9N0DX20HK701", manifest);
+            Assert.DoesNotContain("Git.Git", manifest);
+        });
+    }
+
+    [Fact]
+    public async Task FirstLogonInstallsOnlyUserContextPackages()
+    {
+        await WithRig(async rig =>
+        {
+            var profile = new ProvisioningProfile(1, null, null, null,
+                [
+                    new ProfilePackage("winget", "Git.Git", Scope: "Machine"),
+                    new ProfilePackage("msstore", "9N0DX20HK701")
+                ]);
+
+            var result = await rig.Orchestrator.ApplyAsync(profile, ExecutionPhase.FirstLogon);
+
+            Assert.True(result.IsSuccess, result.Message);
+            Assert.Equal(["9N0DX20HK701"], rig.Packages.Calls.Select(c => c.PackageId));
+            Assert.Contains("não aplicável", result.Message);
+        });
+    }
+
+    [Fact]
+    public async Task InteractiveInstallsEveryPackageWithoutDeferring()
+    {
+        await WithRig(async rig =>
+        {
+            var profile = new ProvisioningProfile(1, null, null, null,
+                [
+                    new ProfilePackage("winget", "Git.Git", Scope: "Machine"),
+                    new ProfilePackage("msstore", "9N0DX20HK701")
+                ]);
+
+            var result = await rig.Orchestrator.ApplyAsync(profile, ExecutionPhase.Interactive);
+
+            Assert.True(result.IsSuccess, result.Message);
+            Assert.Equal(["Git.Git", "9N0DX20HK701"], rig.Packages.Calls.Select(c => c.PackageId));
+            Assert.False(File.Exists(rig.PendingPath));
+        });
+    }
+
+    [Fact]
+    public async Task PackageItemCarriesProviderScopeVersionAndArguments()
+    {
+        await WithRig(async rig =>
+        {
+            var profile = new ProvisioningProfile(1, null, null, null,
+                [new ProfilePackage("choco", "git", Version: "2.45.0", Scope: "Machine", CustomArguments: "--params=/x")]);
+
+            await rig.Orchestrator.ApplyAsync(profile, ExecutionPhase.SetupComplete, "resume");
+
+            var call = Assert.Single(rig.Packages.Calls);
+            Assert.Equal("choco", call.Provider);
+            Assert.Equal("2.45.0", call.Version);
+            Assert.Equal(PackageScope.Machine, call.Scope);
+            Assert.Equal("--params=/x", call.CustomArguments);
+        });
+    }
+
+    [Fact]
+    public async Task PackageFailureStopsTheRestByDefault()
+    {
+        await WithRig(async rig =>
+        {
+            rig.Packages.Respond = item => item.PackageId == "bad"
+                ? OperationResult.Fail(OperationErrorCode.PackageNotFound, "não encontrado")
+                : OperationResult.Ok();
+            var profile = new ProvisioningProfile(1, null, null, null,
+                [new ProfilePackage("winget", "bad"), new ProfilePackage("winget", "good")]);
+
+            var result = await rig.Orchestrator.ApplyAsync(profile, ExecutionPhase.Interactive);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(OperationErrorCode.PackageNotFound, result.ErrorCode);
+            Assert.Equal(["bad"], rig.Packages.Calls.Select(c => c.PackageId));
+        });
+    }
+
+    [Fact]
+    public async Task ContinueOnErrorInstallsEveryPackageAndReportsTheFailure()
+    {
+        await WithRig(async rig =>
+        {
+            rig.Packages.Respond = item => item.PackageId == "bad"
+                ? OperationResult.Fail(OperationErrorCode.PackageNotFound, "não encontrado")
+                : OperationResult.Ok();
+            var profile = new ProvisioningProfile(1, null, null, null,
+                [new ProfilePackage("winget", "bad"), new ProfilePackage("winget", "good")]);
+
+            var result = await rig.Orchestrator.ApplyAsync(profile, ExecutionPhase.Interactive, continueOnError: true);
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(["bad", "good"], rig.Packages.Calls.Select(c => c.PackageId));
+            Assert.Contains("'bad'", result.Message);
+        });
+    }
+
+    [Fact]
+    public async Task PackagesWithoutInstallerFailBeforeAnythingIsApplied()
+    {
+        var root = NewTempRoot();
+        try
+        {
+            var registry = new ProvisioningFakeRegistry();
+            var runner = new FakeProcessRunner(_ => new ProcessRunResult(0, "", "", false));
+            var orchestrator = new ProvisioningOrchestrator(
+                new SystemTweakEngine(registry),
+                new AppxCleanupService(runner),
+                new OfficeInstaller(new ProvisioningFakeDownloads(), runner, root),
+                registry,
+                new ProvisioningPaths(Path.Combine(root, "first-logon.json")));
+
+            var profile = new ProvisioningProfile(1,
+                [new ProfileTweak("good", "Machine", MachineSubKey, "AllowTelemetry", 0)],
+                null,
+                null,
+                [new ProfilePackage("winget", "Git.Git")]);
+
+            var result = await orchestrator.ApplyAsync(profile, ExecutionPhase.Interactive);
+
+            Assert.Equal(OperationErrorCode.ProviderUnavailable, result.ErrorCode);
+            Assert.Null(registry.GetString(RegistryHive.LocalMachine, MachineSubKey, "AllowTelemetry"));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ProfileRoundTripsPackagesAndCountsThemAsContent()
+    {
+        var profile = new ProvisioningProfile(1, null, null, null,
+            [new ProfilePackage("choco", "git", Version: "2.45.0", Scope: "Machine", CustomArguments: "--x")]);
+
+        var parsed = ProvisioningProfileCodec.Parse(ProvisioningProfileCodec.Serialize(profile));
+
+        Assert.True(parsed.IsSuccess, parsed.Message);
+        var package = Assert.Single(parsed.Value!.Packages!);
+        Assert.Equal("git", package.Id);
+        Assert.Equal("--x", package.CustomArguments);
+        Assert.False(profile.IsEmpty);
+    }
+
+    [Theory]
+    [InlineData("apt", "Default", "git")]
+    [InlineData("winget", "Everyone", "git")]
+    [InlineData("winget", "Machine", "  ")]
+    public void ProfileRejectsInvalidPackageEntries(string provider, string scope, string id)
+    {
+        var profile = new ProvisioningProfile(1, null, null, null, [new ProfilePackage(provider, id, Scope: scope)]);
+
+        Assert.Equal(OperationErrorCode.InvalidArgument, ProvisioningProfileCodec.Validate(profile).ErrorCode);
+    }
+
+    [Fact]
+    public void ProfileWithoutPackagesStillParsesAsBeforeSchemaOne()
+    {
+        var parsed = ProvisioningProfileCodec.Parse("{\"schemaVersion\": 1, \"tweaks\": []}");
+
+        Assert.True(parsed.IsSuccess, parsed.Message);
+        Assert.Null(parsed.Value!.Packages);
+        Assert.True(parsed.Value.IsEmpty);
     }
 
     [Fact]
@@ -411,9 +622,11 @@ public sealed class ProvisioningTests
             Assert.Equal("1", rig.Registry.GetString(RegistryHive.LocalMachine, @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry"));
             Assert.Null(rig.Registry.GetString(RegistryHive.CurrentUser, UserSubKey, "SubscribedContent-338389Enabled"));
             Assert.Single(rig.Runner.Calls); // Provisioned Appx removal runs now as SYSTEM.
+            Assert.Equal(["Git.Git", "7zip"], rig.Packages.Calls.Select(c => c.PackageId)); // winget/choco Machine run now.
 
             var manifest = File.ReadAllText(rig.PendingPath);
             Assert.Contains("SubscribedContent-338389Enabled", manifest);
+            Assert.Contains("9N0DX20HK701", manifest); // msstore is deferred to first logon.
             Assert.DoesNotContain("AllowTelemetry", manifest);
         });
     }
@@ -466,7 +679,8 @@ public sealed class ProvisioningTests
         ProvisioningOrchestrator Orchestrator,
         ProvisioningFakeRegistry Registry,
         FakeProcessRunner Runner,
-        string PendingPath);
+        string PendingPath,
+        ProvisioningFakePackages Packages);
 
     private static async Task WithRig(Func<Rig, Task> body)
     {
@@ -476,14 +690,16 @@ public sealed class ProvisioningTests
             var registry = new ProvisioningFakeRegistry();
             var runner = new FakeProcessRunner(_ => new ProcessRunResult(0, "", "", false));
             var pending = Path.Combine(root, "Pending", "first-logon.json");
+            var packages = new ProvisioningFakePackages();
             var orchestrator = new ProvisioningOrchestrator(
                 new SystemTweakEngine(registry),
                 new AppxCleanupService(runner),
                 new OfficeInstaller(new ProvisioningFakeDownloads(), runner, root),
                 registry,
-                new ProvisioningPaths(pending));
+                new ProvisioningPaths(pending),
+                packages);
 
-            await body(new Rig(orchestrator, registry, runner, pending));
+            await body(new Rig(orchestrator, registry, runner, pending, packages));
         }
         finally
         {
@@ -530,6 +746,23 @@ internal sealed class ProvisioningFakeRegistry : IRegistryService
     }
 
     public IReadOnlyList<string> GetSubKeyNames(RegistryHive hive, string subKey, RegistryView view = RegistryView.Default) => [];
+}
+
+/// <summary>Records every package install. <see cref="Respond"/> decides each outcome; success by default.</summary>
+internal sealed class ProvisioningFakePackages : IProfilePackageApplier
+{
+    public List<PackageApplyItem> Calls { get; } = [];
+
+    public Func<PackageApplyItem, OperationResult> Respond { get; set; } = _ => OperationResult.Ok();
+
+    public Task<OperationResult> InstallAsync(
+        PackageApplyItem item,
+        IProgress<OperationProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        Calls.Add(item);
+        return Task.FromResult(Respond(item));
+    }
 }
 
 internal sealed class ProvisioningFakeDownloads : IDownloadService
