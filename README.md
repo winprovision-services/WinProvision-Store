@@ -12,7 +12,8 @@ Para manter a documentação organizada, direta e fácil de navegar, o planejame
 - **[docs/03-RECURSOS-E-PREVISIBILIDADE.md](docs/03-RECURSOS-E-PREVISIBILIDADE.md)** — Engenharia de baixo consumo (CPU, RAM, SSD), previsibilidade e NativeAOT.
 - **[docs/04-MOTORES-BOOTSTRAP-E-TOOLS.md](docs/04-MOTORES-BOOTSTRAP-E-TOOLS.md)** — Verificação/provisionamento automático de motores (`WinGet`, `Store.exe`, `Chocolatey`) e padrão da pasta `Tools/`.
 - **[docs/05-ESPECIFICACAO-CLI.md](docs/05-ESPECIFICACAO-CLI.md)** — Especificação da CLI consonante com `winget.exe` e `store.exe`.
-- **[docs/06-PLANO-DE-IMPLANTACAO-BLOCOS.md](docs/06-PLANO-DE-IMPLANTACAO-BLOCOS.md)** — Plano completo de implantação dividido em blocos numerados (`BLOCO-01` a `BLOCO-14`).
+- **[docs/06-PLANO-DE-IMPLANTACAO-BLOCOS.md](docs/06-PLANO-DE-IMPLANTACAO-BLOCOS.md)** — Plano inicial de implantação (`BLOCO-01` a `BLOCO-14`).
+- **[docs/07-BLOCOS-REFINAMENTO.md](docs/07-BLOCOS-REFINAMENTO.md)** — Blocos especialistas de correção, COM/APIs do Windows, elevação e hardening (`BLOCO-15` a `BLOCO-19`).
 - **[Tools/README.md](Tools/README.md)** & **[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)** — Organização de binários de terceiros e conformidade de licenças.
 
 ## Perfis, testes e medições
