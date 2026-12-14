@@ -30,7 +30,20 @@
 - **Validação**: `ToolRegistry` resolve `gsudo` com sucesso; testes unitários de `GsudoElevationService` (Admin vs StandardUser interativo vs não interativo) e `doctor` validando cada tool.
 - **Commit**: `[BLOCO-15] Centralizar elevacao via gsudo em Core, corrigir SHA-256 de Tools e validacao real no doctor`
 
-### `BLOCO-16` — `WinGet` COM Nativo (`winrtact.dll`) e Bootstrap Direto Offline/LTSC
+> **Divisão decidida**: `BLOCO-16` foi dividido em `BLOCO-16A` (ativação COM nativa, executado primeiro) e `BLOCO-16B` (bootstrap WinRT direto, pendente de aprovação de dependência de projeção WinRT e de hashes oficiais). O texto original está preservado abaixo como referência de escopo.
+
+### `BLOCO-16A` — Ativação COM Nativa (`winrtact.dll`) em `WinGet.Interop` e Seleção COM/CLI
+- **O que fazer**:
+  - Em `WinGet.Interop/WinRt/`: `WinRtActivator` AOT-safe que resolve `winrtact.dll` via `IToolLocator` (hash verificado), carrega com `NativeLibrary`, obtém o export `WinGetServerManualActivation_CreateInstance` (verificado: `winrtact.dll` não exporta `DllGetActivationFactory`) e cria `Microsoft.Management.Deployment.PackageManager` (CLSID `C53A4F16-787E-42A4-B304-29EFFB4BF597`, IID `IUnknown`), confirmando a classe de runtime por `GetRuntimeClassName`. Usa `delegate* unmanaged` e `LibraryImport` (`combase.dll`), captura `SEHException` na fronteira nativa e libera o objeto antes de descarregar a DLL.
+  - `WinGetTransportSelector`: decisão pura COM → CLI → Unavailable, com motivo textual.
+  - Sem consultas COM ainda: as operações continuam via CLI até o `BLOCO-16B`.
+- **Validação**: testes de seleção, de ferramenta ausente (sem carregar DLL) e de resolução real do export na `winrtact.dll` verificada.
+- **Commit**: `[BLOCO-16A] Ativar winrtact.dll via COM AOT-safe em WinGet.Interop e selecionar transporte COM/CLI`
+
+### `BLOCO-16B` — Bootstrap WinRT Direto Offline/LTSC (pendente)
+- **Escopo**: o item de bootstrap do `BLOCO-16` original abaixo (download com `aria2c` + verificação de hash e `PackageManager.AddPackageAsync`). Requer aprovação da dependência de projeção WinRT e dos hashes oficiais antes de iniciar.
+
+### `BLOCO-16` (escopo original, referência)
 - **O que fazer**:
   - Em `WinGet.Interop`:
     - Implementar `WinGetComClient` AOT-safe (usando `System.Runtime.InteropServices.Marshalling` / `ComWrappers` e `NativeLibrary.Load` apontando para `Tools/winget-interop/<rid>/winrtact.dll` quando a ativação padrão falhar) para consultas rápidas de catálogo/inventário em memória sem custo de spawnar `winget.exe`, mantendo fallback limpo e explícito para `winget.exe` / `pinget.exe`.

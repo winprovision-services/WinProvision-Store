@@ -3,6 +3,7 @@
     <AssemblyName>WinProvision.Providers.WinGet.Interop</AssemblyName>
     <RootNamespace>WinProvision.Providers.WinGet.Interop</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\WinProvision.Contracts\WinProvision.Contracts.csproj" />

@@ -38,6 +38,8 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
   - Copyright (c) Microsoft Corporation — **MIT License**.
   - Origem: https://github.com/microsoft/winget-cli/blob/master/LICENSE
   - Escopo de reuso: tabelas oficiais de `HRESULT` (`0x8A1500XX`), contratos COM (`Microsoft.WindowsPackageManager.ComInterop`) e semântica de opções de CLI.
+  - **Arquivos portados (BLOCO-16A)**, com cabeçalho de atribuição no topo do arquivo:
+    - `src/Providers/WinGet/WinGet.Interop/WinRt/WinRtActivator.cs` ← `UniGetUI.WindowsPackageManager.Interop/WindowsPackageManagerElevatedFactory.cs` (assinatura de `WinGetServerManualActivation_CreateInstance` e CLSID de produção de `Microsoft.Management.Deployment.PackageManager`, referenciados em `winget-cli/src/WinGetServer/WinGetServerManualActivation_Client.cpp`). Reimplementado com ponteiros de função e vtable; nenhum código gerenciado foi copiado.
   - **Arquivos portados (BLOCO-04)**:
     - `src/Providers/WinGet/WinGet.Interop/WinGetReturnCodes.cs` ← tabela `returnCodes.md` do winget-cli (commit `000f6b55151cb0f1afd2933bb54c62a4724b9ca8`), 202 códigos `APPINSTALLER_CLI_ERROR_*`, com cabeçalho de atribuição.
   - **Formato `winget export` 2.0 (BLOCO-10)**: `src/WinProvision.Engine.Base/Bundles/PackageBundleCodec.cs` reproduz o esquema JSON público (`https://aka.ms/winget-packages.schema.2.0.json`) para leitura e escrita. Sem código copiado.
