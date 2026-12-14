@@ -29,6 +29,12 @@
     <Project Path="src/Providers/Chocolatey/Chocolatey.Installer/Chocolatey.Installer.csproj" />
     <Project Path="src/Providers/Chocolatey/Chocolatey.Orchestrator/Chocolatey.Orchestrator.csproj" />
   </Folder>
+  <Folder Name="/src/Providers/Provisioning/">
+    <Project Path="src/Providers/Provisioning/Provisioning.SystemTweaks/Provisioning.SystemTweaks.csproj" />
+    <Project Path="src/Providers/Provisioning/Provisioning.AppxCleanup/Provisioning.AppxCleanup.csproj" />
+    <Project Path="src/Providers/Provisioning/Provisioning.Office/Provisioning.Office.csproj" />
+    <Project Path="src/Providers/Provisioning/Provisioning.Orchestrator/Provisioning.Orchestrator.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WinProvision.Architecture.Tests/WinProvision.Architecture.Tests.csproj" />
     <Project Path="tests/WinProvision.Core.Tests/WinProvision.Core.Tests.csproj" />

@@ -1,0 +1,100 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using WinProvision.Contracts.Operations;
+
+namespace WinProvision.Providers.Provisioning.Orchestrator;
+
+/// <summary>
+/// The <c>ProvisioningProfile</c> JSON document. Scopes are strings (<c>Machine</c>/<c>User</c>, <c>Provisioned</c>/<c>CurrentUser</c>)
+/// so the document reads naturally and needs no reflection-based enum converter (NativeAOT).
+/// </summary>
+public sealed record ProvisioningProfile(
+    int SchemaVersion,
+    List<ProfileTweak>? Tweaks = null,
+    ProfileAppxCleanup? AppxCleanup = null,
+    ProfileOffice? Office = null)
+{
+    public const int CurrentSchemaVersion = 1;
+
+    [JsonIgnore]
+    public bool IsEmpty =>
+        (Tweaks is null || Tweaks.Count == 0)
+        && (AppxCleanup is null || AppxCleanup.Packages.Count == 0)
+        && Office is null;
+}
+
+public sealed record ProfileTweak(string Id, string Scope, string SubKey, string ValueName, int Value);
+
+public sealed record ProfileAppxCleanup(string Scope, List<string> Packages);
+
+public sealed record ProfileOffice(
+    string ProductId,
+    string OdtUrl,
+    string OdtSha256,
+    List<string>? Languages = null,
+    List<string>? ExcludedApps = null,
+    string? Channel = null);
+
+[JsonSourceGenerationOptions(
+    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
+    PropertyNameCaseInsensitive = true,
+    WriteIndented = true,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+[JsonSerializable(typeof(ProvisioningProfile))]
+internal sealed partial class ProvisioningJsonContext : JsonSerializerContext
+{
+}
+
+/// <summary>Reads and writes profiles with the source-generated context and validates their structure.</summary>
+public static class ProvisioningProfileCodec
+{
+    public static OperationResult<ProvisioningProfile> Parse(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return OperationResults.Fail<ProvisioningProfile>(OperationErrorCode.InvalidArgument, "Perfil vazio.");
+
+        ProvisioningProfile? profile;
+        try
+        {
+            profile = JsonSerializer.Deserialize(json, ProvisioningJsonContext.Default.ProvisioningProfile);
+        }
+        catch (JsonException ex)
+        {
+            return OperationResults.Fail<ProvisioningProfile>(OperationErrorCode.InvalidArgument, $"JSON inválido: {ex.Message}");
+        }
+
+        if (profile is null)
+            return OperationResults.Fail<ProvisioningProfile>(OperationErrorCode.InvalidArgument, "Perfil vazio.");
+
+        var validation = Validate(profile);
+        return validation.IsSuccess
+            ? OperationResults.Ok(profile)
+            : OperationResults.Fail<ProvisioningProfile>(validation.ErrorCode, validation.Message ?? "Perfil inválido.");
+    }
+
+    public static string Serialize(ProvisioningProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        return JsonSerializer.Serialize(profile, ProvisioningJsonContext.Default.ProvisioningProfile);
+    }
+
+    public static OperationResult Validate(ProvisioningProfile profile)
+    {
+        if (profile.SchemaVersion != ProvisioningProfile.CurrentSchemaVersion)
+            return OperationResult.Fail(OperationErrorCode.InvalidArgument,
+                $"schemaVersion deve ser {ProvisioningProfile.CurrentSchemaVersion}.");
+
+        foreach (var tweak in profile.Tweaks ?? [])
+        {
+            if (ProvisioningRouting.ParseTweakScope(tweak.Scope) is null)
+                return OperationResult.Fail(OperationErrorCode.InvalidArgument,
+                    $"Escopo de tweak inválido em '{tweak.Id}': use Machine ou User.");
+        }
+
+        if (profile.AppxCleanup is { } appx && ProvisioningRouting.ParseAppxScope(appx.Scope) is null)
+            return OperationResult.Fail(OperationErrorCode.InvalidArgument,
+                "Escopo de AppxCleanup inválido: use Provisioned ou CurrentUser.");
+
+        return OperationResult.Ok();
+    }
+}

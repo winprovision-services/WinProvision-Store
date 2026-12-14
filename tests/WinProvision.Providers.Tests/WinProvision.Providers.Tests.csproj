@@ -29,6 +29,10 @@
     <ProjectReference Include="..\..\src\Providers\Chocolatey\Chocolatey.Inventory\Chocolatey.Inventory.csproj" />
     <ProjectReference Include="..\..\src\Providers\Chocolatey\Chocolatey.Installer\Chocolatey.Installer.csproj" />
     <ProjectReference Include="..\..\src\Providers\Chocolatey\Chocolatey.Orchestrator\Chocolatey.Orchestrator.csproj" />
+    <ProjectReference Include="..\..\src\Providers\Provisioning\Provisioning.SystemTweaks\Provisioning.SystemTweaks.csproj" />
+    <ProjectReference Include="..\..\src\Providers\Provisioning\Provisioning.AppxCleanup\Provisioning.AppxCleanup.csproj" />
+    <ProjectReference Include="..\..\src\Providers\Provisioning\Provisioning.Office\Provisioning.Office.csproj" />
+    <ProjectReference Include="..\..\src\Providers\Provisioning\Provisioning.Orchestrator\Provisioning.Orchestrator.csproj" />
     <ProjectReference Include="..\..\src\WinProvision.Orchestration\WinProvision.Orchestration.csproj" />
   </ItemGroup>
 </Project>

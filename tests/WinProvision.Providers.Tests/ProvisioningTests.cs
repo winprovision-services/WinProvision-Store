@@ -1,0 +1,435 @@
+using System.Xml.Linq;
+using Microsoft.Win32;
+using WinProvision.Contracts.Download;
+using WinProvision.Contracts.Execution;
+using WinProvision.Contracts.Operations;
+using WinProvision.Core.Process;
+using WinProvision.Core.Storage;
+using WinProvision.Providers.Provisioning.AppxCleanup;
+using WinProvision.Providers.Provisioning.Office;
+using WinProvision.Providers.Provisioning.Orchestrator;
+using WinProvision.Providers.Provisioning.SystemTweaks;
+using Xunit;
+
+namespace WinProvision.Providers.Tests;
+
+public sealed class ProvisioningTests
+{
+    private const string MachineSubKey = @"SOFTWARE\Policies\Microsoft\Windows\DataCollection";
+    private const string UserSubKey = @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager";
+    private const string Sha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+    // ---------- SystemTweaks ----------
+
+    [Fact]
+    public void SystemTweakAppliesOnceThenSkipsWhenAlreadyApplied()
+    {
+        var registry = new ProvisioningFakeRegistry();
+        var engine = new SystemTweakEngine(registry);
+
+        var first = engine.Apply(Tweak(TweakScope.Machine, 1));
+        var second = engine.Apply(Tweak(TweakScope.Machine, 1));
+
+        Assert.Equal(TweakAction.Applied, first.Value!.Action);
+        Assert.Equal(TweakAction.AlreadyApplied, second.Value!.Action);
+        Assert.Single(registry.Writes);
+    }
+
+    [Theory]
+    [InlineData(TweakScope.Machine, "LocalMachine")]
+    [InlineData(TweakScope.User, "CurrentUser")]
+    public void SystemTweakScopeSelectsHive(TweakScope scope, string expectedHive)
+    {
+        var registry = new ProvisioningFakeRegistry();
+
+        new SystemTweakEngine(registry).Apply(Tweak(scope, 1));
+
+        Assert.StartsWith(expectedHive + "|", Assert.Single(registry.Writes));
+    }
+
+    [Fact]
+    public void SystemTweakRevertDeletesValueThatDidNotExistBefore()
+    {
+        var registry = new ProvisioningFakeRegistry();
+        var engine = new SystemTweakEngine(registry);
+        var tweak = Tweak(TweakScope.Machine, 1);
+
+        var applied = engine.Apply(tweak);
+        var reverted = engine.Revert(tweak, applied.Value!);
+
+        Assert.Equal(TweakAction.Reverted, reverted.Value!.Action);
+        Assert.Null(registry.GetString(RegistryHive.LocalMachine, tweak.SubKey, tweak.ValueName));
+    }
+
+    [Fact]
+    public void SystemTweakRevertRestoresPreviousValue()
+    {
+        var registry = new ProvisioningFakeRegistry();
+        registry.SetDWord(RegistryHive.LocalMachine, MachineSubKey, "AllowTelemetry", 5);
+        var engine = new SystemTweakEngine(registry);
+        var tweak = Tweak(TweakScope.Machine, 1);
+
+        var applied = engine.Apply(tweak);
+        engine.Revert(tweak, applied.Value!);
+
+        Assert.Equal("5", registry.GetString(RegistryHive.LocalMachine, tweak.SubKey, tweak.ValueName));
+    }
+
+    [Theory]
+    [InlineData(@"\Absolute\Path")]
+    [InlineData(@"..\Escape")]
+    [InlineData(@"C:\Windows")]
+    [InlineData("")]
+    public void SystemTweakRejectsUnsafeSubKeysWithoutWriting(string subKey)
+    {
+        var registry = new ProvisioningFakeRegistry();
+
+        var result = new SystemTweakEngine(registry).Apply(new RegistryDWordTweak("t", TweakScope.Machine, subKey, "V", 1));
+
+        Assert.Equal(OperationErrorCode.InvalidArgument, result.ErrorCode);
+        Assert.Empty(registry.Writes);
+    }
+
+    // ---------- AppxCleanup ----------
+
+    [Fact]
+    public async Task AppxAllowlistProtectsSystemPackagesEvenWhenRequested()
+    {
+        var runner = new FakeProcessRunner(_ => new ProcessRunResult(0, "", "", false));
+        var service = new AppxCleanupService(runner);
+
+        var result = await service.RemoveAsync(AppxRemovalScope.Provisioned,
+            ["Microsoft.WindowsStore_8wekyb3d8bbwe", "Microsoft.BingWeather_8wekyb3d8bbwe", "Microsoft.VCLibs.140.00_8wekyb3d8bbwe"]);
+
+        Assert.Equal(["Microsoft.BingWeather_8wekyb3d8bbwe"], result.Value!.Removed);
+        Assert.Equal(2, result.Value.Skipped.Count);
+        Assert.Single(runner.Calls);
+    }
+
+    [Theory]
+    [InlineData("Microsoft.WindowsStore_8wekyb3d8bbwe", true)]
+    [InlineData("Microsoft.VCLibs.140.00", true)]
+    [InlineData("Microsoft.UI.Xaml.2.8_8wekyb3d8bbwe", true)]
+    [InlineData("Microsoft.WindowsStoreExtra_1", false)]
+    public void AllowlistMatchesOnlyExactFamilyBoundaries(string name, bool expected) =>
+        Assert.Equal(expected, AppxAllowlist.IsProtected(name));
+
+    [Fact]
+    public async Task AppxInvalidNameNeverReachesTheShell()
+    {
+        var runner = new FakeProcessRunner(_ => new ProcessRunResult(0, "", "", false));
+
+        var result = await new AppxCleanupService(runner).RemoveAsync(AppxRemovalScope.Provisioned,
+            ["Foo'; Remove-Item C:\\ #"]);
+
+        Assert.Empty(runner.Calls);
+        Assert.Single(result.Value!.Failed);
+    }
+
+    [Fact]
+    public async Task AppxBuildsScopeSpecificCommand()
+    {
+        var runner = new FakeProcessRunner(_ => new ProcessRunResult(0, "", "", false));
+        var service = new AppxCleanupService(runner);
+
+        await service.RemoveAsync(AppxRemovalScope.Provisioned, ["Contoso.App_1"]);
+        await service.RemoveAsync(AppxRemovalScope.CurrentUser, ["Contoso.App_1"]);
+
+        Assert.Contains("Remove-AppxProvisionedPackage -Online -PackageName 'Contoso.App_1'", runner.Calls[0].Arguments[^1]);
+        Assert.Contains("Remove-AppxPackage -Package 'Contoso.App_1'", runner.Calls[1].Arguments[^1]);
+    }
+
+    // ---------- Office ----------
+
+    [Fact]
+    public void OfficeConfigurationXmlIsSilentAndCarriesThePlan()
+    {
+        var built = OfficeConfigurationBuilder.Build(new OfficeDeploymentPlan("O365ProPlusRetail", ["pt-br"], ["Teams"]));
+
+        var doc = XDocument.Parse(built.Value!);
+        Assert.Equal("O365ProPlusRetail", doc.Descendants("Product").Single().Attribute("ID")!.Value);
+        Assert.Equal("pt-br", doc.Descendants("Language").Single().Attribute("ID")!.Value);
+        Assert.Equal("Teams", doc.Descendants("ExcludeApp").Single().Attribute("ID")!.Value);
+        Assert.Equal("None", doc.Descendants("Display").Single().Attribute("Level")!.Value);
+    }
+
+    [Fact]
+    public void OfficeRejectsInjectedMarkupInProductId()
+    {
+        var built = OfficeConfigurationBuilder.Build(new OfficeDeploymentPlan("X\"/><Evil", ["pt-br"], []));
+
+        Assert.Equal(OperationErrorCode.InvalidArgument, built.ErrorCode);
+    }
+
+    [Fact]
+    public async Task OfficeRequiresHttpsAndSha256BeforeAnyDownload()
+    {
+        var downloads = new ProvisioningFakeDownloads();
+        var installer = new OfficeInstaller(downloads, new FakeProcessRunner(_ => new ProcessRunResult(0, "", "", false)), Path.GetTempPath());
+        var plan = new OfficeDeploymentPlan("O365ProPlusRetail", ["pt-br"], []);
+
+        var http = await installer.InstallAsync(new OfficeDeploymentToolSource(new Uri("http://example.invalid/odt.exe"), Sha), plan);
+        var noHash = await installer.InstallAsync(new OfficeDeploymentToolSource(new Uri("https://example.invalid/odt.exe"), "abc"), plan);
+
+        Assert.Equal(OperationErrorCode.InvalidArgument, http.ErrorCode);
+        Assert.Equal(OperationErrorCode.InvalidArgument, noHash.ErrorCode);
+        Assert.Empty(downloads.Requests);
+    }
+
+    [Fact]
+    public async Task OfficeVerifiedDownloadThenExtractThenConfigureLeavesNothingOnDisk()
+    {
+        var root = NewTempRoot();
+        try
+        {
+            var downloads = new ProvisioningFakeDownloads();
+            var configExistedDuringSetup = false;
+            string? configXml = null;
+            var runner = new FakeProcessRunner(o =>
+            {
+                if (o.FileName.EndsWith("setup.exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    configExistedDuringSetup = File.Exists(o.Arguments[1]);
+                    configXml = File.ReadAllText(o.Arguments[1]);
+                }
+                return new ProcessRunResult(0, "", "", false);
+            });
+            var installer = new OfficeInstaller(downloads, runner, root);
+
+            var result = await installer.InstallAsync(
+                new OfficeDeploymentToolSource(new Uri("https://example.invalid/odt.exe"), Sha),
+                new OfficeDeploymentPlan("O365ProPlusRetail", ["pt-br"], []));
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal(Sha, downloads.Requests.Single().ExpectedSha256);
+            Assert.Equal(2, runner.Calls.Count);
+            Assert.StartsWith("/extract:", runner.Calls[0].Arguments[0]);
+            Assert.True(configExistedDuringSetup);
+            Assert.Contains("O365ProPlusRetail", configXml);
+            Assert.Empty(Directory.GetFileSystemEntries(root));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    // ---------- Orchestrator ----------
+
+    [Fact]
+    public void ProfileParsesCamelCaseAndRoundTrips()
+    {
+        var json = ProvisioningProfileCodec.Serialize(SampleProfile());
+
+        var parsed = ProvisioningProfileCodec.Parse(json);
+
+        Assert.True(parsed.IsSuccess);
+        Assert.Equal(2, parsed.Value!.Tweaks!.Count);
+        Assert.Contains("\"schemaVersion\"", json);
+        Assert.DoesNotContain("isEmpty", json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ProfileRejectsMalformedJsonAndUnknownScopes()
+    {
+        Assert.Equal(OperationErrorCode.InvalidArgument, ProvisioningProfileCodec.Parse("{").ErrorCode);
+
+        var badScope = new ProvisioningProfile(1, [new ProfileTweak("t", "Everyone", MachineSubKey, "V", 1)]);
+        Assert.Equal(OperationErrorCode.InvalidArgument, ProvisioningProfileCodec.Validate(badScope).ErrorCode);
+    }
+
+    [Fact]
+    public async Task SetupCompleteRunsMachineWorkNowAndDefersUserWorkToFirstLogon()
+    {
+        await WithRig(async rig =>
+        {
+            const string command = "\"C:\\WinProvision\\winprovision.exe\" apply first-logon.json --phase first-logon";
+
+            var result = await rig.Orchestrator.ApplyAsync(SampleProfile(), ExecutionPhase.SetupComplete, command);
+
+            Assert.True(result.IsSuccess, result.Message);
+            Assert.Equal("0", rig.Registry.GetString(RegistryHive.LocalMachine, MachineSubKey, "AllowTelemetry"));
+            Assert.Null(rig.Registry.GetString(RegistryHive.CurrentUser, UserSubKey, "SubscribedContent-338389Enabled"));
+            Assert.Equal(command, rig.Registry.GetString(RegistryHive.LocalMachine, ProvisioningPaths.RunOnceSubKey, ProvisioningPaths.RunOnceValueName));
+
+            var manifest = File.ReadAllText(rig.PendingPath);
+            Assert.Contains("SubscribedContent-338389Enabled", manifest);
+            Assert.DoesNotContain("AllowTelemetry", manifest);
+
+            Assert.Single(rig.Runner.Calls); // Provisioned Appx removal runs now as SYSTEM.
+            Assert.Contains("Remove-AppxProvisionedPackage", rig.Runner.Calls[0].Arguments[^1]);
+        });
+    }
+
+    [Fact]
+    public async Task SetupCompleteFailsBeforeApplyingAnythingWhenDeferralHasNoCommand()
+    {
+        await WithRig(async rig =>
+        {
+            var result = await rig.Orchestrator.ApplyAsync(SampleProfile(), ExecutionPhase.SetupComplete, firstLogonCommand: null);
+
+            Assert.Equal(OperationErrorCode.InvalidArgument, result.ErrorCode);
+            Assert.Empty(rig.Registry.Writes);
+            Assert.Empty(rig.Runner.Calls);
+            Assert.False(File.Exists(rig.PendingPath));
+        });
+    }
+
+    [Fact]
+    public async Task SetupCompleteDefersCurrentUserAppxRemoval()
+    {
+        await WithRig(async rig =>
+        {
+            var profile = new ProvisioningProfile(1, null, new ProfileAppxCleanup("CurrentUser", ["Contoso.App_1"]));
+
+            var result = await rig.Orchestrator.ApplyAsync(profile, ExecutionPhase.SetupComplete, "cmd");
+
+            Assert.True(result.IsSuccess);
+            Assert.Empty(rig.Runner.Calls);
+            Assert.Contains("Contoso.App_1", File.ReadAllText(rig.PendingPath));
+        });
+    }
+
+    [Fact]
+    public async Task FirstLogonRunsUserWorkAndIgnoresMachineWork()
+    {
+        await WithRig(async rig =>
+        {
+            var result = await rig.Orchestrator.ApplyAsync(SampleProfile(), ExecutionPhase.FirstLogon);
+
+            Assert.True(result.IsSuccess, result.Message);
+            Assert.Equal("0", rig.Registry.GetString(RegistryHive.CurrentUser, UserSubKey, "SubscribedContent-338389Enabled"));
+            Assert.Null(rig.Registry.GetString(RegistryHive.LocalMachine, MachineSubKey, "AllowTelemetry"));
+            Assert.Empty(rig.Runner.Calls); // Provisioned Appx is machine work: not repeated at first logon.
+            Assert.Contains("não aplicável", result.Message);
+        });
+    }
+
+    [Fact]
+    public async Task InteractiveRunsEverythingWithoutDeferring()
+    {
+        await WithRig(async rig =>
+        {
+            var result = await rig.Orchestrator.ApplyAsync(SampleProfile(), ExecutionPhase.Interactive);
+
+            Assert.True(result.IsSuccess, result.Message);
+            Assert.Equal("0", rig.Registry.GetString(RegistryHive.LocalMachine, MachineSubKey, "AllowTelemetry"));
+            Assert.Equal("0", rig.Registry.GetString(RegistryHive.CurrentUser, UserSubKey, "SubscribedContent-338389Enabled"));
+            Assert.False(File.Exists(rig.PendingPath));
+            Assert.Null(rig.Registry.GetString(RegistryHive.LocalMachine, ProvisioningPaths.RunOnceSubKey, ProvisioningPaths.RunOnceValueName));
+        });
+    }
+
+    [Fact]
+    public async Task FailureIsReportedAndRemainingStepsStillRun()
+    {
+        await WithRig(async rig =>
+        {
+            var profile = new ProvisioningProfile(1,
+                [
+                    new ProfileTweak("bad", "Machine", @"\Absolute", "V", 1),
+                    new ProfileTweak("good", "Machine", MachineSubKey, "AllowTelemetry", 0)
+                ]);
+
+            var result = await rig.Orchestrator.ApplyAsync(profile, ExecutionPhase.SetupComplete, "cmd");
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal("0", rig.Registry.GetString(RegistryHive.LocalMachine, MachineSubKey, "AllowTelemetry"));
+        });
+    }
+
+    // ---------- helpers ----------
+
+    private static RegistryDWordTweak Tweak(TweakScope scope, int value) =>
+        new("test-tweak", scope, scope == TweakScope.Machine ? MachineSubKey : UserSubKey, "AllowTelemetry", value);
+
+    private static ProvisioningProfile SampleProfile() => new(1,
+        [
+            new ProfileTweak("machine-telemetry", "Machine", MachineSubKey, "AllowTelemetry", 0),
+            new ProfileTweak("user-tips", "User", UserSubKey, "SubscribedContent-338389Enabled", 0)
+        ],
+        new ProfileAppxCleanup("Provisioned", ["Microsoft.BingWeather_8wekyb3d8bbwe"]));
+
+    private sealed record Rig(
+        ProvisioningOrchestrator Orchestrator,
+        ProvisioningFakeRegistry Registry,
+        FakeProcessRunner Runner,
+        string PendingPath);
+
+    private static async Task WithRig(Func<Rig, Task> body)
+    {
+        var root = NewTempRoot();
+        try
+        {
+            var registry = new ProvisioningFakeRegistry();
+            var runner = new FakeProcessRunner(_ => new ProcessRunResult(0, "", "", false));
+            var pending = Path.Combine(root, "Pending", "first-logon.json");
+            var orchestrator = new ProvisioningOrchestrator(
+                new SystemTweakEngine(registry),
+                new AppxCleanupService(runner),
+                new OfficeInstaller(new ProvisioningFakeDownloads(), runner, root),
+                registry,
+                new ProvisioningPaths(pending));
+
+            await body(new Rig(orchestrator, registry, runner, pending));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static string NewTempRoot()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "WinProvision-Tests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        return root;
+    }
+}
+
+/// <summary>In-memory registry. Records every write so tests can assert idempotency and hive selection.</summary>
+internal sealed class ProvisioningFakeRegistry : IRegistryService
+{
+    private readonly Dictionary<string, string> _values = new(StringComparer.OrdinalIgnoreCase);
+
+    public List<string> Writes { get; } = [];
+
+    private static string Key(RegistryHive hive, string subKey, string valueName) => $"{hive}|{subKey}|{valueName}";
+
+    public string? GetString(RegistryHive hive, string subKey, string valueName, RegistryView view = RegistryView.Default) =>
+        _values.TryGetValue(Key(hive, subKey, valueName), out var value) ? value : null;
+
+    public void SetString(RegistryHive hive, string subKey, string valueName, string value, RegistryView view = RegistryView.Default)
+    {
+        _values[Key(hive, subKey, valueName)] = value;
+        Writes.Add(Key(hive, subKey, valueName));
+    }
+
+    public void SetDWord(RegistryHive hive, string subKey, string valueName, int value, RegistryView view = RegistryView.Default)
+    {
+        _values[Key(hive, subKey, valueName)] = value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Writes.Add(Key(hive, subKey, valueName));
+    }
+
+    public void DeleteValue(RegistryHive hive, string subKey, string valueName, RegistryView view = RegistryView.Default)
+    {
+        _values.Remove(Key(hive, subKey, valueName));
+        Writes.Add("delete " + Key(hive, subKey, valueName));
+    }
+
+    public IReadOnlyList<string> GetSubKeyNames(RegistryHive hive, string subKey, RegistryView view = RegistryView.Default) => [];
+}
+
+internal sealed class ProvisioningFakeDownloads : IDownloadService
+{
+    public List<DownloadRequest> Requests { get; } = [];
+
+    public Task<OperationResult> DownloadAsync(
+        DownloadRequest request,
+        IProgress<OperationProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        Requests.Add(request);
+        return Task.FromResult(OperationResult.Ok());
+    }
+}
