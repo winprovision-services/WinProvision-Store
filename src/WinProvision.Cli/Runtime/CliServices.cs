@@ -1,5 +1,6 @@
 using WinProvision.Contracts.Operations;
 using WinProvision.Core.Elevation;
+using WinProvision.Core.Tools;
 using WinProvision.Orchestration;
 using WinProvision.Providers.Provisioning.Orchestrator;
 
@@ -23,5 +24,6 @@ public sealed record CliServices(
     ProvisioningOrchestrator? Provisioning,
     IExecutionEnvironment Environment,
     string ToolsRoot,
+    IToolLocator Tools,
     string? LogDirectory,
     string ExecutablePath);

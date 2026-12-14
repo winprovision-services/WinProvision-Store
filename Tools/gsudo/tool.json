@@ -9,5 +9,8 @@
   "binaries": {
     "win-x64": "win-x64/WinProvision Elevator.exe"
   },
+  "sha256": {
+    "win-x64": "806c1160adcc50f168dd9037880a593d12aace9601206368368b8288689238e0"
+  },
   "status": "provisioned"
 }

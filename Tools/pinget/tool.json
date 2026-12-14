@@ -10,5 +10,8 @@
     "win-x64": "win-x64/pinget.exe",
     "win-arm64": "win-arm64/pinget.exe"
   },
-  "status": "pending-provision-in-BLOCO-02"
+  "status": "provisioned",
+  "sha256": {
+    "win-x64": "f447c31d2dd0f326d2e086649a50124e697eae37c52effe377c15d71b9c365af"
+  }
 }

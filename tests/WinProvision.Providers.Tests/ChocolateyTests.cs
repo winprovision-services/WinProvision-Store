@@ -2,6 +2,7 @@ using WinProvision.Contracts.Download;
 using WinProvision.Contracts.Execution;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
+using WinProvision.Core.Elevation;
 using WinProvision.Core.Process;
 using WinProvision.Engine.Base;
 using WinProvision.Engine.Base.NuGet;
@@ -87,11 +88,12 @@ public sealed class ChocolateyTests
         bool interactive = false)
     {
         var env = new FakeExecutionEnvironment(privilege);
-        var client = new ChocolateyClient(runner, new FakeToolLocator(), files);
+        var tools = new FakeToolLocator();
+        var client = new ChocolateyClient(runner, files);
         var bootstrap = new ChocolateyBootstrap(client, files, env, downloads ?? new FakeDownloadService(_ => OperationResult.Ok()), package);
         var catalog = new ChocolateyCatalog(client, new NuGetLiteClient(new HttpClient()));
         var inventory = new ChocolateyInventory(client);
-        var installer = new ChocolateyInstaller(client, env, () => interactive);
+        var installer = new ChocolateyInstaller(client, new GsudoElevationService(env, tools, () => interactive));
         var orchestrator = new ChocolateyOrchestrator(bootstrap, catalog, inventory, installer);
         return new Components(client, bootstrap, catalog, inventory, installer, orchestrator);
     }

@@ -1,4 +1,3 @@
-using WinProvision.Contracts.Execution;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
 using WinProvision.Core.Elevation;
@@ -31,20 +30,14 @@ public sealed class ChocolateyInstaller
     private const string Stage = "chocolatey.installer";
 
     private readonly ChocolateyClient _client;
-    private readonly IExecutionEnvironment _environment;
-    private readonly Func<bool> _isInteractive;
+    private readonly IElevationService _elevation;
 
     /// <param name="client">Shared Chocolatey transport.</param>
-    /// <param name="environment">Source of the current privilege level.</param>
-    /// <param name="isInteractive">Whether a user can answer a UAC prompt; defaults to <see cref="Environment.UserInteractive"/>.</param>
-    public ChocolateyInstaller(
-        ChocolateyClient client,
-        IExecutionEnvironment environment,
-        Func<bool>? isInteractive = null)
+    /// <param name="elevation">Shared elevation service (Core), which decides how <c>choco</c> is launched.</param>
+    public ChocolateyInstaller(ChocolateyClient client, IElevationService elevation)
     {
         _client = client ?? throw new ArgumentNullException(nameof(client));
-        _environment = environment ?? throw new ArgumentNullException(nameof(environment));
-        _isInteractive = isInteractive ?? (() => Environment.UserInteractive);
+        _elevation = elevation ?? throw new ArgumentNullException(nameof(elevation));
     }
 
     public Task<OperationResult> InstallAsync(
@@ -141,11 +134,13 @@ public sealed class ChocolateyInstaller
             return OperationResult.Fail(OperationErrorCode.ProviderUnavailable, "choco.exe não está instalado; execute ProvisionAsync primeiro.");
 
         var arguments = BuildArguments(action, identity, version, customArguments);
-        var launch = await ResolveLaunchAsync(choco, arguments, cancellationToken).ConfigureAwait(false);
-        if (launch.Blocker is { } blocker)
-            return OperationResult.ElevationRequired(blocker);
+        var prepared = await _elevation.PrepareAsync(choco, arguments, cancellationToken).ConfigureAwait(false);
+        if (prepared.Value is null)
+            return prepared.ErrorCode == OperationErrorCode.ElevationRequired
+                ? OperationResult.ElevationRequired(prepared.Message ?? "Elevação exigida.")
+                : OperationResult.Fail(prepared.ErrorCode, prepared.Message ?? "Falha ao preparar a elevação.");
 
-        var (fileName, launchArguments) = (launch.FileName!, launch.Arguments);
+        var (fileName, launchArguments) = (prepared.Value.FileName, prepared.Value.Arguments);
 
         progress?.Report(new OperationProgress(Stage, Message: $"{VerbPresentOf(action)} {identity.PackageId}..."));
 
@@ -160,36 +155,6 @@ public sealed class ChocolateyInstaller
             return OperationResult.Fail(run.ErrorCode, run.Message ?? "Falha ao executar o Chocolatey.", run.NativeExitCode);
 
         return MapOutcome(action, run.Value.ExitCode, identity.PackageId);
-    }
-
-    /// <summary>
-    /// Chooses how to launch <c>choco</c>. Administrator/SYSTEM run it directly. A standard user in an interactive session
-    /// runs it through gsudo. Anything else returns a null file name, meaning elevation is not possible.
-    /// </summary>
-    private async Task<LaunchPlan> ResolveLaunchAsync(
-        string choco,
-        IReadOnlyList<string> arguments,
-        CancellationToken cancellationToken)
-    {
-        if (_environment.GetCurrent().Privilege != PrivilegeLevel.StandardUser)
-            return LaunchPlan.Direct(choco, arguments);
-
-        if (!_isInteractive())
-            return LaunchPlan.Blocked("Chocolatey exige privilégios de administrador; execute em sessão interativa ou como SYSTEM.");
-
-        var gsudo = await _client.ResolveGsudoAsync(cancellationToken).ConfigureAwait(false);
-        if (gsudo.Value is null)
-            return LaunchPlan.Blocked("Elevação indisponível: gsudo não está verificado em Tools/.");
-
-        return LaunchPlan.Direct(gsudo.Value.ExecutablePath, [choco, .. arguments]);
-    }
-
-    /// <summary>How to start <c>choco</c>: a direct launch, or a blocker explaining why elevation is impossible.</summary>
-    private sealed record LaunchPlan(string? FileName, IReadOnlyList<string> Arguments, string? Blocker)
-    {
-        public static LaunchPlan Direct(string fileName, IReadOnlyList<string> arguments) => new(fileName, arguments, null);
-
-        public static LaunchPlan Blocked(string reason) => new(null, [], reason);
     }
 
     private static string VerbOf(ChocolateyInstallAction action) => action switch

@@ -70,16 +70,27 @@ public sealed class WinGetInteropTests
     }
 
     [Fact]
-    public async Task ResolvePingetWhenBinaryNotProvisionedIsUnavailable()
+    public async Task ResolvePingetWhenBinaryMissingIsUnavailable()
     {
-        // BLOCO-04: Tools/pinget/tool.json ainda sem binário; o cliente não pode inventar um caminho.
-        var registry = new ToolRegistry(ToolsRoot, "win-x64");
-        var client = new WinGetClient(new FakeProcessRunner(_ => new ProcessRunResult(0, "", "", false)), registry, new FakeWinGetFiles());
+        // O cliente não pode inventar um caminho: manifesto declara o binário, mas o arquivo não existe.
+        var root = Path.Combine(Path.GetTempPath(), "winprovision-pinget-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(root, "pinget", "win-x64"));
+        try
+        {
+            File.WriteAllText(Path.Combine(root, "pinget", "tool.json"),
+                """{ "name": "pinget", "binaries": { "win-x64": "win-x64/pinget.exe" }, "sha256": { "win-x64": "0000000000000000000000000000000000000000000000000000000000000000" } }""");
+            var registry = new ToolRegistry(root, "win-x64");
+            var client = new WinGetClient(new FakeProcessRunner(_ => new ProcessRunResult(0, "", "", false)), registry, new FakeWinGetFiles());
 
-        var pinget = await client.ResolvePingetAsync();
+            var pinget = await client.ResolvePingetAsync();
 
-        Assert.False(pinget.IsSuccess);
-        Assert.Equal(OperationErrorCode.ProviderUnavailable, pinget.ErrorCode);
+            Assert.False(pinget.IsSuccess);
+            Assert.Equal(OperationErrorCode.ProviderUnavailable, pinget.ErrorCode);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
     }
 
     [Fact]

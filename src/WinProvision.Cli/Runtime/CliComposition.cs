@@ -76,12 +76,13 @@ public static class CliComposition
 
         // Chocolatey
         var chocoFiles = new SystemChocolateyFileProbe();
-        var chocoClient = new ChocolateyClient(processRunner, tools, chocoFiles);
+        var chocoClient = new ChocolateyClient(processRunner, chocoFiles);
+        var elevation = new GsudoElevationService(environment, tools, () => Environment.UserInteractive);
         var chocolatey = new Lazy<ChocolateyOrchestrator>(() => new ChocolateyOrchestrator(
             new ChocolateyBootstrap(chocoClient, chocoFiles, environment, downloads),
             new ChocolateyCatalog(chocoClient, new NuGetLiteClient(new HttpClient())),
             new ChocolateyInventory(chocoClient),
-            new ChocolateyInstaller(chocoClient, environment)));
+            new ChocolateyInstaller(chocoClient, elevation)));
 
         var registry = new ProviderRegistry();
         registry.Register(ProviderIds.WinGet, () => winGet.Value);
@@ -106,6 +107,7 @@ public static class CliComposition
             provisioning,
             environment,
             toolsRoot,
+            tools,
             logDirectory,
             executablePath);
     }

@@ -4,6 +4,7 @@ using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
 using WinProvision.Contracts.Providers;
 using WinProvision.Core.Elevation;
+using WinProvision.Core.Tools;
 using WinProvision.Orchestration;
 using Xunit;
 
@@ -160,6 +161,21 @@ public sealed class CliRunnerTests
     }
 
     [Fact]
+    public async Task DoctorValidatesEachRequiredToolIndividually()
+    {
+        // Tools/ inexistente: cada ferramenta obrigatória precisa aparecer como item próprio, não agregada.
+        var harness = Build(new FakeProvider("winget", []));
+
+        var code = await harness.Runner.RunAsync(["doctor", "--json"]);
+
+        Assert.Equal(ExitCodes.Failure, code);
+        var output = harness.Output.ToString();
+        foreach (var tool in ToolCatalog.Required)
+            Assert.Contains($"\"{tool}\"", output);
+        Assert.Equal(ToolCatalog.Required.Count, output.Split("\"kind\":\"tool\"").Length - 1);
+    }
+
+    [Fact]
     public async Task ApplyWithoutProvisioningEngineFails()
     {
         var profile = Path.Combine(Path.GetTempPath(), $"wp-cli-{Guid.NewGuid():N}.json");
@@ -205,13 +221,15 @@ public sealed class CliRunnerTests
             registry.Register(provider.ProviderId, () => provider);
 
         var orchestrator = new MultiProviderOrchestrator(registry);
+        var toolsRoot = Path.Combine(Path.GetTempPath(), $"wp-tools-missing-{Guid.NewGuid():N}");
         var services = new CliServices(
             registry,
             orchestrator,
             new FakeEngines(),
             Provisioning: null,
             Environment: new ExecutionEnvironment(),
-            ToolsRoot: Path.Combine(Path.GetTempPath(), $"wp-tools-missing-{Guid.NewGuid():N}"),
+            ToolsRoot: toolsRoot,
+            Tools: new ToolRegistry(toolsRoot, "win-x64"),
             LogDirectory: null,
             ExecutablePath: "winprovision.exe");
 

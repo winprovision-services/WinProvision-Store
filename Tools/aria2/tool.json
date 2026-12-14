@@ -9,5 +9,8 @@
   "binaries": {
     "win-x64": "win-x64/aria2c.exe"
   },
-  "status": "pending-provision-in-BLOCO-02"
+  "status": "provisioned",
+  "sha256": {
+    "win-x64": "be2099c214f63a3cb4954b09a0becd6e2e34660b886d4c898d260febfe9d70c2"
+  }
 }

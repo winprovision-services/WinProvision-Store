@@ -48,7 +48,7 @@ $catalog = @(
     @{
         Name       = 'pinget'
         Version    = '0.15.0'
-        Url        = 'https://github.com/Devolutions/pinget/releases/download/v0.15.0/pinget-x86_64-pc-windows-msvc.zip'
+        Url        = 'https://github.com/Devolutions/pinget/releases/download/v0.15.0/pinget-windows-x64.zip'
         EntryPath  = 'pinget.exe'
         Executable = 'pinget.exe'
         Runtime    = 'win-x64'
@@ -66,7 +66,9 @@ $catalog = @(
 )
 
 if ($Only) {
-    $catalog = $catalog | Where-Object { $Only -contains $_.Name }
+    # Aceita -Only aria2,pinget (lista separada por vírgula, vinda da linha de comando) ou -Only aria2 -Only pinget.
+    $wanted = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    $catalog = $catalog | Where-Object { $wanted -contains $_.Name }
 }
 
 foreach ($tool in $catalog) {
@@ -103,9 +105,12 @@ foreach ($tool in $catalog) {
     $hash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
 
     $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable
-    $manifest['version']  = $tool.Version
-    $manifest['binaries'] = @{ $tool.Runtime = "$($tool.Runtime)/$($tool.Executable)" }
-    $manifest['sha256']   = @{ $tool.Runtime = $hash }
+    $manifest['version'] = $tool.Version
+    # Mescla por runtime: não apaga binários/hashes de outras arquiteturas já registrados.
+    if ($null -eq $manifest['binaries']) { $manifest['binaries'] = @{} }
+    if ($null -eq $manifest['sha256']) { $manifest['sha256'] = @{} }
+    $manifest['binaries'][$tool.Runtime] = "$($tool.Runtime)/$($tool.Executable)"
+    $manifest['sha256'][$tool.Runtime] = $hash
     $manifest['status']   = 'provisioned'
     $json = $manifest | ConvertTo-Json -Depth 8
     [IO.File]::WriteAllText($manifestPath, $json + [Environment]::NewLine, [Text.UTF8Encoding]::new($false))

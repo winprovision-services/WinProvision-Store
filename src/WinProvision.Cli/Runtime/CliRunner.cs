@@ -7,6 +7,7 @@ using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
 using WinProvision.Contracts.Providers;
 using WinProvision.Core.Diagnostics;
+using WinProvision.Core.Tools;
 using WinProvision.Engine.Base.Bundles;
 using WinProvision.Orchestration;
 using WinProvision.Providers.Provisioning.Orchestrator;
@@ -346,7 +347,7 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
 
         var toolsPresent = Directory.Exists(services.ToolsRoot);
         items.Add(new CliItem("check", null, "tools", null, null, null, toolsPresent ? "ok" : "missing", services.ToolsRoot));
-        healthy &= toolsPresent;
+        healthy &= await CheckToolsAsync(items, ct);
 
         foreach (var providerId in services.Registry.ProviderIds)
         {
@@ -367,6 +368,31 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
 
         var code = healthy ? ExitCodes.Success : ExitCodes.Failure;
         return Emit(cli, "doctor", code, StatusFor(code), null, items);
+    }
+
+    /// <summary>
+    /// Verifies every required tool through <see cref="IToolLocator"/>: binary present, SHA-256 declared and matching.
+    /// Adds one item per tool and returns false when any of them is not usable.
+    /// </summary>
+    private async Task<bool> CheckToolsAsync(List<CliItem> items, CancellationToken ct)
+    {
+        var allUsable = true;
+        foreach (var name in ToolCatalog.Required)
+        {
+            var resolved = await services.Tools.ResolveAsync(name, ct);
+            if (resolved.Value is { } tool)
+            {
+                items.Add(new CliItem("tool", null, name, name, tool.Version, null, "ok",
+                    $"sha256 {tool.Sha256[..16]}… verificado"));
+                continue;
+            }
+
+            allUsable = false;
+            var status = resolved.ErrorCode == OperationErrorCode.ProviderUnavailable ? "missing" : "fail";
+            items.Add(new CliItem("tool", null, name, name, null, null, status, resolved.Message));
+        }
+
+        return allUsable;
     }
 
     private async Task<int> BootstrapAsync(CliArguments cli, CancellationToken ct)
@@ -402,13 +428,8 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
                 failures.Add(FailureOf(engineId, result));
         }
 
-        if (target is "all" or "tools")
-        {
-            var toolsPresent = Directory.Exists(services.ToolsRoot);
-            items.Add(new CliItem("tools", null, "Tools", null, null, null, toolsPresent ? "ok" : "missing", services.ToolsRoot));
-            if (!toolsPresent)
-                code = ExitCodes.Combine(code, ExitCodes.Failure);
-        }
+        if (target is "all" or "tools" && !await CheckToolsAsync(items, ct))
+            code = ExitCodes.Combine(code, ExitCodes.Failure);
 
         return Emit(cli, "bootstrap", code, StatusFor(code), null, items, failures);
     }

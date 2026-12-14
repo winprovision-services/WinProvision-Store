@@ -46,9 +46,9 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
 
 Cada utilitário de terceiro reside exclusivamente em `Tools/<NomeDaFerramenta>/` com seu próprio arquivo `LICENSE` / `LICENSE.txt` e manifesto `tool.json` (contendo versão, URL oficial e hash SHA-256):
 
-- **`Tools/gsudo/`** — Baseado em `gsudo` (Gerardo Grignoli), **MIT License**.
+- **`Tools/gsudo/`** — Baseado em `gsudo` (Gerardo Grignoli), **MIT License**. SHA-256 `806c1160…8e0` declarado em `tool.json` (BLOCO-15), conferido contra o binário.
 - **`Tools/winget-interop/`** — `winrtact.dll` (`Microsoft.WinGet.Client`), **MIT License**.
-- **`Tools/pinget/`** — `Devolutions/pinget` (`pinget.exe`), **MIT License**.
-- **`Tools/aria2/`** — `aria2c.exe` (`aria2/aria2`), **GPL-2.0-or-later**.
+- **`Tools/pinget/`** — `Devolutions/pinget` v0.15.0 (`pinget.exe` x64, asset oficial `pinget-windows-x64.zip`), **MIT License**. `LICENSE.txt` original e SHA-256 registrados pelo `scripts/Sync-Tools.ps1` (BLOCO-15).
+- **`Tools/aria2/`** — `aria2c.exe` 1.37.0 (`aria2/aria2`, asset oficial `aria2-1.37.0-win-64bit-build1.zip`), **GPL-2.0-or-later**. `LICENSE.txt` (GPL-2.0 integral) e SHA-256 registrados em BLOCO-15.
   - *Nota de Conformidade MIT + GPLv2*: O `aria2c.exe` NUNCA é linkado estática ou dinamicamente ao código do WinProvision. É distribuído sem modificações em subpasta isolada como *mera agregação* e invocado exclusivamente fora de processo (CLI / stdio / JSON-RPC), acompanhado da licença GPL-2.0 integral e referência oficial ao código-fonte da versão exata em `Tools/aria2/tool.json`.
-- **`Tools/7zip-extra/`** — `7zr.exe` (Igor Pavlov / 7-Zip Extra), **Domínio Público / BSD / LGPL-2.1+** (executável standalone não modificado invocado fora de processo).
+- **`Tools/7zip-extra/`** — `7zr.exe` (Igor Pavlov / 7-Zip Extra), **Domínio Público / BSD / LGPL-2.1+** (executável standalone não modificado invocado fora de processo). Binário baixado de `https://www.7-zip.org/a/7zr.exe`; licença `license.txt` oficial registrada em `Tools/7zip-extra/LICENSE.txt` (BLOCO-15).

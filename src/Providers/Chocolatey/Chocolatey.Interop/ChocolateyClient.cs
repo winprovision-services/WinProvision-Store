@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using WinProvision.Contracts.Operations;
 using WinProvision.Core.Process;
-using WinProvision.Core.Tools;
 
 namespace WinProvision.Providers.Chocolatey.Interop;
 
@@ -22,25 +21,22 @@ public sealed record ChocolateyCommandResult(int ExitCode, string StandardOutput
 }
 
 /// <summary>
-/// Low-level transport to Chocolatey: locates <c>choco.exe</c>, resolves the verified <c>gsudo</c> elevator from
-/// <c>Tools/</c> and runs processes out-of-process with streaming output through the shared <see cref="IProcessRunner"/>.
+/// Low-level transport to Chocolatey: locates <c>choco.exe</c> and runs processes out-of-process with streaming output
+/// through the shared <see cref="IProcessRunner"/>. Elevation is decided by <c>IElevationService</c>, not here.
 /// Knows nothing about bootstrap policy or package operations.
 /// </summary>
 public sealed class ChocolateyClient
 {
     public const string ExecutableName = "choco.exe";
-    public const string GsudoToolName = "gsudo";
 
     private static readonly TimeSpan DefaultCommandTimeout = TimeSpan.FromMinutes(15);
 
     private readonly IProcessRunner _processRunner;
-    private readonly IToolLocator _tools;
     private readonly IChocolateyFileProbe _files;
 
-    public ChocolateyClient(IProcessRunner processRunner, IToolLocator tools, IChocolateyFileProbe files)
+    public ChocolateyClient(IProcessRunner processRunner, IChocolateyFileProbe files)
     {
         _processRunner = processRunner ?? throw new ArgumentNullException(nameof(processRunner));
-        _tools = tools ?? throw new ArgumentNullException(nameof(tools));
         _files = files ?? throw new ArgumentNullException(nameof(files));
     }
 
@@ -50,10 +46,6 @@ public sealed class ChocolateyClient
         var candidate = Path.Combine(_files.InstallDirectory, "bin", ExecutableName);
         return _files.FileExists(candidate) ? candidate : null;
     }
-
-    /// <summary>Verified <c>gsudo</c> elevator from <c>Tools/</c>, used only in an interactive session.</summary>
-    public Task<OperationResult<ToolLocation>> ResolveGsudoAsync(CancellationToken cancellationToken = default) =>
-        _tools.ResolveAsync(GsudoToolName, cancellationToken);
 
     /// <summary>Runs <c>choco.exe</c> with the given arguments, streaming each output line through <paramref name="onOutput"/>.</summary>
     public async Task<OperationResult<ChocolateyCommandResult>> RunChocoAsync(

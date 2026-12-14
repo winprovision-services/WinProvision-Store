@@ -9,5 +9,8 @@
   "binaries": {
     "win-x64": "win-x64/7zr.exe"
   },
-  "status": "pending-provision-in-BLOCO-02"
+  "status": "provisioned",
+  "sha256": {
+    "win-x64": "256feca8e274e5da655e2a284fabafd9f554365eb164862089dacd4e8276d282"
+  }
 }
