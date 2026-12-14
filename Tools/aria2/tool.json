@@ -7,8 +7,7 @@
   "sourceUrl": "https://github.com/aria2/aria2/releases/tag/release-1.37.0",
   "purpose": "Gerenciador de downloads multi-conexão resiliente (substitui o antigo motor Viper)",
   "binaries": {
-    "win-x64": "win-x64/aria2c.exe",
-    "win-arm64": "win-x64/aria2c.exe"
+    "win-x64": "win-x64/aria2c.exe"
   },
   "status": "pending-provision-in-BLOCO-02"
 }
