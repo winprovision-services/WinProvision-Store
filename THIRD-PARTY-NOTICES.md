@@ -34,6 +34,12 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
   - **Formatos de bundle (BLOCO-10)**, com cabeçalho de atribuição no topo do arquivo:
     - `src/WinProvision.Engine.Base/Bundles/PackageBundleCodec.cs` ← formato `.ubundle` de `UniGetUI.PackageEngine.Serializable/SerializableBundle.cs` e `SerializablePackage.cs` (esquema JSON, `export_version` 3, campos `Id`/`Name`/`Version`/`Source`/`ManagerName`). Apenas o formato de dados foi reproduzido; nenhum código foi copiado.
 
+  - **Arquivos portados (BLOCO-19)**, com cabeçalho de atribuição no topo do arquivo:
+    - `src/WinProvision.Core/WindowsApi/RestartManagerLockDetector.cs` ← `UniGetUI.PackageEngine.Operations/LockedFiles/RestartManager.cs` (fluxo `RmStartSession` → `RmRegisterResources` → `RmGetList` com `ERROR_MORE_DATA` → `RmEndSession`). Reimplementado com CsWin32 em vez de `DllImport` manual.
+
+- **Microsoft.Windows.CsWin32** (`microsoft/CsWin32`)
+  - Copyright (c) Microsoft Corporation — **MIT License**. Dependência de build (gerador de código-fonte, `PrivateAssets="all"`) em `WinProvision.Core`; não é redistribuída como binário. Declarações nativas restritas a `src/WinProvision.Core/NativeMethods.txt` (Restart Manager e `InternetGetConnectedState`).
+
 - **Windows Package Manager (`microsoft/winget-cli`)**
   - Copyright (c) Microsoft Corporation — **MIT License**.
   - Origem: https://github.com/microsoft/winget-cli/blob/master/LICENSE

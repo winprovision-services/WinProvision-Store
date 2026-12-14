@@ -1,0 +1,13 @@
+// Declarações consumidas pelo gerador Microsoft.Windows.CsWin32 (MIT).
+// Somente APIs listadas aqui são geradas; não adicionar P/Invoke artesanal fora deste arquivo.
+RmStartSession
+RmEndSession
+RmRegisterResources
+RmGetList
+RM_PROCESS_INFO
+RM_UNIQUE_PROCESS
+RM_APP_TYPE
+CCH_RM_SESSION_KEY
+CCH_RM_MAX_APP_NAME
+CCH_RM_MAX_SVC_NAME
+InternetGetConnectedState
