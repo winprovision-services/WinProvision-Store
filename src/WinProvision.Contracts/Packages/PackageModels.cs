@@ -26,6 +26,28 @@ public sealed record InstalledPackage(
     string? AvailableVersion = null,
     PackageScope Scope = PackageScope.Default);
 
+/// <summary>
+/// A package source (repository/feed) known to a provider, e.g. WinGet "winget"/"msstore" or a Chocolatey feed.
+/// </summary>
+public sealed record PackageSource(
+    string ProviderId,
+    string Name,
+    string? Url = null,
+    bool IsTrusted = false);
+
+/// <summary>
+/// Full metadata for a single package, returned by show/details queries.
+/// </summary>
+public sealed record PackageDetails(
+    PackageIdentity Identity,
+    string Name,
+    string Version,
+    string? Publisher = null,
+    string? Description = null,
+    string? Homepage = null,
+    string? License = null,
+    IReadOnlyList<PackageSource>? Sources = null);
+
 public sealed record InstallRequest(
     PackageIdentity Identity,
     string? Version = null,

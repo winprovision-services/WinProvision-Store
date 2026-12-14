@@ -85,6 +85,35 @@ public sealed class ModularBoundaryTests
     }
 
     [Fact]
+    public void OrchestrationMayOnlyReferenceProviderOrchestratorsAndBaseLayers()
+    {
+        var csproj = Path.Combine(SrcRoot, "WinProvision.Orchestration", "WinProvision.Orchestration.csproj");
+        if (!File.Exists(csproj))
+            return;
+
+        var refs = GetProjectReferences(csproj).Select(r => Path.GetFileNameWithoutExtension(r)!);
+        Assert.All(refs, r => Assert.True(
+            r is "WinProvision.Contracts" or "WinProvision.Core" or "WinProvision.Engine.Base"
+                 || r.EndsWith(".Orchestrator", StringComparison.Ordinal),
+            $"WinProvision.Orchestration cannot reference specialist module '{r}'."));
+    }
+
+    [Fact]
+    public void ProvidersMustNotReferenceCli()
+    {
+        var providersDir = Path.Combine(SrcRoot, "Providers");
+        if (!Directory.Exists(providersDir))
+            return;
+
+        foreach (var csproj in Directory.GetFiles(providersDir, "*.csproj", SearchOption.AllDirectories))
+        {
+            var refs = GetProjectReferences(csproj).Select(r => Path.GetFileNameWithoutExtension(r)!);
+            Assert.DoesNotContain(refs, r => r.Equals("WinProvision.Cli", StringComparison.OrdinalIgnoreCase)
+                                             || r.Equals("WinProvision.Orchestration", StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    [Fact]
     public void CliMustNeverReferenceGuiOrWindowsAppSdk()
     {
         var cliCsproj = Path.Combine(SrcRoot, "WinProvision.Cli", "WinProvision.Cli.csproj");

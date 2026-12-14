@@ -8,7 +8,7 @@ namespace WinProvision.Core.Tests;
 public sealed class ProcessRunnerTests
 {
     [Fact]
-    public async Task RunAsync_CapturesStandardOutputAndExitCode()
+    public async Task RunAsyncCapturesStandardOutputAndExitCode()
     {
         var runner = new ProcessRunner();
         var result = await runner.RunAsync(new ProcessRunOptions(
@@ -21,7 +21,7 @@ public sealed class ProcessRunnerTests
     }
 
     [Fact]
-    public async Task RunAsync_WhenTimeoutExpires_MarksTimedOut()
+    public async Task RunAsyncWhenTimeoutExpiresMarksTimedOut()
     {
         var runner = new ProcessRunner();
         var result = await runner.RunAsync(new ProcessRunOptions(
@@ -36,7 +36,7 @@ public sealed class ProcessRunnerTests
 public sealed class ContractsAndEnvironmentTests
 {
     [Fact]
-    public void OperationResult_OkAndFail_SetExpectedFlags()
+    public void OperationResultOkAndFailSetExpectedFlags()
     {
         var ok = OperationResult.Ok("done");
         var reboot = OperationResult.RebootRequired("restart");
@@ -50,7 +50,7 @@ public sealed class ContractsAndEnvironmentTests
     }
 
     [Fact]
-    public void ExecutionEnvironment_ReturnsArchitectureAndPhase()
+    public void ExecutionEnvironmentReturnsArchitectureAndPhase()
     {
         var env = new ExecutionEnvironment();
         var info = env.GetCurrent();

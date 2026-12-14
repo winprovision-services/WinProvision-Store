@@ -13,7 +13,21 @@ public enum LogLevel
 /// </summary>
 public interface IStructuredLogger
 {
-    void Log(LogLevel level, string module, string message, Exception? exception = null);
+    void Log(LogLevel level, string moduleName, string message, Exception? exception = null);
+}
+
+/// <summary>
+/// Formats a single structured log line (shared by all file loggers).
+/// </summary>
+internal static class StructuredLogLine
+{
+    public static string Format(LogLevel level, string moduleName, string message, Exception? exception)
+    {
+        var timestamp = DateTimeOffset.UtcNow.ToString("O");
+        return exception is null
+            ? $"{timestamp} [{level}] [{moduleName}] {message}"
+            : $"{timestamp} [{level}] [{moduleName}] {message} | {exception.GetType().Name}: {exception.Message}";
+    }
 }
 
 public sealed class FileStructuredLogger : IStructuredLogger, IDisposable
@@ -32,12 +46,9 @@ public sealed class FileStructuredLogger : IStructuredLogger, IDisposable
         _writer = new StreamWriter(stream) { AutoFlush = true };
     }
 
-    public void Log(LogLevel level, string module, string message, Exception? exception = null)
+    public void Log(LogLevel level, string moduleName, string message, Exception? exception = null)
     {
-        var timestamp = DateTimeOffset.UtcNow.ToString("O");
-        var line = exception is null
-            ? $"{timestamp} [{level}] [{module}] {message}"
-            : $"{timestamp} [{level}] [{module}] {message} | {exception.GetType().Name}: {exception.Message}";
+        var line = StructuredLogLine.Format(level, moduleName, message, exception);
 
         lock (_gate)
         {
