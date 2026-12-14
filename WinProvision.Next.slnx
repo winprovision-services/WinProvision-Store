@@ -20,6 +20,14 @@
     <Project Path="src/Providers/MicrosoftStore/MicrosoftStore.Installer/MicrosoftStore.Installer.csproj" />
     <Project Path="src/Providers/MicrosoftStore/MicrosoftStore.Orchestrator/MicrosoftStore.Orchestrator.csproj" />
   </Folder>
+  <Folder Name="/src/Providers/Chocolatey/">
+    <Project Path="src/Providers/Chocolatey/Chocolatey.Interop/Chocolatey.Interop.csproj" />
+    <Project Path="src/Providers/Chocolatey/Chocolatey.Bootstrap/Chocolatey.Bootstrap.csproj" />
+    <Project Path="src/Providers/Chocolatey/Chocolatey.Catalog/Chocolatey.Catalog.csproj" />
+    <Project Path="src/Providers/Chocolatey/Chocolatey.Inventory/Chocolatey.Inventory.csproj" />
+    <Project Path="src/Providers/Chocolatey/Chocolatey.Installer/Chocolatey.Installer.csproj" />
+    <Project Path="src/Providers/Chocolatey/Chocolatey.Orchestrator/Chocolatey.Orchestrator.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WinProvision.Architecture.Tests/WinProvision.Architecture.Tests.csproj" />
     <Project Path="tests/WinProvision.Core.Tests/WinProvision.Core.Tests.csproj" />

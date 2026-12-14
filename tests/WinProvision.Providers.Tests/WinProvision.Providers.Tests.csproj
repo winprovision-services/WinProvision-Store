@@ -23,5 +23,11 @@
     <ProjectReference Include="..\..\src\Providers\MicrosoftStore\MicrosoftStore.Inventory\MicrosoftStore.Inventory.csproj" />
     <ProjectReference Include="..\..\src\Providers\MicrosoftStore\MicrosoftStore.Installer\MicrosoftStore.Installer.csproj" />
     <ProjectReference Include="..\..\src\Providers\MicrosoftStore\MicrosoftStore.Orchestrator\MicrosoftStore.Orchestrator.csproj" />
+    <ProjectReference Include="..\..\src\Providers\Chocolatey\Chocolatey.Interop\Chocolatey.Interop.csproj" />
+    <ProjectReference Include="..\..\src\Providers\Chocolatey\Chocolatey.Bootstrap\Chocolatey.Bootstrap.csproj" />
+    <ProjectReference Include="..\..\src\Providers\Chocolatey\Chocolatey.Catalog\Chocolatey.Catalog.csproj" />
+    <ProjectReference Include="..\..\src\Providers\Chocolatey\Chocolatey.Inventory\Chocolatey.Inventory.csproj" />
+    <ProjectReference Include="..\..\src\Providers\Chocolatey\Chocolatey.Installer\Chocolatey.Installer.csproj" />
+    <ProjectReference Include="..\..\src\Providers\Chocolatey\Chocolatey.Orchestrator\Chocolatey.Orchestrator.csproj" />
   </ItemGroup>
 </Project>
