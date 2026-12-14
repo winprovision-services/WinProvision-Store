@@ -7,6 +7,8 @@
   <Folder Name="/src/Providers/WinGet/">
     <Project Path="src/Providers/WinGet/WinGet.Interop/WinGet.Interop.csproj" />
     <Project Path="src/Providers/WinGet/WinGet.Bootstrap/WinGet.Bootstrap.csproj" />
+    <Project Path="src/Providers/WinGet/WinGet.Catalog/WinGet.Catalog.csproj" />
+    <Project Path="src/Providers/WinGet/WinGet.Inventory/WinGet.Inventory.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WinProvision.Architecture.Tests/WinProvision.Architecture.Tests.csproj" />

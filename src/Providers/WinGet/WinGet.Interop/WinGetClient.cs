@@ -11,6 +11,26 @@ public sealed record WinGetCommandResult(int ExitCode, string StandardOutput, st
 
     /// <summary>Human-readable name of the exit code (e.g. <c>APPINSTALLER_CLI_ERROR_NO_MANIFEST_FOUND</c>), or null.</summary>
     public string? KnownCodeName => WinGetReturnCodes.Describe(ExitCode);
+
+    /// <summary>True when WinGet reports an empty result set (no applications or matches), which is not a failure.</summary>
+    public bool IsNoResults => ExitCode == unchecked((int)(uint)WinGetHResult.NoApplicationsFound);
+
+    /// <summary>True when WinGet reports that the requested manifest or package does not exist.</summary>
+    public bool IsNotFound => ExitCode == unchecked((int)(uint)WinGetHResult.NoManifestFound);
+
+    /// <summary>Failure envelope for a non-zero exit code, naming the operation and the official WinGet code.</summary>
+    public OperationResult Failure(string operation) =>
+        OperationResult.Fail(OperationErrorCode.ProcessNonZeroExit, FailureMessage(operation), ExitCode);
+
+    /// <summary>Typed failure envelope for a non-zero exit code.</summary>
+    public OperationResult<T> FailureFor<T>(string operation) =>
+        OperationResults.Fail<T>(OperationErrorCode.ProcessNonZeroExit, FailureMessage(operation), ExitCode);
+
+    private string FailureMessage(string operation)
+    {
+        var name = KnownCodeName is { } known ? $" ({known})" : string.Empty;
+        return $"'winget {operation}' terminou com código {ExitCode}{name}.";
+    }
 }
 
 /// <summary>
