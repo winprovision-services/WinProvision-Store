@@ -18,6 +18,7 @@
     <ProjectReference Include="..\..\src\Platform\Platform.AutoUpdate\Platform.AutoUpdate.csproj" />
     <ProjectReference Include="..\..\src\Platform\Platform.CloudBackup\Platform.CloudBackup.csproj" />
     <ProjectReference Include="..\..\src\Platform\Platform.LanDistribution\Platform.LanDistribution.csproj" />
+    <ProjectReference Include="..\..\src\Platform\Platform.Icons\Platform.Icons.csproj" />
     <ProjectReference Include="..\..\src\WinProvision.Orchestration\WinProvision.Orchestration.csproj" />
   </ItemGroup>
 </Project>

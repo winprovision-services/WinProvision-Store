@@ -62,6 +62,13 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
   - **Desvios deliberados**: somente HTTP (sem TLS/certificados autoassinados do v2 completo); sem `Transfer-Encoding: chunked`; SHA-256 obrigatório em `prepare-upload`. Apache-2.0 exige a cópia da licença apenas na redistribuição de código do projeto, que não ocorre aqui; a atribuição fica registrada.
 
 
+- **Microsoft Fluent UI System Icons (`microsoft/fluentui-system-icons`, pacote `@fluentui/svg-icons` 1.1.341)**
+  - Copyright (c) 2020 Microsoft Corporation — **MIT License**.
+  - Origem: https://github.com/microsoft/fluentui-system-icons (licença em `src/Platform/Platform.Icons/Assets/Icons/fluent/LICENSE`; aviso em `fluent/NOTICE.md`).
+  - **Ativos migrados (BLOCO-28)**: `src/Platform/Platform.Icons/Assets/Icons/fluent/` (SVGs de `mcp/`, com `source-manifest.json` e SHA-256 por arquivo, e de `owner/`, com ícones monocromáticos de `currentColor`; os multicoloridos foram removidos e substituídos pelas variantes MCP), além de `icons.json`, `icons.schema.json`, `icon-sources.json` e o `icon-manifest.json` gerado.
+  - Os SVGs são carregados por caminho relativo a partir do manifesto em tempo de execução; nenhum path data foi copiado para código C#.
+  - Marcas de produto do legado (`chocolatey.svg`, `winget.svg`, `microsoft-store.svg` etc.) **não** foram migradas.
+
 ## 2. Ferramentas Isoladas em `Tools/` (Agregação de Binários)
 
 Cada utilitário de terceiro reside exclusivamente em `Tools/<NomeDaFerramenta>/` com seu próprio arquivo `LICENSE` / `LICENSE.txt` e manifesto `tool.json` (contendo versão, URL oficial e hash SHA-256):

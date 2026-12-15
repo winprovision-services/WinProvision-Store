@@ -14,6 +14,7 @@
     <Project Path="src/Platform/Platform.AutoUpdate/Platform.AutoUpdate.csproj" />
     <Project Path="src/Platform/Platform.CloudBackup/Platform.CloudBackup.csproj" />
     <Project Path="src/Platform/Platform.LanDistribution/Platform.LanDistribution.csproj" />
+    <Project Path="src/Platform/Platform.Icons/Platform.Icons.csproj" />
   </Folder>
   <Folder Name="/src/Providers/WinGet/">
     <Project Path="src/Providers/WinGet/WinGet.Interop/WinGet.Interop.csproj" />
