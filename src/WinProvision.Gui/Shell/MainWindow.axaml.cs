@@ -6,16 +6,34 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using WinProvision.Gui.Features.Discover;
 
 namespace WinProvision.Gui.Shell;
 
 public partial class MainWindow : Window
 {
-    public MainWindow()
+    public MainWindow(DiscoverSoftwarePage discoverPage)
     {
         InitializeComponent();
+        DiscoverPageHost.Content = discoverPage;
+
+        // Uma operação terminada na página Descobrir atualiza a barra de operações imediatamente.
+        discoverPage.OperationFinished += () => (DataContext as MainWindowViewModel)?.RefreshOperations();
         Activated += (_, _) => (DataContext as MainWindowViewModel)?.RefreshOperations();
     }
+
+    private void GlobalSearchBox_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter)
+            return;
+
+        SubmitGlobalSearch();
+        e.Handled = true;
+    }
+
+    private void GlobalSearchButton_Click(object? sender, RoutedEventArgs e) => SubmitGlobalSearch();
+
+    private void SubmitGlobalSearch() => (DataContext as MainWindowViewModel)?.SubmitGlobalSearch();
 
     private void TitleBar_PointerPressed(object? sender, PointerPressedEventArgs e)
     {

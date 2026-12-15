@@ -49,6 +49,9 @@ public sealed class PackageRow
     /// <summary>Chave estável para deduplicação e reconciliação de linhas.</summary>
     public string RowKey => $"{Identity.ProviderId}|{Identity.Source}|{Identity.PackageId}";
 
+    /// <summary>Caminho do ícone no <c>BoundedIconCache</c>, quando existir; nulo se o ícone ainda não foi obtido.</summary>
+    public string? IconPath { get; set; }
+
     public string AutomationName => $"{Name}, {Id}, {Version}";
 
     public static PackageRow FromSearch(PackageSearchResult result) =>
@@ -120,7 +123,7 @@ public sealed partial class PackageWrapper : ObservableObject
 
     public string PriceText => "";
 
-    /// <summary>Ícone do pacote; vazio até o BLOCO-32c ligar os ícones do motor (BoundedIconCache).</summary>
+    /// <summary>Ícone do pacote. Nulo por enquanto: o caminho do cache já chega em <c>PackageRow.IconPath</c>, mas a renderização do bitmap entra com a fonte de ícones.</summary>
     public IImage? IconBitmap => null;
 
     /// <summary>Ícone Fluent (MIT) da fonte: Microsoft Store ou gerenciador comum.</summary>

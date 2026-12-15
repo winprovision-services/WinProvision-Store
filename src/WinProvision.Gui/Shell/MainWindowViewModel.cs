@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using WinProvision.Gui.Shared;
 using WinProvision.Orchestration;
 
 namespace WinProvision.Gui.Shell;
@@ -15,12 +16,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private const int MaxVisibleOperations = 50;
     private const int ExpandedSidebarWidth = 250;
     private const int RailSidebarWidth = 64;
+    private const string DiscoverKey = "Discover";
 
     private readonly MultiProviderOrchestrator _orchestrator;
+    private readonly IGlobalSearchTarget? _globalSearchTarget;
 
-    public MainWindowViewModel(MultiProviderOrchestrator orchestrator)
+    public MainWindowViewModel(MultiProviderOrchestrator orchestrator, IGlobalSearchTarget? globalSearchTarget = null)
     {
         _orchestrator = orchestrator;
+        _globalSearchTarget = globalSearchTarget;
         NavItems = new ObservableCollection<NavItem>(
         [
             new NavItem("Discover", "Descobrir", Icon("search_20_regular.svg"), "BLOCO-32"),
@@ -45,7 +49,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CurrentPageTitle))]
     [NotifyPropertyChangedFor(nameof(CurrentPageNote))]
+    [NotifyPropertyChangedFor(nameof(IsDiscoverSelected))]
+    [NotifyPropertyChangedFor(nameof(IsPlaceholderSelected))]
     private NavItem _selectedNav;
+
+    /// <summary>Texto da busca global (barra superior). Enter envia à página Descobrir.</summary>
+    [ObservableProperty]
+    private string _globalQueryText = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SidebarWidth))]
@@ -60,8 +70,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public string GlobalSearchPlaceholder { get; } = "Pesquisar pacotes";
 
-    /// <summary>A busca global fica desativada até a página Descobrir consumir a consulta (BLOCO-32).</summary>
-    public bool GlobalSearchEnabled { get; }
+    /// <summary>A busca global está sempre ativa: envia a consulta à página Descobrir (BLOCO-32c).</summary>
+    public bool GlobalSearchEnabled { get; } = true;
+
+    public bool IsDiscoverSelected => SelectedNav.Key == DiscoverKey;
+
+    /// <summary>Páginas ainda não portadas mostram o texto de planejamento no lugar do conteúdo.</summary>
+    public bool IsPlaceholderSelected => !IsDiscoverSelected;
 
     public int SidebarWidth => IsNavExpanded ? ExpandedSidebarWidth : RailSidebarWidth;
 
@@ -80,6 +95,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
     };
 
     public bool OperationsPanelHasItems => Operations.Count > 0;
+
+    /// <summary>Enter na busca global: abre a página Descobrir e envia a consulta digitada.</summary>
+    public void SubmitGlobalSearch()
+    {
+        if (_globalSearchTarget is null)
+            return;
+
+        SelectedNav = NavItems.First(item => item.Key == DiscoverKey);
+        _globalSearchTarget.SubmitGlobalSearch(GlobalQueryText.Trim());
+    }
 
     [RelayCommand]
     private void ToggleSidebar() => IsNavExpanded = !IsNavExpanded;

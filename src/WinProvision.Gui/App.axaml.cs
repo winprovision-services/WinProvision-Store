@@ -4,9 +4,12 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using WinProvision.Gui.Features.Discover;
+using WinProvision.Gui.Shared;
 using WinProvision.Gui.Shared.Styles;
 using WinProvision.Gui.Shell;
 using WinProvision.Orchestration;
+using WinProvision.Platform.Icons;
 
 namespace WinProvision.Gui;
 
@@ -29,13 +32,16 @@ public partial class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            // Os provedores são registrados na raiz de composição a partir do BLOCO-32. Até lá, o histórico
-            // vazio mantém a barra de operações ligada ao motor sem executar nenhuma operação.
-            var orchestrator = new MultiProviderOrchestrator(new ProviderRegistry());
+            // Raiz de composição da GUI: provedores reais (WinGet, Store, Chocolatey), cache de ícones e a página
+            // Descobrir, todos ligados ao MultiProviderOrchestrator. Os provedores só são criados na primeira busca.
+            var orchestrator = new MultiProviderOrchestrator(DefaultProviderRegistry.Create(AppContext.BaseDirectory));
             _orchestrator = orchestrator;
-            var viewModel = new MainWindowViewModel(orchestrator);
+            var iconCache = new BoundedIconCache(Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "icons"));
+            var discover = new DiscoverSoftwarePage(new DiscoverPackagesService(orchestrator, iconCache));
+            var viewModel = new MainWindowViewModel(orchestrator, discover);
 
-            var window = new MainWindow { DataContext = viewModel };
+            var window = new MainWindow(discover) { DataContext = viewModel };
 
             // Backdrop Mica no Windows 11: as superfícies translúcidas do WindowsMicaStyles precisam dele.
             if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))

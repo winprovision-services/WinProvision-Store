@@ -109,8 +109,14 @@
 
             <Grid x:Name="ContentRoot" Grid.Column="1" RowDefinitions="*,Auto">
 
-                <!-- Página atual. O conteúdo real de cada página entra nos blocos 32 a 36. -->
+                <!-- Página Descobrir (BLOCO-32c): o código-behind põe a instância em DiscoverPageHost. -->
+                <ContentControl x:Name="DiscoverPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsDiscoverSelected}"/>
+
+                <!-- Página atual das seções ainda não portadas. Cada uma entra no seu bloco (33 a 36). -->
                 <ScrollViewer Grid.Row="0" Margin="24,16,24,8"
+                              IsVisible="{Binding IsPlaceholderSelected}"
                               HorizontalScrollBarVisibility="Disabled"
                               VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="12" MaxWidth="900" HorizontalAlignment="Left">
@@ -243,7 +249,7 @@
                            VerticalAlignment="Center"/>
             </StackPanel>
 
-            <!-- Busca global: desativada até a página Descobrir consumir a consulta (BLOCO-32). -->
+            <!-- Busca global: Enter (ou o botão) envia a consulta à página Descobrir (BLOCO-32c). -->
             <Border Grid.Column="1"
                     x:Name="GlobalSearchContainer"
                     VerticalAlignment="Center"
@@ -255,7 +261,10 @@
                     automation:AutomationProperties.AccessibilityView="Control">
                 <Panel>
                     <Grid ColumnDefinitions="320,38">
-                        <TextBox Grid.Column="0"
+                        <TextBox x:Name="GlobalSearchBox"
+                                 Grid.Column="0"
+                                 Text="{Binding GlobalQueryText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 KeyDown="GlobalSearchBox_KeyDown"
                                  MinHeight="20"
                                  FontSize="14"
                                  CornerRadius="0"
@@ -277,6 +286,7 @@
                             </TextBox.Resources>
                         </TextBox>
                         <Button Grid.Column="1"
+                                Click="GlobalSearchButton_Click"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
                                 Padding="3"

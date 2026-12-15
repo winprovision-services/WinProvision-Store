@@ -27,6 +27,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\WinProvision.Orchestration\WinProvision.Orchestration.csproj" />
+        <ProjectReference Include="..\Platform\Platform.Icons\Platform.Icons.csproj" />
     </ItemGroup>
 
     <!--
@@ -39,11 +40,11 @@
         </AvaloniaResource>
     </ItemGroup>
 
-    <!-- Features/ (Logs) entra apenas quando o BLOCO-35 a portar; até lá não compila. -->
+    <!-- Features/Logs entra apenas quando o BLOCO-35 a portar; até lá não compila. Features/Discover já compila (BLOCO-32c). -->
     <ItemGroup>
-        <Compile Remove="Features\**" />
-        <None Remove="Features\**" />
-        <AvaloniaXaml Remove="Features\**" />
+        <Compile Remove="Features\Logs\**" />
+        <None Remove="Features\Logs\**" />
+        <AvaloniaXaml Remove="Features\Logs\**" />
     </ItemGroup>
 
 </Project>

@@ -25,6 +25,12 @@ public interface ISearchBoxPage
     void FilterPackages();
 }
 
+/// <summary>Página que recebe a consulta enviada pela busca global da janela (Enter na barra superior).</summary>
+public interface IGlobalSearchTarget
+{
+    void SubmitGlobalSearch(string query);
+}
+
 /// <summary>Página que hospeda o painel de detalhes lateral.</summary>
 public interface IDetailsPaneHost
 {

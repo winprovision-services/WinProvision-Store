@@ -64,6 +64,12 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
       - `src/WinProvision.Gui/Shared/Interfaces/PageInterfaces.cs`: interfaces de atalhos, ciclo de vida e busca (reescritas; contrato mínimo).
       - `src/WinProvision.Gui/Shared/Controls/ToolbarOverflowPanel.cs` e `PackageRowControls.cs`: controles usados pelo XAML, reescritos (overflow de barra; marcadores de carregamento de ícone/valor ainda sem comportamento).
       - `src/WinProvision.Gui/Shared/Extensions/ObservableActionExtensions.cs`: adaptador de `IObservable<T>` para delegado.
+    - **DiscoverSoftwarePage (BLOCO-32c)**, MIT — Copyright (c) 2025 Martí Climent:
+      - `src/WinProvision.Gui/Features/Discover/DiscoverSoftwarePage.cs` ← `Views/SoftwarePages/DiscoverSoftwarePage.cs` (sem categorias nem catálogo; busca, recarregar e instalar seleção ligados ao `MultiProviderOrchestrator`; detalhes e opções de instalação adiados para o BLOCO-34).
+      - `src/WinProvision.Gui/Features/Discover/DiscoverPackagesService.cs`: escrito para o WinProvision (sem equivalente no UniGetUI); busca, instalação e caminho de ícone do `BoundedIconCache`.
+      - `src/WinProvision.Gui/Shell/MainWindowViewModel.cs` e `MainWindow.axaml(.cs)`: busca global (Enter e botão) enviada à página Descobrir; a janela hospeda a página.
+      - Ícones: Microsoft Fluent UI System Icons (MIT), mesma origem dos ícones já listados (`Platform.Icons`).
+    - **Provedores na GUI (BLOCO-32c)**: `src/WinProvision.Orchestration/DefaultProviderRegistry.cs` espelha a parte de provedores de `WinProvision.Cli/Runtime/CliComposition.cs`, sem LAN. Escrito para o WinProvision.
 
 - **Microsoft.Windows.CsWin32** (`microsoft/CsWin32`)
   - Copyright (c) Microsoft Corporation — **MIT License**. Dependência de build (gerador de código-fonte, `PrivateAssets="all"`) em `WinProvision.Core`; não é redistribuída como binário. Declarações nativas restritas a `src/WinProvision.Core/NativeMethods.txt` (Restart Manager, `InternetGetConnectedState` e `SHQueryUserNotificationState`, BLOCO-22).

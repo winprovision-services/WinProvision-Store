@@ -12,5 +12,6 @@
     <ProjectReference Include="..\..\src\WinProvision.Gui\WinProvision.Gui.csproj" />
     <ProjectReference Include="..\..\src\WinProvision.Orchestration\WinProvision.Orchestration.csproj" />
     <ProjectReference Include="..\..\src\WinProvision.Contracts\WinProvision.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Platform\Platform.Icons\Platform.Icons.csproj" />
   </ItemGroup>
 </Project>
