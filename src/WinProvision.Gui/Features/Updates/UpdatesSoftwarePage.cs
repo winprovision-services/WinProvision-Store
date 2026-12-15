@@ -59,7 +59,12 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
     }
 
     protected override Task ShowDetailsForPackage(PackageRow? package) =>
-        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package);
+        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package, new PackageDetailsActions(
+            MainActionLabel: "Atualizar",
+            ShowInstallOptions: true,
+            AllowVersion: false,
+            RunMainAction: options => UpgradeWithOptionsAsync(package, options),
+            LoadDetails: _service.GetDetailsAsync));
 
     protected override async Task ShowInstallationOptionsForPackage(PackageRow? package)
     {
@@ -70,6 +75,11 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
         if (options is null)
             return;
 
+        await UpgradeWithOptionsAsync(package, options);
+    }
+
+    private async Task UpgradeWithOptionsAsync(PackageRow package, PackageInstallOptions options)
+    {
         var outcome = await _service.UpgradeAsync(package, options, CancellationToken.None);
         OperationFinished?.Invoke();
         if (!outcome.Result.IsSuccess)

@@ -66,6 +66,10 @@ public sealed class DiscoverPackagesService(MultiProviderOrchestrator orchestrat
         return outcomes;
     }
 
+    /// <summary>Metadados completos do pacote (GetDetailsAsync do provedor), para a janela de detalhes.</summary>
+    public Task<OperationResult<PackageDetails>> GetDetailsAsync(PackageIdentity identity, CancellationToken cancellationToken) =>
+        orchestrator.GetDetailsAsync(identity, cancellationToken);
+
     private PackageRow ToRow(PackageSearchResult result)
     {
         var row = PackageRow.FromSearch(result);

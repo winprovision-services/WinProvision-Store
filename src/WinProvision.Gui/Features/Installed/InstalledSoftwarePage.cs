@@ -48,7 +48,28 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
     protected override void PerformMainPackageAction(PackageRow? package) { }
 
     protected override Task ShowDetailsForPackage(PackageRow? package) =>
-        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package);
+        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package, new PackageDetailsActions(
+            MainActionLabel: "Desinstalar",
+            ShowInstallOptions: false,
+            AllowVersion: false,
+            RunMainAction: _ => UninstallSingleAsync(package),
+            LoadDetails: _service.GetDetailsAsync));
+
+    private async Task UninstallSingleAsync(PackageRow package)
+    {
+        var confirmed = await MessageDialog.ShowAsync(this, "Desinstalar",
+            $"Desinstalar {package.Name}? Esta ação remove o pacote do sistema.", confirmLabel: "Desinstalar");
+        if (!confirmed)
+            return;
+
+        var outcomes = await _service.UninstallAsync([package], CancellationToken.None);
+        OperationFinished?.Invoke();
+
+        var failed = outcomes.FirstOrDefault(outcome => !outcome.Result.IsSuccess);
+        if (failed is not null)
+            await MessageDialog.ShowAsync(this, "Desinstalar",
+                $"Falha ao desinstalar {package.Name}: {failed.Result.Message ?? failed.Result.ErrorCode.ToString()}");
+    }
 
     // Opções de desinstalação (escopo, silencioso) não estão no contrato de desinstalação do motor ainda;
     // o botão de opções fica sem ação nesta página.

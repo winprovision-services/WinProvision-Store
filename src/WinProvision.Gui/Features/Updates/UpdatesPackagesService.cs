@@ -23,6 +23,12 @@ public sealed class UpdatesPackagesService(
     /// Carrega as atualizações de todos os provedores e tira as versões ignoradas. Só lança quando nenhum provedor
     /// devolveu resultados e algum falhou.
     /// </summary>
+    /// <summary>Metadados completos do pacote (GetDetailsAsync do provedor), para a janela de detalhes.</summary>
+    public Task<WinProvision.Contracts.Operations.OperationResult<WinProvision.Contracts.Packages.PackageDetails>> GetDetailsAsync(
+        WinProvision.Contracts.Packages.PackageIdentity identity,
+        CancellationToken cancellationToken) =>
+        orchestrator.GetDetailsAsync(identity, cancellationToken);
+
     public async Task<IReadOnlyList<PackageRow>> LoadAsync(CancellationToken cancellationToken)
     {
         var aggregated = await orchestrator.GetUpgradesAsync(cancellationToken: cancellationToken);

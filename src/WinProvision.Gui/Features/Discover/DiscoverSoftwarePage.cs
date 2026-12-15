@@ -100,7 +100,12 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
         };
 
     protected override Task ShowDetailsForPackage(PackageRow? package) =>
-        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package);
+        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package, new PackageDetailsActions(
+            MainActionLabel: "Instalar",
+            ShowInstallOptions: true,
+            AllowVersion: true,
+            RunMainAction: options => InstallWithOptionsAsync(package, options),
+            LoadDetails: _service.GetDetailsAsync));
 
     protected override async Task ShowInstallationOptionsForPackage(PackageRow? package)
     {
@@ -111,6 +116,11 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
         if (options is null)
             return;
 
+        await InstallWithOptionsAsync(package, options);
+    }
+
+    private async Task InstallWithOptionsAsync(PackageRow package, PackageInstallOptions options)
+    {
         try
         {
             await _service.InstallAsync(package, options, CancellationToken.None);

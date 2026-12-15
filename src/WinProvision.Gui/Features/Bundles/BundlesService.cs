@@ -17,6 +17,12 @@ public sealed class BundlesService(MultiProviderOrchestrator orchestrator)
     private List<PackageRow> _rows = [];
 
     /// <summary>Linhas da coleção aberta ou do snapshot atual.</summary>
+    /// <summary>Metadados completos do pacote (GetDetailsAsync do provedor), para a janela de detalhes.</summary>
+    public Task<WinProvision.Contracts.Operations.OperationResult<WinProvision.Contracts.Packages.PackageDetails>> GetDetailsAsync(
+        WinProvision.Contracts.Packages.PackageIdentity identity,
+        CancellationToken cancellationToken) =>
+        orchestrator.GetDetailsAsync(identity, cancellationToken);
+
     public IReadOnlyList<PackageRow> Rows => _rows;
 
     /// <summary>Lê um bundle em JSON (winget ou .ubundle) e substitui a coleção atual.</summary>

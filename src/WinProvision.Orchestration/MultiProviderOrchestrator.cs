@@ -75,6 +75,33 @@ public sealed class MultiProviderOrchestrator : IDisposable
             providerTimeout ?? DefaultProviderTimeout,
             cancellationToken);
 
+    /// <summary>
+    /// Metadados completos de um pacote (<see cref="PackageDetails"/>), roteados ao provedor que o identifica.
+    /// Falha com <see cref="OperationErrorCode.NotSupported"/> quando o provedor não expõe detalhes.
+    /// </summary>
+    public async Task<OperationResult<PackageDetails>> GetDetailsAsync(
+        PackageIdentity identity,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+
+        var resolved = _registry.Resolve(identity.ProviderId);
+        if (!resolved.IsSuccess || resolved.Value is null)
+            return OperationResults.Fail<PackageDetails>(resolved.ErrorCode, resolved.Message ?? "Provedor indisponível.");
+
+        if (resolved.Value is not IPackageDetailsProvider detailsProvider)
+            return OperationResults.Fail<PackageDetails>(OperationErrorCode.NotSupported, "Este provedor não informa detalhes do pacote.");
+
+        try
+        {
+            return await detailsProvider.GetDetailsAsync(identity, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return OperationResults.Fail<PackageDetails>(OperationErrorCode.Cancelled, "Consulta cancelada.");
+        }
+    }
+
     public Task<OperationResult> InstallAsync(
         InstallRequest request,
         IProgress<OperationProgress>? progress = null,

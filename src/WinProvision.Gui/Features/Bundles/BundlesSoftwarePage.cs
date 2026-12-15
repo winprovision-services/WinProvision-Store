@@ -57,7 +57,12 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
     // Detalhes abrem na janela própria. Opções de instalação não se aplicam a itens de coleção: cada entrada
     // usa o padrão do provedor, então o botão de opções não faz nada nesta página.
     protected override Task ShowDetailsForPackage(PackageRow? package) =>
-        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package);
+        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package, new PackageDetailsActions(
+            MainActionLabel: "Instalar",
+            ShowInstallOptions: false,
+            AllowVersion: false,
+            RunMainAction: _ => InstallRowsAsync([package]),
+            LoadDetails: _service.GetDetailsAsync));
 
     protected override Task ShowInstallationOptionsForPackage(PackageRow? package) => Task.CompletedTask;
 
