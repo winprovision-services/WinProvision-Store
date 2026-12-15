@@ -230,7 +230,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
 
         var button = new Button
         {
-            Height = 40,
+            Height = 36,
             Padding = new Thickness(10, 4),
             CornerRadius = new CornerRadius(4),
             Content = content,

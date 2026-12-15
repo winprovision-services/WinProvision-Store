@@ -190,9 +190,14 @@ public static partial class WinGetCatalogParser
         {
             if (row.Count < 3 || string.IsNullOrWhiteSpace(row[1]))
                 continue; // footers such as "2 pacotes encontrados" have no id cell
+            if (IsMetadataRow(row) || !IsPackageId(row[1]))
+                continue; // detail lines such as "Command: git", "Moniker: code" or "Tag: git" are not packages
 
             // Version is followed by an optional Match column and then Source: take the first token of the version cell.
             var source = row.Count >= 4 ? row[^1] : null;
+            if (source is not null && IsMetadataLabel(source))
+                source = null;
+
             results.Add(new PackageSearchResult(
                 new PackageIdentity(WinGetCatalog.ProviderId, row[1], string.IsNullOrWhiteSpace(source) ? null : source),
                 row[0],
@@ -201,6 +206,16 @@ public static partial class WinGetCatalogParser
 
         return results;
     }
+
+    /// <summary>True when a table row is really a "Label: value" detail line that WinGet prints under a result.</summary>
+    internal static bool IsMetadataRow(IReadOnlyList<string> row) =>
+        IsMetadataLabel(row[0]) || IsMetadataLabel(row[1]);
+
+    private static bool IsMetadataLabel(string cell) => MetadataLabelPattern().IsMatch(cell);
+
+    /// <summary>WinGet package ids are dotted tokens with no spaces or colons (e.g. "Microsoft.VisualStudioCode").</summary>
+    private static bool IsPackageId(string cell) =>
+        cell.Length > 0 && !cell.Any(c => char.IsWhiteSpace(c) || c == ':');
 
     /// <summary>
     /// Reads "Name [Id]" from the header line plus the known "Key: value" fields. Returns null when the header line is missing.
@@ -290,4 +305,8 @@ public static partial class WinGetCatalogParser
 
     [GeneratedRegex(@"^(?<key>[^:]+):\s*(?<value>.*)$")]
     private static partial Regex KeyValuePattern();
+
+    /// <summary>Detail labels WinGet prints for a search match (English and Portuguese), followed by a colon.</summary>
+    [GeneratedRegex(@"^\s*(Command|Comando|Moniker|Tag|Match|Correspond[êe]ncia)\s*:", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex MetadataLabelPattern();
 }

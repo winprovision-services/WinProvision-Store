@@ -36,6 +36,16 @@
          <Setter Property="Fill" Value="Transparent"/>
       </Style>
 
+      <!-- Compact UniGetUI-like rows: no thick frame around the selection. The subtle selection
+           highlight comes only from DataGridRow:selected in Styles.Common.axaml. -->
+      <Style Selector="DataGrid#PackageList DataGridRow">
+         <Setter Property="BorderThickness" Value="0"/>
+         <Setter Property="BorderBrush" Value="Transparent"/>
+      </Style>
+      <Style Selector="DataGrid#PackageList DataGridRow:selected">
+         <Setter Property="BorderBrush" Value="Transparent"/>
+      </Style>
+
       <!-- Remove the DataGrid's built-in line between the header and the rows -->
       <Style Selector="DataGrid /template/ Rectangle#PART_ColumnHeadersAndRowsSeparator">
          <Setter Property="IsVisible" Value="False"/>
@@ -81,6 +91,13 @@
       </Style>
       <Style Selector="Expander /template/ ToggleButton#ExpanderHeader">
          <Setter Property="Background" Value="{DynamicResource SettingsCardBackground}"/>
+      </Style>
+      <!-- Filter-pane headers (Fontes, Opções de busca...): give the header its own height and padding
+           so the title is no longer clipped at the top. -->
+      <Style Selector="Expander.filter-pane-expander /template/ ToggleButton#ExpanderHeader">
+         <Setter Property="MinHeight" Value="40"/>
+         <Setter Property="Padding" Value="12,8"/>
+         <Setter Property="VerticalContentAlignment" Value="Center"/>
       </Style>
       <!-- All package-page filter cards share this class. Override Fluent's flyout-derived
            minimum width so the cards can contract to any saved pane width without overflowing. -->
@@ -318,7 +335,7 @@
                 </StackPanel.Transitions>
                 <ToggleButton x:Name="ToggleFiltersButton"
                               Classes="filter-toggle"
-                              Height="40"
+                              Height="36"
                               Padding="10,4"
                               CornerRadius="4"
                               automation:AutomationProperties.Name="{t:Translate Filters}"
@@ -333,7 +350,7 @@
             <!-- Main action button + dropdown (moved to the trailing column on the macOS glass look) -->
             <StackPanel x:Name="MainActionPanel" Orientation="Horizontal">
                 <Button x:Name="MainToolbarButton"
-                        Height="40"
+                        Height="36"
                         Margin="-9,0,1,0"
                         CornerRadius="4,0,0,4">
                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -348,7 +365,7 @@
                 </Button>
                 <Button x:Name="MainToolbarButtonDropdown"
                         Width="32"
-                        Height="40"
+                        Height="36"
                         Padding="4"
                         automation:AutomationProperties.Name="{t:Translate More}"
                         CornerRadius="0,4,4,0">
@@ -367,7 +384,7 @@
                                            Spacing="4"
                                            ClipToBounds="True">
                 <Button x:Name="ToolbarOverflowButton"
-                        Width="40" Height="40"
+                        Width="36" Height="36"
                         Padding="0"
                         CornerRadius="4"
                         automation:AutomationProperties.Name="{t:Translate More options}">
@@ -721,7 +738,8 @@
                                   CanUserResizeColumns="True"
                                   CanUserSortColumns="True"
                                   SelectionMode="Extended"
-                                  GridLinesVisibility="None">
+                                  GridLinesVisibility="None"
+                                  RowHeight="36">
                             <DataGrid.Columns>
                                 <DataGridTemplateColumn Width="40">
                                     <DataGridTemplateColumn.CellTemplate>

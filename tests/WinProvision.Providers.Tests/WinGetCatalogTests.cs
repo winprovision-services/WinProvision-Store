@@ -93,6 +93,24 @@ public sealed class WinGetCatalogTests
         Assert.Empty(result.Value!);
     }
 
+    [Fact]
+    public void ParseSearchIgnoresCommandMonikerAndTagDetailLines()
+    {
+        var output = SearchTable(
+            ["Name", "Id", "Version", "Match", "Source"],
+            ["Git", "Git.Git", "2.47.1", "Tag: git", "winget"],
+            ["Command: git", "Moniker: git", "Tag: git", string.Empty, string.Empty],
+            ["Tag: git", "Tag: git", "Command: git", string.Empty, string.Empty]);
+
+        var results = WinGetCatalogParser.ParseSearch(output);
+
+        var single = Assert.Single(results);
+        Assert.Equal("Git.Git", single.Identity.PackageId);
+        Assert.Equal("winget", single.Identity.Source);
+        Assert.DoesNotContain(results, r => r.Identity.PackageId.Contains(':') || r.Name.Contains(':'));
+        Assert.DoesNotContain(results, r => r.Identity.Source is not null && r.Identity.Source.Contains(':'));
+    }
+
     [Theory]
     [InlineData("   ")]
     [InlineData("-x")]
