@@ -32,6 +32,14 @@ public static class CliHelp
           winprovision config export <caminho.json>
           winprovision config import <caminho.json>
 
+        Agendamento (Agendador de Tarefas do Windows, sem processo residente):
+          winprovision schedule list [--json]
+          winprovision schedule enable <tarefa> [--interval <horas>] [--json]
+          winprovision schedule disable <tarefa> [--json]
+          winprovision schedule status [<tarefa>] [--json]
+          winprovision schedule run <tarefa> [--background] [--json]
+          Tarefas: CheckUpdates, AutoUpdatePackages, SelfUpdate, CloudBackup, CleanupCache.
+
         Diagnóstico e motores:
           winprovision doctor [--json]
           winprovision logs list [--json]

@@ -1,5 +1,6 @@
 using System.Globalization;
 using WinProvision.Contracts.Diagnostics;
+using WinProvision.Platform.Scheduler;
 
 namespace WinProvision.Cli.Parsing;
 
@@ -41,12 +42,13 @@ public static class CliParser
     private static readonly HashSet<string> ValueOptions = new(StringComparer.Ordinal)
     {
         "source", "query", "limit", "version", "scope", "override", "provider", "name", "url", "phase", "level", "lines",
+        "interval",
     };
 
     private static readonly HashSet<string> FlagOptions = new(StringComparer.Ordinal)
     {
         "exact", "versions", "json", "all", "include-unknown", "silent", "interactive", "force",
-        "include-versions", "ignore-unavailable", "ignore-versions", "continue-on-error",
+        "include-versions", "ignore-unavailable", "ignore-versions", "continue-on-error", "background",
     };
 
     private static readonly Dictionary<string, string[]> AllowedOptions = new(StringComparer.Ordinal)
@@ -67,6 +69,7 @@ public static class CliParser
         ["apply"] = ["phase", "continue-on-error", "json"],
         ["config"] = ["json"],
         ["logs"] = ["source", "level", "lines", "json"],
+        ["schedule"] = ["interval", "background", "json"],
     };
 
     private static readonly string[] LogLevelValues = ["debug", "info", "warning", "error"];
@@ -229,9 +232,62 @@ public static class CliParser
             }
         }
 
-        ValidateArity(verb, rest, options);
+        if (verb == "schedule")
+        {
+            if (rest.Count == 0)
+                throw new CliUsageException("informe a ação de agendamento: list, enable, disable, status ou run.");
+
+            subcommand = rest[0];
+            rest.RemoveAt(0);
+            switch (subcommand)
+            {
+                case "list":
+                    Exactly("schedule list", rest, 0, string.Empty);
+                    break;
+                case "status":
+                    if (rest.Count > 1)
+                        throw new CliUsageException($"argumentos inesperados para 'schedule status': {string.Join(' ', rest.Skip(1))}.");
+
+                    if (rest.Count == 1)
+                        RequireMaintenanceTask(rest[0]);
+                    break;
+                case "enable":
+                case "disable":
+                case "run":
+                    Exactly($"schedule {subcommand}", rest, 1, "<tarefa>");
+                    RequireMaintenanceTask(rest[0]);
+                    break;
+                default:
+                    throw new CliUsageException($"ação de agendamento desconhecida: '{subcommand}'. Use list, enable, disable, status ou run.");
+            }
+
+            if (options.ContainsKey("background") && subcommand != "run")
+                throw new CliUsageException("--background só se aplica a 'schedule run'.");
+
+            if (options.ContainsKey("interval") && subcommand != "enable")
+                throw new CliUsageException("--interval só se aplica a 'schedule enable'.");
+
+            if (options.TryGetValue("interval", out var interval)
+                && (!int.TryParse(interval, NumberStyles.None, CultureInfo.InvariantCulture, out var hours) || hours is < 1 or > 720))
+            {
+                throw new CliUsageException("--interval deve ser um número de horas entre 1 e 720.");
+            }
+        }
+
+        // 'schedule' e 'config'/'logs' validam a aridade por ação acima.
+        if (verb != "schedule")
+            ValidateArity(verb, rest, options);
 
         return new CliArguments(verb, subcommand, rest.AsReadOnly(), options);
+    }
+
+    private static void RequireMaintenanceTask(string name)
+    {
+        if (!MaintenanceTaskNames.TryParse(name, out _))
+        {
+            throw new CliUsageException(
+                $"tarefa desconhecida: '{name}'. Use {string.Join(", ", MaintenanceTaskNames.All.Select(MaintenanceTaskNames.Name))}.");
+        }
     }
 
     private static void ValidateOptionValues(string verb, Dictionary<string, string?> options)

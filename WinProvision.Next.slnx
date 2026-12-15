@@ -10,6 +10,7 @@
     <Project Path="src/Platform/Platform.Settings/Platform.Settings.csproj" />
     <Project Path="src/Platform/Platform.Logs/Platform.Logs.csproj" />
     <Project Path="src/Platform/Platform.Notifications/Platform.Notifications.csproj" />
+    <Project Path="src/Platform/Platform.Scheduler/Platform.Scheduler.csproj" />
   </Folder>
   <Folder Name="/src/Providers/WinGet/">
     <Project Path="src/Providers/WinGet/WinGet.Interop/WinGet.Interop.csproj" />

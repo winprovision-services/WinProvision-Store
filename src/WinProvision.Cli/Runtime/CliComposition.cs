@@ -1,5 +1,7 @@
 using WinProvision.Core.Download;
 using WinProvision.Core.Process;
+using WinProvision.Core.WindowsApi;
+using WinProvision.Platform.Scheduler;
 using WinProvision.Core.Storage;
 using WinProvision.Core.Tools;
 using WinProvision.Core.Elevation;
@@ -120,6 +122,12 @@ public static class CliComposition
         var logs = new LogReaderService(logDirectory);
         var diagnostics = new DiagnosticsBundleExporter(logDirectory, toolsRoot);
 
+        var scheduler = new SchedulerService(
+            new MaintenanceScheduleStore(Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "schedule.json")),
+            new WindowsTaskRegistrar(processRunner),
+            new BackgroundEfficiencyGuard(new ProcessEfficiencyController(), new SystemPowerStatusProbe()));
+
         return new CliServices(
             registry,
             packages,
@@ -132,6 +140,7 @@ public static class CliComposition
             executablePath,
             settings,
             logs,
-            diagnostics);
+            diagnostics,
+            scheduler);
     }
 }

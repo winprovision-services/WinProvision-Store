@@ -7,11 +7,13 @@ using WinProvision.Contracts.Diagnostics;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
 using WinProvision.Contracts.Providers;
+using WinProvision.Contracts.Scheduling;
 using WinProvision.Contracts.Settings;
 using WinProvision.Core.Diagnostics;
 using WinProvision.Core.Tools;
 using WinProvision.Engine.Base.Bundles;
 using WinProvision.Orchestration;
+using WinProvision.Platform.Scheduler;
 using WinProvision.Platform.Settings;
 using WinProvision.Providers.Provisioning.Orchestrator;
 
@@ -67,6 +69,7 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
                 "apply" => await ApplyAsync(cli, cancellationToken),
                 "config" => await ConfigAsync(cli, cancellationToken),
                 "logs" => await LogsAsync(cli, cancellationToken),
+                "schedule" => await ScheduleAsync(cli, cancellationToken),
                 _ => ExitCodes.Usage,
             };
         }
@@ -669,6 +672,78 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
                 return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success), message);
             }
         }
+    }
+
+    /// <summary>
+    /// Agendamento de manutenção (BLOCO-23). Sem processo residente: as tarefas ficam no Agendador de Tarefas do Windows.
+    /// </summary>
+    private async Task<int> ScheduleAsync(CliArguments cli, CancellationToken ct)
+    {
+        var command = $"schedule {cli.Subcommand}";
+        var scheduler = services.Scheduler;
+        if (scheduler is null)
+        {
+            return Emit(cli, command, ExitCodes.Failure, StatusFor(ExitCodes.Failure), null, null,
+                [new CliFailure("schedule", nameof(OperationErrorCode.ProviderUnavailable), "agendador indisponível.")]);
+        }
+
+        switch (cli.Subcommand)
+        {
+            case "list":
+            case "status":
+            {
+                var listed = await scheduler.ListAsync(inspectTaskScheduler: cli.Subcommand == "status", ct);
+                if (!listed.IsSuccess || listed.Value is null)
+                    return EmitOperation(cli, command, "agendamento", listed);
+
+                var filter = cli.Positional(0);
+                var items = listed.Value
+                    .Where(task => filter is null || MaintenanceTaskNames.TryParse(filter, out var wanted) && wanted == task.Kind)
+                    .Select(TaskItem)
+                    .ToList();
+                return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success), null, items);
+            }
+            case "enable":
+            {
+                var kind = TaskOf(cli);
+                var hours = cli.Value("interval") is { } raw
+                    ? int.Parse(raw, CultureInfo.InvariantCulture)
+                    : MaintenanceTaskNames.DefaultIntervalHours(kind);
+                return EmitOperation(cli, command, MaintenanceTaskNames.Name(kind),
+                    await scheduler.EnableAsync(kind, hours, services.ExecutablePath, ct));
+            }
+            case "disable":
+            {
+                var kind = TaskOf(cli);
+                return EmitOperation(cli, command, MaintenanceTaskNames.Name(kind), await scheduler.DisableAsync(kind, ct));
+            }
+            default:
+            {
+                var kind = TaskOf(cli);
+                return EmitOperation(cli, command, MaintenanceTaskNames.Name(kind),
+                    await scheduler.RunAsync(kind, cli.Has("background"), ct));
+            }
+        }
+    }
+
+    /// <summary>Tarefa informada na linha de comando. O parser já validou o nome antes do despacho.</summary>
+    private static MaintenanceTaskKind TaskOf(CliArguments cli) =>
+        MaintenanceTaskNames.TryParse(cli.Positional(0), out var kind)
+            ? kind
+            : throw new InvalidOperationException("tarefa de agendamento não validada pelo parser.");
+
+    private static CliItem TaskItem(ScheduledTaskInfo task)
+    {
+        var registration = task.RegisteredInOs switch
+        {
+            true => " · registrada no Agendador de Tarefas",
+            false => " · não registrada no Agendador de Tarefas",
+            null => string.Empty,
+        };
+
+        return new CliItem("task", null, MaintenanceTaskNames.Name(task.Kind), null, null, null,
+            task.Enabled ? "enabled" : "disabled",
+            $"a cada {task.IntervalHours} h{registration}");
     }
 
     /// <summary>Executa <c>doctor --json</c> em um buffer e devolve o envelope, para ser incluído no pacote de diagnóstico.</summary>

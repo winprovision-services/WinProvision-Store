@@ -1,5 +1,6 @@
 using WinProvision.Contracts.Diagnostics;
 using WinProvision.Contracts.Operations;
+using WinProvision.Contracts.Scheduling;
 using WinProvision.Contracts.Settings;
 using WinProvision.Core.Elevation;
 using WinProvision.Core.Tools;
@@ -22,6 +23,7 @@ public interface ICliEngines
 /// <param name="Settings">Preferências gerais de <c>config</c>. Nulo quando indisponível.</param>
 /// <param name="Logs">Leitura e limpeza de <c>logs</c>. Nulo quando indisponível.</param>
 /// <param name="Diagnostics">Gerador do pacote <c>logs export</c>. Nulo quando indisponível.</param>
+/// <param name="Scheduler">Agendamento de tarefas de manutenção de <c>schedule</c>. Nulo quando indisponível.</param>
 public sealed record CliServices(
     ProviderRegistry Registry,
     MultiProviderOrchestrator Packages,
@@ -34,4 +36,5 @@ public sealed record CliServices(
     string ExecutablePath,
     ISettingsStore? Settings = null,
     ILogReader? Logs = null,
-    IDiagnosticsExporter? Diagnostics = null);
+    IDiagnosticsExporter? Diagnostics = null,
+    ISchedulerService? Scheduler = null);
