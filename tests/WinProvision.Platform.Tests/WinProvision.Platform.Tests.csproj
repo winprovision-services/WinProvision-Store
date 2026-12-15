@@ -16,6 +16,7 @@
     <ProjectReference Include="..\..\src\Platform\Platform.Notifications\Platform.Notifications.csproj" />
     <ProjectReference Include="..\..\src\Platform\Platform.Scheduler\Platform.Scheduler.csproj" />
     <ProjectReference Include="..\..\src\Platform\Platform.AutoUpdate\Platform.AutoUpdate.csproj" />
+    <ProjectReference Include="..\..\src\Platform\Platform.CloudBackup\Platform.CloudBackup.csproj" />
     <ProjectReference Include="..\..\src\WinProvision.Orchestration\WinProvision.Orchestration.csproj" />
   </ItemGroup>
 </Project>

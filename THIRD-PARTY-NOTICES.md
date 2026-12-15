@@ -37,6 +37,8 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
   - **Arquivos portados (BLOCO-19)**, com cabeçalho de atribuição no topo do arquivo:
     - `src/WinProvision.Core/WindowsApi/RestartManagerLockDetector.cs` ← `UniGetUI.PackageEngine.Operations/LockedFiles/RestartManager.cs` (fluxo `RmStartSession` → `RmRegisterResources` → `RmGetList` com `ERROR_MORE_DATA` → `RmEndSession`). Reimplementado com CsWin32 em vez de `DllImport` manual.
 
+  - **Referência de desenho (BLOCO-25)**: `src/Platform/Platform.CloudBackup/` foi escrito do zero, inspirado nos conceitos de `GitHubCloudBackupService` e `LocalBackupManager` do UniGetUI (MIT — Copyright (c) 2025 Martí Climent). Nenhum código-fonte foi copiado. O pacote de programas usa o `PackageBundleCodec` já portado no BLOCO-10.
+
 - **Microsoft.Windows.CsWin32** (`microsoft/CsWin32`)
   - Copyright (c) Microsoft Corporation — **MIT License**. Dependência de build (gerador de código-fonte, `PrivateAssets="all"`) em `WinProvision.Core`; não é redistribuída como binário. Declarações nativas restritas a `src/WinProvision.Core/NativeMethods.txt` (Restart Manager, `InternetGetConnectedState` e `SHQueryUserNotificationState`, BLOCO-22).
   - **Exceção documentada (BLOCO-22)**: `Shell_NotifyIconW` e `NOTIFYICONDATAW` são declarados manualmente com `LibraryImport` em `src/WinProvision.Core/WindowsApi/ShellNotificationSink.cs`, porque o CsWin32 não gera essas APIs para AnyCPU (PInvoke005). O layout segue `shellapi.h` (976 bytes em 64 bits) e é coberto por teste. Nenhum código de terceiros foi copiado.

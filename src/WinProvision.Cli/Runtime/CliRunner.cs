@@ -13,6 +13,7 @@ using WinProvision.Core.Diagnostics;
 using WinProvision.Core.Tools;
 using WinProvision.Engine.Base.Bundles;
 using WinProvision.Orchestration;
+using WinProvision.Platform.CloudBackup;
 using WinProvision.Platform.Scheduler;
 using WinProvision.Platform.Settings;
 using WinProvision.Providers.Provisioning.Orchestrator;
@@ -71,6 +72,7 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
                 "logs" => await LogsAsync(cli, cancellationToken),
                 "schedule" => await ScheduleAsync(cli, cancellationToken),
                 "self-update" => await SelfUpdateAsync(cli, cancellationToken),
+                "backup" => await BackupAsync(cli, cancellationToken),
                 _ => ExitCodes.Usage,
             };
         }
@@ -757,6 +759,133 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
                 info.UpdateAvailable ? "update-available" : "up-to-date", null),
         };
         return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success), message, items);
+    }
+
+    /// <summary>
+    /// Backup de configurações, perfis e pacotes (BLOCO-25): <c>backup local|gist &lt;ação&gt;</c>. O token do GitHub
+    /// fica no DPAPI; nunca aparece na saída.
+    /// </summary>
+    private async Task<int> BackupAsync(CliArguments cli, CancellationToken ct)
+    {
+        var command = $"backup {cli.Subcommand}";
+        var backup = services.Backup;
+        if (backup is null)
+        {
+            return Emit(cli, command, ExitCodes.Failure, StatusFor(ExitCodes.Failure), null, null,
+                [new CliFailure("backup", nameof(OperationErrorCode.ProviderUnavailable), "backup indisponível.")]);
+        }
+
+        switch (cli.Subcommand)
+        {
+            case "local push":
+            {
+                var path = await LocalBackupPathAsync(cli, backup, ct);
+                return EmitBackup(cli, command, path, await backup.LocalPushAsync(path, ct));
+            }
+            case "local pull":
+            {
+                var path = await LocalBackupPathAsync(cli, backup, ct);
+                return EmitRestore(cli, command, path, await backup.LocalPullAsync(path, ct));
+            }
+            case "local list":
+            case "gist list":
+                return cli.Subcommand == "local list"
+                    ? EmitListing(cli, command, await backup.LocalListAsync(ct))
+                    : EmitGistListing(cli, command, await backup.GistListAsync(ct));
+            case "local status":
+            case "gist status":
+            {
+                var status = await backup.StatusAsync(ct);
+                if (!status.IsSuccess || status.Value is null)
+                    return EmitBackup(cli, command, "estado", status);
+
+                var items = new List<CliItem>
+                {
+                    new("login", null, "github", null, null, null, status.Value.LoggedIn ? "logged-in" : "logged-out", null),
+                    new("gist", null, status.Value.GistId ?? "nenhum", null, null, null, status.Value.GistId is null ? "not-created" : "created", null),
+                    new("local", null, status.Value.DefaultLocalBackupPath, null, null, null, "default", null),
+                };
+                return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success), null, items);
+            }
+            case "gist login":
+            {
+                if (cli.Has("pat"))
+                {
+                    stderr.Write("Token do GitHub (lido da entrada padrão): ");
+                    var token = Console.In.ReadLine() ?? string.Empty;
+                    return EmitBackup(cli, command, "GitHub", await backup.LoginWithTokenAsync(token, ct));
+                }
+
+                var result = await backup.LoginWithDeviceAsync(
+                    prompt => stderr.WriteLine(
+                        $"Abra {prompt.VerificationUri} e informe o código {prompt.UserCode} (expira em {(int)prompt.ExpiresIn.TotalMinutes} min)."),
+                    ct);
+                return EmitBackup(cli, command, "GitHub", result);
+            }
+            case "gist logout":
+                return EmitBackup(cli, command, "GitHub", await backup.LogoutAsync(ct));
+            case "gist push":
+                return EmitBackup(cli, command, "Gist", await backup.GistPushAsync(ct));
+            default:
+                return EmitRestore(cli, command, "Gist", await backup.GistPullAsync(ct));
+        }
+    }
+
+    private static async Task<string> LocalBackupPathAsync(CliArguments cli, ICloudBackupService backup, CancellationToken ct)
+    {
+        if (cli.Value("file") is { } explicitPath)
+            return explicitPath;
+
+        var status = await backup.StatusAsync(ct);
+        return status.Value?.DefaultLocalBackupPath ?? "winprovision-backup.json";
+    }
+
+    /// <summary>Resultado de uma ação de backup: a mensagem de sucesso vem do serviço, não um texto genérico.</summary>
+    private int EmitBackup(CliArguments cli, string command, string subject, OperationResult result)
+    {
+        var code = ExitCodes.From(result);
+        if (result.IsSuccess)
+            return Emit(cli, command, code, StatusName(result.Status), result.Message ?? $"{command} concluído: {subject}.");
+
+        return Emit(cli, command, code, StatusName(result.Status), null, null, [FailureOf(subject, result)]);
+    }
+
+    private int EmitRestore(CliArguments cli, string command, string subject, OperationResult<RestoreOutcome> result)
+    {
+        if (!result.IsSuccess || result.Value is null)
+            return EmitBackup(cli, command, subject, result);
+
+        var outcome = result.Value;
+        var message = $"backup restaurado: {outcome.ProfileCount} perfil(is). Para instalar os programas: winprovision import \"{outcome.PackagesBundlePath}\". Snapshot de segurança: {outcome.SnapshotPath}.";
+        var items = new List<CliItem>
+        {
+            new("restore", null, "packages", null, null, null, "saved", outcome.PackagesBundlePath),
+            new("snapshot", null, "previous-state", null, null, null, "saved", outcome.SnapshotPath),
+        };
+        return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success), message, items);
+    }
+
+    private int EmitListing(CliArguments cli, string command, OperationResult<IReadOnlyList<SnapshotInfo>> result)
+    {
+        if (!result.IsSuccess || result.Value is null)
+            return EmitBackup(cli, command, "snapshots", result);
+
+        var items = result.Value
+            .Select(snapshot => new CliItem("snapshot", null, snapshot.Name, null, null, null, "saved",
+                $"{snapshot.CreatedAt:yyyy-MM-dd HH:mm} UTC · {snapshot.SizeBytes} bytes"))
+            .ToList();
+        return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success), null, items);
+    }
+
+    private int EmitGistListing(CliArguments cli, string command, OperationResult<IReadOnlyList<GistFileInfo>> result)
+    {
+        if (!result.IsSuccess || result.Value is null)
+            return EmitBackup(cli, command, "Gist", result);
+
+        var items = result.Value
+            .Select(file => new CliItem("gist-file", null, file.Name, null, null, null, "remote", $"{file.SizeBytes} bytes"))
+            .ToList();
+        return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success), null, items);
     }
 
     /// <summary>Tarefa informada na linha de comando. O parser já validou o nome antes do despacho.</summary>

@@ -20,6 +20,7 @@
     <ProjectReference Include="..\Platform\Platform.Logs\Platform.Logs.csproj" />
     <ProjectReference Include="..\Platform\Platform.Scheduler\Platform.Scheduler.csproj" />
     <ProjectReference Include="..\Platform\Platform.AutoUpdate\Platform.AutoUpdate.csproj" />
+    <ProjectReference Include="..\Platform\Platform.CloudBackup\Platform.CloudBackup.csproj" />
     <ProjectReference Include="..\Platform\Platform.Notifications\Platform.Notifications.csproj" />
     <ProjectReference Include="..\Providers\WinGet\WinGet.Interop\WinGet.Interop.csproj" />
     <ProjectReference Include="..\Providers\WinGet\WinGet.Bootstrap\WinGet.Bootstrap.csproj" />

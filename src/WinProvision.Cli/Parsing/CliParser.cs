@@ -42,14 +42,14 @@ public static class CliParser
     private static readonly HashSet<string> ValueOptions = new(StringComparer.Ordinal)
     {
         "source", "query", "limit", "version", "scope", "override", "provider", "name", "url", "phase", "level", "lines",
-        "interval",
+        "interval", "file",
     };
 
     private static readonly HashSet<string> FlagOptions = new(StringComparer.Ordinal)
     {
         "exact", "versions", "json", "all", "include-unknown", "silent", "interactive", "force",
         "include-versions", "ignore-unavailable", "ignore-versions", "continue-on-error", "background",
-        "check", "apply",
+        "check", "apply", "pat",
     };
 
     private static readonly Dictionary<string, string[]> AllowedOptions = new(StringComparer.Ordinal)
@@ -72,6 +72,7 @@ public static class CliParser
         ["logs"] = ["source", "level", "lines", "json"],
         ["schedule"] = ["interval", "background", "json"],
         ["self-update"] = ["check", "apply", "json"],
+        ["backup"] = ["file", "pat", "json"],
     };
 
     private static readonly string[] LogLevelValues = ["debug", "info", "warning", "error"];
@@ -82,6 +83,8 @@ public static class CliParser
     private static readonly string[] PhaseValues = ["setup-complete", "first-logon", "interactive"];
     private static readonly string[] BootstrapTargets = ["all", "winget", "msstore", "choco", "tools"];
     private static readonly string[] SourceActions = ["list", "add", "remove", "reset"];
+    private static readonly string[] LocalBackupActions = ["push", "pull", "list", "status"];
+    private static readonly string[] GistBackupActions = ["login", "logout", "push", "pull", "list", "status"];
 
     public static CliArguments Parse(IReadOnlyList<string> args)
     {
@@ -276,11 +279,39 @@ public static class CliParser
             }
         }
 
+        if (verb == "backup")
+        {
+            if (rest.Count < 2)
+                throw new CliUsageException("informe o destino e a ação: backup local|gist <ação>.");
+
+            var target = rest[0];
+            var action = rest[1];
+            rest.RemoveRange(0, 2);
+            var actions = target switch
+            {
+                "local" => LocalBackupActions,
+                "gist" => GistBackupActions,
+                _ => throw new CliUsageException($"destino de backup desconhecido: '{target}'. Use local ou gist."),
+            };
+            if (Array.IndexOf(actions, action) < 0)
+                throw new CliUsageException($"ação '{action}' indisponível para 'backup {target}'. Use {string.Join(", ", actions)}.");
+
+            subcommand = $"{target} {action}";
+            if (options.ContainsKey("pat") && subcommand != "gist login")
+                throw new CliUsageException("--pat só se aplica a 'backup gist login'.");
+
+            if (options.ContainsKey("file") && target != "local")
+                throw new CliUsageException("--file só se aplica a 'backup local'.");
+
+            if (rest.Count > 0)
+                throw new CliUsageException($"argumentos inesperados para 'backup {subcommand}': {string.Join(' ', rest)}.");
+        }
+
         if (verb == "self-update" && options.ContainsKey("check") && options.ContainsKey("apply"))
             throw new CliUsageException("--check e --apply são mutuamente exclusivos.");
 
-        // 'schedule' e 'config'/'logs' validam a aridade por ação acima.
-        if (verb != "schedule")
+        // 'schedule', 'backup' e 'config'/'logs' validam a aridade por ação acima.
+        if (verb is not ("schedule" or "backup"))
             ValidateArity(verb, rest, options);
 
         return new CliArguments(verb, subcommand, rest.AsReadOnly(), options);

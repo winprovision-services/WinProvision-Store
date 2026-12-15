@@ -4,6 +4,8 @@ using WinProvision.Contracts.Updates;
 using WinProvision.Core.Process;
 using WinProvision.Core.WindowsApi;
 using WinProvision.Platform.AutoUpdate;
+using WinProvision.Platform.CloudBackup;
+using WinProvision.Core.Security;
 using WinProvision.Platform.Notifications;
 using WinProvision.Platform.Scheduler;
 using WinProvision.Core.Storage;
@@ -159,12 +161,31 @@ public static class CliComposition
             Path.Combine(userData, "update"),
             notifications);
 
+        // Backup em nuvem/local (BLOCO-25). Token no DPAPI; o Gist é privado; client_id do OAuth vem do ambiente.
+        var backupHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+        var secrets = new DpapiSecureSettingsStore(Path.Combine(userData, "secure.dat"), new DpapiDataProtector());
+        var backupLocations = new CloudBackupLocations(
+            SnapshotDirectory: Path.Combine(userData, "backups", "snapshots"),
+            ProfilesDirectory: Path.Combine(userData, "profiles"),
+            RestoreDirectory: Path.Combine(userData, "restore"),
+            DefaultLocalBackupPath: Path.Combine(userData, "backups", "winprovision-backup.json"));
+        var cloudBackup = new CloudBackupService(
+            settings,
+            secrets,
+            new CliPackageBackupSource(packages),
+            new GitHubGistClient(backupHttp, new Uri("https://api.github.com/")),
+            new GitHubDeviceAuthClient(backupHttp, Environment.GetEnvironmentVariable("WINPROVISION_GITHUB_CLIENT_ID") ?? string.Empty, new Uri("https://github.com/")),
+            new LocalBackupManager(backupLocations.SnapshotDirectory),
+            backupLocations,
+            typeof(CliComposition).Assembly.GetName().Version?.ToString() ?? "0.0.0");
+        var cloudBackupRunner = new CloudBackupRunner(cloudBackup);
+
         var scheduler = new SchedulerService(
             new MaintenanceScheduleStore(Path.Combine(userData, "schedule.json")),
             new WindowsTaskRegistrar(processRunner),
             new BackgroundEfficiencyGuard(new ProcessEfficiencyController(), new SystemPowerStatusProbe()),
             clock: null,
-            runners: new IMaintenanceTaskRunner[] { packageUpdater, selfUpdater });
+            runners: new IMaintenanceTaskRunner[] { packageUpdater, selfUpdater, cloudBackupRunner });
 
         return new CliServices(
             registry,
@@ -180,6 +201,7 @@ public static class CliComposition
             logs,
             diagnostics,
             scheduler,
-            selfUpdater);
+            selfUpdater,
+            cloudBackup);
     }
 }
