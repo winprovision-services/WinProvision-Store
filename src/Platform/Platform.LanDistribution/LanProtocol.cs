@@ -23,6 +23,9 @@ public static class LanProtocol
     public const string CancelPath = ApiPrefix + "/cancel";
     public const string DownloadPath = ApiPrefix + "/download";
 
+    /// <summary>Catálogo de seeds (extensão do WinProvision; peers LocalSend comuns respondem 404).</summary>
+    public const string SeedsPath = ApiPrefix + "/seeds";
+
     public const int MaxAnnouncementBytes = 1024;
     public const int MaxControlBodyBytes = 1024 * 1024;
     public const int MaxFilesPerSession = 256;

@@ -9,12 +9,17 @@ namespace WinProvision.Platform.LanDistribution;
 /// Descoberta de peers: anúncio e escuta UDP multicast (<c>224.0.0.167:53317</c>) e sondagem HTTP explícita
 /// (<see cref="ProbeAsync"/>) para redes que bloqueiam multicast.
 /// </summary>
-public sealed class LanPeerDiscovery(LanNodeIdentity identity, LanPeerRegistry registry, int port, TimeSpan? announceInterval = null)
+public sealed class LanPeerDiscovery(
+    LanNodeIdentity identity,
+    LanPeerRegistry registry,
+    int port,
+    TimeSpan? announceInterval = null,
+    bool allowSeed = false)
 {
     private readonly TimeSpan _announceInterval = announceInterval ?? TimeSpan.FromSeconds(5);
 
-    /// <summary>Informações deste nó, usadas em anúncios e registros.</summary>
-    public LanDeviceInfo Self => identity.ToInfo(port, download: false);
+    /// <summary>Informações deste nó, usadas em anúncios e registros. <c>download</c> indica que ele serve seeds.</summary>
+    public LanDeviceInfo Self => identity.ToInfo(port, download: allowSeed);
 
     /// <summary>Valida um datagrama de anúncio. Rejeita tamanho excessivo, JSON inválido e protocolo fora do suportado.</summary>
     public static OperationResult<LanDeviceInfo> ParseAnnouncement(ReadOnlySpan<byte> datagram)
@@ -85,7 +90,7 @@ public sealed class LanPeerDiscovery(LanNodeIdentity identity, LanPeerRegistry r
     private async Task AnnounceLoopAsync(UdpClient udp, IPEndPoint target, CancellationToken ct)
     {
         using var timer = new PeriodicTimer(_announceInterval);
-        var payload = JsonSerializer.SerializeToUtf8Bytes(identity.ToInfo(port, download: false, announce: true), LanJsonContext.Default.LanDeviceInfo);
+        var payload = JsonSerializer.SerializeToUtf8Bytes(identity.ToInfo(port, download: allowSeed, announce: true), LanJsonContext.Default.LanDeviceInfo);
         while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
         {
             await udp.Client.SendToAsync(payload, SocketFlags.None, target, ct).ConfigureAwait(false);

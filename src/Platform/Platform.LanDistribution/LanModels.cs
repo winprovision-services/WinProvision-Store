@@ -48,10 +48,21 @@ public sealed record LanSeedDescriptor(string FileId, string FileName, long Size
 
 public sealed record LanSendResult(string SessionId, int FilesSent);
 
+/// <summary>
+/// Entrada do catálogo de seeds (<c>GET /seeds</c>, extensão do WinProvision). Não expõe caminho local:
+/// apenas identificador, nome, tamanho e SHA-256 do arquivo que o peer disponibiliza.
+/// </summary>
+public sealed record LanSeedCatalogEntry(
+    [property: JsonPropertyName("fileId")] string FileId,
+    [property: JsonPropertyName("fileName")] string FileName,
+    [property: JsonPropertyName("size")] long Size,
+    [property: JsonPropertyName("sha256")] string Sha256);
+
 [JsonSourceGenerationOptions(DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(LanDeviceInfo))]
 [JsonSerializable(typeof(LanPrepareUploadRequest))]
 [JsonSerializable(typeof(LanPrepareUploadResponse))]
+[JsonSerializable(typeof(LanSeedCatalogEntry[]))]
 internal sealed partial class LanJsonContext : JsonSerializerContext
 {
 }

@@ -13,6 +13,7 @@ using WinProvision.Core.Tools;
 using WinProvision.Core.Elevation;
 using WinProvision.Engine.Base.NuGet;
 using WinProvision.Orchestration;
+using WinProvision.Platform.LanDistribution;
 using WinProvision.Platform.Logs;
 using WinProvision.Platform.Settings;
 using WinProvision.Providers.Chocolatey.Bootstrap;
@@ -55,7 +56,19 @@ public static class CliComposition
         var processRunner = new ProcessRunner();
         var toolsRoot = Path.Combine(appDirectory, "Tools");
         var tools = new ToolRegistry(toolsRoot);
-        var downloads = new DownloadService(tools, processRunner);
+
+        var userData = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision");
+        var settings = new JsonSettingsStore(Path.Combine(userData, "settings.json"));
+
+        // LAN (BLOCO-27): cache de instaladores consultado pelo download só quando lan.enabled está ligado.
+        var lanIdentity = LanNodeIdentity.Create(Environment.MachineName, "WinProvision");
+        var lanRegistry = new LanPeerRegistry(TimeSpan.FromMinutes(2));
+        var lanClient = new LanTransferClient(new HttpClient { Timeout = Timeout.InfiniteTimeSpan });
+        var lan = new LanDistributionService(lanIdentity, lanRegistry, lanClient, Path.Combine(userData, "lan"));
+        var lanCache = new LanPeerCache(settings, lanRegistry, lanClient, ct => lan.DiscoverAsync(ct));
+
+        var downloads = new DownloadService(tools, processRunner, lanCache: lanCache);
         var environment = new ExecutionEnvironment();
         var registryService = new WindowsRegistryService();
 
@@ -122,14 +135,8 @@ public static class CliComposition
         var logDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "WinProvision", "Logs");
 
-        var settings = new JsonSettingsStore(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "settings.json"));
-
         var logs = new LogReaderService(logDirectory);
         var diagnostics = new DiagnosticsBundleExporter(logDirectory, toolsRoot);
-
-        var userData = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision");
 
         // Atualizações automáticas (BLOCO-24): pacotes e self-update, ligados ao agendador por IMaintenanceTaskRunner.
         var notifications = new WindowsNotificationService(
@@ -202,6 +209,7 @@ public static class CliComposition
             diagnostics,
             scheduler,
             selfUpdater,
-            cloudBackup);
+            cloudBackup,
+            lan);
     }
 }

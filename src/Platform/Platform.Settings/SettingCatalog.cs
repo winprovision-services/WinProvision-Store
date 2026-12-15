@@ -43,7 +43,10 @@ public static class SettingCatalog
         Define("logs.backupCount", "Quantidade de logs rotacionados mantidos (0 a 10).",
             s => s.Logs.BackupCount, v => ParseInt("logs.backupCount", v, 0, 10),
             (s, v) => s with { Logs = s.Logs with { BackupCount = v } }, FormatInt),
-        Define("cloudBackup.gistId", "Identificador do Gist de backup (hexadecimal). Vazio limpa o valor.",
+        Define("lan.enabled", "Cache LAN antes da internet nos downloads (SHA-256 obrigatório): true ou false.",
+            s => s.Lan.Enabled, ParseBool,
+            (s, v) => s with { Lan = s.Lan with { Enabled = v } }, FormatBool),
+        Define("cloudBackup.gistId","Identificador do Gist de backup (hexadecimal). Vazio limpa o valor.",
             s => s.CloudBackup.GistId, ParseGistId,
             (s, v) => s with { CloudBackup = s.CloudBackup with { GistId = v } }, v => v ?? string.Empty),
     ];

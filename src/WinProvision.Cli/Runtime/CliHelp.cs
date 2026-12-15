@@ -49,6 +49,13 @@ public static class CliHelp
           winprovision backup gist logout|push|pull|list|status [--json]
           Login por navegador exige WINPROVISION_GITHUB_CLIENT_ID (OAuth App com Device Flow).
 
+        Distribuição LAN (protocolo LocalSend v2; envio e pull conferidos por SHA-256):
+          winprovision lan peers [--json]                       (descobre peers por cerca de 3 s)
+          winprovision lan serve [--dir <pasta>] [--port 53317] [--pin <pin>]   (Ctrl+C encerra)
+          winprovision lan send <arquivo|pasta> --to <peer|ip[:porta]> [--pin <pin>] [--json]
+          winprovision lan pull <arquivo|sha256> --from <peer|ip[:porta]> [--out <pasta>] [--pin <pin>] [--json]
+          Cache LAN antes da internet nos downloads: winprovision config set lan.enabled true (desligado por padrão).
+
         Diagnóstico e motores:
           winprovision doctor [--json]
           winprovision logs list [--json]

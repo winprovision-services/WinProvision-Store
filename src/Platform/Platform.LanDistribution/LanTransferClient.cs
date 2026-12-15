@@ -8,7 +8,7 @@ using WinProvision.Core.Tools;
 namespace WinProvision.Platform.LanDistribution;
 
 /// <summary>
-/// Cliente LocalSend v2: consulta peers, envia arquivos em streaming e baixa do modo Seed.
+/// Cliente LocalSend v2: consulta peers, envia arquivos em streaming, lista e baixa do modo Seed.
 /// Cada transferência é conferida por SHA-256; falhas no meio da sessão cancelam-na no peer.
 /// </summary>
 public sealed class LanTransferClient(HttpClient http)
@@ -109,6 +109,27 @@ public sealed class LanTransferClient(HttpClient http)
             : OperationResult.Fail(result.ErrorCode, result.Message ?? "falha ao cancelar a sessão.");
     }
 
+    /// <summary>Lista os arquivos que o peer disponibiliza em modo Seed. Entradas malformadas são descartadas.</summary>
+    public async Task<OperationResult<IReadOnlyList<LanSeedCatalogEntry>>> ListSeedsAsync(Uri peer, string? pin, CancellationToken ct)
+    {
+        var response = await SendControlAsync(HttpMethod.Get, BuildUri(peer, LanProtocol.SeedsPath, ("pin", pin)), null, ct).ConfigureAwait(false);
+        if (!response.IsSuccess)
+            return OperationResults.Fail<IReadOnlyList<LanSeedCatalogEntry>>(response.ErrorCode, response.Message ?? "falha ao listar seeds.");
+
+        try
+        {
+            var entries = JsonSerializer.Deserialize(response.Value!, LanJsonContext.Default.LanSeedCatalogEntryArray) ?? [];
+            var valid = entries
+                .Where(entry => LanProtocol.IsSafeFileName(entry.FileName) && FileHashing.IsSha256Hex(entry.Sha256) && entry.Size >= 0)
+                .ToList();
+            return OperationResults.Ok<IReadOnlyList<LanSeedCatalogEntry>>(valid);
+        }
+        catch (JsonException)
+        {
+            return OperationResults.Fail<IReadOnlyList<LanSeedCatalogEntry>>(OperationErrorCode.ProviderUnavailable, "catálogo LAN não é JSON válido.");
+        }
+    }
+
     /// <summary>
     /// Baixa um arquivo semeado para <paramref name="destinationDirectory"/>. O arquivo só recebe o nome final se o
     /// tamanho e o SHA-256 baterem com <paramref name="expected"/>.
@@ -127,43 +148,43 @@ public sealed class LanTransferClient(HttpClient http)
 
         Directory.CreateDirectory(destinationDirectory);
         var partPath = LanFileStore.CreatePartPath(destinationDirectory);
-        var completed = false;
-        try
+        var fetched = await FetchSeedToPartAsync(peer, expected, partPath, pin, ct).ConfigureAwait(false);
+        if (!fetched.IsSuccess)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, BuildUri(peer, LanProtocol.DownloadPath, ("fileId", expected.FileId), ("pin", pin)));
-            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                var failure = await ReadBodyAsync(response.Content, ct).ConfigureAwait(false);
-                return MapFailure<string>(response.StatusCode, failure);
-            }
+            LanFileStore.DeleteQuiet(partPath);
+            return OperationResults.Fail<string>(fetched.ErrorCode, fetched.Message ?? "falha no download LAN.");
+        }
 
-            await using var body = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-            var sha256 = await LanFileStore.CopyWithHashAsync((buffer, token) => body.ReadAsync(buffer, token), partPath, expected.Size, ct).ConfigureAwait(false);
-            if (!string.Equals(sha256, expected.Sha256, StringComparison.Ordinal))
-                return OperationResults.Fail<string>(OperationErrorCode.HashMismatch, "SHA-256 do download não confere com o esperado.");
+        var finalPath = LanFileStore.MoveToUniqueTarget(partPath, destinationDirectory, expected.FileName);
+        return OperationResults.Ok(finalPath, "download verificado por SHA-256.");
+    }
 
-            var finalPath = LanFileStore.MoveToUniqueTarget(partPath, destinationDirectory, expected.FileName);
-            completed = true;
-            return OperationResults.Ok(finalPath, "download verificado por SHA-256.");
-        }
-        catch (EndOfStreamException)
-        {
-            return OperationResults.Fail<string>(OperationErrorCode.NetworkUnavailable, "download interrompido antes do fim.");
-        }
-        catch (HttpRequestException)
-        {
-            return OperationResults.Fail<string>(OperationErrorCode.NetworkUnavailable, "peer inacessível para download.");
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            return OperationResults.Fail<string>(OperationErrorCode.Cancelled, "download cancelado.");
-        }
-        finally
-        {
-            if (!completed)
-                LanFileStore.DeleteQuiet(partPath);
-        }
+    /// <summary>
+    /// Baixa um semeado para o caminho exato <paramref name="targetPath"/>, que não pode existir. Usado pelo cache LAN
+    /// do download, que já controla o nome do arquivo parcial. Em falha o alvo é removido.
+    /// </summary>
+    public async Task<OperationResult> DownloadSeedToFileAsync(
+        Uri peer,
+        LanSeedDescriptor expected,
+        string targetPath,
+        string? pin,
+        CancellationToken ct)
+    {
+        if (!LanProtocol.IsSafeFileName(expected.FileName))
+            return OperationResult.Fail(OperationErrorCode.InvalidArgument, "nome de arquivo inválido para download.");
+        if (!FileHashing.IsSha256Hex(expected.Sha256) || expected.Size < 0)
+            return OperationResult.Fail(OperationErrorCode.InvalidArgument, "SHA-256 ou tamanho esperado inválido.");
+        if (File.Exists(targetPath))
+            return OperationResult.Fail(OperationErrorCode.InvalidArgument, "o arquivo de destino já existe.");
+
+        var parent = Path.GetDirectoryName(Path.GetFullPath(targetPath));
+        if (!string.IsNullOrEmpty(parent))
+            Directory.CreateDirectory(parent);
+
+        var fetched = await FetchSeedToPartAsync(peer, expected, targetPath, pin, ct).ConfigureAwait(false);
+        if (!fetched.IsSuccess)
+            LanFileStore.DeleteQuiet(targetPath);
+        return fetched;
     }
 
     private async Task<OperationResult<LanDeviceInfo>> ExchangeJsonAsync(HttpMethod method, Uri uri, HttpContent? content, CancellationToken ct)
@@ -183,6 +204,49 @@ public sealed class LanTransferClient(HttpClient http)
         catch (JsonException)
         {
             return OperationResults.Fail<LanDeviceInfo>(OperationErrorCode.ProviderUnavailable, "resposta LAN não é JSON válido.");
+        }
+    }
+
+    /// <summary>Transfere o seed para <paramref name="partPath"/> (que deve ser novo) e confere tamanho e SHA-256.</summary>
+    private async Task<OperationResult> FetchSeedToPartAsync(
+        Uri peer,
+        LanSeedDescriptor expected,
+        string partPath,
+        string? pin,
+        CancellationToken ct)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, BuildUri(peer, LanProtocol.DownloadPath, ("fileId", expected.FileId), ("pin", pin)));
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                var failure = await ReadBodyAsync(response.Content, ct).ConfigureAwait(false);
+                var mapped = MapFailure<bool>(response.StatusCode, failure);
+                return OperationResult.Fail(mapped.ErrorCode, mapped.Message ?? "falha no download LAN.");
+            }
+
+            await using var body = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+            var sha256 = await LanFileStore.CopyWithHashAsync((buffer, token) => body.ReadAsync(buffer, token), partPath, expected.Size, ct).ConfigureAwait(false);
+            return string.Equals(sha256, expected.Sha256, StringComparison.Ordinal)
+                ? OperationResult.Ok("download verificado por SHA-256.")
+                : OperationResult.Fail(OperationErrorCode.HashMismatch, "SHA-256 do download não confere com o esperado.");
+        }
+        catch (EndOfStreamException)
+        {
+            return OperationResult.Fail(OperationErrorCode.NetworkUnavailable, "download interrompido antes do fim.");
+        }
+        catch (HttpRequestException)
+        {
+            return OperationResult.Fail(OperationErrorCode.NetworkUnavailable, "peer inacessível para download.");
+        }
+        catch (IOException)
+        {
+            return OperationResult.Fail(OperationErrorCode.Unknown, "falha de E/S ao gravar o download LAN.");
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return OperationResult.Fail(OperationErrorCode.Cancelled, "download cancelado.");
         }
     }
 

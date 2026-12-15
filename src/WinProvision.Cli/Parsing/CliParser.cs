@@ -42,7 +42,7 @@ public static class CliParser
     private static readonly HashSet<string> ValueOptions = new(StringComparer.Ordinal)
     {
         "source", "query", "limit", "version", "scope", "override", "provider", "name", "url", "phase", "level", "lines",
-        "interval", "file",
+        "interval", "file", "to", "from", "out", "dir", "port", "pin",
     };
 
     private static readonly HashSet<string> FlagOptions = new(StringComparer.Ordinal)
@@ -73,6 +73,7 @@ public static class CliParser
         ["schedule"] = ["interval", "background", "json"],
         ["self-update"] = ["check", "apply", "json"],
         ["backup"] = ["file", "pat", "json"],
+        ["lan"] = ["to", "from", "out", "dir", "port", "pin", "json"],
     };
 
     private static readonly string[] LogLevelValues = ["debug", "info", "warning", "error"];
@@ -307,11 +308,55 @@ public static class CliParser
                 throw new CliUsageException($"argumentos inesperados para 'backup {subcommand}': {string.Join(' ', rest)}.");
         }
 
+        if (verb == "lan")
+        {
+            if (rest.Count == 0)
+                throw new CliUsageException("informe a ação de LAN: peers, serve, send ou pull.");
+
+            subcommand = rest[0];
+            rest.RemoveAt(0);
+            switch (subcommand)
+            {
+                case "peers":
+                case "serve":
+                    Exactly($"lan {subcommand}", rest, 0, string.Empty);
+                    break;
+                case "send":
+                    Exactly("lan send", rest, 1, "<arquivo|pasta>");
+                    if (!options.ContainsKey("to"))
+                        throw new CliUsageException("'lan send' exige --to <peer|ip>.");
+                    break;
+                case "pull":
+                    Exactly("lan pull", rest, 1, "<arquivo|sha256>");
+                    if (!options.ContainsKey("from"))
+                        throw new CliUsageException("'lan pull' exige --from <peer|ip>.");
+                    break;
+                default:
+                    throw new CliUsageException($"ação de LAN desconhecida: '{subcommand}'. Use peers, serve, send ou pull.");
+            }
+
+            RejectOptionOutside(options, "to", subcommand == "send", subcommand);
+            RejectOptionOutside(options, "from", subcommand == "pull", subcommand);
+            RejectOptionOutside(options, "out", subcommand == "pull", subcommand);
+            RejectOptionOutside(options, "dir", subcommand == "serve", subcommand);
+            RejectOptionOutside(options, "port", subcommand == "serve", subcommand);
+            RejectOptionOutside(options, "pin", subcommand != "peers", subcommand);
+
+            if (options.TryGetValue("port", out var port)
+                && (!int.TryParse(port, NumberStyles.None, CultureInfo.InvariantCulture, out var portNumber) || portNumber is < 1 or > 65535))
+            {
+                throw new CliUsageException("--port deve ser um número entre 1 e 65535.");
+            }
+
+            if (options.TryGetValue("pin", out var pin) && pin is { Length: < 4 or > 16 })
+                throw new CliUsageException("--pin deve ter entre 4 e 16 caracteres.");
+        }
+
         if (verb == "self-update" && options.ContainsKey("check") && options.ContainsKey("apply"))
             throw new CliUsageException("--check e --apply são mutuamente exclusivos.");
 
-        // 'schedule', 'backup' e 'config'/'logs' validam a aridade por ação acima.
-        if (verb is not ("schedule" or "backup"))
+        // 'schedule', 'backup', 'lan' e 'config'/'logs' validam a aridade por ação acima.
+        if (verb is not ("schedule" or "backup" or "lan"))
             ValidateArity(verb, rest, options);
 
         return new CliArguments(verb, subcommand, rest.AsReadOnly(), options);
@@ -429,6 +474,12 @@ public static class CliParser
                     throw new CliUsageException($"argumentos inesperados para '{verb}': {string.Join(' ', rest)}.");
                 break;
         }
+    }
+
+    private static void RejectOptionOutside(Dictionary<string, string?> options, string option, bool applies, string action)
+    {
+        if (options.ContainsKey(option) && !applies)
+            throw new CliUsageException($"--{option} não se aplica a 'lan {action}'.");
     }
 
     private static void Exactly(string verb, List<string> rest, int count, string placeholder)

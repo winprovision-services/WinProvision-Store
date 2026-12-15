@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Net;
 using System.Security.Cryptography;
 using WinProvision.Contracts.Download;
+using WinProvision.Contracts.Lan;
 using WinProvision.Contracts.Operations;
 using WinProvision.Core.Process;
 using WinProvision.Core.Tools;
@@ -25,14 +26,17 @@ public sealed class DownloadService : IDownloadService, IDisposable
     private readonly HttpClient _http;
     private readonly ToolRegistry _tools;
     private readonly IProcessRunner _processRunner;
+    private readonly ILanPeerCache? _lanCache;
 
     /// <param name="tools">Registry used to locate and verify aria2c.</param>
     /// <param name="processRunner">Out-of-process runner (streaming, timeout, kill-tree).</param>
     /// <param name="handler">Optional HTTP handler; defaults to a SocketsHttpHandler (tests may inject a stub).</param>
-    public DownloadService(ToolRegistry tools, IProcessRunner processRunner, HttpMessageHandler? handler = null)
+    /// <param name="lanCache">Optional LAN cache (BLOCO-27), consulted first only when the expected size is known. Any miss falls back to the internet.</param>
+    public DownloadService(ToolRegistry tools, IProcessRunner processRunner, HttpMessageHandler? handler = null, ILanPeerCache? lanCache = null)
     {
         _tools = tools ?? throw new ArgumentNullException(nameof(tools));
         _processRunner = processRunner ?? throw new ArgumentNullException(nameof(processRunner));
+        _lanCache = lanCache;
         _http = new HttpClient(handler ?? new SocketsHttpHandler
         {
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
@@ -110,6 +114,9 @@ public sealed class DownloadService : IDownloadService, IDisposable
         IProgress<OperationProgress>? progress,
         CancellationToken cancellationToken)
     {
+        if (await TryLanCacheAsync(request, partialPath, progress, cancellationToken).ConfigureAwait(false) is { } lanHash)
+            return (OperationResult.Ok(partialPath), lanHash);
+
         var useAria2 = request.ExpectedSizeBytes is null || request.ExpectedSizeBytes >= Aria2ThresholdBytes;
         if (useAria2)
         {
@@ -127,6 +134,38 @@ public sealed class DownloadService : IDownloadService, IDisposable
         }
 
         return await DownloadOverHttpAsync(request, partialPath, progress, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Tenta o cache LAN. Devolve o SHA-256 do arquivo somente quando ele confere com o esperado; em qualquer outro
+    /// caso remove o parcial e devolve <c>null</c>, para que o download siga pela internet (fallback).
+    /// </summary>
+    private async Task<string?> TryLanCacheAsync(
+        DownloadRequest request,
+        string partialPath,
+        IProgress<OperationProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        if (_lanCache is null || request.ExpectedSizeBytes is not { } size)
+            return null;
+
+        var query = new LanPayloadQuery(request.ExpectedSha256.ToLowerInvariant(), Path.GetFileName(request.DestinationPath), size);
+        var lan = await _lanCache.TryFetchAsync(query, partialPath, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (lan.IsSuccess && lan.Value is { } written && string.Equals(Path.GetFullPath(written), Path.GetFullPath(partialPath), StringComparison.OrdinalIgnoreCase)
+            && File.Exists(partialPath) && new FileInfo(partialPath).Length == size)
+        {
+            var hash = await FileHashing.Sha256FileAsync(partialPath, cancellationToken).ConfigureAwait(false);
+            if (string.Equals(hash, query.Sha256, StringComparison.Ordinal))
+            {
+                progress?.Report(new OperationProgress("download", 100, "Obtido da LAN (SHA-256 conferido)"));
+                return hash;
+            }
+        }
+
+        TryDelete(partialPath);
+        return null;
     }
 
     private async Task<OperationResult> RunAria2Async(

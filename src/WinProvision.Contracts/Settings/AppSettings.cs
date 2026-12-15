@@ -21,6 +21,15 @@ public sealed record AppSettings
     public LogSettings Logs { get; set; } = new();
 
     public CloudBackupSettings CloudBackup { get; set; } = new();
+
+    public LanSettings Lan { get; set; } = new();
+}
+
+/// <summary>Cache de instaladores na LAN antes da internet (BLOCO-27). Desligado por padrão.</summary>
+public sealed record LanSettings
+{
+    /// <summary>Quando <c>true</c>, downloads consultam peers LAN com o SHA-256 esperado antes de baixar da internet.</summary>
+    public bool Enabled { get; set; }
 }
 
 /// <summary>Preferências de pacotes usadas por <c>install</c>/<c>upgrade</c> quando a CLI não recebe opções explícitas.</summary>

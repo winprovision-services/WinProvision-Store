@@ -7,6 +7,7 @@ using WinProvision.Core.Elevation;
 using WinProvision.Core.Tools;
 using WinProvision.Orchestration;
 using WinProvision.Platform.CloudBackup;
+using WinProvision.Platform.LanDistribution;
 using WinProvision.Providers.Provisioning.Orchestrator;
 
 namespace WinProvision.Cli.Runtime;
@@ -28,6 +29,7 @@ public interface ICliEngines
 /// <param name="Scheduler">Agendamento de tarefas de manutenção de <c>schedule</c>. Nulo quando indisponível.</param>
 /// <param name="SelfUpdate">Verificação e aplicação de <c>self-update</c>. Nulo quando indisponível.</param>
 /// <param name="Backup">Backup local e em Gist de <c>backup</c> (BLOCO-25). Nulo quando indisponível.</param>
+/// <param name="Lan">Distribuição LAN de <c>lan</c> (BLOCO-27). Nulo quando indisponível.</param>
 public sealed record CliServices(
     ProviderRegistry Registry,
     MultiProviderOrchestrator Packages,
@@ -43,4 +45,5 @@ public sealed record CliServices(
     IDiagnosticsExporter? Diagnostics = null,
     ISchedulerService? Scheduler = null,
     IAppSelfUpdater? SelfUpdate = null,
-    ICloudBackupService? Backup = null);
+    ICloudBackupService? Backup = null,
+    ILanDistributionService? Lan = null);

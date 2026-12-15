@@ -66,12 +66,25 @@ public sealed class LanTransferServer : IAsyncDisposable
     }
 
     /// <summary>Registra um arquivo do cache para ser servido no modo Seed. Calcula o SHA-256 uma única vez.</summary>
-    public async Task<OperationResult<LanSeedFile>> RegisterSeedAsync(string fileId, string fullPath, CancellationToken ct = default)
+    public Task<OperationResult<LanSeedFile>> RegisterSeedAsync(string fileId, string fullPath, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(fileId) || fileId.Length > 128)
+            return Task.FromResult(OperationResults.Fail<LanSeedFile>(OperationErrorCode.InvalidArgument, "identificador de seed inválido."));
+
+        return RegisterSeedCoreAsync(fileId, fullPath, ct);
+    }
+
+    /// <summary>
+    /// Registra um arquivo endereçado pelo conteúdo: o identificador é o próprio SHA-256. É o que o cache LAN do
+    /// download consulta (<c>fileId</c> = hash esperado). O hash é calculado uma única vez.
+    /// </summary>
+    public Task<OperationResult<LanSeedFile>> RegisterContentSeedAsync(string fullPath, CancellationToken ct = default) =>
+        RegisterSeedCoreAsync(null, fullPath, ct);
+
+    private async Task<OperationResult<LanSeedFile>> RegisterSeedCoreAsync(string? fileId, string fullPath, CancellationToken ct)
     {
         if (!_options.AllowSeed)
             return OperationResults.Fail<LanSeedFile>(OperationErrorCode.NotSupported, "modo Seed desabilitado nas opções.");
-        if (string.IsNullOrWhiteSpace(fileId) || fileId.Length > 128)
-            return OperationResults.Fail<LanSeedFile>(OperationErrorCode.InvalidArgument, "identificador de seed inválido.");
 
         var full = Path.GetFullPath(fullPath);
         if (!File.Exists(full))
@@ -82,13 +95,34 @@ public sealed class LanTransferServer : IAsyncDisposable
             return OperationResults.Fail<LanSeedFile>(OperationErrorCode.InvalidArgument, "nome de arquivo de seed inválido.");
 
         var sha256 = await FileHashing.Sha256FileAsync(full, ct).ConfigureAwait(false);
-        var seed = new LanSeedFile(fileId, name, full, new FileInfo(full).Length, sha256);
+        var id = fileId ?? sha256;
+        var seed = new LanSeedFile(id, name, full, new FileInfo(full).Length, sha256);
         lock (_sync)
         {
-            _seeds[fileId] = seed;
+            _seeds[id] = seed;
         }
 
         return OperationResults.Ok(seed, "arquivo registrado para seed.");
+    }
+
+    /// <summary>Lista os seeds registrados. Não expõe caminhos locais, apenas identificador, nome, tamanho e SHA-256.</summary>
+    private Task HandleSeedsAsync(LanHttpRequest request, Stream stream, CancellationToken ct)
+    {
+        RequireMethod(request, "GET");
+        if (!_options.AllowSeed)
+            throw new LanHttpException(403, "modo Seed desabilitado neste dispositivo");
+        RequirePin(request);
+
+        LanSeedCatalogEntry[] catalog;
+        lock (_sync)
+        {
+            catalog = _seeds.Values
+                .Select(seed => new LanSeedCatalogEntry(seed.FileId, seed.FileName, seed.Size, seed.Sha256))
+                .OrderBy(entry => entry.FileName, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
+
+        return LanHttpResponse.WriteJsonAsync(stream, 200, catalog, LanJsonContext.Default.LanSeedCatalogEntryArray, ct);
     }
 
     public async ValueTask DisposeAsync()
@@ -205,6 +239,7 @@ public sealed class LanTransferServer : IAsyncDisposable
         LanProtocol.UploadPath => HandleUploadAsync(request, stream, ct),
         LanProtocol.CancelPath => HandleCancelAsync(request, stream, ct),
         LanProtocol.DownloadPath => HandleDownloadAsync(request, stream, ct),
+        LanProtocol.SeedsPath => HandleSeedsAsync(request, stream, ct),
         _ => throw new LanHttpException(404, "rota desconhecida"),
     };
 
