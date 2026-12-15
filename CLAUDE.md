@@ -19,7 +19,8 @@ Os documentos foram divididos em arquivos curtos em `docs/` para leitura rápida
 7. `docs/07-BLOCOS-REFINAMENTO.md` — Blocos especialistas de correção e hardening (`BLOCO-15` a `BLOCO-19`).
 8. `docs/08-BLOCOS-PLATAFORMA.md` — **Módulos de plataforma estilo UniGetUI (`BLOCO-20` a `BLOCO-25`)**: Configurações Gerais + DPAPI, Logs, Notificações, Agendador/Segundo Plano (EcoQoS), Auto-Atualização e Backup via GitHub Gist.
 9. `docs/09-BLOCOS-LAN-E-ICONS.md` — **Distribuição LAN e Ícones Base (`BLOCO-26` a `BLOCO-28`)**: Distribuição P2P em LAN baseada no protocolo **LocalSend v2 (Apache-2.0)** + integração na CLI (`winprovision lan`) e catálogo **Microsoft Fluent Icons (MIT)** (`Platform.Icons`).
-10. `docs/10-BLOCO-FECHAMENTO-MOTOR.md` — **Fechamento do Motor (`BLOCO-29`)**: Auditoria NativeAOT pós-`BLOCO-28`, medição de footprint (RAM/CPU/SSD), validação de ícones e ajustes de configuração para `SelfUpdate`/`CloudBackup`. Execute um bloco por vez na ordem definida.
+10. `docs/10-BLOCO-FECHAMENTO-MOTOR.md` — **Fechamento do Motor (`BLOCO-29` e `BLOCO-30`)**: Auditoria NativeAOT pós-`BLOCO-28`, medição de footprint, empacotamento de `Tools/` no publish e ajustes de configuração para `SelfUpdate`/`CloudBackup`.
+11. `docs/11-BLOCOS-GUI-AVALONIA.md` — **Interface Gráfica em Avalonia 12 (`BLOCO-31` a `BLOCO-36`)**: Visual inicial estilo `UniGetUI` (sem categorias), ícones `Microsoft Fluent Icons (MIT)` e branch exclusiva `feat/gui-avalonia`. Execute um bloco por vez na ordem definida.
 
 ---
 
