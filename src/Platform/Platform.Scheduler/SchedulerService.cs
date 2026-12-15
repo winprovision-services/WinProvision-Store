@@ -11,9 +11,12 @@ public sealed class SchedulerService(
     MaintenanceScheduleStore store,
     WindowsTaskRegistrar registrar,
     BackgroundEfficiencyGuard guard,
-    TimeProvider? clock = null) : ISchedulerService
+    TimeProvider? clock = null,
+    IEnumerable<IMaintenanceTaskRunner>? runners = null) : ISchedulerService
 {
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+    private readonly Dictionary<MaintenanceTaskKind, IMaintenanceTaskRunner> _runners =
+        (runners ?? []).ToDictionary(runner => runner.Kind);
 
     public async Task<OperationResult<IReadOnlyList<ScheduledTaskInfo>>> ListAsync(bool inspectTaskScheduler, CancellationToken cancellationToken = default)
     {
@@ -81,7 +84,10 @@ public sealed class SchedulerService(
                 return OperationResult.Ok($"{MaintenanceTaskNames.Name(kind)} adiado: máquina na bateria.");
         }
 
-        // Os executores reais (atualização de pacotes, self-update, backup, limpeza) chegam nos BLOCO-24 e BLOCO-25.
+        // Executores são injetados pela raiz de composição (BLOCO-24 e BLOCO-25). Sem executor registrado, a tarefa não roda.
+        if (_runners.TryGetValue(kind, out var runner))
+            return await runner.RunAsync(background, cancellationToken).ConfigureAwait(false);
+
         return OperationResult.Fail(OperationErrorCode.NotSupported,
             $"o executor de '{MaintenanceTaskNames.Name(kind)}' ainda não está disponível; será integrado nos BLOCO-24 e BLOCO-25.");
     }

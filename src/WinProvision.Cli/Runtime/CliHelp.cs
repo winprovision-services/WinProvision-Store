@@ -40,6 +40,9 @@ public static class CliHelp
           winprovision schedule run <tarefa> [--background] [--json]
           Tarefas: CheckUpdates, AutoUpdatePackages, SelfUpdate, CloudBackup, CleanupCache.
 
+        Atualização do WinProvision (URL de releases em WINPROVISION_RELEASE_API; SHA-256 obrigatório):
+          winprovision self-update [--check|--apply] [--json]
+
         Diagnóstico e motores:
           winprovision doctor [--json]
           winprovision logs list [--json]

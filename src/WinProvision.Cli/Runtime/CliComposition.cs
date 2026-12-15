@@ -1,6 +1,10 @@
 using WinProvision.Core.Download;
+using WinProvision.Contracts.Scheduling;
+using WinProvision.Contracts.Updates;
 using WinProvision.Core.Process;
 using WinProvision.Core.WindowsApi;
+using WinProvision.Platform.AutoUpdate;
+using WinProvision.Platform.Notifications;
 using WinProvision.Platform.Scheduler;
 using WinProvision.Core.Storage;
 using WinProvision.Core.Tools;
@@ -122,11 +126,45 @@ public static class CliComposition
         var logs = new LogReaderService(logDirectory);
         var diagnostics = new DiagnosticsBundleExporter(logDirectory, toolsRoot);
 
+        var userData = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision");
+
+        // Atualizações automáticas (BLOCO-24): pacotes e self-update, ligados ao agendador por IMaintenanceTaskRunner.
+        var notifications = new WindowsNotificationService(
+            settings,
+            environment,
+            new UserNotificationStateProbe(),
+            new ShellNotificationSink(TimeSpan.FromSeconds(8)));
+        var releaseHttp = new HttpClient();
+        var releaseApi = Environment.GetEnvironmentVariable("WINPROVISION_RELEASE_API");
+        IReleaseFeed releaseFeed = Uri.TryCreate(releaseApi, UriKind.Absolute, out var releaseUri) && releaseUri.Scheme == Uri.UriSchemeHttps
+            ? new GitHubReleaseFeed(releaseHttp, releaseUri)
+            : new UnconfiguredReleaseFeed();
+
+        var packageUpdater = new PackageAutoUpdater(
+            packages,
+            settings,
+            new AutoUpdateHistoryStore(Path.Combine(userData, "autoupdate-history.json")),
+            notifications,
+            WindowsInstallerLock.WaitBeforeRetryAsync);
+        var selfUpdater = new AppSelfUpdater(
+            releaseFeed,
+            new ReleaseCacheStore(Path.Combine(userData, "update-cache.json")),
+            downloads,
+            new IdleSelfUpdateGate(new SystemUpdateActivityProbe()),
+            new CmdSelfUpdateSwapper(),
+            settings,
+            typeof(CliComposition).Assembly.GetName().Version ?? new Version(0, 0, 0),
+            executablePath,
+            Path.Combine(userData, "update"),
+            notifications);
+
         var scheduler = new SchedulerService(
-            new MaintenanceScheduleStore(Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "schedule.json")),
+            new MaintenanceScheduleStore(Path.Combine(userData, "schedule.json")),
             new WindowsTaskRegistrar(processRunner),
-            new BackgroundEfficiencyGuard(new ProcessEfficiencyController(), new SystemPowerStatusProbe()));
+            new BackgroundEfficiencyGuard(new ProcessEfficiencyController(), new SystemPowerStatusProbe()),
+            clock: null,
+            runners: new IMaintenanceTaskRunner[] { packageUpdater, selfUpdater });
 
         return new CliServices(
             registry,
@@ -141,6 +179,7 @@ public static class CliComposition
             settings,
             logs,
             diagnostics,
-            scheduler);
+            scheduler,
+            selfUpdater);
     }
 }

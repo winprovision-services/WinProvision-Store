@@ -70,3 +70,14 @@ public interface IProcessEfficiencyController
 {
     OperationResult ApplyBackgroundMode();
 }
+
+/// <summary>
+/// Executor de uma tarefa de manutenção. Implementado pelos módulos especialistas (ex.: <c>Platform.AutoUpdate</c>) e
+/// injetado no <see cref="ISchedulerService"/> pela raiz de composição. O agendador não conhece os módulos concretos.
+/// </summary>
+public interface IMaintenanceTaskRunner
+{
+    MaintenanceTaskKind Kind { get; }
+
+    Task<OperationResult> RunAsync(bool background, CancellationToken cancellationToken = default);
+}

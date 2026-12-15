@@ -49,6 +49,7 @@ public static class CliParser
     {
         "exact", "versions", "json", "all", "include-unknown", "silent", "interactive", "force",
         "include-versions", "ignore-unavailable", "ignore-versions", "continue-on-error", "background",
+        "check", "apply",
     };
 
     private static readonly Dictionary<string, string[]> AllowedOptions = new(StringComparer.Ordinal)
@@ -70,6 +71,7 @@ public static class CliParser
         ["config"] = ["json"],
         ["logs"] = ["source", "level", "lines", "json"],
         ["schedule"] = ["interval", "background", "json"],
+        ["self-update"] = ["check", "apply", "json"],
     };
 
     private static readonly string[] LogLevelValues = ["debug", "info", "warning", "error"];
@@ -273,6 +275,9 @@ public static class CliParser
                 throw new CliUsageException("--interval deve ser um número de horas entre 1 e 720.");
             }
         }
+
+        if (verb == "self-update" && options.ContainsKey("check") && options.ContainsKey("apply"))
+            throw new CliUsageException("--check e --apply são mutuamente exclusivos.");
 
         // 'schedule' e 'config'/'logs' validam a aridade por ação acima.
         if (verb != "schedule")

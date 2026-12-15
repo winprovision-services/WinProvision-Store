@@ -70,6 +70,7 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
                 "config" => await ConfigAsync(cli, cancellationToken),
                 "logs" => await LogsAsync(cli, cancellationToken),
                 "schedule" => await ScheduleAsync(cli, cancellationToken),
+                "self-update" => await SelfUpdateAsync(cli, cancellationToken),
                 _ => ExitCodes.Usage,
             };
         }
@@ -724,6 +725,38 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
                     await scheduler.RunAsync(kind, cli.Has("background"), ct));
             }
         }
+    }
+
+    /// <summary>
+    /// Atualização do próprio WinProvision (BLOCO-24). Sem <c>--apply</c> apenas consulta o release (padrão: <c>--check</c>).
+    /// </summary>
+    private async Task<int> SelfUpdateAsync(CliArguments cli, CancellationToken ct)
+    {
+        const string command = "self-update";
+        var updater = services.SelfUpdate;
+        if (updater is null)
+        {
+            return Emit(cli, command, ExitCodes.Failure, StatusFor(ExitCodes.Failure), null, null,
+                [new CliFailure("self-update", nameof(OperationErrorCode.ProviderUnavailable), "atualizador indisponível.")]);
+        }
+
+        if (cli.Has("apply"))
+            return EmitOperation(cli, command, "WinProvision", await updater.ApplyAsync(ct));
+
+        var check = await updater.CheckAsync(ct);
+        if (!check.IsSuccess || check.Value is null)
+            return EmitOperation(cli, command, "WinProvision", check);
+
+        var info = check.Value;
+        var message = info.UpdateAvailable
+            ? $"nova versão disponível: {info.LatestVersion} (instalada: {info.CurrentVersion}). Use 'self-update --apply'."
+            : $"já está na versão mais recente ({info.CurrentVersion}).";
+        var items = new List<CliItem>
+        {
+            new("check", null, "WinProvision", "WinProvision", info.CurrentVersion, info.LatestVersion,
+                info.UpdateAvailable ? "update-available" : "up-to-date", null),
+        };
+        return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success), message, items);
     }
 
     /// <summary>Tarefa informada na linha de comando. O parser já validou o nome antes do despacho.</summary>
