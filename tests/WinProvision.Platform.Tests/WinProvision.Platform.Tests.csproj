@@ -13,5 +13,6 @@
     <ProjectReference Include="..\..\src\WinProvision.Core\WinProvision.Core.csproj" />
     <ProjectReference Include="..\..\src\Platform\Platform.Settings\Platform.Settings.csproj" />
     <ProjectReference Include="..\..\src\Platform\Platform.Logs\Platform.Logs.csproj" />
+    <ProjectReference Include="..\..\src\Platform\Platform.Notifications\Platform.Notifications.csproj" />
   </ItemGroup>
 </Project>

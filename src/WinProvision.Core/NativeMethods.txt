@@ -15,3 +15,5 @@ CryptProtectData
 CryptUnprotectData
 CRYPT_INTEGER_BLOB
 LocalFree
+SHQueryUserNotificationState
+QUERY_USER_NOTIFICATION_STATE
