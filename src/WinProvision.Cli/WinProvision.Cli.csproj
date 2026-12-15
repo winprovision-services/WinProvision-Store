@@ -46,4 +46,36 @@
     <ProjectReference Include="..\Providers\Provisioning\Provisioning.Office\Provisioning.Office.csproj" />
     <ProjectReference Include="..\Providers\Provisioning\Provisioning.Orchestrator\Provisioning.Orchestrator.csproj" />
   </ItemGroup>
+
+  <!--
+    BLOCO-30: empacotamento self-contained no publish.
+    Copia para o PublishDir somente o necessário: tool.json, LICENSE* e NOTICE* de cada ferramenta,
+    os binários da arquitetura alvo ($(RuntimeIdentifier)) e os ativos de Platform.Icons/Assets/Icons/.
+    Binários de outras arquiteturas (ex.: win-arm64 ao publicar win-x64) nunca entram no publish.
+  -->
+  <PropertyGroup>
+    <WinProvisionToolsSourceRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', 'Tools'))</WinProvisionToolsSourceRoot>
+    <WinProvisionIconsSourceRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', 'Platform', 'Platform.Icons', 'Assets', 'Icons'))</WinProvisionIconsSourceRoot>
+  </PropertyGroup>
+
+  <Target Name="WinProvisionCopyPublishAssets" AfterTargets="Publish" Condition="'$(PublishDir)' != ''">
+    <Error Condition="'$(RuntimeIdentifier)' == ''"
+           Text="BLOCO-30: publish sem RuntimeIdentifier; informe -r win-x64 ou -r win-arm64 para selecionar os binários de Tools/." />
+
+    <ItemGroup>
+      <_WinProvisionToolManifestFiles Include="$(WinProvisionToolsSourceRoot)**\tool.json;$(WinProvisionToolsSourceRoot)**\LICENSE*;$(WinProvisionToolsSourceRoot)**\NOTICE*" />
+      <_WinProvisionToolBinaryFiles Include="$(WinProvisionToolsSourceRoot)**\$(RuntimeIdentifier)\*" />
+      <_WinProvisionIconAssetFiles Include="$(WinProvisionIconsSourceRoot)**\*" />
+    </ItemGroup>
+
+    <Copy SourceFiles="@(_WinProvisionToolManifestFiles)"
+          DestinationFiles="@(_WinProvisionToolManifestFiles->'$(PublishDir)Tools\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_WinProvisionToolBinaryFiles)"
+          DestinationFiles="@(_WinProvisionToolBinaryFiles->'$(PublishDir)Tools\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_WinProvisionIconAssetFiles)"
+          DestinationFiles="@(_WinProvisionIconAssetFiles->'$(PublishDir)Assets\Icons\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
 </Project>
