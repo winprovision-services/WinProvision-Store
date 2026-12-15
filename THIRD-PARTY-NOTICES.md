@@ -51,6 +51,14 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
     - `src/WinProvision.Gui/App.axaml`, `App.axaml.cs`, `Program.cs` e `app.manifest` ← inspirados em `App.axaml`, `App.axaml.cs`, `Program.cs` e `app.manifest` do `UniGetUI.Avalonia`.
     - Aviso: o `MainWindowViewModel` e o `OperationItemViewModel` são escritos do zero sobre o histórico do `WinProvision.Orchestration`; não copiam código do ViewModel original do UniGetUI.
 
+    - **Infraestrutura da página de pacotes (BLOCO-32a)**, MIT — Copyright (c) 2025 Martí Climent. Cada arquivo traz cabeçalho de atribuição:
+      - `src/WinProvision.Gui/Shared/ViewModels/PackagesPageViewModel.cs` ← `ViewModels/SoftwarePages/PackagesPageViewModel.cs` (membros públicos de contrato com o XAML; carregamento, filtro, ordenação, seleção e árvore de fontes reescritos sobre `PackageRow`; sem ícones remotos, preferências persistidas nem preloads).
+      - `src/WinProvision.Gui/Shared/Models/PackageRow.cs` ← `PackageWrapper` (placeholders de colunas ainda não ligadas ao motor).
+      - `src/WinProvision.Gui/Shared/Models/ObservablePackageCollection.cs` ← `ObservablePackageCollection` (ordenação e estado geral da seleção).
+      - `src/WinProvision.Gui/Shared/Models/PageModels.cs` ← `ToolbarEntry`, `SourceTreeNode`, `PackagesPageData`, `SearchMode`, `PackageViewMode`, `SubtitleSegment`.
+      - `src/WinProvision.Gui/Shared/MarkupExtensions/TranslateExtension.cs` ← `MarkupExtensions/TranslateExtension.cs` (tradução estática pt-BR).
+      - `src/WinProvision.Gui/Shared/Converters/ScaleClampConverter.cs` ← `Converters/ScaleClampConverter.cs`.
+
 - **Microsoft.Windows.CsWin32** (`microsoft/CsWin32`)
   - Copyright (c) Microsoft Corporation — **MIT License**. Dependência de build (gerador de código-fonte, `PrivateAssets="all"`) em `WinProvision.Core`; não é redistribuída como binário. Declarações nativas restritas a `src/WinProvision.Core/NativeMethods.txt` (Restart Manager, `InternetGetConnectedState` e `SHQueryUserNotificationState`, BLOCO-22).
   - **Exceção documentada (BLOCO-22)**: `Shell_NotifyIconW` e `NOTIFYICONDATAW` são declarados manualmente com `LibraryImport` em `src/WinProvision.Core/WindowsApi/ShellNotificationSink.cs`, porque o CsWin32 não gera essas APIs para AnyCPU (PInvoke005). O layout segue `shellapi.h` (976 bytes em 64 bits) e é coberto por teste. Nenhum código de terceiros foi copiado.

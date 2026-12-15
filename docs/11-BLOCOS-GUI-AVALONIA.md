@@ -44,7 +44,8 @@
 - **O que fazer**:
   - Portar para `Shared/` os tipos que o `AbstractPackagesPage` exige: `PackageWrapper` (`Shared/Models/`), `ObservablePackageCollection`, `ToolbarEntry`, `SourceTreeNode`, `PackagesPageData`.
   - Portar `PackagesPageViewModel` para `Shared/ViewModels/` (mesmos membros públicos usados pelo XAML e pelo code-behind), ligado a `MultiProviderOrchestrator` (busca, instalados, atualizações) em vez de `UniGetUI.PackageEngine`.
-  - Portar `TranslateExtension` (`Shared/MarkupExtensions/`), `ScaleClampConverter` (`Shared/Converters/`), `PackageIconLoader`, `PackageRowValueLoader` e `ToolbarOverflowPanel` (`Shared/Controls/`), preservando cabeçalhos MIT.
+  - Portar `TranslateExtension` (`Shared/MarkupExtensions/`) e `ScaleClampConverter` (`Shared/Converters/`), preservando cabeçalhos MIT.
+  - `PackageIconLoader`, `PackageRowValueLoader` e `ToolbarOverflowPanel` (`Shared/Controls/`) são consumidos só pelo XAML; passam para o `BLOCO-32b`.
   - Sem alterar XAML nem code-behind neste bloco.
 - **Validação**: testes de `PackagesPageViewModel` (filtro, ordenação, seleção, modos de visualização) e `dotnet test WinProvision.Next.slnx` (0 falhas, 0 warnings).
 - **Commit**: `[BLOCO-32a] Portar infraestrutura da página de pacotes (VM, modelos, conversores e controles) do UniGetUI`
