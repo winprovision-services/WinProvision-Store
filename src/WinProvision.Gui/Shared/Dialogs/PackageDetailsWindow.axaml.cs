@@ -1,7 +1,9 @@
 // Porte adaptado de UniGetUI.Avalonia.Views.DialogPages.PackageDetailsWindow — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-34-DETAILS).
-// Reescrito sobre os contratos do WinProvision. Não portado: o carrossel animado de capturas (sem fonte de capturas),
-// a troca de layout por largura (a janela tem largura mínima fixa) e o envio de telemetria do original.
+// Reescrito sobre os contratos do WinProvision. Mantidos: layout responsivo (duas colunas acima de 950 px, uma coluna
+// abaixo), texto rico selecionável com links, menu do botão de ação e recolhimento das opções de instalação.
+// Não portados: carrossel de capturas (os provedores não as fornecem), telemetria, desinstalação com confirmação
+// própria (a página de origem confirma) e a persistência de opções em disco do original.
 using System;
 using System.ComponentModel;
 using System.Threading;
@@ -17,18 +19,27 @@ using Avalonia.Media;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
+using WinProvision.Gui.Shared.Controls;
 using WinProvision.Gui.Shared.Models;
 
 namespace WinProvision.Gui.Shared.Dialogs;
 
 public partial class PackageDetailsWindow : Window, IDisposable
 {
+    private const double WideThreshold = 950;
+
+    private enum LayoutMode { Unset, Normal, Wide }
+
     private readonly PackageDetailsViewModel _vm;
     private readonly PackageDetailsActions _actions;
     private readonly InstallOptionsForm _form;
     private readonly CancellationTokenSource _cts = new();
-    private readonly SelectableTextBlock _descriptionText;
-    private readonly TextBlock _errorText;
+    private readonly LinkTextBlock _basicInfoText = new() { LineSpacing = 6 };
+    private readonly LinkTextBlock _detailsText = new() { LineSpacing = 6 };
+    private readonly double _wideColumnSpacing;
+    private readonly Thickness _contentMargin;
+    private LayoutMode _layoutMode = LayoutMode.Unset;
+    private bool _disposed;
 
     public PackageDetailsWindow(PackageRow package, PackageDetailsActions actions)
     {
@@ -46,31 +57,35 @@ public partial class PackageDetailsWindow : Window, IDisposable
         InstallOptionsBorder.IsVisible = actions.ShowInstallOptions;
         MainActionButton.IsEnabled = actions.RunMainAction is not null;
 
-        _descriptionText = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.85 };
-        _errorText = new TextBlock
-        {
-            TextWrapping = TextWrapping.Wrap,
-            Foreground = new SolidColorBrush(Color.FromRgb(0xC4, 0x2B, 0x1C)),
-            IsVisible = false,
-        };
-        DescriptionPanel.Children.Add(_descriptionText);
-        DescriptionPanel.Children.Add(_errorText);
+        _wideColumnSpacing = MainGrid.ColumnSpacing;
+        _contentMargin = MainGrid.Margin;
+        ContentScrollViewer.TemplateApplied += OnContentScrollViewerTemplateApplied;
+
+        BasicInfoPanel.Children.Add(_basicInfoText);
+        DetailsPanel.Children.Clear();
+        DetailsPanel.Children.Add(_detailsText);
 
         MainActionButton.Click += OnMainActionClick;
         ActionVariantsButton.Click += OnActionVariantsClick;
         InstallOptionsSaveButton.Click += OnSaveOptionsClick;
-        ContributeButton.Click += async (_, _) => await OpenHomepageAsync();
 
         _vm.PropertyChanged += OnVmPropertyChanged;
-        Opened += (_, _) => _ = LoadDetailsAsync();
+        Opened += (_, _) =>
+        {
+            ApplyLayoutForCurrentSize();
+            _ = LoadDetailsAsync();
+        };
+        SizeChanged += (_, _) => ApplyLayoutForCurrentSize();
         Closed += (_, _) => Dispose();
 
-        RebuildPanels();
+        RebuildTextBlocks();
     }
 
     /// <summary>Cancela a consulta de detalhes em andamento e libera o token ao fechar a janela.</summary>
     public void Dispose()
     {
+        if (_disposed) return;
+        _disposed = true;
         _cts.Cancel();
         _cts.Dispose();
         GC.SuppressFinalize(this);
@@ -112,9 +127,10 @@ public partial class PackageDetailsWindow : Window, IDisposable
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(PackageDetailsViewModel.Details)
-            or nameof(PackageDetailsViewModel.ErrorMessage))
+            or nameof(PackageDetailsViewModel.ErrorMessage)
+            or nameof(PackageDetailsViewModel.IsLoading))
         {
-            RebuildPanels();
+            RebuildTextBlocks();
         }
     }
 
@@ -141,7 +157,7 @@ public partial class PackageDetailsWindow : Window, IDisposable
 
     private void OnActionVariantsClick(object? sender, RoutedEventArgs e)
     {
-        // O menu é recriado a cada abertura para refletir os detalhes já carregados (página, instalador, URL).
+        // O menu é recriado a cada abertura para refletir os detalhes já carregados (página, URL).
         FlyoutBase.SetAttachedFlyout(ActionVariantsButton, BuildActionFlyout());
         FlyoutBase.ShowAttachedFlyout(ActionVariantsButton);
     }
@@ -167,10 +183,10 @@ public partial class PackageDetailsWindow : Window, IDisposable
         // O WinProvision não recebe a URL do instalador dos provedores; o item aparece desativado com o motivo.
         var download = new MenuItem
         {
-            Header = "Baixar instalador",
+            Header = _vm.LabelDownloadInstaller,
             IsEnabled = false,
         };
-        ToolTip.SetTip(download, "O provedor não informa a URL do instalador para este pacote.");
+        ToolTip.SetTip(download, _vm.LabelInstallerNotAvailable);
 
         var copyId = new MenuItem
         {
@@ -203,6 +219,11 @@ public partial class PackageDetailsWindow : Window, IDisposable
     private async Task OpenHomepageAsync()
     {
         var uri = _vm.HomepageUri;
+        await OpenUriAsync(uri);
+    }
+
+    private async Task OpenUriAsync(Uri? uri)
+    {
         var launcher = TopLevel.GetTopLevel(this)?.Launcher;
         if (uri is null || launcher is null)
             return;
@@ -210,60 +231,179 @@ public partial class PackageDetailsWindow : Window, IDisposable
         await launcher.LaunchUriAsync(uri);
     }
 
-    // ── Linhas de informação (montadas a partir dos metadados atuais) ───────────────────
+    // ── Texto das informações: um bloco selecionável por painel, para que a seleção atravesse linhas e links ─────
 
-    private void RebuildPanels()
+    private void RebuildTextBlocks()
     {
-        _descriptionText.Text = _vm.Description;
-        _errorText.Text = _vm.ErrorMessage;
-        _errorText.IsVisible = !string.IsNullOrEmpty(_vm.ErrorMessage);
-
-        BasicInfoPanel.Children.Clear();
-        BasicInfoPanel.Children.Add(InfoLine("Editor", _vm.Publisher));
-        BasicInfoPanel.Children.Add(InfoLine("Licença", _vm.License));
-        BasicInfoPanel.Children.Add(HomepageLine());
-        BasicInfoPanel.Children.Add(InfoLine("Fonte", _vm.SourcesText));
-
-        DetailsPanel.Children.Clear();
-        DetailsPanel.Children.Add(InfoLine("ID", _vm.PackageId));
-        DetailsPanel.Children.Add(InfoLine("Versão", _vm.VersionText));
-        DetailsPanel.Children.Add(InfoLine("Nova versão", _vm.NewVersionText));
-        DetailsPanel.Children.Add(InfoLine("Gerenciador", _vm.ProviderText));
-        DetailsPanel.Children.Add(InfoLine("Manifesto", PackageDetailsViewModel.NotAvailable));
-        DetailsPanel.Children.Add(InfoLine("Tipo de instalador", PackageDetailsViewModel.NotAvailable));
-        DetailsPanel.Children.Add(InfoLine("URL do instalador", PackageDetailsViewModel.NotAvailable));
-        DetailsPanel.Children.Add(InfoLine("SHA256", PackageDetailsViewModel.NotAvailable));
-        DetailsPanel.Children.Add(InfoLine("Dependências", "Não informadas pelo provedor"));
+        ErrorText.Text = _vm.ErrorMessage ?? string.Empty;
+        ErrorText.IsVisible = !string.IsNullOrEmpty(_vm.ErrorMessage);
+        BuildBasicInfoInlines();
+        BuildDetailsInlines();
     }
 
-    private static SelectableTextBlock InfoLine(string label, string value) => new()
+    private void BuildBasicInfoInlines()
     {
-        TextWrapping = TextWrapping.Wrap,
-        Inlines = new InlineCollection
+        var text = _basicInfoText;
+        text.Clear();
+
+        if (!string.IsNullOrWhiteSpace(_vm.Description) && _vm.Description != PackageDetailsViewModel.NotAvailable)
         {
-            new Run(label + ": ") { FontWeight = FontWeight.SemiBold },
-            new Run(value),
-        },
+            text.AddRun(new Run(_vm.Description));
+            AddSpacer(text);
+        }
+
+        AddUriRow(text, _vm.LabelHomepage, _vm.HomepageUri);
+        AddRow(text, _vm.LabelPublisher, _vm.Publisher);
+        AddRow(text, _vm.LabelAuthor, null);
+        AddRow(text, _vm.LabelLicense, _vm.License);
+        AddRow(text, _vm.LabelUpdateDate, null);
+        AddRow(text, _vm.LabelSource, _vm.SourcesText);
+    }
+
+    private void BuildDetailsInlines()
+    {
+        var text = _detailsText;
+        text.Clear();
+
+        AddRow(text, _vm.LabelPackageId, _vm.PackageId);
+        AddRow(text, _vm.LabelManifest, null);
+        AddRow(text, _vm.LabelVersion, _vm.VersionText);
+        if (_vm.HasNewVersion)
+            AddRow(text, _vm.LabelNewVersion, _vm.NewVersionText);
+
+        AddSpacer(text);
+
+        AddRow(text, _vm.LabelInstallerType, null);
+        AddRow(text, _vm.LabelInstallerUrl, null);
+        AddRow(text, _vm.LabelInstallerHash, null);
+        AddRow(text, _vm.LabelLastDownload, null);
+
+        // O download do instalador depende da URL do provedor, que o WinProvision ainda não recebe.
+        text.StartLine();
+        text.AddRun(NotAvailableRun(_vm.LabelInstallerNotAvailable));
+
+        AddSpacer(text);
+
+        text.StartLine();
+        text.AddRun(new Run(_vm.LabelDependencies + ":") { FontWeight = FontWeight.Bold });
+        text.StartLine();
+        text.AddRun(NotAvailableRun());
+
+        AddSpacer(text);
+
+        text.StartLine();
+        text.AddRun(new Run(_vm.LabelReleaseNotes + ":") { FontWeight = FontWeight.Bold });
+        text.StartLine();
+        text.AddRun(NotAvailableRun());
+        AddSpacer(text);
+        AddUriRow(text, _vm.LabelReleaseNotesUrl, null);
+    }
+
+    /// <summary>Termina a linha e adiciona uma linha vazia, para separar grupos de linhas.</summary>
+    private static void AddSpacer(LinkTextBlock text)
+    {
+        text.StartLine();
+        text.AddLineBreak();
+    }
+
+    private static Run NotAvailableRun(string? text = null) => new(text ?? PackageDetailsViewModel.NotAvailable)
+    {
+        Foreground = NotAvailableBrush,
+        FontStyle = FontStyle.Italic,
     };
 
-    private StackPanel HomepageLine()
-    {
-        var label = new TextBlock
-        {
-            Text = "Página: ",
-            FontWeight = FontWeight.SemiBold,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        var link = new Button
-        {
-            Content = _vm.HasHomepage ? _vm.Homepage : PackageDetailsViewModel.NotAvailable,
-            IsEnabled = _vm.HasHomepage,
-            Padding = new Thickness(0),
-            Background = Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-        };
-        link.Click += async (_, _) => await OpenHomepageAsync();
+    private static readonly IBrush NotAvailableBrush =
+        new SolidColorBrush(Color.FromArgb(255, 127, 127, 127));
 
-        return new StackPanel { Orientation = Orientation.Horizontal, Children = { label, link } };
+    /// <summary>Adiciona "<negrito>Rótulo:</negrito> valor", no mesmo layout de parágrafo do RichTextBlock original.</summary>
+    private static void AddRow(LinkTextBlock text, string label, string? value)
+    {
+        text.StartLine();
+        text.AddRun(new Run(label + ": ") { FontWeight = FontWeight.Bold });
+        if (string.IsNullOrWhiteSpace(value) || value == PackageDetailsViewModel.NotAvailable)
+            text.AddRun(NotAvailableRun());
+        else
+            text.AddRun(new Run(value));
+    }
+
+    private void AddUriRow(LinkTextBlock text, string label, Uri? uri)
+    {
+        text.StartLine();
+        text.AddRun(new Run(label + ": ") { FontWeight = FontWeight.Bold });
+        if (uri is null)
+            text.AddRun(NotAvailableRun());
+        else
+            text.AddLink(uri.ToString(), uri.ToString(), () => _ = OpenUriAsync(uri), LinkBrush);
+    }
+
+    private IBrush LinkBrush =>
+        this.TryFindResource("HyperlinkForeground", ActualThemeVariant, out var res) && res is IBrush brush
+            ? brush
+            : this.TryFindResource("AccentFillColorDefaultBrush", ActualThemeVariant, out var accent) && accent is IBrush accentBrush
+                ? accentBrush
+                : new SolidColorBrush(Color.FromArgb(255, 0, 95, 184));
+
+    // ── Layout responsivo ────────────────────────────────────────────────────
+
+    private void ApplyLayoutForCurrentSize()
+    {
+        var mode = Bounds.Width >= WideThreshold ? LayoutMode.Wide : LayoutMode.Normal;
+        if (mode == _layoutMode)
+            return;
+
+        _layoutMode = mode;
+        if (mode == LayoutMode.Wide)
+        {
+            // Duas colunas: capturas e detalhes ficam na coluna direita.
+            EnsureChild(RightPanel, ScreenshotsPanel, 0);
+            EnsureChild(RightPanel, DetailsPanel, 1);
+            RightPanel.IsVisible = true;
+            MainGrid.ColumnDefinitions[1].Width = new GridLength(1, GridUnitType.Star);
+            MainGrid.ColumnSpacing = _wideColumnSpacing;
+        }
+        else
+        {
+            // Uma coluna: capturas e detalhes descem para a coluna esquerda, após as opções de instalação.
+            EnsureChild(LeftPanel, ScreenshotsPanel, LeftPanel.Children.Count);
+            EnsureChild(LeftPanel, DetailsPanel, LeftPanel.Children.Count);
+            RightPanel.IsVisible = false;
+            MainGrid.ColumnDefinitions[1].Width = new GridLength(0);
+            MainGrid.ColumnSpacing = 0;
+        }
+    }
+
+    /// <summary>Move <paramref name="child"/> para <paramref name="target"/> na posição dada, tirando-o do pai antigo.</summary>
+    private static void EnsureChild(Panel target, Control child, int index)
+    {
+        if (child.Parent is Panel current && current != target)
+            current.Children.Remove(child);
+        if (!target.Children.Contains(child))
+            target.Children.Insert(Math.Min(index, target.Children.Count), child);
+    }
+
+    private void OnContentScrollViewerTemplateApplied(object? sender, TemplateAppliedEventArgs e)
+    {
+        if (e.NameScope.Find<ScrollBar>("PART_VerticalScrollBar") is not { } scrollBar)
+            return;
+
+        scrollBar.PropertyChanged += (_, args) =>
+        {
+            if (args.Property == IsVisibleProperty || args.Property == BoundsProperty)
+                UpdateContentRightMargin(scrollBar);
+        };
+        UpdateContentRightMargin(scrollBar);
+    }
+
+    // A barra de rolagem ocupa espaço próprio quando não recolhe sozinha; o conteúdo deixa esse espaço livre.
+    private void UpdateContentRightMargin(ScrollBar scrollBar)
+    {
+        double scrollBarWidth = scrollBar.IsVisible && !ContentScrollViewer.AllowAutoHide
+            ? scrollBar.Bounds.Width
+            : 0;
+        MainGrid.Margin = new Thickness(
+            _contentMargin.Left,
+            _contentMargin.Top,
+            Math.Max(0, _contentMargin.Right - scrollBarWidth),
+            _contentMargin.Bottom);
     }
 }

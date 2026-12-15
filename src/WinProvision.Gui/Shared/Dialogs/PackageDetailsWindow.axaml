@@ -1,9 +1,10 @@
 <!--
     Porte adaptado de UniGetUI.Avalonia/Views/DialogPages/PackageDetailsWindow.axaml — Copyright (c) 2025 Martí Climent — MIT License.
     Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-34-DETAILS).
-    Estrutura visual preservada: duas colunas, cabeçalho com ícone grande, ação dividida, expander de opções e
-    coluna de capturas/detalhes. Alterações: marca WinProvision Store, textos em pt-BR, ícones Microsoft Fluent (MIT)
-    e fontes de dados do motor (PackageRow / PackageDetails). Não há capturas nem URL de instalador nos provedores.
+    Mesma estrutura, medidas, estilos e ordem dos blocos do original: duas colunas (abaixo de 950 px, uma coluna),
+    cabeçalho com ícone de 112 px, botão de ação dividido, expander de opções e coluna de capturas e detalhes.
+    Alterações: marca WinProvision Store, textos em pt-BR, ícones Microsoft Fluent (MIT) e dados do motor
+    (PackageRow / PackageDetails). Os provedores não trazem capturas de tela, então a área mostra só o aviso.
 -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -16,8 +17,8 @@
         MinWidth="720"
         MaxHeight="800"
         MinHeight="480"
-        Width="860"
-        Height="640"
+        Width="1000"
+        Height="680"
         Title="Detalhes do pacote">
 
     <Window.Resources>
@@ -27,28 +28,16 @@
                     <SolidColorBrush x:Key="PackageDetailsExpanderBorderBrush" Color="#0F000000"/>
                     <SolidColorBrush x:Key="PackageDetailsExpanderChevronHoverBackground" Color="#09000000"/>
                     <SolidColorBrush x:Key="PackageDetailsExpanderChevronPressedBackground" Color="#06000000"/>
-                    <SolidColorBrush x:Key="InstallOptionsSectionBackground" Color="#80F9F9F9"/>
                     <SolidColorBrush x:Key="AppDialogPanelBackground" Color="#B3FFFFFF"/>
-                    <SolidColorBrush x:Key="ScreenshotLetterboxBackground" Color="#0F000000"/>
                     <SolidColorBrush x:Key="ScreenshotEmptyBackground" Color="#08000000"/>
-                    <SolidColorBrush x:Key="CarouselNavigationBackground" Color="#66FFFFFF"/>
-                    <SolidColorBrush x:Key="CarouselNavigationForeground" Color="#E4000000"/>
-                    <SolidColorBrush x:Key="CarouselNavigationHoverBackground" Color="#B3FFFFFF"/>
-                    <SolidColorBrush x:Key="CarouselNavigationHoverForeground" Color="#E4000000"/>
                     <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#FFFFFF"/>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <SolidColorBrush x:Key="PackageDetailsExpanderBorderBrush" Color="#19000000"/>
                     <SolidColorBrush x:Key="PackageDetailsExpanderChevronHoverBackground" Color="#0FFFFFFF"/>
                     <SolidColorBrush x:Key="PackageDetailsExpanderChevronPressedBackground" Color="#0AFFFFFF"/>
-                    <SolidColorBrush x:Key="InstallOptionsSectionBackground" Color="#0FFFFFFF"/>
                     <SolidColorBrush x:Key="AppDialogPanelBackground" Color="#1AFFFFFF"/>
-                    <SolidColorBrush x:Key="ScreenshotLetterboxBackground" Color="#1AFFFFFF"/>
                     <SolidColorBrush x:Key="ScreenshotEmptyBackground" Color="#0DFFFFFF"/>
-                    <SolidColorBrush x:Key="CarouselNavigationBackground" Color="#66000000"/>
-                    <SolidColorBrush x:Key="CarouselNavigationForeground" Color="#FFFFFFFF"/>
-                    <SolidColorBrush x:Key="CarouselNavigationHoverBackground" Color="#B3000000"/>
-                    <SolidColorBrush x:Key="CarouselNavigationHoverForeground" Color="#FFFFFFFF"/>
                     <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#FFFFFF"/>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
@@ -125,59 +114,10 @@
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
-
-        <!-- Indicadores do carrossel de capturas (ocultos sem capturas) -->
-        <Style Selector="Button.pip">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="3,4"/>
-            <Setter Property="Width" Value="18"/>
-            <Setter Property="Height" Value="18"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="Cursor" Value="Hand"/>
-        </Style>
-        <Style Selector="Ellipse.pip">
-            <Setter Property="Width" Value="5"/>
-            <Setter Property="Height" Value="5"/>
-            <Setter Property="Fill" Value="{DynamicResource TextFillColorTertiaryBrush}"/>
-        </Style>
-        <Style Selector="Ellipse.pip.active">
-            <Setter Property="Fill" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
-            <Setter Property="Width" Value="10"/>
-            <Setter Property="Height" Value="10"/>
-        </Style>
-
-        <!-- Setas do carrossel de capturas (overlay ao passar o ponteiro) -->
-        <Style Selector="Button.carousel-nav">
-            <Setter Property="Width" Value="16"/>
-            <Setter Property="Height" Value="38"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Background" Value="{DynamicResource CarouselNavigationBackground}"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Foreground" Value="{DynamicResource CarouselNavigationForeground}"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Opacity" Value="0"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.15"/>
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Button.carousel-nav:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource CarouselNavigationHoverBackground}"/>
-            <Setter Property="Foreground" Value="{DynamicResource CarouselNavigationHoverForeground}"/>
-        </Style>
-        <Style Selector="Border#ScreenshotsBorder:pointerover Button.carousel-nav">
-            <Setter Property="Opacity" Value="0.9"/>
-        </Style>
     </Window.Styles>
 
     <Grid>
-        <!-- Barra de progresso no topo enquanto os detalhes carregam -->
+        <!-- Barra de carregamento no topo -->
         <ProgressBar IsIndeterminate="{Binding IsLoading}"
                      IsVisible="{Binding IsLoading}"
                      automation:AutomationProperties.Name="{Binding PackageName}"
@@ -196,10 +136,11 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- Coluna esquerda: título, descrição, informações, ação e opções de instalação. -->
+                <!-- Coluna esquerda: título, descrição, informações, ações e opções de instalação.
+                     Os filhos são reparentados pelo code-behind no layout estreito. -->
                 <StackPanel x:Name="LeftPanel" Grid.Column="0" Spacing="16" VerticalAlignment="Top">
 
-                    <!-- ── Topo: ícone + nome ── -->
+                    <!-- ── Topo: ícone + título ── -->
                     <Grid x:Name="TitlePanel"
                           ColumnDefinitions="Auto,*"
                           ColumnSpacing="16">
@@ -220,9 +161,9 @@
                                 <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/apps_20_regular.svg"
                                                   IsVisible="{Binding !HasPackageIcon}"
                                                   Width="56" Height="56"
-                                                  HorizontalAlignment="Center"
+                                                  Margin="28"
                                                   VerticalAlignment="Center"
-                                                  automation:AutomationProperties.AccessibilityView="Raw"/>
+                                                  HorizontalAlignment="Center"/>
                             </Panel>
                         </Border>
 
@@ -240,7 +181,7 @@
                         </StackPanel>
                     </Grid>
 
-                    <!-- ── Descrição: pílulas de tag; a descrição e avisos são acrescentados pelo código ── -->
+                    <!-- ── Descrição: pílulas de tag ── -->
                     <StackPanel x:Name="DescriptionPanel"
                                 VerticalAlignment="Top"
                                 Spacing="10">
@@ -259,6 +200,10 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <TextBlock x:Name="ErrorText"
+                                   Foreground="#C42B1C"
+                                   TextWrapping="Wrap"
+                                   IsVisible="False"/>
                     </StackPanel>
 
                     <!-- ── Informações básicas: linhas montadas pelo código ── -->
@@ -266,7 +211,7 @@
                                 VerticalAlignment="Top"
                                 Spacing="6"/>
 
-                    <!-- ── Botão de ação (dividido: ação principal + menu) ── -->
+                    <!-- ── Botão de ação (dividido: principal + seta do menu) ── -->
                     <Grid x:Name="ActionsPanel"
                           MinWidth="250"
                           VerticalAlignment="Top"
@@ -276,11 +221,9 @@
                             <Button x:Name="MainActionButton"
                                     Grid.Column="0"
                                     Classes="accent action-main"
+                                    Content="{Binding MainActionLabel}"
                                     ToolTip.Tip="{Binding MainActionLabel}"
-                                    automation:AutomationProperties.Name="{Binding MainActionLabel}">
-                                <TextBlock Text="{Binding MainActionLabel}"
-                                           TextTrimming="CharacterEllipsis"/>
-                            </Button>
+                                    automation:AutomationProperties.Name="{Binding MainActionLabel}"/>
                             <Border Grid.Column="1"
                                     Background="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
                                     IsHitTestVisible="False"/>
@@ -343,89 +286,22 @@
                     </Border>
                 </StackPanel>
 
-                <!-- Coluna direita: capturas e detalhes. -->
+                <!-- Coluna direita: capturas e detalhes. Reparentados para LeftPanel no layout estreito. -->
                 <StackPanel x:Name="RightPanel" Grid.Column="1" Spacing="16" VerticalAlignment="Top">
 
-                    <!-- ── Capturas: carrossel e indicadores ── -->
+                    <!-- ── Capturas: área de aviso (sem capturas nos provedores) ── -->
                     <StackPanel x:Name="ScreenshotsPanel"
                                 VerticalAlignment="Top"
                                 Spacing="8">
                         <Border CornerRadius="8" ClipToBounds="True"
                                 x:Name="ScreenshotsBorder"
-                                MinHeight="130">
-                            <Panel>
-                                <Border Background="{DynamicResource ScreenshotLetterboxBackground}"
-                                        IsVisible="{Binding HasScreenshots}"/>
-                                <Grid x:Name="ScreenshotViewport"
-                                      IsVisible="{Binding HasScreenshots}"
-                                      ClipToBounds="True">
-                                    <StackPanel x:Name="ScreenshotStrip"
-                                                Orientation="Horizontal"
-                                                HorizontalAlignment="Left"
-                                                VerticalAlignment="Stretch"
-                                                IsHitTestVisible="True"/>
-                                </Grid>
-
-                                <!-- Aviso exibido quando o pacote não tem capturas -->
-                                <Grid IsVisible="{Binding !HasScreenshots}"
-                                      Background="{DynamicResource ScreenshotEmptyBackground}"
-                                      ColumnDefinitions="*,Auto"
-                                      Margin="0"
-                                      ColumnSpacing="12">
-                                    <TextBlock Grid.Column="0"
-                                               Text="{Binding LabelContributorBanner}"
-                                               TextWrapping="Wrap"
-                                               VerticalAlignment="Center"
-                                               Margin="18,12"/>
-                                    <Button Grid.Column="1"
-                                            x:Name="ContributeButton"
-                                            Content="{Binding LabelContribute}"
-                                            VerticalAlignment="Center"
-                                            Margin="0,12,18,12"/>
-                                </Grid>
-
-                                <!-- Setas do carrossel (só aparecem com capturas) -->
-                                <Button x:Name="PrevScreenshotButton"
-                                        Classes="carousel-nav"
-                                        HorizontalAlignment="Left"
-                                        Margin="6,0,0,0"
-                                        IsVisible="{Binding HasScreenshots}"
-                                        automation:AutomationProperties.Name="{Binding LabelPreviousScreenshot}">
-                                    <Path Data="M 5,0 L 0,4 L 5,8 Z"
-                                          Width="5" Height="8"
-                                          Fill="{DynamicResource CarouselNavigationForeground}"/>
-                                </Button>
-                                <Button x:Name="NextScreenshotButton"
-                                        Classes="carousel-nav"
-                                        HorizontalAlignment="Right"
-                                        Margin="0,0,6,0"
-                                        IsVisible="{Binding HasScreenshots}"
-                                        automation:AutomationProperties.Name="{Binding LabelNextScreenshot}">
-                                    <Path Data="M 0,0 L 5,4 L 0,8 Z"
-                                          Width="5" Height="8"
-                                          Fill="{DynamicResource CarouselNavigationForeground}"/>
-                                </Button>
-                            </Panel>
+                                MinHeight="130"
+                                Background="{DynamicResource ScreenshotEmptyBackground}">
+                            <TextBlock Text="{Binding LabelContributorBanner}"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center"
+                                       Margin="18,12"/>
                         </Border>
-
-                        <!-- Indicadores do carrossel -->
-                        <ItemsControl x:Name="ScreenshotPips"
-                                      IsVisible="{Binding HasScreenshots}"
-                                      HorizontalAlignment="Center"
-                                      ItemsSource="{Binding Screenshots}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Orientation="Horizontal"/>
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Button Classes="pip">
-                                        <Ellipse Classes="pip"/>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
                     </StackPanel>
 
                     <!-- ── Detalhes: linhas montadas pelo código ── -->

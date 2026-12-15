@@ -1,6 +1,7 @@
 // Porte adaptado de UniGetUI.Avalonia.ViewModels.DialogPages.PackageDetailsViewModel — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-34-DETAILS).
 // Reescrito sobre PackageRow e PackageDetails (contratos do WinProvision): o original depende de IPackage e do UniGetUI.Core.
+// Os rótulos seguem a ordem e o texto do original, traduzidos para pt-BR.
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
@@ -16,7 +17,7 @@ namespace WinProvision.Gui.Shared.Dialogs;
 [SuppressMessage("Performance", "CA1822", Justification = "Propriedades de texto e de estado são o contrato de binding do XAML portado do UniGetUI.")]
 public sealed partial class PackageDetailsViewModel : ObservableObject
 {
-    /// <summary>Texto mostrado quando o provedor não informa um campo.</summary>
+    /// <summary>Texto mostrado quando o provedor não informa um campo (o original usa "Not available").</summary>
     public const string NotAvailable = "Não disponível";
 
     public PackageDetailsViewModel(PackageRow package, string mainActionLabel, bool showInstallOptions)
@@ -41,7 +42,7 @@ public sealed partial class PackageDetailsViewModel : ObservableObject
     /// <summary>Falso quando a ação não usa opções de instalação (ex.: desinstalar, ou itens de coleção).</summary>
     public bool ShowInstallOptions { get; }
 
-    /// <summary>Ícone do pacote, quando o cache de ícones já tem um arquivo para ele; nulo usa o ícone Fluent.</summary>
+    /// <summary>Ícone do pacote, quando o cache de ícones já tem um arquivo para ele; nulo mostra o ícone Fluent de fallback.</summary>
     public Bitmap? PackageIcon { get; }
 
     public bool HasPackageIcon => PackageIcon is not null;
@@ -61,12 +62,10 @@ public sealed partial class PackageDetailsViewModel : ObservableObject
 
     public bool HasTags => Tags.Count > 0;
 
-    // Capturas de tela não são fornecidas pelos provedores do WinProvision; o carrossel permanece oculto.
-    public IReadOnlyList<Bitmap> Screenshots { get; } = [];
-
+    // Capturas de tela não são fornecidas pelos provedores do WinProvision; a área mostra só o aviso.
     public bool HasScreenshots => false;
 
-    public string Description => Details?.Description ?? Package.Description ?? "Sem descrição disponível.";
+    public string Description => Details?.Description ?? Package.Description ?? NotAvailable;
 
     public string Publisher => Details?.Publisher ?? Package.Publisher ?? NotAvailable;
 
@@ -80,7 +79,9 @@ public sealed partial class PackageDetailsViewModel : ObservableObject
 
     public string VersionText => Details?.Version ?? Package.Version;
 
-    public string NewVersionText => Package.NewVersion ?? NotAvailable;
+    public string NewVersionText => Package.NewVersion ?? string.Empty;
+
+    public bool HasNewVersion => !string.IsNullOrWhiteSpace(Package.NewVersion);
 
     public string ProviderText => ProviderLabel(Package.Identity.ProviderId);
 
@@ -89,21 +90,33 @@ public sealed partial class PackageDetailsViewModel : ObservableObject
             ? string.Join(", ", sources.Select(source => source.Name))
             : Package.Source.Name;
 
-    // Textos fixos da interface, em pt-BR (equivalentes aos Label* do original).
+    // Rótulos fixos da interface, em pt-BR (equivalentes aos Label* do original).
+    public string LabelVersion => "Versão";
+    public string LabelNewVersion => "Nova versão";
+    public string LabelHomepage => "Página inicial";
+    public string LabelAuthor => "Autor";
+    public string LabelPublisher => "Editor";
+    public string LabelLicense => "Licença";
+    public string LabelSource => "Gerenciador de pacotes";
+    public string LabelPackageId => "ID do pacote";
+    public string LabelManifest => "Manifesto";
+    public string LabelInstallerType => "Tipo de instalador";
+    public string LabelInstallerUrl => "URL do instalador";
+    public string LabelInstallerHash => "SHA256 do instalador";
+    public string LabelLastDownload => "Último download";
+    public string LabelUpdateDate => "Última atualização";
+    public string LabelDependencies => "Dependências";
+    public string LabelReleaseNotes => "Notas da versão";
+    public string LabelReleaseNotesUrl => "URL das notas da versão";
+    public string LabelDownloadInstaller => "Baixar instalador";
+    public string LabelInstallerNotAvailable => "Instalador não disponível";
+    public string LabelNotAvailable => NotAvailable;
     public string LabelInstallationOptions => "Opções de instalação";
-
     public string LabelSave => "Salvar";
-
-    public string LabelContributorBanner =>
-        "Este pacote não tem capturas de tela. Os provedores do WinProvision Store não as fornecem.";
-
-    public string LabelContribute => "Abrir página do pacote";
-
     public string LabelMoreOptions => "Mais opções";
-
-    public string LabelPreviousScreenshot => "Captura anterior";
-
-    public string LabelNextScreenshot => "Próxima captura";
+    public string LabelLoading => "Carregando...";
+    public string LabelContributorBanner =>
+        "Este pacote não tem capturas de tela disponíveis no WinProvision Store.";
 
     /// <summary>Cuida das tags (provedor e licença) sempre que os detalhes mudam.</summary>
     partial void OnDetailsChanged(PackageDetails? value)
