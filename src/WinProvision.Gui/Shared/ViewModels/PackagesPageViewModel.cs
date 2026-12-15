@@ -765,11 +765,11 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
 
     public void UpdateHeaderTexts()
     {
-        NameHeaderText = "Nome";
-        IdHeaderText = "ID";
+        NameHeaderText = "Nome do Pacote";
+        IdHeaderText = "ID do Pacote";
         VersionHeaderText = "Versão";
         NewVersionHeaderText = "Nova versão";
-        SourceHeaderText = "Fonte";
+        SourceHeaderText = "Origem";
         InstallerHostHeaderText = "Host do instalador";
         DownloadSizeHeaderText = "Tamanho do download";
         ReleaseDateHeaderText = "Data de lançamento";

@@ -71,7 +71,7 @@ public abstract partial class AbstractPackagesPage : UserControl,
         // Botão Recarregar vem antes dos itens específicos de cada página
         if (!ViewModel.DisableReload)
         {
-            var reloadBtn = ViewModel.AddToolbarButton("arrow_sync_20_regular.svg", T("Reload"),
+            var reloadBtn = ViewModel.AddToolbarButton("avares://WinProvision.Gui/Assets/Symbols/arrow_clockwise_20_regular.svg", T("Reload"),
                 ViewModel.TriggerReload);
             UpdateReloadButtonTooltip(reloadBtn);
         }

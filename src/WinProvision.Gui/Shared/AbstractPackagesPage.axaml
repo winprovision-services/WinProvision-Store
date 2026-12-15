@@ -423,7 +423,7 @@
                             <Expander.Header>
                                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                     <controls:SvgIcon Grid.Column="0"
-                                                      Path="avares://WinProvision.Gui/Assets/Symbols/database_20_regular.svg"
+                                                      Path="avares://WinProvision.Gui/Assets/Symbols/library_20_regular.svg"
                                                       Width="16" Height="16"
                                                       VerticalAlignment="Center"/>
                                     <TextBlock Grid.Column="1"
@@ -780,7 +780,7 @@
                                         <DataTemplate x:DataType="pkg:PackageWrapper">
                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" VerticalAlignment="Center" Margin="4,0"
                                                   automation:AutomationProperties.Name="{Binding Package.Id}">
-                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Symbols/number_symbol_24_regular.svg"
+                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Symbols/tag_24_regular.svg"
                                                                   Width="24" Height="24" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="1" Text="{Binding Package.Id}" VerticalAlignment="Center"
                                                            TextTrimming="CharacterEllipsis"/>
@@ -796,7 +796,7 @@
                                         <DataTemplate x:DataType="pkg:PackageWrapper">
                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" VerticalAlignment="Center" Margin="4,0"
                                                   automation:AutomationProperties.Name="{Binding VersionAutomationName}">
-                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Symbols/tag_24_regular.svg"
+                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Symbols/branch_24_regular.svg"
                                                                   Width="24" Height="24" VerticalAlignment="Center"
                                                                   IsVisible="{Binding !InstalledVersionIsUnverified}"/>
                                                 <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Symbols/warning_24_filled.svg"

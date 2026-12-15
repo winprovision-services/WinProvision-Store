@@ -16,7 +16,9 @@ public sealed class PackageSourceLabel(string providerId, string name)
 
     public string Name { get; } = name;
 
-    public string AsString_DisplayName => Name;
+    public string AsString_DisplayName => Name == ProviderId
+        ? ProviderDisplayNames.For(ProviderId)
+        : $"{ProviderDisplayNames.For(ProviderId)}: {Name}";
 }
 
 /// <summary>Linha de pacote independente de provedor, montada a partir dos contratos do motor.</summary>
@@ -138,8 +140,8 @@ public sealed partial class PackageWrapper : ObservableObject
 
     /// <summary>Ícone Fluent (MIT) da fonte: Microsoft Store ou gerenciador comum.</summary>
     public string SourceIconPath =>
-        "avares://WinProvision.Gui/Assets/Icons/fluent/mcp/"
-        + (Package.Identity.ProviderId == WinProvision.Orchestration.ProviderIds.MicrosoftStore ? "apps_20_regular.svg" : "archive_multiple_20_regular.svg");
+        "avares://WinProvision.Gui/Assets/Symbols/"
+        + (Package.Identity.ProviderId == WinProvision.Orchestration.ProviderIds.MicrosoftStore ? "store_microsoft_24_regular.svg" : "arrow_download_24_regular.svg");
 
     public bool HasCustomIcon => false;
 

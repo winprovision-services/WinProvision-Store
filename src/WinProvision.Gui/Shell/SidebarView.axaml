@@ -12,6 +12,11 @@
              MinWidth="64">
 
     <UserControl.Styles>
+        <Style Selector="ListBoxItem.nav-item">
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="MinHeight" Value="0"/>
+        </Style>
         <Style Selector="ListBox TextBlock.nav-label">
             <Setter Property="IsVisible" Value="False"/>
         </Style>

@@ -37,7 +37,7 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
     {
         PageName = "DiscoverPackages",
         PageTitle = "Descobrir Pacotes",
-        IconName = Symbols + "box_search_24_regular.svg",
+        IconName = Symbols + "globe_search_24_regular.svg",
         DisableAutomaticPackageLoadOnStart = true,
         DisableFilterOnQueryChange = true,
         MegaQueryBlockEnabled = true,
@@ -65,8 +65,10 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
 
         // ── "Todas as origens" fica antes de "Recarregar" (ordem do UniGetUI) e abre o menu de origens ─
         Button? sourcesButton = null;
-        sourcesButton = vm.AddToolbarButton(Symbols + "database_20_regular.svg", "Todas as origens",
+        sourcesButton = vm.AddToolbarButton(Symbols + "library_20_regular.svg", "Todas as origens",
             () => ShowSourcesMenu(vm, sourcesButton!));
+        if (sourcesButton.Content is StackPanel sourcesContent)
+            sourcesContent.Children.Add(new Shared.Controls.SvgIcon { Path = Symbols + "chevron_down_16_regular.svg", Width = 12, Height = 12 });
         var sourcesEntry = vm.ToolbarEntries[^1];
         vm.ToolbarEntries.RemoveAt(vm.ToolbarEntries.Count - 1);
         vm.AddToolbarEntry(sourcesEntry, index: 0);

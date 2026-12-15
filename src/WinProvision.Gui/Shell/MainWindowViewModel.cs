@@ -54,16 +54,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
         // Barra lateral: seções principais no topo; Gerenciadores e Configurações no rodapé; LAN e Logs no menu "Mais".
         NavItems = new ObservableCollection<NavItem>(
         [
-            new NavItem("Discover", "Descobrir Pacotes", Symbol("box_search_24_regular.svg"), "BLOCO-32"),
-            new NavItem("Updates", "Atualizações", Symbol("arrow_circle_up_24_regular.svg"), "BLOCO-33"),
-            new NavItem("Installed", "Instalados", Symbol("box_checkmark_24_regular.svg"), "BLOCO-33"),
-            new NavItem("Bundles", "Coleções", Symbol("box_multiple_24_regular.svg"), "BLOCO-34"),
+            new NavItem("Discover", "Descobrir Pacotes", Symbol("globe_search_24_regular.svg"), "BLOCO-32"),
+            new NavItem("Updates", "Atualizações de Software", Symbol("arrow_sync_24_regular.svg"), "BLOCO-33"),
+            new NavItem("Installed", "Pacotes Instalados", Symbol("phone_desktop_24_regular.svg"), "BLOCO-33"),
+            new NavItem("Bundles", "Coleção de Pacotes", Symbol("box_arrow_up_24_regular.svg"), "BLOCO-34"),
             new NavItem("Provisioning", "Provisionamento", Symbol("document_24_regular.svg"), "BLOCO-35"),
         ]);
         FooterNavItems = new ObservableCollection<NavItem>(
         [
             new NavItem("Settings", "Configurações", Symbol("settings_24_regular.svg"), "BLOCO-36"),
-            new NavItem("Managers", "Gerenciadores", Symbol("toolbox_24_regular.svg"), "BLOCO-35"),
+            new NavItem("Managers", "Gerenciadores de Pacotes", Symbol("arrow_sync_circle_24_regular.svg"), "BLOCO-35"),
         ]);
         MoreNavItems = new ObservableCollection<NavItem>(
         [
