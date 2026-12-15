@@ -190,6 +190,48 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.False(SettingCatalog.Validate(new AppSettings { SchemaVersion = 99 }).IsSuccess);
     }
 
+    [Fact]
+    public void ReleaseApiUrlAndGitHubClientIdAcceptValidValuesAndClearOnEmpty()
+    {
+        var settings = Apply(new AppSettings(),
+            ("update.releaseApiUrl", "https://api.github.com/repos/owner/repo/releases/latest"),
+            ("backup.githubClientId", "Iv1.abc123"));
+
+        Assert.Equal("https://api.github.com/repos/owner/repo/releases/latest", settings.AutoUpdate.ReleaseApiUrl);
+        Assert.Equal("Iv1.abc123", settings.CloudBackup.GitHubClientId);
+
+        var cleared = Apply(settings, ("update.releaseApiUrl", ""), ("backup.githubClientId", "  "));
+        Assert.Null(cleared.AutoUpdate.ReleaseApiUrl);
+        Assert.Null(cleared.CloudBackup.GitHubClientId);
+    }
+
+    [Fact]
+    public void ReleaseApiUrlMustBeAbsoluteHttpsAndClientIdMustBeAlphanumeric()
+    {
+        var settings = new AppSettings();
+
+        Assert.False(TryApply(settings, "update.releaseApiUrl", "http://api.github.com/releases/latest").IsSuccess);
+        Assert.False(TryApply(settings, "update.releaseApiUrl", "/relativo/latest").IsSuccess);
+        Assert.False(TryApply(settings, "backup.githubClientId", "id com espaço").IsSuccess);
+        Assert.False(TryApply(settings, "backup.githubClientId", new string('a', 65)).IsSuccess);
+    }
+
+    [Fact]
+    public async Task NewSettingsSurviveSaveAndLoad()
+    {
+        var store = new JsonSettingsStore(SettingsFile);
+        var settings = Apply(new AppSettings(),
+            ("update.releaseApiUrl", "https://example.invalid/latest"),
+            ("backup.githubClientId", "Iv1.xyz"));
+
+        Assert.True((await store.SaveAsync(settings)).IsSuccess);
+        var loaded = await store.LoadAsync();
+
+        Assert.True(loaded.IsSuccess);
+        Assert.Equal("https://example.invalid/latest", loaded.Value!.AutoUpdate.ReleaseApiUrl);
+        Assert.Equal("Iv1.xyz", loaded.Value.CloudBackup.GitHubClientId);
+    }
+
     private static AppSettings Apply(AppSettings start, params (string Key, string Value)[] changes)
     {
         var current = start;

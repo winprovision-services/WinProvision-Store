@@ -40,14 +40,14 @@ public static class CliHelp
           winprovision schedule run <tarefa> [--background] [--json]
           Tarefas: CheckUpdates, AutoUpdatePackages, SelfUpdate, CloudBackup, CleanupCache.
 
-        Atualização do WinProvision (URL de releases em WINPROVISION_RELEASE_API; SHA-256 obrigatório):
+        Atualização do WinProvision (URL de releases em WINPROVISION_RELEASE_API ou config update.releaseApiUrl; SHA-256 obrigatório):
           winprovision self-update [--check|--apply] [--json]
 
         Backup (configurações, perfis e pacotes; o token do GitHub fica no DPAPI, nunca no backup):
           winprovision backup local push|pull|list|status [--file <caminho>] [--json]
           winprovision backup gist login [--pat] [--json]     (--pat lê o token da entrada padrão)
           winprovision backup gist logout|push|pull|list|status [--json]
-          Login por navegador exige WINPROVISION_GITHUB_CLIENT_ID (OAuth App com Device Flow).
+          Login por navegador exige WINPROVISION_GITHUB_CLIENT_ID ou config backup.githubClientId (OAuth App com Device Flow).
 
         Distribuição LAN (protocolo LocalSend v2; envio e pull conferidos por SHA-256):
           winprovision lan peers [--json]                       (descobre peers por cerca de 3 s)

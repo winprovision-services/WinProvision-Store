@@ -49,6 +49,12 @@ public static class SettingCatalog
         Define("cloudBackup.gistId","Identificador do Gist de backup (hexadecimal). Vazio limpa o valor.",
             s => s.CloudBackup.GistId, ParseGistId,
             (s, v) => s with { CloudBackup = s.CloudBackup with { GistId = v } }, v => v ?? string.Empty),
+        Define("update.releaseApiUrl", "URL HTTPS de releases/latest do GitHub para self-update. Vazio limpa o valor.",
+            s => s.AutoUpdate.ReleaseApiUrl, ParseReleaseApiUrl,
+            (s, v) => s with { AutoUpdate = s.AutoUpdate with { ReleaseApiUrl = v } }, v => v ?? string.Empty),
+        Define("backup.githubClientId", "Client ID público do OAuth App (Device Flow) para login no GitHub. Vazio limpa o valor.",
+            s => s.CloudBackup.GitHubClientId, ParseGitHubClientId,
+            (s, v) => s with { CloudBackup = s.CloudBackup with { GitHubClientId = v } }, v => v ?? string.Empty),
     ];
 
     public static IReadOnlyList<SettingDefinition> All => Definitions;
@@ -162,6 +168,30 @@ public static class SettingCatalog
         return isHex
             ? OperationResults.Ok<string?>(value)
             : OperationResults.Fail<string?>(OperationErrorCode.InvalidArgument, "use hexadecimal, com até 64 caracteres.");
+    }
+
+    private static OperationResult<string?> ParseReleaseApiUrl(string raw)
+    {
+        var value = raw.Trim();
+        if (value.Length == 0)
+            return OperationResults.Ok<string?>(null);
+
+        return Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
+            ? OperationResults.Ok<string?>(value)
+            : OperationResults.Fail<string?>(OperationErrorCode.InvalidArgument, "use uma URL HTTPS absoluta.");
+    }
+
+    private static OperationResult<string?> ParseGitHubClientId(string raw)
+    {
+        var value = raw.Trim();
+        if (value.Length == 0)
+            return OperationResults.Ok<string?>(null);
+
+        // Client IDs do GitHub são alfanuméricos (ex.: Iv1.xxxx); aceita-se também '.', '_' e '-' por segurança.
+        var isValid = value.Length <= 64 && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-');
+        return isValid
+            ? OperationResults.Ok<string?>(value)
+            : OperationResults.Fail<string?>(OperationErrorCode.InvalidArgument, "use um client ID alfanumérico, com até 64 caracteres.");
     }
 
     private static string FormatBool(bool value) => value ? "true" : "false";

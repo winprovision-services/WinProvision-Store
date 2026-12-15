@@ -117,5 +117,5 @@ public sealed class UnconfiguredReleaseFeed : IReleaseFeed
 {
     public Task<OperationResult<ReleaseFetch>> FetchLatestAsync(string? etag, CancellationToken cancellationToken = default) =>
         Task.FromResult(OperationResults.Fail<ReleaseFetch>(OperationErrorCode.NotSupported,
-            "URL de releases não configurada: defina a variável de ambiente WINPROVISION_RELEASE_API com a URL HTTPS de releases/latest."));
+            "URL de releases não configurada: defina a variável de ambiente WINPROVISION_RELEASE_API ou a configuração update.releaseApiUrl com a URL HTTPS de releases/latest."));
 }

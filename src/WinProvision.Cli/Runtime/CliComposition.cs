@@ -1,5 +1,6 @@
 using WinProvision.Core.Download;
 using WinProvision.Contracts.Scheduling;
+using WinProvision.Contracts.Settings;
 using WinProvision.Contracts.Updates;
 using WinProvision.Core.Process;
 using WinProvision.Core.WindowsApi;
@@ -145,7 +146,7 @@ public static class CliComposition
             new UserNotificationStateProbe(),
             new ShellNotificationSink(TimeSpan.FromSeconds(8)));
         var releaseHttp = new HttpClient();
-        var releaseApi = Environment.GetEnvironmentVariable("WINPROVISION_RELEASE_API");
+        var releaseApi = ResolveSetting("WINPROVISION_RELEASE_API", settings, s => s.AutoUpdate.ReleaseApiUrl);
         IReleaseFeed releaseFeed = Uri.TryCreate(releaseApi, UriKind.Absolute, out var releaseUri) && releaseUri.Scheme == Uri.UriSchemeHttps
             ? new GitHubReleaseFeed(releaseHttp, releaseUri)
             : new UnconfiguredReleaseFeed();
@@ -168,7 +169,7 @@ public static class CliComposition
             Path.Combine(userData, "update"),
             notifications);
 
-        // Backup em nuvem/local (BLOCO-25). Token no DPAPI; o Gist é privado; client_id do OAuth vem do ambiente.
+        // Backup em nuvem/local (BLOCO-25). Token no DPAPI; o Gist é privado; client_id do OAuth vem do ambiente ou de settings.
         var backupHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
         var secrets = new DpapiSecureSettingsStore(Path.Combine(userData, "secure.dat"), new DpapiDataProtector());
         var backupLocations = new CloudBackupLocations(
@@ -181,7 +182,7 @@ public static class CliComposition
             secrets,
             new CliPackageBackupSource(packages),
             new GitHubGistClient(backupHttp, new Uri("https://api.github.com/")),
-            new GitHubDeviceAuthClient(backupHttp, Environment.GetEnvironmentVariable("WINPROVISION_GITHUB_CLIENT_ID") ?? string.Empty, new Uri("https://github.com/")),
+            new GitHubDeviceAuthClient(backupHttp, ResolveSetting("WINPROVISION_GITHUB_CLIENT_ID", settings, s => s.CloudBackup.GitHubClientId) ?? string.Empty, new Uri("https://github.com/")),
             new LocalBackupManager(backupLocations.SnapshotDirectory),
             backupLocations,
             typeof(CliComposition).Assembly.GetName().Version?.ToString() ?? "0.0.0");
@@ -211,5 +212,19 @@ public static class CliComposition
             selfUpdater,
             cloudBackup,
             lan);
+    }
+
+    /// <summary>
+    /// Variável de ambiente tem prioridade; sem ela, usa o valor de <c>settings.json</c>. Ausência de ambos (ou
+    /// arquivo ilegível) resulta em <c>null</c>, que mantém o recurso desabilitado com mensagem clara.
+    /// </summary>
+    private static string? ResolveSetting(string environmentName, JsonSettingsStore settings, Func<AppSettings, string?> read)
+    {
+        var fromEnvironment = Environment.GetEnvironmentVariable(environmentName);
+        if (!string.IsNullOrWhiteSpace(fromEnvironment))
+            return fromEnvironment.Trim();
+
+        var loaded = settings.LoadAsync().GetAwaiter().GetResult();
+        return loaded.IsSuccess && loaded.Value is not null ? read(loaded.Value) : null;
     }
 }

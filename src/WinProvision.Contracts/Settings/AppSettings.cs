@@ -61,6 +61,12 @@ public sealed record AutoUpdateSettings
 
     /// <summary>Intervalo mínimo entre verificações, em horas (1 a 720).</summary>
     public int IntervalHours { get; set; } = 24;
+
+    /// <summary>
+    /// URL HTTPS de <c>releases/latest</c> da API do GitHub (chave <c>update.releaseApiUrl</c>). <c>null</c> desabilita
+    /// a atualização do aplicativo. A variável <c>WINPROVISION_RELEASE_API</c>, quando definida, tem prioridade.
+    /// </summary>
+    public string? ReleaseApiUrl { get; set; }
 }
 
 /// <summary>Notificações nativas do Windows (BLOCO-22).</summary>
@@ -87,4 +93,10 @@ public sealed record CloudBackupSettings
 {
     /// <summary>Identificador do Gist privado usado no backup; <c>null</c> quando ainda não criado.</summary>
     public string? GistId { get; set; }
+
+    /// <summary>
+    /// Client ID público do OAuth App com Device Flow (chave <c>backup.githubClientId</c>). Não é segredo. A variável
+    /// <c>WINPROVISION_GITHUB_CLIENT_ID</c>, quando definida, tem prioridade.
+    /// </summary>
+    public string? GitHubClientId { get; set; }
 }

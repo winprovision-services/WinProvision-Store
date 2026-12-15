@@ -155,7 +155,7 @@ public sealed class GitHubDeviceAuthClient(HttpClient http, string clientId, Uri
         ArgumentNullException.ThrowIfNull(onPrompt);
         if (string.IsNullOrWhiteSpace(clientId))
             return OperationResults.Fail<string>(OperationErrorCode.NotSupported,
-                "login por navegador indisponível: defina WINPROVISION_GITHUB_CLIENT_ID ou use 'backup gist login --pat'.");
+                "login por navegador indisponível: defina WINPROVISION_GITHUB_CLIENT_ID ou a configuração backup.githubClientId, ou use 'backup gist login --pat'.");
 
         try
         {
