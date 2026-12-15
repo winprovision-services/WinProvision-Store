@@ -57,7 +57,8 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
         InitializeCommands();
         PageName = data.PageName ?? "";
         PageTitle = data.PageTitle ?? "";
-        PageIconPath = IconFolder + (data.IconName ?? "search") + ".svg";
+        // IconName já traz o arquivo completo (ex.: "search_20_regular.svg"); sem ele, o ícone do cabeçalho não aparece.
+        PageIconPath = IconFolder + (data.IconName ?? "search_20_regular.svg");
         DisableFilterOnQueryChange = data.DisableFilterOnQueryChange;
         MegaQueryBoxEnabled = data.MegaQueryBlockEnabled;
         DisableReload = data.DisableReload;

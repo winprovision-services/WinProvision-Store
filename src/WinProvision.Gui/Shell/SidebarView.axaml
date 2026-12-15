@@ -1,5 +1,6 @@
 <!-- Porte adaptado de UniGetUI.Avalonia.Views.SidebarView — Copyright (c) 2025 Martí Climent — MIT License.
-     Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-31). -->
+     Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-31).
+     BLOCO-32-FIX: rodapé com Gerenciadores, Configurações e o menu "Mais" (LAN e Logs). -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:automation="clr-namespace:Avalonia.Automation;assembly=Avalonia.Controls"
@@ -27,48 +28,98 @@
         </Style>
     </UserControl.Styles>
 
-    <ListBox x:Name="NavListBox"
-             ItemsSource="{Binding NavItems}"
-             SelectedItem="{Binding SelectedNav, Mode=TwoWay}"
-             Classes.labels="{Binding SidebarLabelsVisible}"
-             SelectionMode="Single"
-             KeyboardNavigation.TabNavigation="Continue"
-             Background="Transparent"
-             BorderThickness="0"
-             Padding="8,10,8,0"
-             automation:AutomationProperties.AccessibilityView="Control"
-             automation:AutomationProperties.Name="Navegação">
-        <ListBox.ItemsPanel>
-            <ItemsPanelTemplate>
-                <StackPanel/>
-            </ItemsPanelTemplate>
-        </ListBox.ItemsPanel>
-        <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:NavItem">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="8,8"
-                      ToolTip.Tip="{Binding Title}"
-                      automation:AutomationProperties.Name="{Binding Title}">
-                    <controls:SvgIcon Grid.Column="0"
-                                      Path="{Binding IconPath}"
-                                      Width="24" Height="24"
-                                      VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="1"
-                               Classes="nav-label"
-                               Text="{Binding Title}"
-                               FontSize="14"
-                               VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2"
-                               Classes="nav-badge"
-                               Text="{Binding BadgeText}"
-                               Background="{Binding BadgeBackground}"
-                               Foreground="White"
-                               FontSize="11"
-                               FontWeight="SemiBold"
-                               Padding="6,1"
+    <UserControl.Resources>
+        <!-- Um único modelo de item, compartilhado pela lista principal e pelo rodapé. -->
+        <DataTemplate x:Key="NavItemTemplate" x:DataType="vm:NavItem">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="8,8"
+                  ToolTip.Tip="{Binding Title}"
+                  automation:AutomationProperties.Name="{Binding Title}">
+                <controls:SvgIcon Grid.Column="0"
+                                  Path="{Binding IconPath}"
+                                  Width="24" Height="24"
+                                  VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1"
+                           Classes="nav-label"
+                           Text="{Binding Title}"
+                           FontSize="14"
+                           VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="2"
+                           Classes="nav-badge"
+                           Text="{Binding BadgeText}"
+                           Background="{Binding BadgeBackground}"
+                           Foreground="White"
+                           FontSize="11"
+                           FontWeight="SemiBold"
+                           Padding="6,1"
+                           VerticalAlignment="Center"
+                           automation:AutomationProperties.Name="{Binding BadgeText}"/>
+            </Grid>
+        </DataTemplate>
+
+        <ItemsPanelTemplate x:Key="NavItemsPanel">
+            <StackPanel/>
+        </ItemsPanelTemplate>
+    </UserControl.Resources>
+
+    <Grid RowDefinitions="*,Auto">
+
+        <!-- Seções principais. A seleção vem de SelectedNav (OneWay): quem muda a seleção é o código-behind. -->
+        <ListBox Grid.Row="0" x:Name="NavListBox"
+                 ItemsSource="{Binding NavItems}"
+                 SelectedItem="{Binding SelectedNav, Mode=OneWay}"
+                 Classes.labels="{Binding SidebarLabelsVisible}"
+                 SelectionChanged="NavListBox_SelectionChanged"
+                 SelectionMode="Single"
+                 KeyboardNavigation.TabNavigation="Continue"
+                 ItemTemplate="{StaticResource NavItemTemplate}"
+                 ItemsPanel="{StaticResource NavItemsPanel}"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 Padding="8,10,8,0"
+                 automation:AutomationProperties.AccessibilityView="Control"
+                 automation:AutomationProperties.Name="Navegação"/>
+
+        <!-- Rodapé: Gerenciadores, Configurações e o menu Mais (LAN e Logs). -->
+        <StackPanel Grid.Row="1" Margin="8,0,8,12" Spacing="2">
+            <ListBox x:Name="FooterListBox"
+                     ItemsSource="{Binding FooterNavItems}"
+                     SelectedItem="{Binding SelectedNav, Mode=OneWay}"
+                     Classes.labels="{Binding SidebarLabelsVisible}"
+                     SelectionChanged="FooterListBox_SelectionChanged"
+                     SelectionMode="Single"
+                     KeyboardNavigation.TabNavigation="Continue"
+                     ItemTemplate="{StaticResource NavItemTemplate}"
+                     ItemsPanel="{StaticResource NavItemsPanel}"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Padding="0"
+                     automation:AutomationProperties.Name="Rodapé da navegação"/>
+
+            <Button x:Name="MoreButton"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    CornerRadius="6"
+                    Padding="4,2"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
+                    Click="MoreButton_Click"
+                    automation:AutomationProperties.Name="Mais"
+                    ToolTip.Tip="Mais">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="8,8">
+                    <TextBlock Grid.Column="0"
+                               Text="···"
+                               FontSize="20"
+                               Width="24"
+                               TextAlignment="Center"
                                VerticalAlignment="Center"
-                               automation:AutomationProperties.Name="{Binding BadgeText}"/>
+                               automation:AutomationProperties.AccessibilityView="Raw"/>
+                    <TextBlock Grid.Column="1"
+                               Text="Mais"
+                               FontSize="14"
+                               VerticalAlignment="Center"
+                               IsVisible="{Binding SidebarLabelsVisible}"/>
                 </Grid>
-            </DataTemplate>
-        </ListBox.ItemTemplate>
-    </ListBox>
+            </Button>
+        </StackPanel>
+    </Grid>
 </UserControl>

@@ -12,19 +12,33 @@ public sealed class MainWindowViewModelTests
     private static MultiProviderOrchestrator NewOrchestrator(OperationHistory? history = null)
         => new(new ProviderRegistry(), history);
 
+    /// <summary>Todas as seções: topo, rodapé e menu "Mais", na ordem em que aparecem na barra lateral.</summary>
+    private static List<NavItem> AllSections(MainWindowViewModel vm) =>
+        [.. vm.NavItems, .. vm.FooterNavItems, .. vm.MoreNavItems];
+
     [Fact]
-    public void NavigationExposesEveryPlannedPageInRoadmapOrder()
+    public void NavigationExposesEveryPlannedPageInSidebarOrder()
     {
         using var orchestrator = NewOrchestrator();
         var vm = new MainWindowViewModel(orchestrator);
 
         Assert.Equal(
-            ["Discover", "Updates", "Installed", "Bundles", "Provisioning", "Managers", "Lan", "Logs", "Settings"],
-            vm.NavItems.Select(item => item.Key).ToArray());
+            ["Discover", "Updates", "Installed", "Bundles", "Provisioning", "Managers", "Settings", "Lan", "Logs"],
+            AllSections(vm).Select(item => item.Key).ToArray());
 
         Assert.Equal(
-            ["BLOCO-32", "BLOCO-33", "BLOCO-33", "BLOCO-34", "BLOCO-35", "BLOCO-35", "BLOCO-35", "BLOCO-35", "BLOCO-36"],
-            vm.NavItems.Select(item => item.PlannedBlock).ToArray());
+            ["BLOCO-32", "BLOCO-33", "BLOCO-33", "BLOCO-34", "BLOCO-35", "BLOCO-35", "BLOCO-36", "BLOCO-35", "BLOCO-35"],
+            AllSections(vm).Select(item => item.PlannedBlock).ToArray());
+    }
+
+    [Fact]
+    public void FooterHoldsManagersAndSettingsAndMoreHoldsLanAndLogs()
+    {
+        using var orchestrator = NewOrchestrator();
+        var vm = new MainWindowViewModel(orchestrator);
+
+        Assert.Equal(["Managers", "Settings"], vm.FooterNavItems.Select(item => item.Key).ToArray());
+        Assert.Equal(["Lan", "Logs"], vm.MoreNavItems.Select(item => item.Key).ToArray());
     }
 
     [Fact]
@@ -43,7 +57,7 @@ public sealed class MainWindowViewModelTests
         using var orchestrator = NewOrchestrator();
         var vm = new MainWindowViewModel(orchestrator);
 
-        vm.SelectedNav = vm.NavItems.Single(item => item.Key == "Settings");
+        vm.SelectNav(AllSections(vm).Single(item => item.Key == "Settings"));
 
         Assert.Equal("Configurações", vm.CurrentPageTitle);
         Assert.Contains("BLOCO-36", vm.CurrentPageNote);

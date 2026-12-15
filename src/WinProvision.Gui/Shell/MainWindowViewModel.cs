@@ -33,6 +33,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         _orchestrator = orchestrator;
         _globalSearchTarget = globalSearchTarget;
+        // Barra lateral: seções principais no topo; Gerenciadores e Configurações no rodapé; LAN e Logs no menu "Mais".
         NavItems = new ObservableCollection<NavItem>(
         [
             new NavItem("Discover", "Descobrir", Icon("search_20_regular.svg"), "BLOCO-32"),
@@ -40,10 +41,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
             new NavItem("Installed", "Instalados", Icon("apps_20_regular.svg"), "BLOCO-33"),
             new NavItem("Bundles", "Coleções", Icon("collections_20_regular.svg"), "BLOCO-34"),
             new NavItem("Provisioning", "Provisionamento", Icon("document_20_regular.svg"), "BLOCO-35"),
+        ]);
+        FooterNavItems = new ObservableCollection<NavItem>(
+        [
             new NavItem("Managers", "Gerenciadores", Icon("archive_multiple_20_regular.svg"), "BLOCO-35"),
+            new NavItem("Settings", "Configurações", Icon("settings_20_regular.svg"), "BLOCO-36"),
+        ]);
+        MoreNavItems = new ObservableCollection<NavItem>(
+        [
             new NavItem("Lan", "LAN", Icon("globe_20_regular.svg"), "BLOCO-35"),
             new NavItem("Logs", "Logs", Icon("document_search_20_regular.svg"), "BLOCO-35"),
-            new NavItem("Settings", "Configurações", Icon("settings_20_regular.svg"), "BLOCO-36"),
         ]);
         _selectedNav = NavItems[0];
         Operations = new ObservableCollection<OperationItemViewModel>();
@@ -51,6 +58,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     public ObservableCollection<NavItem> NavItems { get; }
+
+    /// <summary>Itens fixos no rodapé da barra lateral (Gerenciadores, Configurações).</summary>
+    public ObservableCollection<NavItem> FooterNavItems { get; }
+
+    /// <summary>Itens do menu "Mais" (LAN, Logs).</summary>
+    public ObservableCollection<NavItem> MoreNavItems { get; }
 
     public ObservableCollection<OperationItemViewModel> Operations { get; }
 
@@ -136,6 +149,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     };
 
     public bool OperationsPanelHasItems => Operations.Count > 0;
+
+    /// <summary>Seleciona uma seção, vinda da barra lateral ou do menu "Mais".</summary>
+    public void SelectNav(NavItem item) => SelectedNav = item;
 
     /// <summary>Enter na busca global: abre a página Descobrir e envia a consulta digitada.</summary>
     public void SubmitGlobalSearch()

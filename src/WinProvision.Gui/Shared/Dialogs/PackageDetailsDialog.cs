@@ -1,5 +1,6 @@
 // Janela de detalhes de um pacote (BLOCO-34). Somente leitura; escrita para o WinProvision,
 // com a mesma finalidade do PackageDetailsWindow do UniGetUI (inspirado, sem cópia de código).
+// BLOCO-32-FIX: o conteúdo foi extraído para BuildContent, reutilizado pelo painel de detalhes da página Descobrir.
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -24,6 +25,32 @@ public static class PackageDetailsDialog
             CanResize = false,
             WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
         };
+
+        var close = new Button { Content = "Fechar", MinWidth = 96, HorizontalAlignment = HorizontalAlignment.Right };
+        close.Click += (_, _) => window.Close();
+
+        var content = BuildContent(package);
+        content.Children.Add(close);
+        window.Content = new StackPanel
+        {
+            Margin = new Thickness(20),
+            Spacing = 16,
+            Children = { content },
+        };
+
+        if (owner is null)
+        {
+            window.Show();
+            return Task.CompletedTask;
+        }
+
+        return window.ShowDialog(owner);
+    }
+
+    /// <summary>Campos e descrição do pacote, sem botões. Usado pela janela e pelo painel de detalhes.</summary>
+    public static StackPanel BuildContent(PackageRow package)
+    {
+        ArgumentNullException.ThrowIfNull(package);
 
         var grid = new Grid
         {
@@ -54,12 +81,8 @@ public static class PackageDetailsDialog
             grid.Children.Add(value);
         }
 
-        var close = new Button { Content = "Fechar", MinWidth = 96, HorizontalAlignment = HorizontalAlignment.Right };
-        close.Click += (_, _) => window.Close();
-
-        window.Content = new StackPanel
+        return new StackPanel
         {
-            Margin = new Thickness(20),
             Spacing = 16,
             Children =
             {
@@ -69,17 +92,8 @@ public static class PackageDetailsDialog
                     Text = string.IsNullOrWhiteSpace(package.Description) ? "Sem descrição disponível." : package.Description,
                     TextWrapping = TextWrapping.Wrap,
                 },
-                close,
             },
         };
-
-        if (owner is null)
-        {
-            window.Show();
-            return Task.CompletedTask;
-        }
-
-        return window.ShowDialog(owner);
     }
 
     private static string Or(string? value) => string.IsNullOrWhiteSpace(value) ? "—" : value;

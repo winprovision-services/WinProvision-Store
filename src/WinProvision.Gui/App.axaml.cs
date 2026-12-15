@@ -120,9 +120,7 @@ public partial class App : Application
                 }
             };
 
-            // Backdrop Mica no Windows 11: as superfícies translúcidas do WindowsMicaStyles precisam dele.
-            if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
-                window.TransparencyLevelHint = [WindowTransparencyLevel.Mica];
+            // O backdrop Mica é pedido no próprio MainWindow.axaml (TransparencyLevelHint="Mica"), junto do WindowsMicaStyles.
 
             desktop.MainWindow = window;
             desktop.ShutdownRequested += (_, _) =>

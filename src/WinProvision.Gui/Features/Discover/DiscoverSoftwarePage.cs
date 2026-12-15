@@ -1,8 +1,15 @@
 // Estrutura inspirada em UniGetUI.Avalonia.Views.SoftwarePages.DiscoverSoftwarePage — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-32c).
 // Sem categorias nem catálogo: a página busca no MultiProviderOrchestrator e instala a seleção.
-// Detalhes e opções de instalação abrem em diálogos próprios (BLOCO-34).
-
+// Detalhes e opções de instalação abrem em diálogos próprios (BLOCO-34); o painel de detalhes reutiliza o mesmo conteúdo.
+// BLOCO-32-FIX: toolbar completa, busca central quando vazia e painel de detalhes, como no UniGetUI.
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input.Platform;
+using Avalonia.Platform.Storage;
+using WinProvision.Engine.Base.Bundles;
+using WinProvision.Gui.Features.Bundles;
 using WinProvision.Gui.Shared;
 using WinProvision.Gui.Shared.Dialogs;
 using WinProvision.Gui.Shared.Models;
@@ -22,15 +29,19 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
     /// <summary>Disparado depois de cada instalação, para o shell atualizar a barra de operações.</summary>
     public event Action? OperationFinished;
 
+    /// <summary>A página Descobrir tem painel de detalhes lateral (botão no canto inferior direito).</summary>
+    protected override bool SupportsDetailsPane => true;
+
     private static PackagesPageData CreateData(DiscoverPackagesService service) => new()
     {
         PageName = "DiscoverPackages",
-        PageTitle = "Descobrir",
+        PageTitle = "Descobrir Pacotes",
         IconName = "search_20_regular.svg",
         DisableAutomaticPackageLoadOnStart = true,
         DisableFilterOnQueryChange = true,
+        MegaQueryBlockEnabled = true,
         LoadRows = (query, cancellationToken) => service.SearchAsync(query, cancellationToken),
-        NoPackages_BackgroundText = "Pesquise um pacote na barra superior",
+        NoPackages_BackgroundText = "Procure por pacotes para começar",
         NoPackages_SubtitleText_Base = "Os resultados de todos os provedores aparecem aqui",
         MainSubtitle_StillLoading = "Pesquisando nos provedores",
         NoMatches_BackgroundText = "Nenhum pacote encontrado para esta busca",
@@ -45,9 +56,33 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
 
     protected override void GenerateToolBar(PackagesPageViewModel vm)
     {
+        // ── Botão principal: instalar a seleção ──────────────────────────────
         SetMainButtonState(enabled: true, showDropdown: false);
         SetMainButton("arrow_import_20_regular.svg", "Instalar seleção", () => _ = InstallSelectionAsync());
         EnableMainButtonWhenPackagesChecked();
+
+        // ── "Todas as origens" fica antes de "Recarregar" (ordem do UniGetUI) ─
+        // Abre o painel de filtros, onde a árvore de fontes (gerenciador → fonte) fica disponível.
+        vm.AddToolbarButton("globe_20_regular.svg", "Todas as origens",
+            () => vm.IsFilterPaneOpen = !vm.IsFilterPaneOpen);
+        var sourcesEntry = vm.ToolbarEntries[^1];
+        vm.ToolbarEntries.RemoveAt(vm.ToolbarEntries.Count - 1);
+        vm.AddToolbarEntry(sourcesEntry, index: 0);
+        vm.AddToolbarSeparator(index: 1);
+
+        // ── Opções de instalação, instalação manual, detalhes e coleção ───────
+        vm.AddToolbarSeparator();
+        EnableWhen(vm.AddToolbarButton("settings_20_regular.svg", "Opções de instalação",
+            () => _ = ShowInstallationOptionsForPackage(SelectedItem)), () => HasSelectedItem);
+        vm.AddToolbarSeparator();
+        EnableWhen(vm.AddToolbarButton("open_16_regular.svg", "Instalação manual",
+            () => _ = ManualInstallAsync(SelectedItem)), () => HasSelectedItem);
+        vm.AddToolbarSeparator();
+        EnableWhen(vm.AddToolbarButton("info_20_regular.svg", "Detalhes (i)",
+            () => _ = ShowDetailsForPackage(SelectedItem), showLabel: false), () => HasSelectedItem);
+        vm.AddToolbarSeparator();
+        EnableWhen(vm.AddToolbarButton("collections_add_20_regular.svg", "Adicionar à coleção",
+            () => _ = ExportSelectionToBundleAsync(vm)), () => HasCheckedPackages);
     }
 
     protected override void PerformMainPackageAction(PackageRow? package)
@@ -55,6 +90,14 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
         if (package is not null)
             _ = InstallAsync([package]);
     }
+
+    protected override Control? CreateDetailsPaneView(PackageRow package) =>
+        new ScrollViewer
+        {
+            Padding = new Thickness(16),
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Content = PackageDetailsDialog.BuildContent(package),
+        };
 
     protected override Task ShowDetailsForPackage(PackageRow? package) =>
         package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package);
@@ -98,5 +141,82 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
         {
             OperationFinished?.Invoke();
         }
+    }
+
+    /// <summary>Copia o comando de instalação manual do provedor e mostra as instruções.</summary>
+    private async Task ManualInstallAsync(PackageRow? package)
+    {
+        if (package is null)
+            return;
+
+        var command = ManualInstallCommand(package);
+        if (command is null)
+        {
+            await MessageDialog.ShowAsync(this, "Instalação manual",
+                "Este provedor não oferece instalação manual por comando.");
+            return;
+        }
+
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard is not null)
+        {
+            await clipboard.SetTextAsync(command);
+            await MessageDialog.ShowAsync(this, "Instalação manual",
+                $"O comando foi copiado. Execute-o no terminal:\n\n{command}");
+            return;
+        }
+
+        await MessageDialog.ShowAsync(this, "Instalação manual", $"Execute no terminal:\n\n{command}");
+    }
+
+    private static string? ManualInstallCommand(PackageRow package) => package.Identity.ProviderId switch
+    {
+        "winget" => $"winget install --id {package.Id} --exact",
+        "msstore" => $"winget install --id {package.Id} --exact --source msstore",
+        "choco" => $"choco install {package.Id}",
+        _ => null,
+    };
+
+    /// <summary>Salva os pacotes marcados como uma coleção (.ubundle ou .json do winget), como na página Coleções.</summary>
+    private async Task ExportSelectionToBundleAsync(PackagesPageViewModel vm)
+    {
+        var rows = vm.FilteredPackages.GetCheckedPackages().Select(wrapper => wrapper.Package).ToList();
+        var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
+        if (rows.Count == 0 || storage is null)
+            return;
+
+        var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Adicionar à coleção",
+            SuggestedFileName = "colecao.ubundle",
+            DefaultExtension = "ubundle",
+            FileTypeChoices =
+            [
+                new FilePickerFileType("Coleção WinProvision/UniGetUI") { Patterns = ["*.ubundle"] },
+                new FilePickerFileType("JSON do winget") { Patterns = ["*.json"] },
+            ],
+        });
+        if (file is null)
+            return;
+
+        var format = file.Name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+            ? BundleFormat.Winget
+            : BundleFormat.UniGetUI;
+        var (bytes, skipped) = BundlesService.Serialize(rows, format);
+
+        try
+        {
+            await using var stream = await file.OpenWriteAsync();
+            await stream.WriteAsync(bytes);
+        }
+        catch (IOException ex)
+        {
+            await MessageDialog.ShowAsync(this, "Adicionar à coleção", $"Não foi possível salvar a coleção: {ex.Message}");
+            return;
+        }
+
+        if (skipped > 0)
+            await MessageDialog.ShowAsync(this, "Adicionar à coleção",
+                $"{skipped} pacote(s) não puderam ser incluídos no formato escolhido.");
     }
 }

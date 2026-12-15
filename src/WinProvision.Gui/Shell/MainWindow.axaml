@@ -18,6 +18,8 @@
         Width="1450"
         MinWidth="700"
         MinHeight="500"
+        TransparencyLevelHint="Mica"
+        Background="Transparent"
         WindowDecorations="BorderOnly"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="-1">
