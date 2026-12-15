@@ -29,3 +29,9 @@ public interface IPackageDetailsProvider
     /// <summary>Versions available from the provider, in the order the provider reports them (newest first for WinGet).</summary>
     Task<OperationResult<IReadOnlyList<string>>> ListVersionsAsync(PackageIdentity identity, CancellationToken cancellationToken = default);
 }
+
+/// <summary>Optional capability: downloads the installer of a package without installing it.</summary>
+public interface IPackageInstallerDownloader
+{
+    Task<OperationResult> DownloadInstallerAsync(PackageIdentity identity, string directory, CancellationToken cancellationToken = default);
+}

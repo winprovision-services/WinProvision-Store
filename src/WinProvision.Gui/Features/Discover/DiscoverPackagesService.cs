@@ -64,13 +64,18 @@ public sealed class DiscoverPackagesService(MultiProviderOrchestrator orchestrat
         foreach (var package in packages)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var result = await orchestrator.InstallAsync(new InstallRequest(package.Identity), null, cancellationToken,
+            var result = await orchestrator.InstallAsync(InstallOptionsStore.Load(package).ToInstallRequest(package), null, cancellationToken,
                 new OperationDescription(package.Name, VersionAfter: package.Version));
             outcomes.Add(new PackageOperationOutcome(package, result));
         }
 
         return outcomes;
     }
+
+    /// <summary>Baixa o instalador do pacote para a pasta escolhida.</summary>
+    public Task<WinProvision.Contracts.Operations.OperationResult> DownloadInstallerAsync(
+        WinProvision.Contracts.Packages.PackageIdentity identity, string directory, CancellationToken cancellationToken) =>
+        orchestrator.DownloadInstallerAsync(identity, directory, cancellationToken);
 
     /// <summary>Metadados completos do pacote (GetDetailsAsync do provedor), para a janela de detalhes.</summary>
     public Task<OperationResult<PackageDetails>> GetDetailsAsync(PackageIdentity identity, CancellationToken cancellationToken) =>

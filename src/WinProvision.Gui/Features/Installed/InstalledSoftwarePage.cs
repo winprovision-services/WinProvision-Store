@@ -47,22 +47,29 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
     // Sem ação padrão ao pressionar Enter: desinstalar exige a seleção e a confirmação do botão.
     protected override void PerformMainPackageAction(PackageRow? package) { }
 
+    protected override bool SupportsDetailsPane => true;
+
+    protected override Avalonia.Controls.Control? CreateDetailsPaneView(PackageRow package) =>
+        new PackageDetailsView(package, DetailsActions(package), embedded: true);
+
     protected override Task ShowDetailsForPackage(PackageRow? package) =>
-        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package, new PackageDetailsActions(
-            MainActionLabel: "Desinstalar",
-            ShowInstallOptions: false,
-            AllowVersion: false,
-            RunMainAction: _ => UninstallSingleAsync(package),
-            LoadDetails: _service.GetDetailsAsync));
+        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package, DetailsActions(package));
 
-    private async Task UninstallSingleAsync(PackageRow package)
+    private PackageDetailsActions DetailsActions(PackageRow package) => new(
+        PackageDetailsRole.Uninstall,
+        ShowInstallOptions: false,
+        AllowVersion: false,
+        RunMainAction: options => UninstallSingleAsync(package, options),
+        LoadDetails: _service.GetDetailsAsync)
     {
-        var confirmed = await MessageDialog.ShowAsync(this, "Desinstalar",
-            $"Desinstalar {package.Name}? Esta ação remove o pacote do sistema.", confirmLabel: "Desinstalar");
-        if (!confirmed)
-            return;
+        DownloadInstaller = _service.DownloadInstallerAsync,
+        Confirm = anchor => MessageDialog.ShowAsync(anchor, "Desinstalar",
+            $"Desinstalar {package.Name}? Esta ação remove o pacote do sistema.", confirmLabel: "Desinstalar"),
+    };
 
-        var outcomes = await _service.UninstallAsync([package], CancellationToken.None);
+    private async Task UninstallSingleAsync(PackageRow package, PackageInstallOptions options)
+    {
+        var outcomes = await _service.UninstallAsync([package], CancellationToken.None, options);
         OperationFinished?.Invoke();
 
         var failed = outcomes.FirstOrDefault(outcome => !outcome.Result.IsSuccess);

@@ -23,6 +23,11 @@ public sealed class UpdatesPackagesService(
     /// Carrega as atualizações de todos os provedores e tira as versões ignoradas. Só lança quando nenhum provedor
     /// devolveu resultados e algum falhou.
     /// </summary>
+    /// <summary>Baixa o instalador do pacote para a pasta escolhida.</summary>
+    public Task<WinProvision.Contracts.Operations.OperationResult> DownloadInstallerAsync(
+        WinProvision.Contracts.Packages.PackageIdentity identity, string directory, CancellationToken cancellationToken) =>
+        orchestrator.DownloadInstallerAsync(identity, directory, cancellationToken);
+
     /// <summary>Metadados completos do pacote (GetDetailsAsync do provedor), para a janela de detalhes.</summary>
     public Task<WinProvision.Contracts.Operations.OperationResult<WinProvision.Contracts.Packages.PackageDetails>> GetDetailsAsync(
         WinProvision.Contracts.Packages.PackageIdentity identity,
@@ -72,7 +77,7 @@ public sealed class UpdatesPackagesService(
         foreach (var row in rows)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var result = await orchestrator.UpgradeAsync(new InstallRequest(row.Identity), null, cancellationToken,
+            var result = await orchestrator.UpgradeAsync((InstallOptionsStore.Load(row) with { Version = null }).ToInstallRequest(row), null, cancellationToken,
                 new OperationDescription(row.Name, row.Version, row.NewVersion));
             outcomes.Add(new PackageOperationOutcome(row, result));
         }

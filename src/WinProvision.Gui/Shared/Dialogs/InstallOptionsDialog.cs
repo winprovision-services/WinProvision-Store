@@ -28,12 +28,18 @@ public static class InstallOptionsDialog
         };
 
         var form = new InstallOptionsForm(allowVersion);
+        form.Write(InstallOptionsStore.Load(package));
 
         var cancel = new Button { Content = "Cancelar", MinWidth = 96 };
         cancel.Click += (_, _) => window.Close(null);
         var confirm = new Button { Content = confirmLabel, MinWidth = 96 };
         confirm.Classes.Add("accent");
-        confirm.Click += (_, _) => window.Close(form.Read());
+        confirm.Click += (_, _) =>
+        {
+            var chosen = form.Read();
+            InstallOptionsStore.Save(package, chosen);
+            window.Close(chosen);
+        };
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
         buttons.Children.Add(cancel);

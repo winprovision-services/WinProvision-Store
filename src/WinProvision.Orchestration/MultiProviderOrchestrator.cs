@@ -107,6 +107,21 @@ public sealed class MultiProviderOrchestrator : IDisposable
 
     // CA1068: a descrição é opcional e vem depois do token para não quebrar os chamadores posicionais (CLI, perfis).
 #pragma warning disable CA1068
+    /// <summary>Baixa o instalador pelo provedor do pacote; NotSupported quando ele não oferece download.</summary>
+    public async Task<OperationResult> DownloadInstallerAsync(
+        PackageIdentity identity,
+        string directory,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+
+        var resolved = _registry.Resolve(identity.ProviderId);
+        if (resolved.Value is not IPackageInstallerDownloader downloader)
+            return OperationResult.Fail(OperationErrorCode.NotSupported, "O provedor deste pacote não baixa instaladores.");
+
+        return await downloader.DownloadInstallerAsync(identity, directory, cancellationToken).ConfigureAwait(false);
+    }
+
     public Task<OperationResult> InstallAsync(
         InstallRequest request,
         IProgress<OperationProgress>? progress = null,

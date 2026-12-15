@@ -1,9 +1,8 @@
 // Estrutura inspirada em UniGetUI.Avalonia.Views.SoftwarePages.DiscoverSoftwarePage — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-32c).
 // Sem categorias nem catálogo: a página busca no MultiProviderOrchestrator e instala a seleção.
-// Detalhes e opções de instalação abrem em diálogos próprios (BLOCO-34); o painel de detalhes reutiliza o mesmo conteúdo.
+// Detalhes e opções de instalação abrem em diálogos próprios (BLOCO-34); o painel lateral usa a mesma PackageDetailsView.
 // BLOCO-32-FIX: toolbar completa, busca central quando vazia e painel de detalhes, como no UniGetUI.
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input.Platform;
@@ -92,21 +91,21 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
             _ = InstallAsync([package]);
     }
 
-    protected override Control? CreateDetailsPaneView(PackageRow package) =>
-        new ScrollViewer
-        {
-            Padding = new Thickness(16),
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            Content = PackageDetailsDialog.BuildContent(package),
-        };
+    protected override Avalonia.Controls.Control? CreateDetailsPaneView(PackageRow package) =>
+        new PackageDetailsView(package, DetailsActions(package), embedded: true);
 
     protected override Task ShowDetailsForPackage(PackageRow? package) =>
-        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package, new PackageDetailsActions(
-            MainActionLabel: "Instalar",
-            ShowInstallOptions: true,
-            AllowVersion: true,
-            RunMainAction: options => InstallWithOptionsAsync(package, options),
-            LoadDetails: _service.GetDetailsAsync));
+        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package, DetailsActions(package));
+
+    private PackageDetailsActions DetailsActions(PackageRow package) => new(
+        PackageDetailsRole.Install,
+        ShowInstallOptions: true,
+        AllowVersion: true,
+        RunMainAction: options => InstallWithOptionsAsync(package, options),
+        LoadDetails: _service.GetDetailsAsync)
+    {
+        DownloadInstaller = _service.DownloadInstallerAsync,
+    };
 
     protected override async Task ShowInstallationOptionsForPackage(PackageRow? package)
     {
@@ -157,19 +156,25 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
 
     /// <summary>
     /// Menu ▾ de "Instalar seleção", com os mesmos itens e a mesma ordem do UniGetUI.
-    /// Só "Instalação interativa" tem efeito no motor atual; os demais aparecem desabilitados, com o motivo.
+    /// O download em lote ainda não é suportado e aparece desabilitado, com o motivo.
     /// </summary>
     private MenuFlyout BuildInstallSelectionMenu()
     {
         var interactive = new MenuItem { Header = "Instalação interativa" };
         interactive.Click += (_, _) => _ = InstallSelectionAsync(new PackageInstallOptions(Silent: false));
 
+        var asAdmin = new MenuItem { Header = "Instalar como administrador" };
+        asAdmin.Click += (_, _) => _ = InstallSelectionAsync(new PackageInstallOptions { RunElevated = true });
+
+        var skipHash = new MenuItem { Header = "Ignorar verificações de integridade" };
+        skipHash.Click += (_, _) => _ = InstallSelectionAsync(new PackageInstallOptions(CustomArguments: "--ignore-security-hash"));
+
         return new MenuFlyout
         {
             Items =
             {
-                UnavailableMenuItem("Instalar como administrador"),
-                UnavailableMenuItem("Ignorar verificações de integridade"),
+                asAdmin,
+                skipHash,
                 interactive,
                 new Separator(),
                 UnavailableMenuItem("Baixar instaladores selecionados"),

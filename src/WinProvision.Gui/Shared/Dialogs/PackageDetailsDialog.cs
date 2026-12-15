@@ -1,30 +1,40 @@
-// Diálogo de detalhes do pacote (BLOCO-34 / BLOCO-34-DETAILS). Abre a PackageDetailsWindow, porte fiel do
-// PackageDetailsWindow do UniGetUI (MIT). BuildContent continua servindo ao painel de detalhes lateral da página Descobrir.
-using Avalonia;
+// Diálogo de detalhes do pacote (BLOCO-34). Porte do PackageDetailsWindow do UniGetUI (MIT).
 using Avalonia.Controls;
-using Avalonia.Layout;
-using Avalonia.Media;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
 using WinProvision.Gui.Shared.Models;
 
 namespace WinProvision.Gui.Shared.Dialogs;
 
+public enum PackageDetailsRole
+{
+    Install,
+    Update,
+    Uninstall,
+}
+
 /// <summary>
-/// Ações ligadas à janela de detalhes. Cada página informa o próprio rótulo da ação principal e como executá-la;
-/// a janela não conhece provedores nem serviços.
+/// Ações ligadas aos detalhes. Cada página informa o papel e como executar a ação principal;
+/// a tela não conhece provedores nem serviços.
 /// </summary>
-/// <param name="MainActionLabel">Texto do botão principal (ex.: "Instalar", "Atualizar", "Desinstalar").</param>
-/// <param name="ShowInstallOptions">Mostra a seção de opções de instalação (falso para desinstalar e coleções).</param>
+/// <param name="Role">Define o rótulo do botão principal e os itens do menu ao lado dele.</param>
+/// <param name="ShowInstallOptions">Mostra a seção de opções de instalação.</param>
 /// <param name="AllowVersion">Mostra o campo de versão exata dentro das opções.</param>
 /// <param name="RunMainAction">Executa a ação principal com as opções escolhidas; nulo desativa o botão.</param>
-/// <param name="LoadDetails">Consulta os metadados completos (<c>GetDetailsAsync</c>); nulo mostra um aviso.</param>
+/// <param name="LoadDetails">Consulta os metadados completos (<c>GetDetailsAsync</c>).</param>
 public sealed record PackageDetailsActions(
-    string MainActionLabel,
+    PackageDetailsRole Role,
     bool ShowInstallOptions,
     bool AllowVersion,
     Func<PackageInstallOptions, Task>? RunMainAction,
-    Func<PackageIdentity, CancellationToken, Task<OperationResult<PackageDetails>>>? LoadDetails);
+    Func<PackageIdentity, CancellationToken, Task<OperationResult<PackageDetails>>>? LoadDetails)
+{
+    /// <summary>Confirmação antes da ação (desinstalar); falso mantém os detalhes abertos sem fazer nada.</summary>
+    public Func<Control, Task<bool>>? Confirm { get; init; }
+
+    /// <summary>Baixa o instalador para a pasta escolhida; nulo esconde o link.</summary>
+    public Func<PackageIdentity, string, CancellationToken, Task<OperationResult>>? DownloadInstaller { get; init; }
+}
 
 public static class PackageDetailsDialog
 {
@@ -35,10 +45,8 @@ public static class PackageDetailsDialog
         ArgumentNullException.ThrowIfNull(package);
         ArgumentNullException.ThrowIfNull(actions);
 
-        var owner = TopLevel.GetTopLevel(anchor) as Window;
         var window = new PackageDetailsWindow(package, actions);
-
-        if (owner is null)
+        if (TopLevel.GetTopLevel(anchor) is not Window owner)
         {
             window.Show();
             return Task.CompletedTask;
@@ -46,55 +54,4 @@ public static class PackageDetailsDialog
 
         return window.ShowDialog(owner);
     }
-
-    /// <summary>Campos e descrição do pacote, sem botões. Usado pelo painel de detalhes lateral da página Descobrir.</summary>
-    public static StackPanel BuildContent(PackageRow package)
-    {
-        ArgumentNullException.ThrowIfNull(package);
-
-        var grid = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("Auto,*"),
-            RowSpacing = 8,
-            ColumnSpacing = 16,
-        };
-        var rows = new (string Label, string Value)[]
-        {
-            ("Nome", package.Name),
-            ("ID", package.Id),
-            ("Versão instalada", Or(package.Version)),
-            ("Nova versão", Or(package.NewVersion)),
-            ("Editor", Or(package.Publisher)),
-            ("Fonte", package.Source.Name),
-            ("Provedor", package.Identity.ProviderId),
-        };
-        for (var i = 0; i < rows.Length; i++)
-        {
-            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            var label = new TextBlock { Text = rows[i].Label, FontWeight = FontWeight.SemiBold, Opacity = 0.8 };
-            var value = new SelectableTextBlock { Text = rows[i].Value, TextWrapping = TextWrapping.Wrap };
-            Grid.SetRow(label, i);
-            Grid.SetColumn(label, 0);
-            Grid.SetRow(value, i);
-            Grid.SetColumn(value, 1);
-            grid.Children.Add(label);
-            grid.Children.Add(value);
-        }
-
-        return new StackPanel
-        {
-            Spacing = 16,
-            Children =
-            {
-                grid,
-                new SelectableTextBlock
-                {
-                    Text = string.IsNullOrWhiteSpace(package.Description) ? "Sem descrição disponível." : package.Description,
-                    TextWrapping = TextWrapping.Wrap,
-                },
-            },
-        };
-    }
-
-    private static string Or(string? value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
 }

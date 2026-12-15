@@ -17,6 +17,12 @@ public sealed record PackageInstallOptions(
 {
     public static PackageInstallOptions Default { get; } = new();
 
+    /// <summary>Executar como administrador (menu do botão de ação); não é salvo.</summary>
+    public bool RunElevated { get; init; }
+
+    /// <summary>Remover os dados ao desinstalar; não é salvo.</summary>
+    public bool RemoveData { get; init; }
+
     public InstallRequest ToInstallRequest(PackageRow row) =>
         new(
             row.Identity,
@@ -24,5 +30,9 @@ public sealed record PackageInstallOptions(
             Scope,
             Silent,
             string.IsNullOrWhiteSpace(CustomArguments) ? null : CustomArguments.Trim(),
-            Force);
+            Force)
+        { RunElevated = RunElevated };
+
+    public UninstallRequest ToUninstallRequest(PackageRow row) =>
+        new(row.Identity, Silent: Silent) { RunElevated = RunElevated, RemoveData = RemoveData };
 }

@@ -46,7 +46,20 @@ public sealed record PackageDetails(
     string? Description = null,
     string? Homepage = null,
     string? License = null,
-    IReadOnlyList<PackageSource>? Sources = null);
+    IReadOnlyList<PackageSource>? Sources = null)
+{
+    public string? Author { get; init; }
+    public string? LicenseUrl { get; init; }
+    public string? ManifestUrl { get; init; }
+    public string? InstallerType { get; init; }
+    public string? InstallerUrl { get; init; }
+    public string? InstallerSha256 { get; init; }
+    public string? ReleaseDate { get; init; }
+    public string? ReleaseNotes { get; init; }
+    public string? ReleaseNotesUrl { get; init; }
+    public IReadOnlyList<string> Dependencies { get; init; } = [];
+    public IReadOnlyList<string> Tags { get; init; } = [];
+}
 
 public sealed record InstallRequest(
     PackageIdentity Identity,
@@ -54,9 +67,20 @@ public sealed record InstallRequest(
     PackageScope Scope = PackageScope.Default,
     bool Silent = true,
     string? CustomArguments = null,
-    bool Force = false);
+    bool Force = false)
+{
+    /// <summary>Executa o provedor como administrador (UAC). Provedores sem suporte ignoram.</summary>
+    public bool RunElevated { get; init; }
+}
 
 public sealed record UninstallRequest(
     PackageIdentity Identity,
     PackageScope Scope = PackageScope.Default,
-    bool Silent = true);
+    bool Silent = true)
+{
+    /// <summary>Executa o provedor como administrador (UAC). Provedores sem suporte ignoram.</summary>
+    public bool RunElevated { get; init; }
+
+    /// <summary>Remove também os dados do pacote, quando o provedor suportar.</summary>
+    public bool RemoveData { get; init; }
+}

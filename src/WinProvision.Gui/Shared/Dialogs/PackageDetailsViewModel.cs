@@ -1,11 +1,10 @@
 // Porte adaptado de UniGetUI.Avalonia.ViewModels.DialogPages.PackageDetailsViewModel — Copyright (c) 2025 Martí Climent — MIT License.
-// Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-34-DETAILS).
+// Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md.
 // Reescrito sobre PackageRow e PackageDetails (contratos do WinProvision): o original depende de IPackage e do UniGetUI.Core.
 // Os rótulos seguem a ordem e o texto do original, traduzidos para pt-BR.
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
-using System.Linq;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using WinProvision.Contracts.Packages;
@@ -14,36 +13,47 @@ using WinProvision.Orchestration;
 
 namespace WinProvision.Gui.Shared.Dialogs;
 
-[SuppressMessage("Performance", "CA1822", Justification = "Propriedades de texto e de estado são o contrato de binding do XAML portado do UniGetUI.")]
+[SuppressMessage("Performance", "CA1822", Justification = "Propriedades de texto são o contrato de binding do XAML portado do UniGetUI.")]
 public sealed partial class PackageDetailsViewModel : ObservableObject
 {
     /// <summary>Texto mostrado quando o provedor não informa um campo (o original usa "Not available").</summary>
     public const string NotAvailable = "Não disponível";
 
-    public PackageDetailsViewModel(PackageRow package, string mainActionLabel, bool showInstallOptions)
+    public const string Loading = "Carregando...";
+
+    public PackageDetailsViewModel(PackageRow package, PackageDetailsActions actions)
     {
         Package = package ?? throw new ArgumentNullException(nameof(package));
-        MainActionLabel = mainActionLabel;
-        ShowInstallOptions = showInstallOptions;
-        PackageIcon = LoadIcon(package.IconPath);
-        _tags = BuildTags(null);
+        ArgumentNullException.ThrowIfNull(actions);
+        Role = actions.Role;
+        MainActionLabel = Role switch
+        {
+            PackageDetailsRole.Update when !string.IsNullOrWhiteSpace(package.NewVersion) => "Atualizar para a versão " + package.NewVersion,
+            PackageDetailsRole.Update => "Atualizar",
+            PackageDetailsRole.Uninstall => "Desinstalar",
+            _ => "Instalar",
+        };
+        _packageIcon = LoadIcon(package.IconPath);
     }
 
     public PackageRow Package { get; }
+
+    public PackageDetailsRole Role { get; }
 
     public string PackageName => Package.Name;
 
     public string PackageId => Package.Id;
 
-    public string SourceDisplay => ProviderLabel(Package.Identity.ProviderId);
+    public string SourceDisplay => string.IsNullOrWhiteSpace(Package.Source.Name)
+        || Package.Source.Name.Equals(ProviderLabel(Package.Identity.ProviderId), StringComparison.OrdinalIgnoreCase)
+            ? ProviderLabel(Package.Identity.ProviderId)
+            : ProviderLabel(Package.Identity.ProviderId) + ": " + Package.Source.Name;
 
     public string MainActionLabel { get; }
 
-    /// <summary>Falso quando a ação não usa opções de instalação (ex.: desinstalar, ou itens de coleção).</summary>
-    public bool ShowInstallOptions { get; }
-
-    /// <summary>Ícone do pacote, quando o cache de ícones já tem um arquivo para ele; nulo mostra o ícone Fluent de fallback.</summary>
-    public Bitmap? PackageIcon { get; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPackageIcon))]
+    private Bitmap? _packageIcon;
 
     public bool HasPackageIcon => PackageIcon is not null;
 
@@ -55,92 +65,31 @@ public sealed partial class PackageDetailsViewModel : ObservableObject
 
     /// <summary>Metadados completos vindos de <c>GetDetailsAsync</c>; nulo enquanto carrega ou se falhar.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Tags))]
+    [NotifyPropertyChangedFor(nameof(HasTags))]
     private PackageDetails? _details;
 
+    /// <summary>Tamanho formatado do instalador, quando o servidor informa.</summary>
     [ObservableProperty]
-    private IReadOnlyList<string> _tags = [];
+    private string? _installerSize;
+
+    public IReadOnlyList<string> Tags => Details?.Tags ?? [];
 
     public bool HasTags => Tags.Count > 0;
 
-    // Capturas de tela não são fornecidas pelos provedores do WinProvision; a área mostra só o aviso.
-    public bool HasScreenshots => false;
+    public string VersionLabel => Role == PackageDetailsRole.Install ? "Versão" : "Versão instalada";
 
-    public string Description => Details?.Description ?? Package.Description ?? NotAvailable;
+    public string VersionDisplay => Role switch
+    {
+        PackageDetailsRole.Update when !string.IsNullOrWhiteSpace(Package.NewVersion) => Package.Version + " ➤ " + Package.NewVersion,
+        PackageDetailsRole.Install => Details?.Version ?? Package.Version,
+        _ => Package.Version,
+    };
 
-    public string Publisher => Details?.Publisher ?? Package.Publisher ?? NotAvailable;
-
-    public string License => Details?.License ?? NotAvailable;
-
-    public string Homepage => Details?.Homepage ?? NotAvailable;
-
-    public Uri? HomepageUri => Uri.TryCreate(Details?.Homepage, UriKind.Absolute, out var uri) ? uri : null;
-
-    public bool HasHomepage => HomepageUri is not null;
-
-    public string VersionText => Details?.Version ?? Package.Version;
-
-    public string NewVersionText => Package.NewVersion ?? string.Empty;
-
-    public bool HasNewVersion => !string.IsNullOrWhiteSpace(Package.NewVersion);
-
-    public string ProviderText => ProviderLabel(Package.Identity.ProviderId);
-
-    public string SourcesText =>
-        Details?.Sources is { Count: > 0 } sources
-            ? string.Join(", ", sources.Select(source => source.Name))
-            : Package.Source.Name;
-
-    // Rótulos fixos da interface, em pt-BR (equivalentes aos Label* do original).
-    public string LabelVersion => "Versão";
-    public string LabelNewVersion => "Nova versão";
-    public string LabelHomepage => "Página inicial";
-    public string LabelAuthor => "Autor";
-    public string LabelPublisher => "Editor";
-    public string LabelLicense => "Licença";
-    public string LabelSource => "Gerenciador de pacotes";
-    public string LabelPackageId => "ID do pacote";
-    public string LabelManifest => "Manifesto";
-    public string LabelInstallerType => "Tipo de instalador";
-    public string LabelInstallerUrl => "URL do instalador";
-    public string LabelInstallerHash => "SHA256 do instalador";
-    public string LabelLastDownload => "Último download";
-    public string LabelUpdateDate => "Última atualização";
-    public string LabelDependencies => "Dependências";
-    public string LabelReleaseNotes => "Notas da versão";
-    public string LabelReleaseNotesUrl => "URL das notas da versão";
-    public string LabelDownloadInstaller => "Baixar instalador";
-    public string LabelInstallerNotAvailable => "Instalador não disponível";
-    public string LabelNotAvailable => NotAvailable;
     public string LabelInstallationOptions => "Opções de instalação";
     public string LabelSave => "Salvar";
     public string LabelMoreOptions => "Mais opções";
-    public string LabelLoading => "Carregando...";
-    public string LabelContributorBanner =>
-        "Este pacote não tem capturas de tela disponíveis no WinProvision Store.";
-
-    /// <summary>Cuida das tags (provedor e licença) sempre que os detalhes mudam.</summary>
-    partial void OnDetailsChanged(PackageDetails? value)
-    {
-        Tags = BuildTags(value);
-        OnPropertyChanged(nameof(Description));
-        OnPropertyChanged(nameof(Publisher));
-        OnPropertyChanged(nameof(License));
-        OnPropertyChanged(nameof(Homepage));
-        OnPropertyChanged(nameof(HomepageUri));
-        OnPropertyChanged(nameof(HasHomepage));
-        OnPropertyChanged(nameof(VersionText));
-        OnPropertyChanged(nameof(SourcesText));
-    }
-
-    partial void OnTagsChanged(IReadOnlyList<string> value) => OnPropertyChanged(nameof(HasTags));
-
-    private List<string> BuildTags(PackageDetails? details)
-    {
-        var tags = new List<string> { ProviderLabel(Package.Identity.ProviderId) };
-        if (!string.IsNullOrWhiteSpace(details?.License))
-            tags.Add(details.License);
-        return tags;
-    }
+    public string LabelContributorBanner => "Este pacote não tem capturas de tela disponíveis no WinProvision Store.";
 
     /// <summary>Rótulo de exibição de um provedor (identificador interno → nome comercial).</summary>
     public static string ProviderLabel(string providerId) => ProviderDisplayNames.For(providerId);
@@ -154,11 +103,7 @@ public sealed partial class PackageDetailsViewModel : ObservableObject
         {
             return new Bitmap(path);
         }
-        catch (IOException)
-        {
-            return null;
-        }
-        catch (UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
             return null;
         }

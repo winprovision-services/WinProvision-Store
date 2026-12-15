@@ -49,6 +49,18 @@ public sealed class InstallOptionsForm
     /// <summary>Controle pronto para ser colocado em qualquer janela ou expander.</summary>
     public Control Content { get; }
 
+    /// <summary>Preenche o formulário com as opções salvas do pacote.</summary>
+    public void Write(PackageInstallOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        if (_version is not null)
+            _version.Text = options.Version;
+        _scope.SelectedIndex = options.Scope switch { PackageScope.User => 1, PackageScope.Machine => 2, _ => 0 };
+        _silent.IsChecked = options.Silent;
+        _force.IsChecked = options.Force;
+        _arguments.Text = options.CustomArguments;
+    }
+
     /// <summary>Lê as opções escolhidas no momento (chamar na thread da interface).</summary>
     public PackageInstallOptions Read()
     {

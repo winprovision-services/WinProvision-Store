@@ -58,7 +58,7 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
     // usa o padrão do provedor, então o botão de opções não faz nada nesta página.
     protected override Task ShowDetailsForPackage(PackageRow? package) =>
         package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package, new PackageDetailsActions(
-            MainActionLabel: "Instalar",
+            PackageDetailsRole.Install,
             ShowInstallOptions: false,
             AllowVersion: false,
             RunMainAction: _ => InstallRowsAsync([package]),

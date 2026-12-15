@@ -58,13 +58,23 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
             _ = RunUpgradeAsync([package]);
     }
 
+    protected override bool SupportsDetailsPane => true;
+
+    protected override Avalonia.Controls.Control? CreateDetailsPaneView(PackageRow package) =>
+        new PackageDetailsView(package, DetailsActions(package), embedded: true);
+
     protected override Task ShowDetailsForPackage(PackageRow? package) =>
-        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package, new PackageDetailsActions(
-            MainActionLabel: "Atualizar",
-            ShowInstallOptions: true,
-            AllowVersion: false,
-            RunMainAction: options => UpgradeWithOptionsAsync(package, options),
-            LoadDetails: _service.GetDetailsAsync));
+        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package, DetailsActions(package));
+
+    private PackageDetailsActions DetailsActions(PackageRow package) => new(
+        PackageDetailsRole.Update,
+        ShowInstallOptions: true,
+        AllowVersion: false,
+        RunMainAction: options => UpgradeWithOptionsAsync(package, options),
+        LoadDetails: _service.GetDetailsAsync)
+    {
+        DownloadInstaller = _service.DownloadInstallerAsync,
+    };
 
     protected override async Task ShowInstallationOptionsForPackage(PackageRow? package)
     {

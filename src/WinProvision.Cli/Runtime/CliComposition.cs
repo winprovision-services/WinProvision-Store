@@ -76,6 +76,7 @@ public static class CliComposition
         // WinGet
         var winGetFiles = new SystemWinGetFileProbe();
         var winGetClient = new WinGetClient(processRunner, tools, winGetFiles);
+        var elevation = new GsudoElevationService(environment, tools, () => Environment.UserInteractive);
         var winGet = new Lazy<WinGetOrchestrator>(() => new WinGetOrchestrator(
             winGetClient,
             new WinGetBootstrap(
@@ -90,7 +91,7 @@ public static class CliComposition
                     WinGetReleasePins.CurrentArchitecture)),
             new WinGetCatalog(winGetClient),
             new WinGetInventory(winGetClient, new ArpRegistryReader()),
-            new WinGetInstaller(winGetClient),
+            new WinGetInstaller(winGetClient, elevation: elevation),
             environment));
 
         // Microsoft Store
@@ -111,7 +112,6 @@ public static class CliComposition
         // Chocolatey
         var chocoFiles = new SystemChocolateyFileProbe();
         var chocoClient = new ChocolateyClient(processRunner, chocoFiles);
-        var elevation = new GsudoElevationService(environment, tools, () => Environment.UserInteractive);
         var chocolatey = new Lazy<ChocolateyOrchestrator>(() => new ChocolateyOrchestrator(
             new ChocolateyBootstrap(chocoClient, chocoFiles, environment, downloads),
             new ChocolateyCatalog(chocoClient, new NuGetLiteClient(new HttpClient())),

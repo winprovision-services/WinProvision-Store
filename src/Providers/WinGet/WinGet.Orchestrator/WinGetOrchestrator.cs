@@ -21,7 +21,7 @@ namespace WinProvision.Providers.WinGet.Orchestrator;
 /// </list>
 /// Installed-package listings are cached in the shared snapshot and invalidated after every mutation.
 /// </summary>
-public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider
+public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider, IPackageInstallerDownloader
 {
     public const string Id = WinGetCatalog.ProviderId;
 
@@ -103,6 +103,18 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
         return identity.ProviderId == Id
             ? _catalog.ShowAsync(identity.PackageId, cancellationToken)
             : Task.FromResult(OperationResults.Fail<PackageDetails>(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor WinGet."));
+    }
+
+    public async Task<OperationResult> DownloadInstallerAsync(PackageIdentity identity, string directory, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        if (!IsWinGet(identity))
+            return OperationResult.Fail(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor WinGet.");
+
+        var executable = await ResolveExecutableAsync(cancellationToken).ConfigureAwait(false);
+        return executable.Value is null
+            ? FailFrom(executable)
+            : await _installer.DownloadAsync(identity, directory, executable.Value, cancellationToken).ConfigureAwait(false);
     }
 
     public Task<OperationResult<IReadOnlyList<string>>> ListVersionsAsync(PackageIdentity identity, CancellationToken cancellationToken = default)

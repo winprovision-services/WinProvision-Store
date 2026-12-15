@@ -1,5 +1,6 @@
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
+using WinProvision.Core.Elevation;
 using WinProvision.Core.WindowsApi;
 using WinProvision.Providers.WinGet.Interop;
 
@@ -33,11 +34,14 @@ public sealed class WinGetInstaller
 
     public const int DefaultLockRetries = 1;
 
+    public const string IgnoreHashArgument = "--ignore-security-hash";
+
     private const string Stage = "winget.installer";
 
     private readonly WinGetClient _client;
     private readonly Func<CancellationToken, Task> _waitForInstaller;
     private readonly int _lockRetries;
+    private readonly IElevationService? _elevation;
 
     /// <param name="client">Shared WinGet transport.</param>
     /// <param name="waitForInstaller">Back-off used before retrying a busy installer; defaults to <see cref="WindowsInstallerLock"/>.</param>
@@ -45,8 +49,10 @@ public sealed class WinGetInstaller
     public WinGetInstaller(
         WinGetClient client,
         Func<CancellationToken, Task>? waitForInstaller = null,
-        int lockRetries = DefaultLockRetries)
+        int lockRetries = DefaultLockRetries,
+        IElevationService? elevation = null)
     {
+        _elevation = elevation;
         ArgumentOutOfRangeException.ThrowIfNegative(lockRetries);
         _client = client ?? throw new ArgumentNullException(nameof(client));
         _waitForInstaller = waitForInstaller ?? (ct => WindowsInstallerLock.WaitBeforeRetryAsync(ct));
@@ -61,7 +67,8 @@ public sealed class WinGetInstaller
     {
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(WinGetInstallAction.Install, executable, request.Identity, request.Scope,
-            request.Silent, request.Version, request.CustomArguments, request.Force, progress, cancellationToken);
+            request.Silent, request.Version, request.CustomArguments, request.Force, progress, cancellationToken,
+            request.RunElevated);
     }
 
     public Task<OperationResult> UpgradeAsync(
@@ -72,7 +79,8 @@ public sealed class WinGetInstaller
     {
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(WinGetInstallAction.Upgrade, executable, request.Identity, request.Scope,
-            request.Silent, request.Version, request.CustomArguments, request.Force, progress, cancellationToken);
+            request.Silent, request.Version, request.CustomArguments, request.Force, progress, cancellationToken,
+            request.RunElevated);
     }
 
     public Task<OperationResult> UninstallAsync(
@@ -83,7 +91,8 @@ public sealed class WinGetInstaller
     {
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(WinGetInstallAction.Uninstall, executable, request.Identity, request.Scope,
-            request.Silent, null, null, force: false, progress, cancellationToken);
+            request.Silent, null, null, force: false, progress, cancellationToken,
+            request.RunElevated, request.RemoveData);
     }
 
     public Task<OperationResult> RepairAsync(
@@ -93,6 +102,34 @@ public sealed class WinGetInstaller
         CancellationToken cancellationToken = default) =>
         ExecuteAsync(WinGetInstallAction.Repair, executable, identity, PackageScope.Default,
             silent: true, version: null, customArguments: null, force: false, progress, cancellationToken);
+
+    /// <summary>Baixa o instalador para <paramref name="directory"/> ("winget download"), sem instalar.</summary>
+    public async Task<OperationResult> DownloadAsync(
+        PackageIdentity identity,
+        string directory,
+        string executable,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        if (string.IsNullOrWhiteSpace(directory) || string.IsNullOrWhiteSpace(executable))
+            return OperationResult.Fail(OperationErrorCode.InvalidArgument, "Informe a pasta de destino e o executável do WinGet.");
+        if (Validate(identity, null, null) is { } invalid)
+            return invalid;
+
+        List<string> arguments = ["download", "--id", identity.PackageId.Trim(), "--exact", "--download-directory", directory.Trim()];
+        if (!string.IsNullOrWhiteSpace(identity.Source))
+            arguments.AddRange(["--source", identity.Source.Trim()]);
+        arguments.AddRange(["--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"]);
+
+        var run = await _client.RunProcessAsync(executable, arguments, null, cancellationToken).ConfigureAwait(false);
+        if (run.Value is null)
+            return OperationResult.Fail(run.ErrorCode, run.Message ?? "Falha ao executar o WinGet.", run.NativeExitCode);
+
+        return run.Value.ExitCode == 0
+            ? OperationResult.Ok($"Instalador salvo em {directory}.")
+            : OperationResult.Fail(OperationErrorCode.ProcessNonZeroExit,
+                $"'winget download' terminou com código {run.Value.ExitCode}.", run.Value.ExitCode);
+    }
 
     /// <summary>
     /// Builds the WinGet argument list for one action. Pure: no I/O, so every flag combination is testable.
@@ -140,7 +177,18 @@ public sealed class WinGetInstaller
             if (force)
                 arguments.Add("--force"); // Overrides WinGet's non-security checks (for example an already-running installer check).
             if (!string.IsNullOrWhiteSpace(customArguments))
-                arguments.AddRange(["--custom", customArguments.Trim()]);
+            {
+                // "Ignorar verificação de hash" é opção do próprio WinGet; o restante segue para o instalador.
+                var custom = customArguments.Trim();
+                if (custom.Contains(IgnoreHashArgument, StringComparison.OrdinalIgnoreCase))
+                {
+                    arguments.Add(IgnoreHashArgument);
+                    custom = custom.Replace(IgnoreHashArgument, "", StringComparison.OrdinalIgnoreCase).Trim();
+                }
+
+                if (custom.Length > 0)
+                    arguments.AddRange(["--custom", custom]);
+            }
         }
 
         arguments.Add("--disable-interactivity");
@@ -209,7 +257,9 @@ public sealed class WinGetInstaller
         string? customArguments,
         bool force,
         IProgress<OperationProgress>? progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool elevated = false,
+        bool removeData = false)
     {
         ArgumentNullException.ThrowIfNull(identity);
 
@@ -221,6 +271,21 @@ public sealed class WinGetInstaller
             return invalid;
 
         var arguments = BuildArguments(action, identity, scope, silent, version, customArguments, force);
+        if (removeData && action is WinGetInstallAction.Uninstall)
+            arguments = [.. arguments, "--purge"];
+
+        if (elevated)
+        {
+            if (_elevation is null)
+                return OperationResult.ElevationRequired("A elevação não está disponível nesta execução.");
+
+            var prepared = await _elevation.PrepareAsync(executable, arguments, cancellationToken).ConfigureAwait(false);
+            if (prepared.Value is null)
+                return OperationResult.Fail(prepared.ErrorCode, prepared.Message ?? "Falha ao elevar.");
+
+            executable = prepared.Value.FileName;
+            arguments = prepared.Value.Arguments;
+        }
         progress?.Report(new OperationProgress(Stage, Message: $"{VerbPresentOf(action)} {identity.PackageId}..."));
 
         void Forward(string line)

@@ -173,13 +173,24 @@ public sealed class WinGetCatalog
 /// </summary>
 public static partial class WinGetCatalogParser
 {
+    /// <summary>Rótulos do "winget show" (inglês e pt-BR) → nome interno do campo.</summary>
     private static readonly Dictionary<string, string> ShowKeyAliases = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Version"] = "version", ["Versão"] = "version",
-        ["Publisher"] = "publisher", ["Editor"] = "publisher",
+        ["Publisher"] = "publisher", ["Editor"] = "publisher", ["Fornecedor"] = "publisher",
+        ["Author"] = "author", ["Autor"] = "author",
         ["Description"] = "description", ["Descrição"] = "description",
         ["Homepage"] = "homepage", ["Página inicial"] = "homepage",
         ["License"] = "license", ["Licença"] = "license",
+        ["License Url"] = "licenseUrl", ["URL da licença"] = "licenseUrl",
+        ["Release Notes"] = "notes", ["Notas de Versão"] = "notes",
+        ["Release Notes Url"] = "notesUrl", ["URL de Notas de Versão"] = "notesUrl",
+        ["Tags"] = "tags", ["Marcas"] = "tags",
+        ["Installer Type"] = "installerType", ["Tipo de instalador"] = "installerType",
+        ["Installer Url"] = "installerUrl", ["URL do instalador"] = "installerUrl",
+        ["Installer SHA256"] = "installerSha256", ["Instalador SHA256"] = "installerSha256",
+        ["Release Date"] = "releaseDate", ["Data do Lançamento"] = "releaseDate",
+        ["Dependencies"] = "dependencies", ["Dependências"] = "dependencies",
     };
 
     public static IReadOnlyList<PackageSearchResult> ParseSearch(string output)
@@ -218,47 +229,131 @@ public static partial class WinGetCatalogParser
         cell.Length > 0 && !cell.Any(c => char.IsWhiteSpace(c) || c == ':');
 
     /// <summary>
-    /// Reads "Name [Id]" from the header line plus the known "Key: value" fields. Returns null when the header line is missing.
+    /// Reads "Name [Id]" from the header line, the known "Key: value" fields and their indented blocks (description,
+    /// release notes, tags, installer and dependencies). Returns null when the header line is missing.
     /// </summary>
     public static PackageDetails? ParseShow(string output, string requestedId)
     {
         string? name = null;
         string id = requestedId;
         var fields = new Dictionary<string, string>(StringComparer.Ordinal);
+        var tags = new List<string>();
+        var dependencies = new List<string>();
+        var block = new List<string>();
+        string? blockField = null;
+        var dependencyIndent = -1;
+
+        void CloseBlock()
+        {
+            var text = string.Join('\n', block).Trim();
+            if (blockField is not null && text.Length > 0)
+                fields.TryAdd(blockField, text);
+            block.Clear();
+            blockField = null;
+        }
 
         foreach (var rawLine in output.Split('\n'))
         {
-            var line = rawLine.TrimEnd('\r').Trim();
-            if (name is null && HeaderPattern().Match(line) is { Success: true } header)
+            var full = rawLine.TrimEnd('\r').TrimEnd();
+            var line = full.TrimStart();
+            var indent = full.Length - line.Length;
+            if (name is null)
             {
-                name = header.Groups["name"].Value.Trim();
-                id = header.Groups["id"].Value.Trim();
+                if (HeaderPattern().Match(line) is { Success: true } header)
+                {
+                    name = header.Groups["name"].Value.Trim();
+                    id = header.Groups["id"].Value.Trim();
+                }
+
                 continue;
             }
 
-            if (KeyValuePattern().Match(line) is not { Success: true } pair)
+            if (indent > 0 || line.Length == 0)
+            {
+                if (blockField is not null)
+                {
+                    // Os blocos vêm recuados em dois espaços; o recuo extra (listas) é preservado.
+                    block.Add(full.Length > 2 ? full[2..] : line);
+                    continue;
+                }
+
+                if (line.Length == 0)
+                    continue;
+
+                if (dependencyIndent >= 0 && indent > dependencyIndent)
+                {
+                    if (!line.StartsWith("- ", StringComparison.Ordinal))
+                        dependencies.Add(line);
+                    continue;
+                }
+
+                dependencyIndent = -1;
+                if (line.EndsWith(':') && ShowKeyAliases.TryGetValue(line[..^1], out var section) && section == "dependencies")
+                {
+                    dependencyIndent = indent;
+                    continue;
+                }
+
+                // "Marcas:" lista uma tag por linha, sem "chave: valor".
+                if (!line.Contains(": ", StringComparison.Ordinal) && !line.EndsWith(':') && fields.ContainsKey("inTags"))
+                {
+                    tags.Add(line);
+                    continue;
+                }
+            }
+            else
+            {
+                CloseBlock();
+                fields.Remove("inTags");
+                dependencyIndent = -1;
+            }
+
+            var separator = line.IndexOf(": ", StringComparison.Ordinal);
+            var key = separator > 0 ? line[..separator] : line.TrimEnd(':');
+            if (!ShowKeyAliases.TryGetValue(key.Trim(), out var field))
                 continue;
 
-            var key = pair.Groups["key"].Value.Trim();
-            var value = pair.Groups["value"].Value.Trim();
-            if (value.Length == 0 || !ShowKeyAliases.TryGetValue(key, out var field) || fields.ContainsKey(field))
-                continue;
-
-            fields[field] = value;
+            if (separator > 0)
+                fields.TryAdd(field, line[(separator + 2)..].Trim());
+            else if (field == "tags")
+                fields["inTags"] = "1";
+            else
+                blockField = field;
         }
 
+        CloseBlock();
         if (name is null)
             return null;
 
+        var version = fields.GetValueOrDefault("version") ?? string.Empty;
         return new PackageDetails(
             new PackageIdentity(WinGetCatalog.ProviderId, id),
             name,
-            fields.GetValueOrDefault("version") ?? string.Empty,
+            version,
             fields.GetValueOrDefault("publisher"),
             fields.GetValueOrDefault("description"),
             fields.GetValueOrDefault("homepage"),
-            fields.GetValueOrDefault("license"));
+            fields.GetValueOrDefault("license"))
+        {
+            Author = fields.GetValueOrDefault("author"),
+            LicenseUrl = fields.GetValueOrDefault("licenseUrl"),
+            ReleaseNotes = fields.GetValueOrDefault("notes"),
+            ReleaseNotesUrl = fields.GetValueOrDefault("notesUrl"),
+            InstallerType = fields.GetValueOrDefault("installerType"),
+            InstallerUrl = fields.GetValueOrDefault("installerUrl"),
+            InstallerSha256 = fields.GetValueOrDefault("installerSha256"),
+            ReleaseDate = fields.GetValueOrDefault("releaseDate"),
+            ManifestUrl = ManifestUrlFor(id, version),
+            Dependencies = dependencies,
+            Tags = tags,
+        };
     }
+
+    /// <summary>Pasta do manifesto no repositório winget-pkgs; nula para ids da Microsoft Store (sem pontos).</summary>
+    private static string? ManifestUrlFor(string id, string version) =>
+        !id.Contains('.', StringComparison.Ordinal) || version.Length == 0 || version == "Unknown"
+            ? null
+            : $"https://github.com/microsoft/winget-pkgs/tree/master/manifests/{char.ToLowerInvariant(id[0])}/{id.Replace('.', '/')}/{version}";
 
     /// <summary>Versions follow the dashed separator line, one per line, with no spaces inside a version token.</summary>
     public static IReadOnlyList<string> ParseVersions(string output)
