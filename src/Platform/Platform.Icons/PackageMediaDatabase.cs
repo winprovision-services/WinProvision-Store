@@ -1,6 +1,6 @@
 // Porte adaptado de UniGetUI.Core.IconStore/IconDatabase.cs e dos ids de ícone de Package.GenerateIconId
 // — Copyright (c) 2025 Martí Climent — MIT License. Origem: https://github.com/Devolutions/UniGetUI.
-// Ver THIRD-PARTY-NOTICES.md. Base pública de ícones e capturas, baixada no máximo uma vez por dia e guardada em cache.
+// Ver THIRD-PARTY-NOTICES.md. Base de ícones e capturas no formato do UniGetUI, baixada no máximo uma vez por dia e guardada em cache.
 using System.Text.Json;
 
 namespace WinProvision.Platform.Icons;
@@ -10,8 +10,8 @@ public sealed record PackageMedia(string? IconUrl, IReadOnlyList<string> Screens
 
 public static class PackageMediaDatabase
 {
-    private const string DatabaseUrl =
-        "https://github.com/Devolutions/UniGetUI/raw/refs/heads/main/WebBasedData/screenshot-database-v2.json";
+    /// <summary>Endereço da base própria do WinProvision; enquanto for nulo, não há ícones nem capturas remotos.</summary>
+    private static readonly Uri? DatabaseUrl = null;
 
     private const int MaxImageBytes = 8 * 1024 * 1024;
 
@@ -22,7 +22,7 @@ public static class PackageMediaDatabase
 
     private static string CacheFile => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "WinProvision", "Cache", "screenshot-database-v2.json");
+        "WinProvision", "Cache", "package-media.json");
 
     /// <summary>Procura o pacote pelos mesmos ids que o UniGetUI usa. Sem rede nem cache, não devolve URLs.</summary>
     public static async Task<PackageMedia> FindAsync(string providerId, string packageId, string? source, CancellationToken cancellationToken = default)
@@ -139,12 +139,15 @@ public static class PackageMediaDatabase
             if (_entries is not null)
                 return _entries;
 
+            if (DatabaseUrl is not { } databaseUrl)
+                return [];
+
             var file = CacheFile;
             if (!File.Exists(file) || DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > RefreshInterval)
             {
                 try
                 {
-                    var bytes = await Http.GetByteArrayAsync(new Uri(DatabaseUrl), cancellationToken).ConfigureAwait(false);
+                    var bytes = await Http.GetByteArrayAsync(databaseUrl, cancellationToken).ConfigureAwait(false);
                     Directory.CreateDirectory(Path.GetDirectoryName(file)!);
                     await File.WriteAllBytesAsync(file + ".tmp", bytes, cancellationToken).ConfigureAwait(false);
                     File.Move(file + ".tmp", file, overwrite: true);

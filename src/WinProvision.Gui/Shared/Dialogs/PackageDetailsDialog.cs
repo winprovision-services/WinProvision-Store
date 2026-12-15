@@ -1,5 +1,6 @@
 // Diálogo de detalhes do pacote (BLOCO-34). Porte do PackageDetailsWindow do UniGetUI (MIT).
 using Avalonia.Controls;
+using Avalonia.Threading;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
 using WinProvision.Gui.Shared.Models;
@@ -38,20 +39,20 @@ public sealed record PackageDetailsActions(
 
 public static class PackageDetailsDialog
 {
-    /// <summary>Abre a janela de detalhes do pacote, modal à janela da página quando houver uma.</summary>
-    public static Task ShowAsync(Control anchor, PackageRow package, PackageDetailsActions actions)
+    /// <summary>Abre os detalhes sobre a janela principal, como no UniGetUI (sem criar outra janela).</summary>
+    public static async Task ShowAsync(Control anchor, PackageRow package, PackageDetailsActions actions)
     {
         ArgumentNullException.ThrowIfNull(anchor);
         ArgumentNullException.ThrowIfNull(package);
         ArgumentNullException.ThrowIfNull(actions);
 
-        var window = new PackageDetailsWindow(package, actions);
-        if (TopLevel.GetTopLevel(anchor) is not Window owner)
-        {
-            window.Show();
-            return Task.CompletedTask;
-        }
+        if (TopLevel.GetTopLevel(anchor) is not IModalHost host)
+            return;
 
-        return window.ShowDialog(owner);
+        var view = new PackageDetailsView(package, actions);
+        var modal = new ModalContent(view, "Detalhes do pacote", maxWidth: 1200, maxHeight: 800);
+        view.CloseRequested += (_, _) => modal.Close();
+        view.AttachedToVisualTree += (_, _) => Dispatcher.UIThread.Post(view.FocusMainAction, DispatcherPriority.Background);
+        await host.ShowModalAsync(modal);
     }
 }

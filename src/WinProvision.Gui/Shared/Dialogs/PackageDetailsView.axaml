@@ -4,8 +4,8 @@
     Mesma estrutura, medidas, estilos e ordem dos blocos do original: duas colunas (abaixo de 950 px, uma coluna),
     cabeçalho com ícone de 112 px, botão de ação dividido, expander de opções e coluna de capturas e detalhes.
     Alterações: marca WinProvision Store, textos em pt-BR, ícones Microsoft Fluent (MIT) e dados do motor
-    (PackageRow / PackageDetails). O mesmo controle serve a janela e o painel lateral. Capturas e ícones vêm da base
-    pública do UniGetUI (PackageMediaDatabase).
+    (PackageRow / PackageDetails). O mesmo controle serve o diálogo e o painel lateral. Capturas e ícones vêm do
+    PackageMediaDatabase (sem fonte configurada por enquanto).
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
