@@ -54,6 +54,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
 
     public PackagesPageViewModel(PackagesPageData data)
     {
+        InitializeCommands();
         PageName = data.PageName ?? "";
         PageTitle = data.PageTitle ?? "";
         PageIconPath = IconFolder + (data.IconName ?? "search") + ".svg";
@@ -133,6 +134,8 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     [ObservableProperty] private bool _releaseDateColumnVisible;
     [ObservableProperty] private bool _priceColumnVisible;
     [ObservableProperty] private bool _columnsFitToWindow = true;
+    [ObservableProperty] private double _gridCardWidth = 275;
+    [ObservableProperty] private double _iconCardWidth = 128;
     [ObservableProperty] private bool _reloadButtonVisible;
     [ObservableProperty] private string _reloadButtonTooltip = "";
     [ObservableProperty] private bool _isFilterPaneOpen = true;
@@ -569,6 +572,9 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     /// <summary>Preço só aparece em páginas que o declaram (<c>ShowsPrices</c>).</summary>
     public bool PriceColumnAvailable => _showsPrices;
 
+    /// <summary>Todas as colunas opcionais aparecem no menu; a visibilidade de cada uma é controlada separadamente.</summary>
+    public static bool OptionalColumnsAvailable => true;
+
     // ─── Seleção ──────────────────────────────────────────────────────────────
     partial void OnAllPackagesCheckedChanged(bool? value)
     {
@@ -738,6 +744,76 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     }
 
     partial void OnIsFilterPaneOpenChanged(bool value) => OnPropertyChanged(nameof(FilterPaneColumnWidth));
+
+    // ─── Modos de visualização (lista, grade, ícones) ─────────────────────────
+    public bool IsListViewMode => ViewMode == PackageViewMode.List;
+    public bool IsGridViewMode => ViewMode == PackageViewMode.Grid;
+    public bool IsIconsViewMode => ViewMode == PackageViewMode.Icons;
+
+    /// <summary>Índice do seletor de modo (0 = lista, 1 = grade, 2 = ícones).</summary>
+    public int ViewModeIndex
+    {
+        get => (int)ViewMode;
+        set => ViewMode = (PackageViewMode)value;
+    }
+
+    partial void OnViewModeChanged(PackageViewMode value)
+    {
+        OnPropertyChanged(nameof(IsListViewMode));
+        OnPropertyChanged(nameof(IsGridViewMode));
+        OnPropertyChanged(nameof(IsIconsViewMode));
+        OnPropertyChanged(nameof(ViewModeIndex));
+    }
+
+    // ─── Imagens de estado (carregando / sem pacotes) ─────────────────────────
+    // Ilustrações ainda não portadas; ficam nulas e as mensagens de texto assumem o lugar.
+    [ObservableProperty] private IImage? _loadingImage;
+    [ObservableProperty] private IImage? _noPackagesImage;
+
+    // ─── Comandos do XAML (menus de ordenação, fontes e cabeçalho) ────────────
+    private void SetSortField(int index) => SortFieldIndex = index;
+
+    public RelayCommand SortByNameCommand { get; private set; } = null!;
+    public RelayCommand SortByIdCommand { get; private set; } = null!;
+    public RelayCommand SortByVersionCommand { get; private set; } = null!;
+    public RelayCommand SortByNewVersionCommand { get; private set; } = null!;
+    public RelayCommand SortBySourceCommand { get; private set; } = null!;
+    public RelayCommand SortByDownloadSizeCommand { get; private set; } = null!;
+    public RelayCommand SortByReleaseDateCommand { get; private set; } = null!;
+    public RelayCommand SortByInstallerHostCommand { get; private set; } = null!;
+    public RelayCommand SortByPriceCommand { get; private set; } = null!;
+    public RelayCommand SetSortAscendingCommand { get; private set; } = null!;
+    public RelayCommand SetSortDescendingCommand { get; private set; } = null!;
+    public RelayCommand SelectAllSources_CmdCommand { get; private set; } = null!;
+    public RelayCommand ClearSourceSelection_CmdCommand { get; private set; } = null!;
+
+    /// <summary>Disparado pelo botão "voltar" do cabeçalho; a janela decide para onde voltar.</summary>
+    public event Action? ParentPageRequested;
+
+    /// <summary>Disparado pelo link "abrir configurações do gerenciador"; a janela decide o destino.</summary>
+    public event Action? ManagerSettingsRequested;
+
+    public RelayCommand GoToParentPageCommand { get; private set; } = null!;
+    public RelayCommand OpenManagerSettingsCommand { get; private set; } = null!;
+
+    private void InitializeCommands()
+    {
+        SortByNameCommand = new(() => SetSortField(0));
+        SortByIdCommand = new(() => SetSortField(1));
+        SortByVersionCommand = new(() => SetSortField(2));
+        SortByNewVersionCommand = new(() => SetSortField(3));
+        SortBySourceCommand = new(() => SetSortField(4));
+        SortByDownloadSizeCommand = new(() => SetSortField(5));
+        SortByReleaseDateCommand = new(() => SetSortField(6));
+        SortByInstallerHostCommand = new(() => SetSortField(7));
+        SortByPriceCommand = new(() => SetSortField(8));
+        SetSortAscendingCommand = new(() => SortAscending = true);
+        SetSortDescendingCommand = new(() => SortAscending = false);
+        SelectAllSources_CmdCommand = new(SelectAllSources);
+        ClearSourceSelection_CmdCommand = new(ClearSourceSelection);
+        GoToParentPageCommand = new(() => ParentPageRequested?.Invoke());
+        OpenManagerSettingsCommand = new(() => ManagerSettingsRequested?.Invoke());
+    }
 
     private static string Or(string? value, string fallback) =>
         string.IsNullOrEmpty(value) ? fallback : value;

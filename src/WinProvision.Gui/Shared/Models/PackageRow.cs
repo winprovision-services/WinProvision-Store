@@ -2,6 +2,7 @@
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-32a).
 // Reescrito sobre os contratos do WinProvision (PackageIdentity, InstalledPackage, PackageSearchResult).
 using System.Diagnostics.CodeAnalysis;
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using WinProvision.Contracts.Packages;
 
@@ -118,6 +119,14 @@ public sealed partial class PackageWrapper : ObservableObject
     public bool HasPrice => false;
 
     public string PriceText => "";
+
+    /// <summary>Ícone do pacote; vazio até o BLOCO-32c ligar os ícones do motor (BoundedIconCache).</summary>
+    public IImage? IconBitmap => null;
+
+    /// <summary>Ícone Fluent (MIT) da fonte: Microsoft Store ou gerenciador comum.</summary>
+    public string SourceIconPath =>
+        "avares://WinProvision.Gui/Assets/Icons/fluent/mcp/"
+        + (Package.Identity.ProviderId == WinProvision.Orchestration.ProviderIds.MicrosoftStore ? "apps_20_regular.svg" : "archive_multiple_20_regular.svg");
 
     public bool HasCustomIcon => false;
 

@@ -55,6 +55,7 @@
   - Copiar literalmente `Views/SoftwarePages/AbstractPackagesPage.axaml` + `.axaml.cs` + `.DetailsPane.cs` para `Shared/`, alterando apenas namespaces, marca e `t:Translate`.
   - Remover apenas o acoplamento com `MainWindow` do UniGetUI (`GetMainWindow`, banners, catálogo), substituindo por chamadas ao shell do WinProvision.
 - **Validação**: a página compila sem avisos, abre com dados de teste e mantém toolbar, filtros, lista/compacto/cards e painel de detalhes.
+- **Adiado para os blocos seguintes** (fora de 32b, registrado na execução): exportação CSV e "copiar link" (com `BLOCO-33`, que já lista `exportar`); `PackageDetailsWindow` e o painel de detalhes (`BLOCO-34`); persistência de larguras e preferências em `Settings` (`BLOCO-32c`/`BLOCO-33`); ícones remotos e valores preguiçosos de linha (`PackageIconLoader`/`PackageRowValueLoader` são marcadores por enquanto, ligados em `BLOCO-32c`).
 - **Commit**: `[BLOCO-32b] Portar AbstractPackagesPage.axaml e code-behind do UniGetUI`
 
 #### `BLOCO-32c` — Página `Descobrir` (`Features/Discover/`)

@@ -1,5 +1,7 @@
 // Porte adaptado de UniGetUI.Avalonia.ViewModels.Pages.ObservablePackageCollection — Copyright (c) 2025 Martí Climent — MIT License.
 // Ver THIRD-PARTY-NOTICES.md (BLOCO-32a). Ordenação e seleção reescritas sobre PackageRow.
+using System.Collections;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 
@@ -34,18 +36,33 @@ public sealed class ObservablePackageCollection : ObservableCollection<PackageWr
 
     public void SetSortDirection(bool ascending) => _ascending = ascending;
 
+    private static Func<PackageWrapper, string> KeyFor(Sorter sorter) => sorter switch
+    {
+        Sorter.Id => w => w.Package.Id,
+        Sorter.Version => w => w.Package.Version,
+        Sorter.NewVersion => w => w.Package.NewVersionString,
+        Sorter.Source => w => w.Package.Source.Name,
+        _ => w => w.Package.Name,
+    };
+
+    /// <summary>Comparador para a coluna do DataGrid (ordenação customizada por campo).</summary>
+    public static System.Collections.IComparer GetColumnComparer(Sorter sorter, bool ascending)
+    {
+        var key = KeyFor(sorter);
+        return Comparer<object?>.Create((a, b) =>
+        {
+            if (a is not PackageWrapper wa || b is not PackageWrapper wb) return 0;
+            int result = StringComparer.CurrentCultureIgnoreCase.Compare(key(wa), key(wb));
+            if (result == 0) result = string.CompareOrdinal(wa.Package.Id, wb.Package.Id);
+            return ascending ? result : -result;
+        });
+    }
+
     /// <summary>Devolve os itens informados na ordem atual, sem alterar a coleção.</summary>
     public List<PackageWrapper> ApplyToList(IEnumerable<PackageWrapper> items)
     {
         var comparer = StringComparer.CurrentCultureIgnoreCase;
-        Func<PackageWrapper, string> key = CurrentSorter switch
-        {
-            Sorter.Id => w => w.Package.Id,
-            Sorter.Version => w => w.Package.Version,
-            Sorter.NewVersion => w => w.Package.NewVersionString,
-            Sorter.Source => w => w.Package.Source.Name,
-            _ => w => w.Package.Name,
-        };
+        var key = KeyFor(CurrentSorter);
 
         var ordered = items.OrderBy(key, comparer).ThenBy(w => w.Package.Id, comparer);
         var list = ordered.ToList();

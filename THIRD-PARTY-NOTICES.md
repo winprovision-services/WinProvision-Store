@@ -58,6 +58,12 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
       - `src/WinProvision.Gui/Shared/Models/PageModels.cs` ← `ToolbarEntry`, `SourceTreeNode`, `PackagesPageData`, `SearchMode`, `PackageViewMode`, `SubtitleSegment`.
       - `src/WinProvision.Gui/Shared/MarkupExtensions/TranslateExtension.cs` ← `MarkupExtensions/TranslateExtension.cs` (tradução estática pt-BR).
       - `src/WinProvision.Gui/Shared/Converters/ScaleClampConverter.cs` ← `Converters/ScaleClampConverter.cs`.
+    - **AbstractPackagesPage (BLOCO-32b)**, MIT — Copyright (c) 2025 Martí Climent:
+      - `src/WinProvision.Gui/Shared/AbstractPackagesPage.axaml` ← `Views/SoftwarePages/AbstractPackagesPage.axaml` (ícones trocados por Microsoft Fluent, MIT; `t:Translate` mantido).
+      - `src/WinProvision.Gui/Shared/AbstractPackagesPage.axaml.cs` ← `AbstractPackagesPage.axaml.cs` e `src/WinProvision.Gui/Shared/AbstractPackagesPage.DetailsPane.cs` ← `AbstractPackagesPage.DetailsPane.cs` (sem MainWindow, Settings, exportação CSV, copiar link e PackageDetailsWindow).
+      - `src/WinProvision.Gui/Shared/Interfaces/PageInterfaces.cs`: interfaces de atalhos, ciclo de vida e busca (reescritas; contrato mínimo).
+      - `src/WinProvision.Gui/Shared/Controls/ToolbarOverflowPanel.cs` e `PackageRowControls.cs`: controles usados pelo XAML, reescritos (overflow de barra; marcadores de carregamento de ícone/valor ainda sem comportamento).
+      - `src/WinProvision.Gui/Shared/Extensions/ObservableActionExtensions.cs`: adaptador de `IObservable<T>` para delegado.
 
 - **Microsoft.Windows.CsWin32** (`microsoft/CsWin32`)
   - Copyright (c) Microsoft Corporation — **MIT License**. Dependência de build (gerador de código-fonte, `PrivateAssets="all"`) em `WinProvision.Core`; não é redistribuída como binário. Declarações nativas restritas a `src/WinProvision.Core/NativeMethods.txt` (Restart Manager, `InternetGetConnectedState` e `SHQueryUserNotificationState`, BLOCO-22).
