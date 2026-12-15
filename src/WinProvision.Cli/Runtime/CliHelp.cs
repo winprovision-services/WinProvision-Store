@@ -24,6 +24,14 @@ public static class CliHelp
           winprovision export <caminho.json|.ubundle> [--source <src>] [--include-versions]
           winprovision import <caminho.json|.ubundle> [--ignore-unavailable] [--ignore-versions]
 
+        Configurações (settings.json em %LOCALAPPDATA%\WinProvision):
+          winprovision config list [--json]
+          winprovision config get <chave> [--json]
+          winprovision config set <chave> <valor>
+          winprovision config reset
+          winprovision config export <caminho.json>
+          winprovision config import <caminho.json>
+
         Diagnóstico e motores:
           winprovision doctor [--json]
           winprovision bootstrap [all|winget|msstore|choco|tools] [--force]

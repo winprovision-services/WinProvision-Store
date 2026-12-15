@@ -6,6 +6,9 @@
     <Project Path="src/WinProvision.Orchestration/WinProvision.Orchestration.csproj" />
     <Project Path="src/WinProvision.Cli/WinProvision.Cli.csproj" />
   </Folder>
+  <Folder Name="/src/Platform/">
+    <Project Path="src/Platform/Platform.Settings/Platform.Settings.csproj" />
+  </Folder>
   <Folder Name="/src/Providers/WinGet/">
     <Project Path="src/Providers/WinGet/WinGet.Interop/WinGet.Interop.csproj" />
     <Project Path="src/Providers/WinGet/WinGet.Bootstrap/WinGet.Bootstrap.csproj" />
@@ -42,5 +45,6 @@
     <Project Path="tests/WinProvision.Engine.Tests/WinProvision.Engine.Tests.csproj" />
     <Project Path="tests/WinProvision.Providers.Tests/WinProvision.Providers.Tests.csproj" />
     <Project Path="tests/WinProvision.Cli.Tests/WinProvision.Cli.Tests.csproj" />
+    <Project Path="tests/WinProvision.Platform.Tests/WinProvision.Platform.Tests.csproj" />
   </Folder>
 </Solution>

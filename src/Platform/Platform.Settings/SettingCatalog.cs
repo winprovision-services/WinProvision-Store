@@ -1,0 +1,176 @@
+using System.Globalization;
+using WinProvision.Contracts.Operations;
+using WinProvision.Contracts.Settings;
+
+namespace WinProvision.Platform.Settings;
+
+/// <summary>
+/// Chaves pesquisáveis de <see cref="AppSettings"/> para <c>config get/set</c>. Cada chave tem leitura e escrita tipadas
+/// e validação de faixa/valores. Sem reflexão: as chaves são uma tabela fixa.
+/// </summary>
+public static class SettingCatalog
+{
+    private static readonly string[] Sources = ["winget", "msstore", "choco"];
+    private static readonly string[] Scopes = ["default", "user", "machine"];
+    private static readonly string[] NotificationLevels = ["all", "errors"];
+
+    private static readonly SettingDefinition[] Definitions =
+    [
+        Choice("packages.defaultSource", "Fonte padrão de install/upgrade: winget, msstore ou choco.",
+            s => s.Packages.DefaultSource, Sources,
+            (s, v) => s with { Packages = s.Packages with { DefaultSource = v } }),
+        Choice("packages.defaultScope", "Escopo padrão: default, user ou machine.",
+            s => s.Packages.DefaultScope, Scopes,
+            (s, v) => s with { Packages = s.Packages with { DefaultScope = v } }),
+        Define("packages.ignored", "Pacotes ignorados em atualizações automáticas (lista separada por vírgulas).",
+            s => s.Packages.IgnoredPackages, ParsePackageList,
+            (s, v) => s with { Packages = s.Packages with { IgnoredPackages = v } }, FormatList),
+        Define("autoUpdate.enabled", "Atualizações automáticas ativas: true ou false.",
+            s => s.AutoUpdate.Enabled, ParseBool,
+            (s, v) => s with { AutoUpdate = s.AutoUpdate with { Enabled = v } }, FormatBool),
+        Define("autoUpdate.intervalHours", "Intervalo entre verificações automáticas, em horas (1 a 720).",
+            s => s.AutoUpdate.IntervalHours, v => ParseInt("autoUpdate.intervalHours", v, 1, 720),
+            (s, v) => s with { AutoUpdate = s.AutoUpdate with { IntervalHours = v } }, FormatInt),
+        Define("notifications.enabled", "Notificações nativas ativas: true ou false.",
+            s => s.Notifications.Enabled, ParseBool,
+            (s, v) => s with { Notifications = s.Notifications with { Enabled = v } }, FormatBool),
+        Choice("notifications.level", "Nível de notificação: all ou errors.",
+            s => s.Notifications.Level, NotificationLevels,
+            (s, v) => s with { Notifications = s.Notifications with { Level = v } }),
+        Define("logs.maxMegabytes", "Tamanho máximo de cada log ativo, em MB (1 a 100).",
+            s => s.Logs.MaxMegabytes, v => ParseInt("logs.maxMegabytes", v, 1, 100),
+            (s, v) => s with { Logs = s.Logs with { MaxMegabytes = v } }, FormatInt),
+        Define("logs.backupCount", "Quantidade de logs rotacionados mantidos (0 a 10).",
+            s => s.Logs.BackupCount, v => ParseInt("logs.backupCount", v, 0, 10),
+            (s, v) => s with { Logs = s.Logs with { BackupCount = v } }, FormatInt),
+        Define("cloudBackup.gistId", "Identificador do Gist de backup (hexadecimal). Vazio limpa o valor.",
+            s => s.CloudBackup.GistId, ParseGistId,
+            (s, v) => s with { CloudBackup = s.CloudBackup with { GistId = v } }, v => v ?? string.Empty),
+    ];
+
+    public static IReadOnlyList<SettingDefinition> All => Definitions;
+
+    public static bool TryFind(string key, out SettingDefinition definition)
+    {
+        foreach (var candidate in Definitions)
+        {
+            if (string.Equals(candidate.Key, key, StringComparison.OrdinalIgnoreCase))
+            {
+                definition = candidate;
+                return true;
+            }
+        }
+
+        definition = null!;
+        return false;
+    }
+
+    /// <summary>Texto atual de uma chave.</summary>
+    public static string Read(AppSettings settings, SettingDefinition definition) => definition.Read(settings);
+
+    /// <summary>Aplica <paramref name="value"/> à chave, validando-o. Não altera nada quando há erro.</summary>
+    public static OperationResult<AppSettings> Apply(AppSettings settings, SettingDefinition definition, string value) =>
+        definition.Write(settings, value);
+
+    /// <summary>Confirma que todas as chaves aceitam o valor atual. Usado antes de gravar ou importar.</summary>
+    public static OperationResult Validate(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (settings.SchemaVersion != AppSettings.CurrentSchemaVersion)
+            return OperationResult.Fail(OperationErrorCode.InvalidArgument,
+                $"versão de configuração não suportada: {settings.SchemaVersion}.");
+
+        foreach (var definition in Definitions)
+        {
+            var applied = definition.Write(settings, definition.Read(settings));
+            if (!applied.IsSuccess)
+                return OperationResult.Fail(OperationErrorCode.InvalidArgument, $"{definition.Key}: {applied.Message}");
+        }
+
+        return OperationResult.Ok();
+    }
+
+    private static SettingDefinition Choice(string key, string description, Func<AppSettings, string> read, string[] allowed,
+        Func<AppSettings, string, AppSettings> update) =>
+        Define(key, description, read, v => ParseChoice(key, v, allowed), update, v => v);
+
+    private static SettingDefinition Define<T>(string key, string description, Func<AppSettings, T> read,
+        Func<string, OperationResult<T>> parse, Func<AppSettings, T, AppSettings> update, Func<T, string> format) =>
+        new(key, description,
+            settings => format(read(settings)),
+            (settings, raw) =>
+            {
+                var parsed = parse(raw);
+                return parsed.IsSuccess
+                    ? OperationResults.Ok(update(settings, parsed.Value!))
+                    : OperationResults.Fail<AppSettings>(OperationErrorCode.InvalidArgument, parsed.Message ?? "valor inválido.");
+            });
+
+    private static OperationResult<bool> ParseBool(string raw) => raw.Trim().ToLowerInvariant() switch
+    {
+        "true" or "1" or "yes" or "on" or "sim" => OperationResults.Ok(true),
+        "false" or "0" or "no" or "off" or "não" or "nao" => OperationResults.Ok(false),
+        _ => OperationResults.Fail<bool>(OperationErrorCode.InvalidArgument, $"'{raw}' não é true ou false."),
+    };
+
+    private static OperationResult<int> ParseInt(string key, string raw, int min, int max)
+    {
+        if (!int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out var value) || value < min || value > max)
+            return OperationResults.Fail<int>(OperationErrorCode.InvalidArgument, $"use um inteiro entre {min} e {max}.");
+
+        return OperationResults.Ok(value);
+    }
+
+    private static OperationResult<string> ParseChoice(string key, string raw, string[] allowed)
+    {
+        foreach (var option in allowed)
+        {
+            if (string.Equals(option, raw.Trim(), StringComparison.OrdinalIgnoreCase))
+                return OperationResults.Ok(option);
+        }
+
+        return OperationResults.Fail<string>(OperationErrorCode.InvalidArgument,
+            $"use uma das opções: {string.Join(", ", allowed)}.");
+    }
+
+    private static OperationResult<string[]> ParsePackageList(string raw)
+    {
+        var items = new List<string>();
+        foreach (var part in raw.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (part.Any(char.IsWhiteSpace))
+                return OperationResults.Fail<string[]>(OperationErrorCode.InvalidArgument,
+                    $"identificador de pacote inválido: '{part}'.");
+
+            if (!items.Contains(part, StringComparer.OrdinalIgnoreCase))
+                items.Add(part);
+        }
+
+        return OperationResults.Ok(items.ToArray());
+    }
+
+    private static OperationResult<string?> ParseGistId(string raw)
+    {
+        var value = raw.Trim();
+        if (value.Length == 0)
+            return OperationResults.Ok<string?>(null);
+
+        var isHex = value.Length <= 64 && value.All(Uri.IsHexDigit);
+        return isHex
+            ? OperationResults.Ok<string?>(value)
+            : OperationResults.Fail<string?>(OperationErrorCode.InvalidArgument, "use hexadecimal, com até 64 caracteres.");
+    }
+
+    private static string FormatBool(bool value) => value ? "true" : "false";
+
+    private static string FormatInt(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+    private static string FormatList(string[] values) => string.Join(", ", values);
+}
+
+/// <summary>Uma chave de configuração: nome, descrição, leitura como texto e escrita validada.</summary>
+public sealed record SettingDefinition(
+    string Key,
+    string Description,
+    Func<AppSettings, string> Read,
+    Func<AppSettings, string, OperationResult<AppSettings>> Write);

@@ -153,6 +153,40 @@ public sealed class ModularBoundaryTests
             p.Contains("WindowsAppSDK", StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    /// Each <c>src/Platform/&lt;Modulo&gt;</c> is an isolated specialist: it references only Contracts and Core, never a
+    /// sibling Platform module. Only AutoUpdate and CloudBackup (BLOCO-24/25) may also reach the engine base and orchestration.
+    /// </summary>
+    [Fact]
+    public void PlatformModulesMustOnlyReferenceContractsAndCore()
+    {
+        var platformDir = Path.Combine(SrcRoot, "Platform");
+        if (!Directory.Exists(platformDir))
+            return;
+
+        var csprojs = Directory.GetFiles(platformDir, "*.csproj", SearchOption.AllDirectories);
+        Assert.NotEmpty(csprojs);
+
+        foreach (var csproj in csprojs)
+        {
+            var moduleName = Path.GetFileNameWithoutExtension(csproj);
+            var refs = GetProjectReferences(csproj).Select(r => Path.GetFileNameWithoutExtension(r)!).ToList();
+            var mayUseEngineLayers = moduleName is "Platform.AutoUpdate" or "Platform.CloudBackup";
+
+            foreach (var target in refs)
+            {
+                Assert.False(target.StartsWith("Platform.", StringComparison.Ordinal),
+                    $"Platform module '{moduleName}' violated isolation by referencing sibling module '{target}'.");
+
+                if (target is "WinProvision.Contracts" or "WinProvision.Core")
+                    continue;
+
+                Assert.True(mayUseEngineLayers && target is "WinProvision.Engine.Base" or "WinProvision.Orchestration",
+                    $"Platform module '{moduleName}' cannot reference '{target}'.");
+            }
+        }
+    }
+
     private static List<string> GetProjectReferences(string csprojPath)
     {
         var doc = XDocument.Load(csprojPath);

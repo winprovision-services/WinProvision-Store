@@ -64,6 +64,7 @@ public static class CliParser
         ["bootstrap"] = ["force", "json"],
         ["error"] = [],
         ["apply"] = ["phase", "continue-on-error", "json"],
+        ["config"] = ["json"],
     };
 
     private static readonly string[] SourceValues = ["winget", "msstore", "choco", "all"];
@@ -178,6 +179,34 @@ public static class CliParser
                 throw new CliUsageException("'source add' exige --url.");
         }
 
+        if (verb == "config")
+        {
+            if (rest.Count == 0)
+                throw new CliUsageException("informe a ação de configuração: list, get, set, reset, export ou import.");
+
+            subcommand = rest[0];
+            rest.RemoveAt(0);
+            switch (subcommand)
+            {
+                case "list":
+                case "reset":
+                    Exactly($"config {subcommand}", rest, 0, string.Empty);
+                    break;
+                case "get":
+                    Exactly($"config {subcommand}", rest, 1, "<chave>");
+                    break;
+                case "set":
+                    Exactly($"config {subcommand}", rest, 2, "<chave> <valor>");
+                    break;
+                case "export":
+                case "import":
+                    Exactly($"config {subcommand}", rest, 1, "<caminho>");
+                    break;
+                default:
+                    throw new CliUsageException($"ação de configuração desconhecida: '{subcommand}'. Use list, get, set, reset, export ou import.");
+            }
+        }
+
         ValidateArity(verb, rest, options);
 
         return new CliArguments(verb, subcommand, rest.AsReadOnly(), options);
@@ -248,6 +277,9 @@ public static class CliParser
 
                 if (rest.Count == 1 && options.TryGetValue("source", out var source) && source == "all")
                     throw new CliUsageException("'upgrade <id>' exige uma fonte específica: winget, msstore ou choco.");
+                break;
+            case "config":
+                // Aridade já validada por ação em Parse().
                 break;
             case "bootstrap":
                 if (rest.Count > 1)

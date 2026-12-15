@@ -1,0 +1,81 @@
+namespace WinProvision.Contracts.Settings;
+
+/// <summary>
+/// Preferências gerais do WinProvision persistidas em <c>settings.json</c>. Nunca contém segredos: tokens ficam em
+/// <see cref="ISecureSettingsStore"/> (DPAPI). Alterações passam por <c>with</c> e por validação em
+/// <c>SettingCatalog</c>. As propriedades usam <c>set</c> (não <c>init</c>) porque o gerador source-generated do
+/// System.Text.Json não aplica inicializadores de propriedades <c>init</c> ao desserializar: os padrões se perderiam.
+/// </summary>
+public sealed record AppSettings
+{
+    public const int CurrentSchemaVersion = 1;
+
+    public int SchemaVersion { get; set; } = CurrentSchemaVersion;
+
+    public PackageSettings Packages { get; set; } = new();
+
+    public AutoUpdateSettings AutoUpdate { get; set; } = new();
+
+    public NotificationSettings Notifications { get; set; } = new();
+
+    public LogSettings Logs { get; set; } = new();
+
+    public CloudBackupSettings CloudBackup { get; set; } = new();
+}
+
+/// <summary>Preferências de pacotes usadas por <c>install</c>/<c>upgrade</c> quando a CLI não recebe opções explícitas.</summary>
+public sealed record PackageSettings
+{
+    /// <summary>Fonte padrão: <c>winget</c>, <c>msstore</c> ou <c>choco</c>.</summary>
+    public string DefaultSource { get; set; } = "winget";
+
+    /// <summary>Escopo padrão: <c>default</c>, <c>user</c> ou <c>machine</c>.</summary>
+    public string DefaultScope { get; set; } = "default";
+
+    /// <summary>Identificadores de pacote ignorados em atualizações automáticas.</summary>
+    public string[] IgnoredPackages { get; set; } = [];
+
+    // Arrays em records usam igualdade por referência; a comparação aqui é por conteúdo.
+    public bool Equals(PackageSettings? other) =>
+        other is not null
+        && DefaultSource == other.DefaultSource
+        && DefaultScope == other.DefaultScope
+        && IgnoredPackages.AsSpan().SequenceEqual(other.IgnoredPackages);
+
+    public override int GetHashCode() => HashCode.Combine(DefaultSource, DefaultScope, IgnoredPackages.Length);
+}
+
+/// <summary>Atualizações automáticas de pacotes e do próprio aplicativo (BLOCO-24).</summary>
+public sealed record AutoUpdateSettings
+{
+    public bool Enabled { get; set; }
+
+    /// <summary>Intervalo mínimo entre verificações, em horas (1 a 720).</summary>
+    public int IntervalHours { get; set; } = 24;
+}
+
+/// <summary>Notificações nativas do Windows (BLOCO-22).</summary>
+public sealed record NotificationSettings
+{
+    public bool Enabled { get; set; } = true;
+
+    /// <summary><c>all</c> notifica todos os eventos; <c>errors</c> apenas falhas.</summary>
+    public string Level { get; set; } = "all";
+}
+
+/// <summary>Limites do log em arquivo para proteger o SSD (BLOCO-21).</summary>
+public sealed record LogSettings
+{
+    /// <summary>Tamanho máximo de cada arquivo de log ativo, em megabytes (1 a 100).</summary>
+    public int MaxMegabytes { get; set; } = 5;
+
+    /// <summary>Quantidade de arquivos rotacionados mantidos (0 a 10).</summary>
+    public int BackupCount { get; set; } = 1;
+}
+
+/// <summary>Backup em nuvem via GitHub Gist (BLOCO-25). O token OAuth/PAT não entra aqui.</summary>
+public sealed record CloudBackupSettings
+{
+    /// <summary>Identificador do Gist privado usado no backup; <c>null</c> quando ainda não criado.</summary>
+    public string? GistId { get; set; }
+}

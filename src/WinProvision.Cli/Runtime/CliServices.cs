@@ -1,4 +1,5 @@
 using WinProvision.Contracts.Operations;
+using WinProvision.Contracts.Settings;
 using WinProvision.Core.Elevation;
 using WinProvision.Core.Tools;
 using WinProvision.Orchestration;
@@ -17,6 +18,7 @@ public interface ICliEngines
 /// <summary>Dependências que o runner usa. Montado por <see cref="CliComposition"/> ou por testes.</summary>
 /// <param name="Provisioning">Motor <c>SetupComplete</c>/<c>FirstLogon</c>. Nulo quando indisponível (testes).</param>
 /// <param name="LogDirectory">Pasta dos logs de <c>apply</c>. Nula desativa o log em arquivo.</param>
+/// <param name="Settings">Preferências gerais de <c>config</c>. Nulo quando indisponível.</param>
 public sealed record CliServices(
     ProviderRegistry Registry,
     MultiProviderOrchestrator Packages,
@@ -26,4 +28,5 @@ public sealed record CliServices(
     string ToolsRoot,
     IToolLocator Tools,
     string? LogDirectory,
-    string ExecutablePath);
+    string ExecutablePath,
+    ISettingsStore? Settings = null);

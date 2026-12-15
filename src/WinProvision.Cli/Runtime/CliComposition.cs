@@ -5,6 +5,7 @@ using WinProvision.Core.Tools;
 using WinProvision.Core.Elevation;
 using WinProvision.Engine.Base.NuGet;
 using WinProvision.Orchestration;
+using WinProvision.Platform.Settings;
 using WinProvision.Providers.Chocolatey.Bootstrap;
 using WinProvision.Providers.Chocolatey.Catalog;
 using WinProvision.Providers.Chocolatey.Interop;
@@ -112,6 +113,9 @@ public static class CliComposition
         var logDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "WinProvision", "Logs");
 
+        var settings = new JsonSettingsStore(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "settings.json"));
+
         return new CliServices(
             registry,
             packages,
@@ -121,6 +125,7 @@ public static class CliComposition
             toolsRoot,
             tools,
             logDirectory,
-            executablePath);
+            executablePath,
+            settings);
     }
 }

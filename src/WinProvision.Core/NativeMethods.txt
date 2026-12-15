@@ -11,3 +11,7 @@ CCH_RM_SESSION_KEY
 CCH_RM_MAX_APP_NAME
 CCH_RM_MAX_SVC_NAME
 InternetGetConnectedState
+CryptProtectData
+CryptUnprotectData
+CRYPT_INTEGER_BLOB
+LocalFree

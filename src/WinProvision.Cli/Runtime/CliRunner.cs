@@ -6,10 +6,12 @@ using WinProvision.Contracts.Execution;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
 using WinProvision.Contracts.Providers;
+using WinProvision.Contracts.Settings;
 using WinProvision.Core.Diagnostics;
 using WinProvision.Core.Tools;
 using WinProvision.Engine.Base.Bundles;
 using WinProvision.Orchestration;
+using WinProvision.Platform.Settings;
 using WinProvision.Providers.Provisioning.Orchestrator;
 
 namespace WinProvision.Cli.Runtime;
@@ -61,6 +63,7 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
                 "bootstrap" => await BootstrapAsync(cli, cancellationToken),
                 "error" => ErrorVerb(cli),
                 "apply" => await ApplyAsync(cli, cancellationToken),
+                "config" => await ConfigAsync(cli, cancellationToken),
                 _ => ExitCodes.Usage,
             };
         }
@@ -533,6 +536,83 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
 
         return EmitOperation(cli, "apply", $"{phase} ({fullPath})", result);
     }
+
+    /// <summary>
+    /// Preferências gerais. Chaves, faixas e valores são validados por <see cref="SettingCatalog"/> antes de qualquer
+    /// gravação; uma falha de validação não altera o arquivo.
+    /// </summary>
+    private async Task<int> ConfigAsync(CliArguments cli, CancellationToken ct)
+    {
+        var command = $"config {cli.Subcommand}";
+        var store = services.Settings;
+        if (store is null)
+        {
+            return Emit(cli, command, ExitCodes.Failure, StatusFor(ExitCodes.Failure), null, null,
+                [new CliFailure("config", nameof(OperationErrorCode.ProviderUnavailable), "armazenamento de configurações indisponível.")]);
+        }
+
+        switch (cli.Subcommand)
+        {
+            case "list":
+            {
+                var loaded = await store.LoadAsync(ct);
+                if (!loaded.IsSuccess || loaded.Value is null)
+                    return EmitOperation(cli, command, "configurações", loaded);
+
+                var items = SettingCatalog.All.Select(definition => SettingItem(definition, loaded.Value)).ToList();
+                return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success), null, items);
+            }
+            case "get":
+            {
+                var key = cli.Positional(0)!;
+                if (!SettingCatalog.TryFind(key, out var definition))
+                    return UnknownSetting(cli, command, key);
+
+                var loaded = await store.LoadAsync(ct);
+                if (!loaded.IsSuccess || loaded.Value is null)
+                    return EmitOperation(cli, command, key, loaded);
+
+                return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success), null,
+                    [SettingItem(definition, loaded.Value)]);
+            }
+            case "set":
+            {
+                var key = cli.Positional(0)!;
+                if (!SettingCatalog.TryFind(key, out var definition))
+                    return UnknownSetting(cli, command, key);
+
+                var loaded = await store.LoadAsync(ct);
+                if (!loaded.IsSuccess || loaded.Value is null)
+                    return EmitOperation(cli, command, key, loaded);
+
+                var updated = SettingCatalog.Apply(loaded.Value, definition, cli.Positional(1)!);
+                if (!updated.IsSuccess || updated.Value is null)
+                    return EmitOperation(cli, command, key, updated);
+
+                return EmitOperation(cli, command, key, await store.SaveAsync(updated.Value, ct));
+            }
+            case "reset":
+                return EmitOperation(cli, command, "valores padrão", await store.SaveAsync(new AppSettings(), ct));
+            case "export":
+            {
+                var path = Path.GetFullPath(cli.Positional(0)!);
+                return EmitOperation(cli, command, path, await store.ExportAsync(path, ct));
+            }
+            default:
+            {
+                var path = Path.GetFullPath(cli.Positional(0)!);
+                return EmitOperation(cli, command, path, await store.ImportAsync(path, ct));
+            }
+        }
+    }
+
+    private int UnknownSetting(CliArguments cli, string command, string key) =>
+        Emit(cli, command, ExitCodes.Usage, StatusName(OperationStatus.Failed), null, null,
+            [new CliFailure(key, nameof(OperationErrorCode.InvalidArgument), "chave de configuração desconhecida. Use 'winprovision config list'.")]);
+
+    /// <summary>Uma linha por chave: id = chave, name = valor atual, detail = descrição.</summary>
+    private static CliItem SettingItem(SettingDefinition definition, AppSettings settings) =>
+        new("setting", null, definition.Key, SettingCatalog.Read(settings, definition), null, null, null, definition.Description);
 
     private async Task<AggregatedResult<T>> QueryAsync<T>(
         string? source,
