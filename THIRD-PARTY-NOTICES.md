@@ -70,6 +70,14 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
       - `src/WinProvision.Gui/Shell/MainWindowViewModel.cs` e `MainWindow.axaml(.cs)`: busca global (Enter e botão) enviada à página Descobrir; a janela hospeda a página.
       - Ícones: Microsoft Fluent UI System Icons (MIT), mesma origem dos ícones já listados (`Platform.Icons`).
     - **Provedores na GUI (BLOCO-32c)**: `src/WinProvision.Orchestration/DefaultProviderRegistry.cs` espelha a parte de provedores de `WinProvision.Cli/Runtime/CliComposition.cs`, sem LAN. Escrito para o WinProvision.
+    - **Páginas Atualizações e Instalados (BLOCO-33)**, inspiradas no UniGetUI (MIT — Copyright (c) 2025 Martí Climent):
+      - `src/WinProvision.Gui/Features/Updates/UpdatesSoftwarePage.cs`: estrutura inspirada em `Views/SoftwarePages/SoftwareUpdatesPage.cs` (atualizar seleção, atualizar tudo com confirmação, ignorar seleção); código escrito para o WinProvision. Detalhes e opções adiados para o BLOCO-34.
+      - `src/WinProvision.Gui/Features/Updates/UpdatesPackagesService.cs`, `IgnoredUpdatesStore.cs`: escritos para o WinProvision. Ignorar grava a versão nova em `ignored-updates.json` (JSON com source generator).
+          - `src/WinProvision.Gui/Features/Installed/InstalledSoftwarePage.cs`: estrutura inspirada em `Views/SoftwarePages/InstalledPackagesPage.cs` (desinstalar seleção com confirmação e exportar CSV); código escrito para o WinProvision. Detalhes e opções adiados para o BLOCO-34.
+      - `src/WinProvision.Gui/Features/Installed/InstalledPackagesService.cs`, `src/WinProvision.Gui/Shared/Models/PackageCsvWriter.cs`: escritos para o WinProvision.
+    - **Diálogos e operações (BLOCO-33)**: `src/WinProvision.Gui/Shared/Dialogs/MessageDialog.cs` e `Shared/Models/PackageOperationOutcome.cs` escritos para o WinProvision (sem equivalente direto no UniGetUI).
+    - **Barra lateral (BLOCO-33)**: `Shell/NavItem.cs` (badge numérico) e `SidebarView.axaml` (exibição do badge) escritos para o WinProvision; a barra lateral base já vinha do BLOCO-31.
+    - Ícones: Microsoft Fluent UI System Icons (MIT), mesma origem dos ícones já listados (`Platform.Icons`).
 
 - **Microsoft.Windows.CsWin32** (`microsoft/CsWin32`)
   - Copyright (c) Microsoft Corporation — **MIT License**. Dependência de build (gerador de código-fonte, `PrivateAssets="all"`) em `WinProvision.Core`; não é redistribuída como binário. Declarações nativas restritas a `src/WinProvision.Core/NativeMethods.txt` (Restart Manager, `InternetGetConnectedState` e `SHQueryUserNotificationState`, BLOCO-22).

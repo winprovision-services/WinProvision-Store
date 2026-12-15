@@ -17,6 +17,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private const int ExpandedSidebarWidth = 250;
     private const int RailSidebarWidth = 64;
     private const string DiscoverKey = "Discover";
+    private const string UpdatesKey = "Updates";
+    private const string InstalledKey = "Installed";
 
     private readonly MultiProviderOrchestrator _orchestrator;
     private readonly IGlobalSearchTarget? _globalSearchTarget;
@@ -46,10 +48,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public ObservableCollection<OperationItemViewModel> Operations { get; }
 
+    /// <summary>Disparado quando a seção selecionada muda (ex.: para carregar a página ao entrar nela).</summary>
+    public event Action<NavItem>? NavigationChanged;
+
+    partial void OnSelectedNavChanged(NavItem value) => NavigationChanged?.Invoke(value);
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CurrentPageTitle))]
     [NotifyPropertyChangedFor(nameof(CurrentPageNote))]
     [NotifyPropertyChangedFor(nameof(IsDiscoverSelected))]
+    [NotifyPropertyChangedFor(nameof(IsUpdatesSelected))]
+    [NotifyPropertyChangedFor(nameof(IsInstalledSelected))]
     [NotifyPropertyChangedFor(nameof(IsPlaceholderSelected))]
     private NavItem _selectedNav;
 
@@ -75,8 +84,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool IsDiscoverSelected => SelectedNav.Key == DiscoverKey;
 
+    public bool IsUpdatesSelected => SelectedNav.Key == UpdatesKey;
+
+    public bool IsInstalledSelected => SelectedNav.Key == InstalledKey;
+
     /// <summary>Páginas ainda não portadas mostram o texto de planejamento no lugar do conteúdo.</summary>
-    public bool IsPlaceholderSelected => !IsDiscoverSelected;
+    public bool IsPlaceholderSelected => !(IsDiscoverSelected || IsUpdatesSelected || IsInstalledSelected);
+
+    /// <summary>Atualiza o badge da seção Atualizações com a quantidade de atualizações pendentes.</summary>
+    public void SetUpdatesCount(int count) => NavItems.First(item => item.Key == UpdatesKey).BadgeCount = count;
 
     public int SidebarWidth => IsNavExpanded ? ExpandedSidebarWidth : RailSidebarWidth;
 

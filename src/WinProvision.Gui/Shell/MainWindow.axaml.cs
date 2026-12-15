@@ -7,20 +7,28 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using WinProvision.Gui.Features.Discover;
+using WinProvision.Gui.Features.Installed;
+using WinProvision.Gui.Features.Updates;
 
 namespace WinProvision.Gui.Shell;
 
 public partial class MainWindow : Window
 {
-    public MainWindow(DiscoverSoftwarePage discoverPage)
+    public MainWindow(DiscoverSoftwarePage discoverPage, UpdatesSoftwarePage updatesPage, InstalledSoftwarePage installedPage)
     {
         InitializeComponent();
         DiscoverPageHost.Content = discoverPage;
+        UpdatesPageHost.Content = updatesPage;
+        InstalledPageHost.Content = installedPage;
 
-        // Uma operação terminada na página Descobrir atualiza a barra de operações imediatamente.
-        discoverPage.OperationFinished += () => (DataContext as MainWindowViewModel)?.RefreshOperations();
-        Activated += (_, _) => (DataContext as MainWindowViewModel)?.RefreshOperations();
+        // Uma operação terminada em qualquer página atualiza a barra de operações imediatamente.
+        discoverPage.OperationFinished += RefreshOperations;
+        updatesPage.OperationFinished += RefreshOperations;
+        installedPage.OperationFinished += RefreshOperations;
+        Activated += (_, _) => RefreshOperations();
     }
+
+    private void RefreshOperations() => (DataContext as MainWindowViewModel)?.RefreshOperations();
 
     private void GlobalSearchBox_KeyDown(object? sender, KeyEventArgs e)
     {

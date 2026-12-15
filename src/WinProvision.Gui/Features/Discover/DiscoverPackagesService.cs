@@ -8,8 +8,6 @@ using WinProvision.Platform.Icons;
 
 namespace WinProvision.Gui.Features.Discover;
 
-/// <summary>Resultado da instalação de uma linha, na ordem em que foi executada.</summary>
-public sealed record PackageInstallOutcome(PackageRow Package, OperationResult Result);
 
 public sealed class DiscoverPackagesService(MultiProviderOrchestrator orchestrator, BoundedIconCache iconCache)
 {
@@ -38,18 +36,18 @@ public sealed class DiscoverPackagesService(MultiProviderOrchestrator orchestrat
     }
 
     /// <summary>Instala as linhas em ordem. Uma falha não interrompe as demais; cada resultado é devolvido.</summary>
-    public async Task<IReadOnlyList<PackageInstallOutcome>> InstallAsync(
+    public async Task<IReadOnlyList<PackageOperationOutcome>> InstallAsync(
         List<PackageRow> packages,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(packages);
 
-        var outcomes = new List<PackageInstallOutcome>(packages.Count);
+        var outcomes = new List<PackageOperationOutcome>(packages.Count);
         foreach (var package in packages)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var result = await orchestrator.InstallAsync(new InstallRequest(package.Identity), null, cancellationToken);
-            outcomes.Add(new PackageInstallOutcome(package, result));
+            outcomes.Add(new PackageOperationOutcome(package, result));
         }
 
         return outcomes;

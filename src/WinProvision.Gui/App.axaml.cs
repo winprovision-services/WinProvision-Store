@@ -5,6 +5,8 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using WinProvision.Gui.Features.Discover;
+using WinProvision.Gui.Features.Installed;
+using WinProvision.Gui.Features.Updates;
 using WinProvision.Gui.Shared;
 using WinProvision.Gui.Shared.Styles;
 using WinProvision.Gui.Shell;
@@ -39,9 +41,26 @@ public partial class App : Application
             var iconCache = new BoundedIconCache(Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "icons"));
             var discover = new DiscoverSoftwarePage(new DiscoverPackagesService(orchestrator, iconCache));
+
+            // Atualizações (BLOCO-33): ignorar uma versão grava em ignored-updates.json, ao lado do cache de ícones.
+            var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision");
+            var ignoredUpdates = new IgnoredUpdatesStore(Path.Combine(appData, "ignored-updates.json"));
+            var updates = new UpdatesSoftwarePage(new UpdatesPackagesService(orchestrator, ignoredUpdates, iconCache));
+            var installed = new InstalledSoftwarePage(new InstalledPackagesService(orchestrator, iconCache));
+
             var viewModel = new MainWindowViewModel(orchestrator, discover);
 
-            var window = new MainWindow(discover) { DataContext = viewModel };
+            // Badge de atualizações e carregamento da página ao entrar nela.
+            updates.UpdatesCountChanged += viewModel.SetUpdatesCount;
+            viewModel.NavigationChanged += item =>
+            {
+                if (item.Key == "Updates")
+                    updates.OnEnter();
+                else if (item.Key == "Installed")
+                    installed.OnEnter();
+            };
+
+            var window = new MainWindow(discover, updates, installed) { DataContext = viewModel };
 
             // Backdrop Mica no Windows 11: as superfícies translúcidas do WindowsMicaStyles precisam dele.
             if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))

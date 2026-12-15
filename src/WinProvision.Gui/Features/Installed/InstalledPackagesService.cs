@@ -1,0 +1,49 @@
+// Serviço da página Instalados (BLOCO-33): lista e desinstala pelo MultiProviderOrchestrator.
+using WinProvision.Contracts.Packages;
+using WinProvision.Gui.Shared.Models;
+using WinProvision.Orchestration;
+using WinProvision.Platform.Icons;
+
+namespace WinProvision.Gui.Features.Installed;
+
+public sealed class InstalledPackagesService(MultiProviderOrchestrator orchestrator, BoundedIconCache iconCache)
+{
+    /// <summary>
+    /// Lista os pacotes instalados de todos os provedores. Só lança quando nenhum provedor devolveu resultados
+    /// e algum falhou.
+    /// </summary>
+    public async Task<IReadOnlyList<PackageRow>> LoadAsync(CancellationToken cancellationToken)
+    {
+        var aggregated = await orchestrator.GetInstalledAsync(cancellationToken: cancellationToken);
+        if (aggregated.Items.Count == 0 && aggregated.Failures.Count > 0)
+        {
+            var first = aggregated.Failures[0];
+            throw new InvalidOperationException(
+                $"Falha ao listar instalados em '{first.ProviderId}': {first.Result.Message ?? first.Result.ErrorCode.ToString()}");
+        }
+
+        return aggregated.Items
+            .Select(item =>
+            {
+                var row = PackageRow.FromInstalled(item);
+                row.IconPath = iconCache.TryGetPath(row.RowKey);
+                return row;
+            })
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<PackageOperationOutcome>> UninstallAsync(List<PackageRow> rows, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+
+        var outcomes = new List<PackageOperationOutcome>(rows.Count);
+        foreach (var row in rows)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var result = await orchestrator.UninstallAsync(new UninstallRequest(row.Identity), null, cancellationToken);
+            outcomes.Add(new PackageOperationOutcome(row, result));
+        }
+
+        return outcomes;
+    }
+}

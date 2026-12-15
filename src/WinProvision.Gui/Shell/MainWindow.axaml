@@ -114,6 +114,15 @@
                                 Grid.Row="0"
                                 IsVisible="{Binding IsDiscoverSelected}"/>
 
+                <!-- Páginas Atualizações e Instalados (BLOCO-33): mesmo padrão, cada uma com seu host. -->
+                <ContentControl x:Name="UpdatesPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsUpdatesSelected}"/>
+
+                <ContentControl x:Name="InstalledPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsInstalledSelected}"/>
+
                 <!-- Página atual das seções ainda não portadas. Cada uma entra no seu bloco (33 a 36). -->
                 <ScrollViewer Grid.Row="0" Margin="24,16,24,8"
                               IsVisible="{Binding IsPlaceholderSelected}"

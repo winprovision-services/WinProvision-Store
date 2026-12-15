@@ -17,6 +17,10 @@
         <Style Selector="ListBox.labels TextBlock.nav-label">
             <Setter Property="IsVisible" Value="True"/>
         </Style>
+        <!-- Badge de pendências: escondido na barra estreita (sem rótulos), onde não há espaço. -->
+        <Style Selector="ListBox:not(.labels) TextBlock.nav-badge">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
         <Style Selector="ListBox ListBoxItem">
             <Setter Property="Padding" Value="4,2"/>
             <Setter Property="CornerRadius" Value="6"/>
@@ -41,7 +45,7 @@
         </ListBox.ItemsPanel>
         <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:NavItem">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="8,8"
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="8,8"
                       ToolTip.Tip="{Binding Title}"
                       automation:AutomationProperties.Name="{Binding Title}">
                     <controls:SvgIcon Grid.Column="0"
@@ -53,6 +57,16 @@
                                Text="{Binding Title}"
                                FontSize="14"
                                VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2"
+                               Classes="nav-badge"
+                               Text="{Binding BadgeText}"
+                               Background="{Binding BadgeBackground}"
+                               Foreground="White"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               Padding="6,1"
+                               VerticalAlignment="Center"
+                               automation:AutomationProperties.Name="{Binding BadgeText}"/>
                 </Grid>
             </DataTemplate>
         </ListBox.ItemTemplate>
