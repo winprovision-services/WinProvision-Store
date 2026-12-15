@@ -16,6 +16,7 @@ Para manter a documentação organizada, direta e fácil de navegar, o planejame
 - **[docs/07-BLOCOS-REFINAMENTO.md](docs/07-BLOCOS-REFINAMENTO.md)** — Blocos especialistas de correção, COM/APIs do Windows, elevação e hardening (`BLOCO-15` a `BLOCO-19`).
 - **[docs/08-BLOCOS-PLATAFORMA.md](docs/08-BLOCOS-PLATAFORMA.md)** — Módulos de plataforma (`BLOCO-20` a `BLOCO-25`): Configurações/DPAPI, Logs, Notificações, Agendador/EcoQoS, Auto-Atualização e Backup GitHub Gist.
 - **[docs/09-BLOCOS-LAN-E-ICONS.md](docs/09-BLOCOS-LAN-E-ICONS.md)** — Distribuição LAN LocalSend v2 e catálogo Microsoft Fluent Icons (`BLOCO-26` a `BLOCO-28`).
+- **[docs/10-BLOCO-FECHAMENTO-MOTOR.md](docs/10-BLOCO-FECHAMENTO-MOTOR.md)** — Fechamento do motor, auditoria NativeAOT e footprint (`BLOCO-29`).
 - **[Tools/README.md](Tools/README.md)** & **[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)** — Organização de binários de terceiros e conformidade de licenças.
 
 ## Perfis, testes e medições
