@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>WinProvision.Gui</AssemblyName>
+        <RootNamespace>WinProvision.Gui</RootNamespace>
+        <OutputType>WinExe</OutputType>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+        <ServerGarbageCollection>false</ServerGarbageCollection>
+        <!-- Orçamento de RAM (docs/03): coleta conservadora para a janela principal. -->
+        <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+        <!-- CA1716: o namespace WinProvision.Gui.Shared espelha a pasta Shared/ (doc 11); 'Shared' só é palavra reservada no VB. -->
+        <NoWarn>$(NoWarn);MVVMTK0045;AVLN3001;CA1716</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia" />
+        <PackageReference Include="Avalonia.Desktop" />
+        <PackageReference Include="Avalonia.Themes.Fluent" />
+        <PackageReference Include="Avalonia.Controls.DataGrid" />
+        <PackageReference Include="CommunityToolkit.Mvvm" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\WinProvision.Orchestration\WinProvision.Orchestration.csproj" />
+    </ItemGroup>
+
+    <!--
+        Ícones: Microsoft Fluent UI System Icons (MIT). A fonte única fica em Platform.Icons; a GUI
+        apenas a expõe como recurso Avalonia em avares://WinProvision.Gui/Assets/Icons/fluent/...
+    -->
+    <ItemGroup>
+        <AvaloniaResource Include="..\Platform\Platform.Icons\Assets\Icons\fluent\**\*.svg">
+            <Link>Assets\Icons\fluent\%(RecursiveDir)%(Filename)%(Extension)</Link>
+        </AvaloniaResource>
+    </ItemGroup>
+
+    <!-- Features/ (Logs) entra apenas quando o BLOCO-35 a portar; até lá não compila. -->
+    <ItemGroup>
+        <Compile Remove="Features\**" />
+        <None Remove="Features\**" />
+        <AvaloniaXaml Remove="Features\**" />
+    </ItemGroup>
+
+</Project>

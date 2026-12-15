@@ -154,6 +154,31 @@ public sealed class ModularBoundaryTests
     }
 
     /// <summary>
+    /// BLOCO-31: <c>WinProvision.Gui</c> consome o motor apenas pela camada de orquestração. Nunca referencia
+    /// provedores diretamente (<c>Providers/*</c>) nem a CLI, e não depende de pacotes do UniGetUI.
+    /// </summary>
+    [Fact]
+    public void GuiMustOnlyReachEngineThroughOrchestration()
+    {
+        var guiCsproj = Path.Combine(SrcRoot, "WinProvision.Gui", "WinProvision.Gui.csproj");
+        if (!File.Exists(guiCsproj))
+            return;
+
+        var refs = GetProjectReferences(guiCsproj);
+        Assert.All(refs, r =>
+        {
+            Assert.DoesNotContain("Providers", r, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("WinProvision.Cli", r, StringComparison.OrdinalIgnoreCase);
+        });
+        Assert.Contains(refs, r => Path.GetFileNameWithoutExtension(r) == "WinProvision.Orchestration");
+
+        var doc = XDocument.Load(guiCsproj);
+        Assert.DoesNotContain(
+            doc.Descendants("PackageReference").Select(e => e.Attribute("Include")?.Value ?? string.Empty),
+            p => p.StartsWith("UniGetUI", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
     /// Each <c>src/Platform/&lt;Modulo&gt;</c> is an isolated specialist: it references only Contracts and Core, never a
     /// sibling Platform module. Only AutoUpdate and CloudBackup (BLOCO-24/25) may also reach the engine base and orchestration.
     /// </summary>

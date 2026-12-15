@@ -1,0 +1,60 @@
+<!-- Porte adaptado de UniGetUI.Avalonia.Views.SidebarView — Copyright (c) 2025 Martí Climent — MIT License.
+     Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-31). -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:automation="clr-namespace:Avalonia.Automation;assembly=Avalonia.Controls"
+             xmlns:vm="using:WinProvision.Gui.Shell"
+             xmlns:controls="using:WinProvision.Gui.Shared.Controls"
+             x:Class="WinProvision.Gui.Shell.SidebarView"
+             x:DataType="vm:MainWindowViewModel"
+             MinWidth="64">
+
+    <UserControl.Styles>
+        <!-- Rótulos só aparecem quando a barra está expandida (ListBox.labels). -->
+        <Style Selector="ListBox TextBlock.nav-label">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector="ListBox.labels TextBlock.nav-label">
+            <Setter Property="IsVisible" Value="True"/>
+        </Style>
+        <Style Selector="ListBox ListBoxItem">
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="CornerRadius" Value="6"/>
+        </Style>
+    </UserControl.Styles>
+
+    <ListBox x:Name="NavListBox"
+             ItemsSource="{Binding NavItems}"
+             SelectedItem="{Binding SelectedNav, Mode=TwoWay}"
+             Classes.labels="{Binding SidebarLabelsVisible}"
+             SelectionMode="Single"
+             KeyboardNavigation.TabNavigation="Continue"
+             Background="Transparent"
+             BorderThickness="0"
+             Padding="8,10,8,0"
+             automation:AutomationProperties.AccessibilityView="Control"
+             automation:AutomationProperties.Name="Navegação">
+        <ListBox.ItemsPanel>
+            <ItemsPanelTemplate>
+                <StackPanel/>
+            </ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
+        <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:NavItem">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="8,8"
+                      ToolTip.Tip="{Binding Title}"
+                      automation:AutomationProperties.Name="{Binding Title}">
+                    <controls:SvgIcon Grid.Column="0"
+                                      Path="{Binding IconPath}"
+                                      Width="24" Height="24"
+                                      VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1"
+                               Classes="nav-label"
+                               Text="{Binding Title}"
+                               FontSize="14"
+                               VerticalAlignment="Center"/>
+                </Grid>
+            </DataTemplate>
+        </ListBox.ItemTemplate>
+    </ListBox>
+</UserControl>

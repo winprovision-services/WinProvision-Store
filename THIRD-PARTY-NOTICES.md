@@ -39,6 +39,18 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
 
   - **Referência de desenho (BLOCO-25)**: `src/Platform/Platform.CloudBackup/` foi escrito do zero, inspirado nos conceitos de `GitHubCloudBackupService` e `LocalBackupManager` do UniGetUI (MIT — Copyright (c) 2025 Martí Climent). Nenhum código-fonte foi copiado. O pacote de programas usa o `PackageBundleCodec` já portado no BLOCO-10.
 
+  - **Interface gráfica — UniGetUI.Avalonia (BLOCO-31)**, MIT — Copyright (c) 2025 Martí Climent. Origem: `src/UniGetUI.Avalonia/` do repositório `Devolutions/UniGetUI`. Portes literais com adaptações mínimas (`UniGetUI`/`Devolutions` → `WinProvision Store`, remoção de código exclusivo de macOS/Linux, sem serviços do `UniGetUI.Core`). Cada arquivo traz cabeçalho de atribuição:
+    - `src/WinProvision.Gui/Shared/Styles/Styles.Common.axaml` ← `Assets/Styles/Styles.Common.axaml`.
+    - `src/WinProvision.Gui/Shared/Styles/Styles.ScrollBars.axaml` (+ `.axaml.cs`) ← `Assets/Styles/Styles.ScrollBars.axaml`.
+    - `src/WinProvision.Gui/Shared/Styles/Styles.WindowsMica.axaml` (+ `.axaml.cs`) ← `Assets/Styles/Styles.WindowsMica.axaml`; aplicado somente no Windows 11.
+    - `src/WinProvision.Gui/Shared/Controls/SvgIcon.cs` e `StatusBadge.cs` ← controles base de `Views/Controls/`.
+    - `src/WinProvision.Gui/Shared/Controls/Settings/SettingsCard.cs` ← `Views/Controls/Settings/SettingsCard.cs`. Remoção da lógica de cantos do macOS (`MacGlassWindowHelper`); textos traduzíveis trocados por literais em pt-BR.
+    - `src/WinProvision.Gui/Shell/MainWindow.axaml` ← `Views/MainWindow.axaml`. Sem o estilo de vidro do macOS, sem `NavFlyout`, camada modal, toasts, popup de sugestões, `GridSplitter` e extensões `t:Translate`. Navegação e barra de operações ligadas ao `MainWindowViewModel`.
+    - `src/WinProvision.Gui/Shell/MainWindow.axaml.cs` ← `Views/MainWindow.axaml.cs` (reescrito; o original depende do `UniGetUI.Core`).
+    - `src/WinProvision.Gui/Shell/SidebarView.axaml` (+ `.axaml.cs`) e `NavItem.cs` ← estrutura do rail lateral de `MainWindow.axaml`, consolidada em um único controle.
+    - `src/WinProvision.Gui/App.axaml`, `App.axaml.cs`, `Program.cs` e `app.manifest` ← inspirados em `App.axaml`, `App.axaml.cs`, `Program.cs` e `app.manifest` do `UniGetUI.Avalonia`.
+    - Aviso: o `MainWindowViewModel` e o `OperationItemViewModel` são escritos do zero sobre o histórico do `WinProvision.Orchestration`; não copiam código do ViewModel original do UniGetUI.
+
 - **Microsoft.Windows.CsWin32** (`microsoft/CsWin32`)
   - Copyright (c) Microsoft Corporation — **MIT License**. Dependência de build (gerador de código-fonte, `PrivateAssets="all"`) em `WinProvision.Core`; não é redistribuída como binário. Declarações nativas restritas a `src/WinProvision.Core/NativeMethods.txt` (Restart Manager, `InternetGetConnectedState` e `SHQueryUserNotificationState`, BLOCO-22).
   - **Exceção documentada (BLOCO-22)**: `Shell_NotifyIconW` e `NOTIFYICONDATAW` são declarados manualmente com `LibraryImport` em `src/WinProvision.Core/WindowsApi/ShellNotificationSink.cs`, porque o CsWin32 não gera essas APIs para AnyCPU (PInvoke005). O layout segue `shellapi.h` (976 bytes em 64 bits) e é coberto por teste. Nenhum código de terceiros foi copiado.
@@ -68,6 +80,7 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
   - **Ativos migrados (BLOCO-28)**: `src/Platform/Platform.Icons/Assets/Icons/fluent/` (SVGs de `mcp/`, com `source-manifest.json` e SHA-256 por arquivo, e de `owner/`, com ícones monocromáticos de `currentColor`; os multicoloridos foram removidos e substituídos pelas variantes MCP), além de `icons.json`, `icons.schema.json`, `icon-sources.json` e o `icon-manifest.json` gerado.
   - Os SVGs são carregados por caminho relativo a partir do manifesto em tempo de execução; nenhum path data foi copiado para código C#.
   - Marcas de produto do legado (`chocolatey.svg`, `winget.svg`, `microsoft-store.svg` etc.) **não** foram migradas.
+  - **Uso na interface gráfica (BLOCO-31)**: `src/WinProvision.Gui/WinProvision.Gui.csproj` embute os SVGs de `Platform.Icons/Assets/Icons/fluent/**` como `AvaloniaResource` (`avares://WinProvision.Gui/Assets/Icons/fluent/...`) para a navegação e os ícones da barra de operações.
 
 ## 2. Ferramentas Isoladas em `Tools/` (Agregação de Binários)
 

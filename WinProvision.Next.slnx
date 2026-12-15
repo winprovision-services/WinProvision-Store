@@ -5,6 +5,7 @@
     <Project Path="src/WinProvision.Engine.Base/WinProvision.Engine.Base.csproj" />
     <Project Path="src/WinProvision.Orchestration/WinProvision.Orchestration.csproj" />
     <Project Path="src/WinProvision.Cli/WinProvision.Cli.csproj" />
+    <Project Path="src/WinProvision.Gui/WinProvision.Gui.csproj" />
   </Folder>
   <Folder Name="/src/Platform/">
     <Project Path="src/Platform/Platform.Settings/Platform.Settings.csproj" />
@@ -53,5 +54,6 @@
     <Project Path="tests/WinProvision.Providers.Tests/WinProvision.Providers.Tests.csproj" />
     <Project Path="tests/WinProvision.Cli.Tests/WinProvision.Cli.Tests.csproj" />
     <Project Path="tests/WinProvision.Platform.Tests/WinProvision.Platform.Tests.csproj" />
+    <Project Path="tests/WinProvision.Gui.Tests/WinProvision.Gui.Tests.csproj" />
   </Folder>
 </Solution>

@@ -1,0 +1,14 @@
+<!-- Inspirado em UniGetUI.Avalonia.App — Copyright (c) 2025 Martí Climent — MIT License.
+     Ver THIRD-PARTY-NOTICES.md (BLOCO-31).
+     Removidos: NativeMenu do macOS, AvaloniaEdit e ViewLocator (dependentes das páginas de UniGetUI.Core). -->
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="WinProvision.Gui.App"
+             Name="WinProvision Store"
+             RequestedThemeVariant="Default">
+
+    <Application.Styles>
+        <FluentTheme />
+        <StyleInclude Source="avares://WinProvision.Gui/Shared/Styles/Styles.Common.axaml"/>
+    </Application.Styles>
+</Application>
