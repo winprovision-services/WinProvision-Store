@@ -8,6 +8,7 @@ using WinProvision.Gui.Shared.Models;
 using WinProvision.Gui.Shell;
 using WinProvision.Orchestration;
 using WinProvision.Platform.Icons;
+using WinProvision.Platform.Settings;
 using Xunit;
 
 namespace WinProvision.Gui.Tests;
@@ -54,7 +55,7 @@ public sealed class UpdatesInstalledTests : IDisposable
         var service = new UpdatesPackagesService(orchestrator, store, new BoundedIconCache(_root));
         var first = Assert.Single(await service.LoadAsync(CancellationToken.None));
 
-        service.Ignore([first]);
+        service.Ignored.SkipVersion(first);
         Assert.Empty(await service.LoadAsync(CancellationToken.None));
 
         provider.Upgrades = [new InstalledPackage(new PackageIdentity("fake", "a", "winget"), "A", "1.0", "1.2")];
@@ -135,6 +136,69 @@ public sealed class UpdatesInstalledTests : IDisposable
         var reloaded = new IgnoredUpdatesStore(path);
 
         Assert.True(reloaded.IsIgnored(row));
+    }
+
+    [Fact]
+    public void IgnoreHidesEveryVersionAndRemoveRestoresThem()
+    {
+        var store = new IgnoredUpdatesStore(Path.Combine(_root, "ignored.json"));
+        store.Ignore([Update("1.1")]);
+
+        Assert.True(store.IsIgnored(Update("9.0")));
+        store.Remove(Assert.Single(store.Entries).Key);
+        Assert.False(store.IsIgnored(Update("1.1")));
+    }
+
+    [Fact]
+    public void PauseExpiresAfterTheChosenDays()
+    {
+        var path = Path.Combine(_root, "ignored.json");
+        var start = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+        new IgnoredUpdatesStore(path, new FixedClock(start)).Pause(Update("1.1"), 3);
+
+        Assert.True(new IgnoredUpdatesStore(path, new FixedClock(start)).IsIgnored(Update("1.1")));
+        Assert.False(new IgnoredUpdatesStore(path, new FixedClock(start.AddDays(3))).IsIgnored(Update("1.1")));
+    }
+
+    [Fact]
+    public void IgnoredStoreMigratesTheOldKeyFormat()
+    {
+        Directory.CreateDirectory(_root);
+        var path = Path.Combine(_root, "ignored.json");
+        File.WriteAllText(path, """{ "Keys": ["fake|winget|a@1.1"] }""");
+        var store = new IgnoredUpdatesStore(path);
+
+        Assert.True(store.IsIgnored(Update("1.1")));
+        Assert.False(store.IsIgnored(Update("1.2")));
+    }
+
+    [Fact]
+    public async Task AutoInstallRunsOnceAndOnlyWhenEnabled()
+    {
+        Directory.CreateDirectory(_root);
+        var installs = 0;
+        var settings = new JsonSettingsStore(Path.Combine(_root, "settings.json"));
+        var installer = new UpdatesAutoInstaller(settings, _ => { installs++; return Task.CompletedTask; }, () => false);
+
+        await installer.HandleAsync([Update("1.1")]);
+        Assert.Equal(0, installs);
+
+        var config = (await settings.LoadAsync()).Value!;
+        await settings.SaveAsync(config with { AutoUpdate = config.AutoUpdate with { Enabled = true } });
+        await installer.HandleAsync([Update("1.1")]);
+        await installer.HandleAsync([Update("1.1")]);
+
+        Assert.Equal(1, installs);
+    }
+
+    private static PackageRow Update(string newVersion) =>
+        new(new PackageIdentity("fake", "a", "winget"), "A", "1.0", newVersion);
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 
     [Fact]

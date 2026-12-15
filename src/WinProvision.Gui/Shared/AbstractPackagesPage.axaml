@@ -1159,13 +1159,8 @@
                                    HorizontalAlignment="Center"
                                    RenderOptions.BitmapInterpolationMode="HighQuality"
                                    IsVisible="{Binding LoadingImageVisible}"/>
-                            <Image Source="{Binding NoPackagesImage}"
-                                   MaxWidth="{Binding #PackageListHost.Bounds.Width, Converter={StaticResource ScaleClampConverter}, ConverterParameter=0.4|180}"
-                                   MaxHeight="{Binding #PackageListHost.Bounds.Height, Converter={StaticResource ScaleClampConverter}, ConverterParameter=0.4|180}"
-                                   Stretch="Uniform"
-                                   HorizontalAlignment="Center"
-                                   RenderOptions.BitmapInterpolationMode="HighQuality"
-                                   IsVisible="{Binding NoPackagesImageVisible}"/>
+                            <controls:SvgIcon Path="{Binding NoPackagesIconPath}" Width="96" Height="96" Opacity="0.5"
+                                   HorizontalAlignment="Center" IsVisible="{Binding NoPackagesImageVisible}"/>
                             <TextBlock x:Name="BackgroundText"
                                        HorizontalAlignment="Center"
                                        FontSize="30"

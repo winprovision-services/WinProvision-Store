@@ -11,18 +11,21 @@ public sealed class UpdatesPackagesService(
     IgnoredUpdatesStore ignored,
     BoundedIconCache iconCache)
 {
+    private readonly HashSet<string> _pending = new(StringComparer.Ordinal);
     private IReadOnlyList<PackageRow> _lastLoaded = [];
 
     /// <summary>Quantidade de atualizações visíveis (sem as ignoradas) a cada carregamento.</summary>
     public event Action<int>? CountChanged;
 
+    /// <summary>Disparado a cada verificação concluída, com as atualizações visíveis.</summary>
+    public event Action<IReadOnlyList<PackageRow>>? Loaded;
+
+    /// <summary>Regras de ignorar, pular versão e pausar.</summary>
+    public IgnoredUpdatesStore Ignored => ignored;
+
     /// <summary>Última lista carregada, sem filtro de busca; usada por "Atualizar tudo".</summary>
     public IReadOnlyList<PackageRow> LastLoaded => _lastLoaded;
 
-    /// <summary>
-    /// Carrega as atualizações de todos os provedores e tira as versões ignoradas. Só lança quando nenhum provedor
-    /// devolveu resultados e algum falhou.
-    /// </summary>
     /// <summary>Baixa o instalador do pacote para a pasta escolhida.</summary>
     public Task<WinProvision.Contracts.Operations.OperationResult> DownloadInstallerAsync(
         WinProvision.Contracts.Packages.PackageIdentity identity, string directory, CancellationToken cancellationToken) =>
@@ -34,6 +37,10 @@ public sealed class UpdatesPackagesService(
         CancellationToken cancellationToken) =>
         orchestrator.GetDetailsAsync(identity, cancellationToken);
 
+    /// <summary>
+    /// Carrega as atualizações de todos os provedores e tira as ignoradas. Só lança quando nenhum provedor
+    /// devolveu resultados e algum falhou.
+    /// </summary>
     public async Task<IReadOnlyList<PackageRow>> LoadAsync(CancellationToken cancellationToken)
     {
         var aggregated = await orchestrator.GetUpgradesAsync(cancellationToken: cancellationToken);
@@ -51,6 +58,7 @@ public sealed class UpdatesPackagesService(
 
         _lastLoaded = rows;
         CountChanged?.Invoke(rows.Count);
+        Loaded?.Invoke(rows);
         return rows;
     }
 
@@ -69,24 +77,71 @@ public sealed class UpdatesPackagesService(
         return new PackageOperationOutcome(package, result);
     }
 
-    public async Task<IReadOnlyList<PackageOperationOutcome>> UpgradeAsync(List<PackageRow> rows, CancellationToken cancellationToken)
+    /// <summary>
+    /// Atualiza as linhas com as opções salvas de cada pacote, ajustadas por <paramref name="adjust"/> (menus
+    /// "como administrador", "interativa" etc.). Pacotes que já têm operação em andamento são pulados.
+    /// </summary>
+    public async Task<IReadOnlyList<PackageOperationOutcome>> UpgradeAsync(
+        List<PackageRow> rows,
+        CancellationToken cancellationToken,
+        Func<PackageRow, PackageInstallOptions, PackageInstallOptions>? adjust = null)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+
+        var queued = rows.Where(row => _pending.Add(row.RowKey)).ToList();
+        var outcomes = new List<PackageOperationOutcome>(queued.Count);
+        try
+        {
+            foreach (var row in queued)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var options = InstallOptionsStore.Load(row) with { Version = null };
+                if (adjust is not null)
+                    options = adjust(row, options);
+                var result = await orchestrator.UpgradeAsync(options.ToInstallRequest(row), null, cancellationToken,
+                    new OperationDescription(row.Name, row.Version, row.NewVersion));
+                outcomes.Add(new PackageOperationOutcome(row, result));
+            }
+        }
+        finally
+        {
+            foreach (var row in queued)
+                _pending.Remove(row.RowKey);
+        }
+
+        return outcomes;
+    }
+
+    public async Task<IReadOnlyList<PackageOperationOutcome>> UninstallAsync(List<PackageRow> rows, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(rows);
 
         var outcomes = new List<PackageOperationOutcome>(rows.Count);
         foreach (var row in rows)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var result = await orchestrator.UpgradeAsync((InstallOptionsStore.Load(row) with { Version = null }).ToInstallRequest(row), null, cancellationToken,
-                new OperationDescription(row.Name, row.Version, row.NewVersion));
+            var result = await orchestrator.UninstallAsync(PackageInstallOptions.Default.ToUninstallRequest(row), null, cancellationToken,
+                new OperationDescription(row.Name, VersionBefore: row.Version));
             outcomes.Add(new PackageOperationOutcome(row, result));
         }
 
         return outcomes;
     }
 
-    /// <summary>Ignora a versão nova das linhas informadas. Pode lançar se a lista não puder ser gravada.</summary>
-    public void Ignore(List<PackageRow> rows) => ignored.Ignore(rows);
+    /// <summary>
+    /// Desinstala e instala a versão nova do zero (depois de desinstalado, uma atualização simples não acharia o pacote).
+    /// Se a desinstalação falhar, nada é instalado.
+    /// </summary>
+    public async Task<PackageOperationOutcome> UninstallThenUpdateAsync(PackageRow row, CancellationToken cancellationToken)
+    {
+        var removed = (await UninstallAsync([row], cancellationToken))[0];
+        if (!removed.Result.IsSuccess)
+            return removed;
+
+        var options = InstallOptionsStore.Load(row) with { Version = null };
+        var result = await orchestrator.InstallAsync(options.ToInstallRequest(row), null, cancellationToken,
+            new OperationDescription(row.Name, VersionAfter: row.NewVersion));
+        return new PackageOperationOutcome(row, result);
+    }
 
     private PackageRow WithIcon(PackageRow row)
     {

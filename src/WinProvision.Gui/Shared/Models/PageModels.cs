@@ -34,6 +34,10 @@ public struct PackagesPageData
     public bool DisableReload { get; set; }
     public bool RoleIsUpdateLike { get; set; }
     public bool ShowsPrices { get; set; }
+    public bool ShowLastLoadTime { get; set; }
+
+    /// <summary>Ícone do estado vazio sem busca (o troféu do UniGetUI).</summary>
+    public string? NoPackages_IconPath { get; set; }
 
     /// <summary>Consulta as linhas da página para a consulta informada (vazia = listar tudo).</summary>
     public Func<string, CancellationToken, Task<IReadOnlyList<PackageRow>>>? LoadRows { get; set; }

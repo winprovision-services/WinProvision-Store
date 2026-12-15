@@ -135,6 +135,7 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
   - Marcas de produto do legado (`chocolatey.svg`, `winget.svg`, `microsoft-store.svg` etc.) **não** foram migradas.
   - **Uso na interface gráfica (BLOCO-31)**: `src/WinProvision.Gui/WinProvision.Gui.csproj` embute os SVGs de `Platform.Icons/Assets/Icons/fluent/**` como `AvaloniaResource` (`avares://WinProvision.Gui/Assets/Icons/fluent/...`) para a navegação e os ícones da barra de operações.
   - **Tela Descobrir igual ao UniGetUI (BLOCO-40)**: SVGs adicionais do mesmo pacote e versão em `src/WinProvision.Gui/Assets/Symbols/` (com `LICENSE`). Também portados do `UniGetUI` (MIT, Copyright (c) 2025 Martí Climent): menu de contexto de `DiscoverSoftwarePage`, painel de navegação recolhido/ancorado de `SidebarViewModel`/`SidebarView`, botão Voltar e `SetupTitleBarSearchLayout` de `MainWindow`.
+  - **Atualizações de Software (BLOCO-41)**, portadas do `UniGetUI` (MIT, Copyright (c) 2025 Martí Climent): `Features/Updates/UpdatesSoftwarePage.cs` (barra de ferramentas e menus de `SoftwareUpdatesPage`), `IgnoredUpdatesStore.cs` (`IgnoredUpdatesDatabase`), `ManageIgnoredUpdatesDialog.cs` (`ManageIgnoredUpdatesWindow`), `UpdatesAutoInstaller.cs` (`WhenPackagesLoaded`) e `Shared/Dialogs/PackageFileActions.cs`. Ícones: Microsoft Fluent (MIT).
 
 ## 2. Ferramentas Isoladas em `Tools/` (Agregação de Binários)
 

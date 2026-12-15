@@ -1,9 +1,6 @@
 // Estrutura inspirada em UniGetUI.Avalonia.Views.SoftwarePages.InstalledPackagesPage — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-33).
 // Pacotes instalados de todos os provedores: desinstalar seleção (com confirmação) e exportar CSV.
-using System.Text;
-using Avalonia.Controls;
-using Avalonia.Platform.Storage;
 using WinProvision.Gui.Shared;
 using WinProvision.Gui.Shared.Dialogs;
 using WinProvision.Gui.Shared.Models;
@@ -111,33 +108,7 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
         ViewModel.TriggerReload();
     }
 
-    private async Task ExportAsync()
-    {
-        var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
-        if (storage is null)
-            return;
-
-        var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = "Exportar pacotes instalados",
-            SuggestedFileName = "pacotes-instalados.csv",
-            DefaultExtension = "csv",
-            FileTypeChoices = [new FilePickerFileType("CSV") { Patterns = ["*.csv"] }],
-        });
-        if (file is null)
-            return;
-
-        // Exporta o que está na lista (com a busca aplicada), não o total carregado.
-        var rows = ViewModel.FilteredPackages.Select(wrapper => wrapper.Package).ToList();
-        var bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true).GetBytes(PackageCsvWriter.Build(rows));
-        try
-        {
-            await using var stream = await file.OpenWriteAsync();
-            await stream.WriteAsync(bytes);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            await MessageDialog.ShowAsync(this, "Exportar pacotes", $"Não foi possível gravar o arquivo: {e.Message}");
-        }
-    }
+    // Exporta o que está na lista (com a busca aplicada), não o total carregado.
+    private Task ExportAsync() => PackageFileActions.ExportCsvAsync(
+        this, ViewModel.FilteredPackages.Select(wrapper => wrapper.Package).ToList(), "pacotes-instalados.csv");
 }

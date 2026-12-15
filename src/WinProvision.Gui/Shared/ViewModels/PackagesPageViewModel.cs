@@ -48,6 +48,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     private bool _toolbarLabelsCollapsed;
     private bool _suppressSelectionRecompute;
     private bool _loadFailed;
+    private readonly bool _showLastLoadTime;
     private DateTime _lastLoadTime = DateTime.Now;
     private double _trackedFilterPaneWidth = 220.0;
     private bool _filterPaneOverlaysContent;
@@ -67,6 +68,8 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
         SimilarSearchEnabled = !data.DisableSuggestedResultsRadio;
         _showsPrices = data.ShowsPrices;
         _loadRows = data.LoadRows;
+        _showLastLoadTime = data.ShowLastLoadTime;
+        NoPackagesIconPath = data.NoPackages_IconPath is { } emptyIcon ? ResolveIcon(emptyIcon) : "";
         NoPackagesText = Or(data.NoPackages_BackgroundText, "Nenhum pacote encontrado");
         NoMatchesText = Or(data.NoMatches_BackgroundText, "Nenhum resultado corresponde aos critérios");
         _noPackagesSubtitleBase = Or(data.NoPackages_SubtitleText_Base, "Nenhum pacote encontrado");
@@ -99,6 +102,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     public bool LoadsOnStart { get; private set; }
     public bool RoleIsUpdateLike { get; private set; }
     public bool SimilarSearchEnabled { get; private set; }
+    public string NoPackagesIconPath { get; }
     public string NoPackagesText { get; set; }
     public string NoMatchesText { get; private set; }
     public string SearchBoxPlaceholder { get; private set; }
@@ -404,7 +408,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
                 : noQuery ? NoPackagesText : NoMatchesText;
             BackgroundTextVisible = !MegaQueryBoxEnabled || !noQuery || !MegaQueryVisible;
             LoadingImageVisible = false;
-            NoPackagesImageVisible = false;
+            NoPackagesImageVisible = noQuery && !_loadFailed && NoPackagesIconPath.Length > 0;
             NoManagerReadyVisible = false;
         }
         else
@@ -728,8 +732,10 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
                   + $"({selected} selecionado(s))";
 
         SetSubtitle(text, total, visible, selected);
-        SubtitleAccessibleText = text;
-        SubtitleDetail = "";
+        SubtitleDetail = _showLastLoadTime && !IsLoading
+            ? $" (Última verificação: {_lastLoadTime.ToString("g", CultureInfo.CurrentCulture)})"
+            : "";
+        SubtitleAccessibleText = text + SubtitleDetail;
     }
 
     public void UpdatePackageCount() => UpdateSubtitle();

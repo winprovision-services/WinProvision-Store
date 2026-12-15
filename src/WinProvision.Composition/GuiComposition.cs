@@ -1,4 +1,5 @@
 using WinProvision.Contracts.Diagnostics;
+using WinProvision.Contracts.Notifications;
 using WinProvision.Contracts.Scheduling;
 using WinProvision.Contracts.Settings;
 using WinProvision.Orchestration;
@@ -13,6 +14,7 @@ using WinProvision.Engine.Base.NuGet;
 using WinProvision.Platform.CloudBackup;
 using WinProvision.Platform.LanDistribution;
 using WinProvision.Platform.Logs;
+using WinProvision.Platform.Notifications;
 using WinProvision.Platform.Scheduler;
 using WinProvision.Platform.Settings;
 using WinProvision.Providers.Chocolatey.Bootstrap;
@@ -55,7 +57,9 @@ public sealed record GuiServices(
     ISettingsStore Settings,
     ISchedulerService Scheduler,
     ICloudBackupService CloudBackup,
-    string CliExecutablePath);
+    string CliExecutablePath,
+    INotificationService Notifications,
+    Func<bool> IsOnBattery);
 
 /// <summary>
 /// Raiz de composição da GUI. Espelha <c>CliComposition</c>: cada motor é criado sob demanda (<see cref="Lazy{T}"/>), e o
@@ -188,7 +192,13 @@ public static class GuiComposition
             settings,
             scheduler,
             cloudBackup,
-            cliExecutable);
+            cliExecutable,
+            new WindowsNotificationService(
+                settings,
+                environment,
+                new UserNotificationStateProbe(),
+                new ShellNotificationSink(TimeSpan.FromSeconds(8))),
+            () => new SystemPowerStatusProbe().Query() is { IsSuccess: true, Value: PowerSource.Battery });
     }
 
     /// <summary>

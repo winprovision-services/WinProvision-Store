@@ -189,28 +189,8 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
         };
     }
 
-    private async Task DownloadInstallersAsync(List<PackageRow> packages)
-    {
-        var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
-        if (packages.Count == 0 || storage is null)
-            return;
-
-        var folders = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Baixar instalador" });
-        var directory = folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
-        if (directory is null)
-            return;
-
-        var failures = new List<string>();
-        foreach (var package in packages)
-        {
-            var result = await _service.DownloadInstallerAsync(package.Identity, directory, CancellationToken.None);
-            if (!result.IsSuccess)
-                failures.Add($"{package.Name}: {result.Message ?? result.ErrorCode.ToString()}");
-        }
-
-        if (failures.Count > 0)
-            await MessageDialog.ShowAsync(this, "Baixar instalador", string.Join("\n", failures));
-    }
+    private Task DownloadInstallersAsync(List<PackageRow> packages) =>
+        PackageFileActions.DownloadInstallersAsync(this, packages, _service.DownloadInstallerAsync);
 
     // ─── Menu de contexto (mesmos itens e ordem do UniGetUI) ──────────────
     protected override ContextMenu? GenerateContextMenu()

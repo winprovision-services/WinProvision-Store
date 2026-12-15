@@ -59,6 +59,10 @@ public partial class App : Application
             var updates = new UpdatesSoftwarePage(new UpdatesPackagesService(orchestrator, ignoredUpdates, iconCache));
             var installed = new InstalledSoftwarePage(new InstalledPackagesService(orchestrator, iconCache));
 
+            var autoInstaller = new UpdatesAutoInstaller(
+                services.Settings, updates.UpdatePackagesAsync, services.IsOnBattery, services.Notifications);
+            updates.PackagesLoaded += rows => _ = autoInstaller.HandleAsync(rows);
+
             var viewModel = new MainWindowViewModel(
                 orchestrator,
                 discover,
@@ -135,6 +139,8 @@ public partial class App : Application
             // O backdrop Mica é pedido no próprio MainWindow.axaml (TransparencyLevelHint="Mica"), junto do WindowsMicaStyles.
 
             desktop.MainWindow = window;
+            // Como no UniGetUI, a verificação de atualizações começa junto com o app (e alimenta o badge).
+            window.Opened += (_, _) => updates.ViewModel.TriggerReload();
             desktop.ShutdownRequested += (_, _) =>
             {
                 lanModel.Dispose();
