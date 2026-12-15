@@ -1,0 +1,348 @@
+using System.Net;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using WinProvision.Contracts.Operations;
+using WinProvision.Platform.LanDistribution;
+using Xunit;
+
+namespace WinProvision.Platform.Tests;
+
+public sealed class LanDistributionTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), $"wp-lan-{Guid.NewGuid():N}");
+    private readonly string _receive;
+    private readonly string _source;
+
+    public LanDistributionTests()
+    {
+        _receive = Path.Combine(_root, "receive");
+        _source = Path.Combine(_root, "source");
+        Directory.CreateDirectory(_source);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root))
+            Directory.Delete(_root, recursive: true);
+    }
+
+    [Fact]
+    public async Task InfoEndpointReturnsIdentityAndProtocolVersion()
+    {
+        var identity = LanNodeIdentity.Create("Servidor-Teste", "PC-Lab");
+        await using var server = StartServer(identity);
+        using var http = new HttpClient();
+        var client = new LanTransferClient(http);
+
+        var info = await client.GetInfoAsync(BaseUri(server.Port), CancellationToken.None);
+
+        Assert.True(info.IsSuccess, info.Message);
+        Assert.Equal(identity.Fingerprint, info.Value!.Fingerprint);
+        Assert.Equal(server.Port, info.Value.Port);
+        Assert.Equal("2.0", info.Value.Version);
+        Assert.Equal("http", info.Value.Protocol);
+    }
+
+    [Fact]
+    public async Task SendFilesStreamsAndVerifiesEveryFile()
+    {
+        var large = RandomNumberGenerator.GetBytes(700_000);
+        var small = Encoding.UTF8.GetBytes("instalador de teste");
+        var largePath = WriteSource("grande.bin", large);
+        var smallPath = WriteSource("pequeno.txt", small);
+
+        await using var server = StartServer(LanNodeIdentity.Create("Receptor", "PC"));
+        using var http = new HttpClient();
+        var client = new LanTransferClient(http);
+
+        var result = await client.SendFilesAsync(
+            BaseUri(server.Port), Sender().ToInfo(0, false), [largePath, smallPath], null, CancellationToken.None);
+
+        Assert.True(result.IsSuccess, result.Message);
+        Assert.Equal(2, result.Value!.FilesSent);
+        Assert.Equal(large, File.ReadAllBytes(Path.Combine(_receive, "grande.bin")));
+        Assert.Equal(small, File.ReadAllBytes(Path.Combine(_receive, "pequeno.txt")));
+        Assert.Empty(Directory.GetFiles(_receive, ".part-*"));
+    }
+
+    [Fact]
+    public async Task SendFilesRequiresPinWhenServerDefinesOne()
+    {
+        var path = WriteSource("protegido.txt", Encoding.UTF8.GetBytes("segredo"));
+        await using var server = StartServer(LanNodeIdentity.Create("Receptor", "PC"), pin: "424242");
+        using var http = new HttpClient();
+        var client = new LanTransferClient(http);
+
+        var withoutPin = await client.SendFilesAsync(BaseUri(server.Port), Sender().ToInfo(0, false), [path], null, CancellationToken.None);
+        var withPin = await client.SendFilesAsync(BaseUri(server.Port), Sender().ToInfo(0, false), [path], "424242", CancellationToken.None);
+
+        Assert.False(withoutPin.IsSuccess);
+        Assert.Equal(OperationErrorCode.InvalidArgument, withoutPin.ErrorCode);
+        Assert.True(withPin.IsSuccess, withPin.Message);
+        Assert.True(File.Exists(Path.Combine(_receive, "protegido.txt")));
+    }
+
+    [Theory]
+    [InlineData("..\\evil.txt")]
+    [InlineData("../evil.txt")]
+    [InlineData("CON")]
+    [InlineData("nested/name.txt")]
+    [InlineData("bad:stream.txt")]
+    [InlineData("trailing.")]
+    public async Task PrepareUploadRejectsUnsafeFileNamesWithoutWriting(string fileName)
+    {
+        await using var server = StartServer(LanNodeIdentity.Create("Receptor", "PC"));
+        using var http = new HttpClient();
+        var body = Manifest(fileName, 3, Sha256(Encoding.UTF8.GetBytes("abc")));
+
+        var status = await PostPrepareAsync(http, server.Port, body);
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Empty(Directory.GetFiles(_receive));
+    }
+
+    [Fact]
+    public async Task UploadWithWrongSha256IsRejectedAndLeavesNoFile()
+    {
+        var data = Encoding.UTF8.GetBytes("conteudo real");
+        await using var server = StartServer(LanNodeIdentity.Create("Receptor", "PC"));
+        using var http = new HttpClient();
+
+        var prepared = await PrepareAsync(http, server.Port, Manifest("arquivo.txt", data.Length, Sha256(Encoding.UTF8.GetBytes("outro conteudo"))));
+        var status = await UploadAsync(http, server.Port, prepared!, "arquivo.txt", data);
+
+        Assert.Equal(HttpStatusCode.UnprocessableContent, status);
+        Assert.Empty(Directory.GetFiles(_receive));
+    }
+
+    [Fact]
+    public async Task UploadWithDivergentContentLengthIsRejected()
+    {
+        var declared = Encoding.UTF8.GetBytes("0123456789");
+        await using var server = StartServer(LanNodeIdentity.Create("Receptor", "PC"));
+        using var http = new HttpClient();
+
+        var prepared = await PrepareAsync(http, server.Port, Manifest("curto.txt", 10, Sha256(declared)));
+        var status = await UploadAsync(http, server.Port, prepared!, "curto.txt", Encoding.UTF8.GetBytes("01234"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Empty(Directory.GetFiles(_receive));
+    }
+
+    [Fact]
+    public async Task ReplayAfterCompletedSessionIsRefused()
+    {
+        var data = Encoding.UTF8.GetBytes("unico");
+        await using var server = StartServer(LanNodeIdentity.Create("Receptor", "PC"));
+        using var http = new HttpClient();
+
+        var prepared = await PrepareAsync(http, server.Port, Manifest("unico.txt", data.Length, Sha256(data)));
+        var first = await UploadAsync(http, server.Port, prepared!, "unico.txt", data);
+        var second = await UploadAsync(http, server.Port, prepared!, "unico.txt", data);
+
+        Assert.Equal(HttpStatusCode.OK, first);
+        Assert.Equal(HttpStatusCode.Forbidden, second); // sessão concluída é removida: reenvio não tem sessão
+    }
+
+    [Fact]
+    public async Task CancelInvalidatesSessionAndBlocksLateUploads()
+    {
+        var data = Encoding.UTF8.GetBytes("cancelado");
+        await using var server = StartServer(LanNodeIdentity.Create("Receptor", "PC"));
+        using var http = new HttpClient();
+        var client = new LanTransferClient(http);
+
+        var prepared = await PrepareAsync(http, server.Port, Manifest("cancelado.txt", data.Length, Sha256(data)));
+        var cancel = await client.CancelAsync(BaseUri(server.Port), prepared!.SessionId, CancellationToken.None);
+        var status = await UploadAsync(http, server.Port, prepared, "cancelado.txt", data);
+
+        Assert.True(cancel.IsSuccess, cancel.Message);
+        Assert.Equal(HttpStatusCode.Forbidden, status);
+        Assert.Empty(Directory.GetFiles(_receive));
+    }
+
+    [Fact]
+    public async Task RegisterFallbackReturnsServerInfoAndRemembersPeer()
+    {
+        var registry = new LanPeerRegistry(TimeSpan.FromMinutes(5));
+        var serverIdentity = LanNodeIdentity.Create("Servidor", "PC");
+        await using var server = StartServer(serverIdentity, registry: registry);
+        using var http = new HttpClient();
+        var discovery = new LanPeerDiscovery(Sender(), registry, port: LanProtocol.DefaultPort);
+
+        var probe = await discovery.ProbeAsync(new LanTransferClient(http), BaseUri(server.Port), CancellationToken.None);
+
+        Assert.True(probe.IsSuccess, probe.Message);
+        Assert.Equal(serverIdentity.Fingerprint, probe.Value!.Info.Fingerprint);
+        Assert.Contains(registry.Snapshot(DateTimeOffset.UtcNow), peer => peer.Info.Fingerprint == serverIdentity.Fingerprint);
+    }
+
+    [Fact]
+    public async Task SeedDownloadIsAcceptedOnlyWhenHashMatches()
+    {
+        var content = RandomNumberGenerator.GetBytes(200_000);
+        var seedPath = WriteSource("instalador-cache.msi", content);
+        var destination = Path.Combine(_root, "downloads");
+        await using var server = StartServer(LanNodeIdentity.Create("Semeador", "PC"), allowSeed: true);
+        var seed = await server.RegisterSeedAsync("instalador-1", seedPath);
+        Assert.True(seed.IsSuccess, seed.Message);
+
+        using var http = new HttpClient();
+        var client = new LanTransferClient(http);
+        var expected = new LanSeedDescriptor("instalador-1", seed.Value!.FileName, seed.Value.Size, seed.Value.Sha256);
+
+        var good = await client.DownloadSeedAsync(BaseUri(server.Port), expected, destination, null, CancellationToken.None);
+        var bad = await client.DownloadSeedAsync(
+            BaseUri(server.Port),
+            expected with { FileName = "bad.msi", Sha256 = Sha256(Encoding.UTF8.GetBytes("outro")) },
+            destination,
+            null,
+            CancellationToken.None);
+
+        Assert.True(good.IsSuccess, good.Message);
+        Assert.Equal(content, File.ReadAllBytes(good.Value!));
+        Assert.False(bad.IsSuccess);
+        Assert.Equal(OperationErrorCode.HashMismatch, bad.ErrorCode);
+        Assert.False(File.Exists(Path.Combine(destination, "bad.msi")));
+        Assert.Empty(Directory.GetFiles(destination, ".part-*"));
+    }
+
+    [Fact]
+    public async Task SendToUnreachablePeerReportsNetworkUnavailable()
+    {
+        var path = WriteSource("sem-rede.txt", Encoding.UTF8.GetBytes("x"));
+        using var http = new HttpClient();
+        var client = new LanTransferClient(http);
+
+        var result = await client.SendFilesAsync(new Uri("http://127.0.0.1:1/"), Sender().ToInfo(0, false), [path], null, CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(OperationErrorCode.NetworkUnavailable, result.ErrorCode);
+    }
+
+    [Theory]
+    [InlineData("documento.pdf", true)]
+    [InlineData("a b.txt", true)]
+    [InlineData("..", false)]
+    [InlineData("../x", false)]
+    [InlineData("..\\x", false)]
+    [InlineData("pasta/x", false)]
+    [InlineData("CON.txt", false)]
+    [InlineData("com1", false)]
+    [InlineData("bad:name", false)]
+    [InlineData("fim.", false)]
+    [InlineData(" espaco", false)]
+    [InlineData("", false)]
+    public void FileNameValidationBlocksTraversalAndReservedNames(string name, bool expected)
+    {
+        Assert.Equal(expected, LanProtocol.IsSafeFileName(name));
+    }
+
+    [Fact]
+    public void AnnouncementParsingAcceptsValidPeerAndRejectsInvalidOnes()
+    {
+        var valid = Encode(LanNodeIdentity.Create("Vizinho", "PC").ToInfo(53317, false, announce: true));
+        var httpsOnly = Encode(LanNodeIdentity.Create("Vizinho", "PC").ToInfo(53317, false) with { Protocol = "https" });
+        var oldVersion = Encode(LanNodeIdentity.Create("Vizinho", "PC").ToInfo(53317, false) with { Version = "1.0" });
+        var oversized = new byte[LanProtocol.MaxAnnouncementBytes + 1];
+        var garbage = Encoding.UTF8.GetBytes("{nao-e-json");
+
+        Assert.True(LanPeerDiscovery.ParseAnnouncement(valid).IsSuccess);
+        Assert.False(LanPeerDiscovery.ParseAnnouncement(httpsOnly).IsSuccess);
+        Assert.False(LanPeerDiscovery.ParseAnnouncement(oldVersion).IsSuccess);
+        Assert.False(LanPeerDiscovery.ParseAnnouncement(oversized).IsSuccess);
+        Assert.False(LanPeerDiscovery.ParseAnnouncement(garbage).IsSuccess);
+    }
+
+    [Fact]
+    public void RegistryExpiresPeersAfterTtl()
+    {
+        var registry = new LanPeerRegistry(TimeSpan.FromSeconds(30));
+        var info = LanNodeIdentity.Create("Peer", "PC").ToInfo(53317, false);
+        var seen = DateTimeOffset.UtcNow;
+        registry.Upsert(info, IPAddress.Loopback, seen);
+
+        Assert.Single(registry.Snapshot(seen.AddSeconds(10)));
+        Assert.Empty(registry.Snapshot(seen.AddSeconds(31)));
+    }
+
+    private static LanNodeIdentity Sender() => LanNodeIdentity.Create("Remetente", "PC-Origem");
+
+    private LanTransferServer StartServer(
+        LanNodeIdentity identity,
+        string? pin = null,
+        bool allowSeed = false,
+        LanPeerRegistry? registry = null)
+    {
+        var server = new LanTransferServer(
+            new LanServerOptions
+            {
+                Identity = identity,
+                ReceiveDirectory = _receive,
+                Port = 0,
+                BindAddress = IPAddress.Loopback,
+                Pin = pin,
+                AllowSeed = allowSeed,
+            },
+            registry);
+
+        var started = server.Start();
+        Assert.True(started.IsSuccess, started.Message);
+        return server;
+    }
+
+    private string WriteSource(string name, byte[] content)
+    {
+        var path = Path.Combine(_source, name);
+        File.WriteAllBytes(path, content);
+        return path;
+    }
+
+    private static Uri BaseUri(int port) => new($"http://127.0.0.1:{port}/");
+
+    private static string Sha256(byte[] data) => Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
+
+    private static byte[] Manifest(string fileName, long size, string sha256)
+    {
+        var info = Sender().ToInfo(0, false);
+        var entry = new LanFileManifestEntry("f1", fileName, size, "application/octet-stream", sha256);
+        return JsonSerializer.SerializeToUtf8Bytes(
+            new LanPrepareUploadRequest(info, new Dictionary<string, LanFileManifestEntry> { ["f1"] = entry }),
+            LanJsonContext.Default.LanPrepareUploadRequest);
+    }
+
+    private static byte[] Encode(LanDeviceInfo info) =>
+        JsonSerializer.SerializeToUtf8Bytes(info, LanJsonContext.Default.LanDeviceInfo);
+
+    private static async Task<HttpStatusCode> PostPrepareAsync(HttpClient http, int port, byte[] manifest)
+    {
+        using var content = new ByteArrayContent(manifest);
+        using var response = await http.PostAsync(new Uri($"http://127.0.0.1:{port}{LanProtocol.PrepareUploadPath}"), content);
+        return response.StatusCode;
+    }
+
+    private static async Task<LanPrepareUploadResponse?> PrepareAsync(HttpClient http, int port, byte[] manifest)
+    {
+        using var content = new ByteArrayContent(manifest);
+        using var response = await http.PostAsync(new Uri($"http://127.0.0.1:{port}{LanProtocol.PrepareUploadPath}"), content);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return JsonSerializer.Deserialize(await response.Content.ReadAsByteArrayAsync(), LanJsonContext.Default.LanPrepareUploadResponse);
+    }
+
+    private static async Task<HttpStatusCode> UploadAsync(
+        HttpClient http,
+        int port,
+        LanPrepareUploadResponse prepared,
+        string fileName,
+        byte[] body)
+    {
+        var fileId = "f1";
+        var token = prepared.Files[fileId];
+        var uri = new Uri($"http://127.0.0.1:{port}{LanProtocol.UploadPath}?sessionId={prepared.SessionId}&fileId={fileId}&token={token}");
+        using var content = new ByteArrayContent(body);
+        using var response = await http.PostAsync(uri, content);
+        return response.StatusCode;
+    }
+}

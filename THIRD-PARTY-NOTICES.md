@@ -54,6 +54,14 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
     - `src/Providers/WinGet/WinGet.Interop/WinGetReturnCodes.cs` ← tabela `returnCodes.md` do winget-cli (commit `000f6b55151cb0f1afd2933bb54c62a4724b9ca8`), 202 códigos `APPINSTALLER_CLI_ERROR_*`, com cabeçalho de atribuição.
   - **Formato `winget export` 2.0 (BLOCO-10)**: `src/WinProvision.Engine.Base/Bundles/PackageBundleCodec.cs` reproduz o esquema JSON público (`https://aka.ms/winget-packages.schema.2.0.json`) para leitura e escrita. Sem código copiado.
 
+- **LocalSend — protocolo v2 (`localsend/protocol` / `localsend/localsend`)**
+  - Copyright dos autores do projeto LocalSend — **Apache License 2.0** (ver o arquivo LICENSE do repositório de origem).
+  - Origem: https://github.com/localsend/protocol (especificação) e https://github.com/localsend/localsend/blob/main/LICENSE
+  - Escopo de reuso: **somente a especificação pública** do protocolo v2 (rotas `info`, `register`, `prepare-upload`, `upload`, `cancel`, anúncio UDP multicast `224.0.0.167:53317`, códigos de status e formato de `info`/manifesto). Nenhum código-fonte do LocalSend foi copiado: a implementação em `src/Platform/Platform.LanDistribution/` é própria, em C# AOT-safe.
+  - **Arquivos implementados conforme o protocolo (BLOCO-26)**: `LanProtocol.cs`, `LanModels.cs`, `LanHttpRequest.cs`, `LanHttpResponse.cs`, `LanFileStore.cs`, `LanTransferServer.cs`, `LanTransferClient.cs`, `LanPeerDiscovery.cs`, `LanPeerRegistry.cs`, `LanServerOptions.cs`.
+  - **Desvios deliberados**: somente HTTP (sem TLS/certificados autoassinados do v2 completo); sem `Transfer-Encoding: chunked`; SHA-256 obrigatório em `prepare-upload`. Apache-2.0 exige a cópia da licença apenas na redistribuição de código do projeto, que não ocorre aqui; a atribuição fica registrada.
+
+
 ## 2. Ferramentas Isoladas em `Tools/` (Agregação de Binários)
 
 Cada utilitário de terceiro reside exclusivamente em `Tools/<NomeDaFerramenta>/` com seu próprio arquivo `LICENSE` / `LICENSE.txt` e manifesto `tool.json` (contendo versão, URL oficial e hash SHA-256):

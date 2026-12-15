@@ -303,7 +303,7 @@ public sealed class CloudBackupTests : IDisposable
     private static string BundleJson(params string[] ids) =>
         BundleText(BundleEntries(ids));
 
-    private static IReadOnlyList<BundleEntry> BundleEntries(params string[] ids) =>
+    private static List<BundleEntry> BundleEntries(params string[] ids) =>
         ids.Select(id => new BundleEntry(ProviderIds.WinGet, id, id, "1.0", "winget")).ToList();
 
     private static string BundleText(IReadOnlyList<BundleEntry> entries)

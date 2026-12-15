@@ -13,6 +13,7 @@
     <Project Path="src/Platform/Platform.Scheduler/Platform.Scheduler.csproj" />
     <Project Path="src/Platform/Platform.AutoUpdate/Platform.AutoUpdate.csproj" />
     <Project Path="src/Platform/Platform.CloudBackup/Platform.CloudBackup.csproj" />
+    <Project Path="src/Platform/Platform.LanDistribution/Platform.LanDistribution.csproj" />
   </Folder>
   <Folder Name="/src/Providers/WinGet/">
     <Project Path="src/Providers/WinGet/WinGet.Interop/WinGet.Interop.csproj" />

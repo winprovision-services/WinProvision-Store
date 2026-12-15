@@ -1,0 +1,111 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text.Json;
+using WinProvision.Contracts.Operations;
+
+namespace WinProvision.Platform.LanDistribution;
+
+/// <summary>
+/// Descoberta de peers: anúncio e escuta UDP multicast (<c>224.0.0.167:53317</c>) e sondagem HTTP explícita
+/// (<see cref="ProbeAsync"/>) para redes que bloqueiam multicast.
+/// </summary>
+public sealed class LanPeerDiscovery(LanNodeIdentity identity, LanPeerRegistry registry, int port, TimeSpan? announceInterval = null)
+{
+    private readonly TimeSpan _announceInterval = announceInterval ?? TimeSpan.FromSeconds(5);
+
+    /// <summary>Informações deste nó, usadas em anúncios e registros.</summary>
+    public LanDeviceInfo Self => identity.ToInfo(port, download: false);
+
+    /// <summary>Valida um datagrama de anúncio. Rejeita tamanho excessivo, JSON inválido e protocolo fora do suportado.</summary>
+    public static OperationResult<LanDeviceInfo> ParseAnnouncement(ReadOnlySpan<byte> datagram)
+    {
+        if (datagram.IsEmpty || datagram.Length > LanProtocol.MaxAnnouncementBytes)
+            return OperationResults.Fail<LanDeviceInfo>(OperationErrorCode.InvalidArgument, "anúncio LAN com tamanho inválido.");
+
+        LanDeviceInfo? info;
+        try
+        {
+            info = JsonSerializer.Deserialize(datagram, LanJsonContext.Default.LanDeviceInfo);
+        }
+        catch (JsonException)
+        {
+            return OperationResults.Fail<LanDeviceInfo>(OperationErrorCode.InvalidArgument, "anúncio LAN não é JSON válido.");
+        }
+
+        return LanProtocol.ValidatePeer(info);
+    }
+
+    /// <summary>Anuncia periodicamente e escuta anúncios de outros nós até <paramref name="ct"/> ser cancelado.</summary>
+    public async Task RunAsync(CancellationToken ct)
+    {
+        using var udp = new UdpClient(AddressFamily.InterNetwork);
+        udp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
+        udp.Client.Bind(new IPEndPoint(IPAddress.Any, port));
+
+        var group = IPAddress.Parse(LanProtocol.MulticastAddress);
+        udp.JoinMulticastGroup(group);
+        var target = new IPEndPoint(group, port);
+
+        var announcer = AnnounceLoopAsync(udp, target, ct);
+        var listener = ListenLoopAsync(udp, ct);
+        try
+        {
+            await Task.WhenAll(announcer, listener).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    /// <summary>Sondagem HTTP explícita: registra este nó no peer e, se a resposta for válida, guarda o peer.</summary>
+    public async Task<OperationResult<LanPeer>> ProbeAsync(LanTransferClient client, Uri peer, CancellationToken ct)
+    {
+        var response = await client.RegisterAsync(peer, Self, ct).ConfigureAwait(false);
+        if (!response.IsSuccess || response.Value is null)
+            return OperationResults.Fail<LanPeer>(response.ErrorCode, response.Message ?? "peer não respondeu ao registro.");
+
+        IPAddress[] addresses;
+        try
+        {
+            addresses = await Dns.GetHostAddressesAsync(peer.DnsSafeHost, ct).ConfigureAwait(false);
+        }
+        catch (SocketException)
+        {
+            return OperationResults.Fail<LanPeer>(OperationErrorCode.NetworkUnavailable, "endereço do peer não resolvido.");
+        }
+
+        if (addresses.Length == 0)
+            return OperationResults.Fail<LanPeer>(OperationErrorCode.NetworkUnavailable, "endereço do peer não resolvido.");
+
+        var seen = DateTimeOffset.UtcNow;
+        registry.Upsert(response.Value, addresses[0], seen);
+        return OperationResults.Ok(new LanPeer(response.Value, addresses[0], seen), "peer registrado por HTTP.");
+    }
+
+    private async Task AnnounceLoopAsync(UdpClient udp, IPEndPoint target, CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(_announceInterval);
+        var payload = JsonSerializer.SerializeToUtf8Bytes(identity.ToInfo(port, download: false, announce: true), LanJsonContext.Default.LanDeviceInfo);
+        while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
+        {
+            await udp.Client.SendToAsync(payload, SocketFlags.None, target, ct).ConfigureAwait(false);
+        }
+    }
+
+    private async Task ListenLoopAsync(UdpClient udp, CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            var datagram = await udp.ReceiveAsync(ct).ConfigureAwait(false);
+            var parsed = ParseAnnouncement(datagram.Buffer);
+            if (!parsed.IsSuccess || parsed.Value is null)
+                continue;
+
+            // O próprio anúncio volta pelo loopback do multicast; ignorar.
+            if (parsed.Value.Fingerprint == identity.Fingerprint)
+                continue;
+
+            registry.Upsert(parsed.Value, datagram.RemoteEndPoint.Address, DateTimeOffset.UtcNow);
+        }
+    }
+}
