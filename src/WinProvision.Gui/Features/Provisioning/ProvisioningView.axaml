@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Provisioning"
+             x:Class="WinProvision.Gui.Features.Provisioning.ProvisioningView"
+             x:DataType="vm:ProvisioningViewModel">
+
+  <ScrollViewer Margin="24,16,24,8">
+    <StackPanel Spacing="16">
+      <TextBlock Text="Provisionamento" FontSize="22" FontWeight="SemiBold"/>
+
+      <!-- Arquivo do perfil: abrir e salvar (JSON, ProvisioningProfileCodec). -->
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+        <TextBox Grid.Column="0" Text="{Binding FilePath}" PlaceholderText="Caminho do perfil .json"/>
+        <Button Grid.Column="1" Content="Abrir" Command="{Binding LoadCommand}"/>
+        <Button Grid.Column="2" Content="Salvar" Command="{Binding SaveCommand}"/>
+      </Grid>
+
+      <TextBlock Text="{Binding Summary}" Opacity="0.8" TextWrapping="Wrap"/>
+
+      <!-- Pacotes do perfil: adicionar e remover. -->
+      <StackPanel Spacing="8">
+        <TextBlock Text="Pacotes" FontWeight="SemiBold"/>
+        <ListBox ItemsSource="{Binding Packages}" MinHeight="120">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ProfilePackageRow">
+              <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+                <StackPanel Grid.Column="0">
+                  <TextBlock Text="{Binding Id}" FontWeight="SemiBold"/>
+                  <TextBlock Text="{Binding Provider}" Opacity="0.7"/>
+                </StackPanel>
+                <Button Grid.Column="1" Content="Remover" Command="{Binding RemoveCommand}"/>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <Grid ColumnDefinitions="110,*,140,130,Auto" ColumnSpacing="8">
+          <TextBox Grid.Column="0" Text="{Binding NewProvider}" PlaceholderText="winget|choco|msstore"/>
+          <TextBox Grid.Column="1" Text="{Binding NewId}" PlaceholderText="Identificador do pacote"/>
+          <TextBox Grid.Column="2" Text="{Binding NewVersion}" PlaceholderText="Versão (opcional)"/>
+          <TextBox Grid.Column="3" Text="{Binding NewScope}" PlaceholderText="Machine|User|Default"/>
+          <Button Grid.Column="4" Content="Adicionar" Command="{Binding AddPackageCommand}"/>
+        </Grid>
+      </StackPanel>
+
+      <!-- Edição do JSON completo: ajustes, limpeza Appx e Office. -->
+      <StackPanel Spacing="8">
+        <TextBlock Text="Perfil (JSON)" FontWeight="SemiBold"/>
+        <TextBox Text="{Binding ProfileText}" AcceptsReturn="True" TextWrapping="NoWrap"
+                 FontFamily="Consolas" MinHeight="200" MaxHeight="320"/>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="Validar" Command="{Binding ValidateCommand}"/>
+          <Button Content="Executar perfil" Click="RunButton_Click" Classes="accent"/>
+        </StackPanel>
+      </StackPanel>
+
+      <TextBlock Text="{Binding StatusMessage}" Opacity="0.7" TextWrapping="Wrap"/>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

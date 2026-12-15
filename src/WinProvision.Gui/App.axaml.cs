@@ -7,10 +7,15 @@ using Avalonia.Markup.Xaml;
 using WinProvision.Gui.Features.Bundles;
 using WinProvision.Gui.Features.Discover;
 using WinProvision.Gui.Features.Installed;
+using WinProvision.Gui.Features.Lan;
+using WinProvision.Gui.Features.Logs;
+using WinProvision.Gui.Features.Managers;
+using WinProvision.Gui.Features.Provisioning;
 using WinProvision.Gui.Features.Updates;
 using WinProvision.Gui.Shared;
 using WinProvision.Gui.Shared.Styles;
 using WinProvision.Gui.Shell;
+using WinProvision.Composition;
 using WinProvision.Orchestration;
 using WinProvision.Platform.Icons;
 
@@ -35,9 +40,10 @@ public partial class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            // Raiz de composição da GUI: provedores reais (WinGet, Store, Chocolatey), cache de ícones e a página
-            // Descobrir, todos ligados ao MultiProviderOrchestrator. Os provedores só são criados na primeira busca.
-            var orchestrator = new MultiProviderOrchestrator(DefaultProviderRegistry.Create(AppContext.BaseDirectory));
+            // Raiz de composição da GUI (GuiComposition): provedores reais, orquestrador, gestão de motores,
+            // provisionamento, LAN e logs. Os provedores só são criados no primeiro uso.
+            var services = GuiComposition.Create(AppContext.BaseDirectory);
+            var orchestrator = services.Packages;
             _orchestrator = orchestrator;
             var iconCache = new BoundedIconCache(Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "icons"));
@@ -51,27 +57,61 @@ public partial class App : Application
 
             var viewModel = new MainWindowViewModel(orchestrator, discover);
 
+            // Coleções (BLOCO-34): abrir, salvar e instalar em lote pelo orquestrador.
+            var bundles = new BundlesSoftwarePage(new BundlesService(orchestrator));
+
+            // Provisionamento, Gerenciadores, LAN e Logs (BLOCO-35), sempre sobre os serviços compostos.
+            var provisioningModel = new ProvisioningViewModel((profile, phase, ct) =>
+                services.Provisioning.ApplyAsync(profile, phase, cancellationToken: ct));
+            var managersModel = new ManagersViewModel(services.Engines);
+            var lanModel = new LanViewModel(
+                services.Lan,
+                Path.Combine(appData, "lan", "share"),
+                Path.Combine(appData, "lan", "received"));
+            var logsModel = new LogsViewModel(services.Logs, services.Diagnostics);
+
+            var window = new MainWindow(
+                discover,
+                updates,
+                installed,
+                bundles,
+                new ProvisioningView { DataContext = provisioningModel },
+                new ManagersView { DataContext = managersModel },
+                new LanView { DataContext = lanModel },
+                new LogsView { DataContext = logsModel })
+            { DataContext = viewModel };
+
             // Badge de atualizações e carregamento da página ao entrar nela.
             updates.UpdatesCountChanged += viewModel.SetUpdatesCount;
             viewModel.NavigationChanged += item =>
             {
-                if (item.Key == "Updates")
-                    updates.OnEnter();
-                else if (item.Key == "Installed")
-                    installed.OnEnter();
+                switch (item.Key)
+                {
+                    case "Updates":
+                        updates.OnEnter();
+                        break;
+                    case "Installed":
+                        installed.OnEnter();
+                        break;
+                    case "Managers":
+                        _ = managersModel.RefreshAsync();
+                        break;
+                    case "Logs":
+                        _ = logsModel.EnsureLoadedAsync();
+                        break;
+                }
             };
-
-            // Coleções (BLOCO-34): abrir, salvar e instalar em lote pelo orquestrador.
-            var bundles = new BundlesSoftwarePage(new BundlesService(orchestrator));
-
-            var window = new MainWindow(discover, updates, installed, bundles) { DataContext = viewModel };
 
             // Backdrop Mica no Windows 11: as superfícies translúcidas do WindowsMicaStyles precisam dele.
             if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
                 window.TransparencyLevelHint = [WindowTransparencyLevel.Mica];
 
             desktop.MainWindow = window;
-            desktop.ShutdownRequested += (_, _) => orchestrator.Dispose();
+            desktop.ShutdownRequested += (_, _) =>
+            {
+                lanModel.Dispose();
+                orchestrator.Dispose();
+            };
         }
 
         base.OnFrameworkInitializationCompleted();

@@ -9,6 +9,10 @@ using Avalonia.Interactivity;
 using WinProvision.Gui.Features.Bundles;
 using WinProvision.Gui.Features.Discover;
 using WinProvision.Gui.Features.Installed;
+using WinProvision.Gui.Features.Lan;
+using WinProvision.Gui.Features.Logs;
+using WinProvision.Gui.Features.Managers;
+using WinProvision.Gui.Features.Provisioning;
 using WinProvision.Gui.Features.Updates;
 
 namespace WinProvision.Gui.Shell;
@@ -19,13 +23,21 @@ public partial class MainWindow : Window
         DiscoverSoftwarePage discoverPage,
         UpdatesSoftwarePage updatesPage,
         InstalledSoftwarePage installedPage,
-        BundlesSoftwarePage bundlesPage)
+        BundlesSoftwarePage bundlesPage,
+        ProvisioningView provisioningPage,
+        ManagersView managersPage,
+        LanView lanPage,
+        LogsView logsPage)
     {
         InitializeComponent();
         DiscoverPageHost.Content = discoverPage;
         UpdatesPageHost.Content = updatesPage;
         InstalledPageHost.Content = installedPage;
         BundlesPageHost.Content = bundlesPage;
+        ProvisioningPageHost.Content = provisioningPage;
+        ManagersPageHost.Content = managersPage;
+        LanPageHost.Content = lanPage;
+        LogsPageHost.Content = logsPage;
 
         // Uma operação terminada em qualquer página atualiza a barra de operações imediatamente.
         discoverPage.OperationFinished += RefreshOperations;

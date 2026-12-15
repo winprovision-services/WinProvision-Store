@@ -5,6 +5,7 @@
     <Project Path="src/WinProvision.Engine.Base/WinProvision.Engine.Base.csproj" />
     <Project Path="src/WinProvision.Orchestration/WinProvision.Orchestration.csproj" />
     <Project Path="src/WinProvision.Cli/WinProvision.Cli.csproj" />
+    <Project Path="src/WinProvision.Composition/WinProvision.Composition.csproj" />
     <Project Path="src/WinProvision.Gui/WinProvision.Gui.csproj" />
   </Folder>
   <Folder Name="/src/Platform/">

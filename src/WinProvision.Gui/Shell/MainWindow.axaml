@@ -128,6 +128,23 @@
                                 Grid.Row="0"
                                 IsVisible="{Binding IsBundlesSelected}"/>
 
+                <!-- Páginas exclusivas do WinProvision (BLOCO-35): Provisionamento, Gerenciadores, LAN e Logs. -->
+                <ContentControl x:Name="ProvisioningPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsProvisioningSelected}"/>
+
+                <ContentControl x:Name="ManagersPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsManagersSelected}"/>
+
+                <ContentControl x:Name="LanPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsLanSelected}"/>
+
+                <ContentControl x:Name="LogsPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsLogsSelected}"/>
+
                 <!-- Página atual das seções ainda não portadas. Cada uma entra no seu bloco (33 a 36). -->
                 <ScrollViewer Grid.Row="0" Margin="24,16,24,8"
                               IsVisible="{Binding IsPlaceholderSelected}"

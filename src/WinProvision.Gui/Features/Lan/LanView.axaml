@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Lan"
+             x:Class="WinProvision.Gui.Features.Lan.LanView"
+             x:DataType="vm:LanViewModel">
+
+  <ScrollViewer Margin="24,16,24,8">
+    <StackPanel Spacing="16">
+      <TextBlock Text="LAN" FontSize="22" FontWeight="SemiBold"/>
+
+      <!-- Peers LocalSend v2 descobertos por UDP. -->
+      <StackPanel Spacing="8">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="Peers na rede local" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <Button Grid.Column="1" Content="Procurar" Command="{Binding DiscoverCommand}"/>
+        </Grid>
+        <ListBox ItemsSource="{Binding Peers}" MinHeight="100">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:LanPeerRow">
+              <TextBlock Text="{Binding Summary}" Margin="0,4"/>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </StackPanel>
+
+      <!-- Modo Serve: compartilha uma pasta, com PIN opcional, até ser parado. -->
+      <StackPanel Spacing="8">
+        <TextBlock Text="Compartilhar pasta (Serve)" FontWeight="SemiBold"/>
+        <TextBox Text="{Binding ShareDirectory}" PlaceholderText="Pasta a compartilhar" IsEnabled="{Binding !IsServing}"/>
+        <Grid ColumnDefinitions="120,*,Auto" ColumnSpacing="8">
+          <TextBox Grid.Column="0" Text="{Binding ServePort}" PlaceholderText="Porta" IsEnabled="{Binding !IsServing}"/>
+          <TextBox Grid.Column="1" Text="{Binding ServePin}" PlaceholderText="PIN (opcional)" IsEnabled="{Binding !IsServing}"/>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+            <Button Content="Iniciar" Command="{Binding StartServeCommand}"/>
+            <Button Content="Parar" Command="{Binding StopServeCommand}"/>
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+
+      <!-- Envio: um ou mais arquivos separados por ';' para um peer. -->
+      <StackPanel Spacing="8">
+        <TextBlock Text="Enviar arquivos" FontWeight="SemiBold"/>
+        <TextBox Text="{Binding SendTarget}" PlaceholderText="Destino (alias, IP ou URL)"/>
+        <TextBox Text="{Binding SendFiles}" PlaceholderText="Arquivos, separados por ';'"/>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBox Grid.Column="0" Text="{Binding SendPin}" PlaceholderText="PIN do destino (opcional)"/>
+          <Button Grid.Column="1" Content="Enviar" Command="{Binding SendCommand}"/>
+        </Grid>
+      </StackPanel>
+
+      <!-- Recebimento: baixa um arquivo semeado pelo peer, verificado por SHA-256 antes de publicar. -->
+      <StackPanel Spacing="8">
+        <TextBlock Text="Receber arquivo" FontWeight="SemiBold"/>
+        <TextBox Text="{Binding PullTarget}" PlaceholderText="Origem (alias, IP ou URL)"/>
+        <TextBox Text="{Binding PullFile}" PlaceholderText="Nome ou SHA-256 do arquivo"/>
+        <TextBox Text="{Binding PullOutDirectory}" PlaceholderText="Pasta de destino"/>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBox Grid.Column="0" Text="{Binding PullPin}" PlaceholderText="PIN da origem (opcional)"/>
+          <Button Grid.Column="1" Content="Receber" Command="{Binding PullCommand}"/>
+        </Grid>
+      </StackPanel>
+
+      <TextBlock Text="{Binding StatusMessage}" Opacity="0.7" TextWrapping="Wrap"/>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

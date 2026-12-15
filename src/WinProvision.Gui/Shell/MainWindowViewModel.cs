@@ -20,6 +20,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private const string UpdatesKey = "Updates";
     private const string InstalledKey = "Installed";
     private const string BundlesKey = "Bundles";
+    private const string ProvisioningKey = "Provisioning";
+    private const string ManagersKey = "Managers";
+    private const string LanKey = "Lan";
+    private const string LogsKey = "Logs";
 
     private readonly MultiProviderOrchestrator _orchestrator;
     private readonly IGlobalSearchTarget? _globalSearchTarget;
@@ -61,6 +65,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsUpdatesSelected))]
     [NotifyPropertyChangedFor(nameof(IsInstalledSelected))]
     [NotifyPropertyChangedFor(nameof(IsBundlesSelected))]
+    [NotifyPropertyChangedFor(nameof(IsProvisioningSelected))]
+    [NotifyPropertyChangedFor(nameof(IsManagersSelected))]
+    [NotifyPropertyChangedFor(nameof(IsLanSelected))]
+    [NotifyPropertyChangedFor(nameof(IsLogsSelected))]
     [NotifyPropertyChangedFor(nameof(IsPlaceholderSelected))]
     private NavItem _selectedNav;
 
@@ -92,8 +100,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool IsBundlesSelected => SelectedNav.Key == BundlesKey;
 
+    public bool IsProvisioningSelected => SelectedNav.Key == ProvisioningKey;
+
+    public bool IsManagersSelected => SelectedNav.Key == ManagersKey;
+
+    public bool IsLanSelected => SelectedNav.Key == LanKey;
+
+    public bool IsLogsSelected => SelectedNav.Key == LogsKey;
+
     /// <summary>Páginas ainda não portadas mostram o texto de planejamento no lugar do conteúdo.</summary>
-    public bool IsPlaceholderSelected => !(IsDiscoverSelected || IsUpdatesSelected || IsInstalledSelected || IsBundlesSelected);
+    public bool IsPlaceholderSelected => !(IsDiscoverSelected || IsUpdatesSelected || IsInstalledSelected || IsBundlesSelected
+        || IsProvisioningSelected || IsManagersSelected || IsLanSelected || IsLogsSelected);
 
     /// <summary>Atualiza o badge da seção Atualizações com a quantidade de atualizações pendentes.</summary>
     public void SetUpdatesCount(int count) => NavItems.First(item => item.Key == UpdatesKey).BadgeCount = count;
