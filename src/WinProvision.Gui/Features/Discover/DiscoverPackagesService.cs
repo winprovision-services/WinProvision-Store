@@ -35,6 +35,19 @@ public sealed class DiscoverPackagesService(MultiProviderOrchestrator orchestrat
         return aggregated.Items.Select(ToRow).ToList();
     }
 
+    /// <summary>Instala uma linha com as opções escolhidas no diálogo (BLOCO-34).</summary>
+    public async Task<PackageOperationOutcome> InstallAsync(
+        PackageRow package,
+        PackageInstallOptions options,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        ArgumentNullException.ThrowIfNull(options);
+
+        var result = await orchestrator.InstallAsync(options.ToInstallRequest(package), null, cancellationToken);
+        return new PackageOperationOutcome(package, result);
+    }
+
     /// <summary>Instala as linhas em ordem. Uma falha não interrompe as demais; cada resultado é devolvido.</summary>
     public async Task<IReadOnlyList<PackageOperationOutcome>> InstallAsync(
         List<PackageRow> packages,

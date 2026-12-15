@@ -54,8 +54,18 @@ public sealed class PackageRow
 
     public string AutomationName => $"{Name}, {Id}, {Version}";
 
+    /// <summary>Editor informado pelo provedor na busca; nulo quando não houver.</summary>
+    public string? Publisher { get; init; }
+
+    /// <summary>Descrição informada pelo provedor na busca; nulo quando não houver.</summary>
+    public string? Description { get; init; }
+
     public static PackageRow FromSearch(PackageSearchResult result) =>
-        new(result.Identity, result.Name, result.Version);
+        new(result.Identity, result.Name, result.Version)
+        {
+            Publisher = result.Publisher,
+            Description = result.Description,
+        };
 
     public static PackageRow FromInstalled(InstalledPackage package) =>
         new(package.Identity, package.Name, package.InstalledVersion, package.AvailableVersion);

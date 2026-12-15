@@ -19,6 +19,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private const string DiscoverKey = "Discover";
     private const string UpdatesKey = "Updates";
     private const string InstalledKey = "Installed";
+    private const string BundlesKey = "Bundles";
 
     private readonly MultiProviderOrchestrator _orchestrator;
     private readonly IGlobalSearchTarget? _globalSearchTarget;
@@ -59,6 +60,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsDiscoverSelected))]
     [NotifyPropertyChangedFor(nameof(IsUpdatesSelected))]
     [NotifyPropertyChangedFor(nameof(IsInstalledSelected))]
+    [NotifyPropertyChangedFor(nameof(IsBundlesSelected))]
     [NotifyPropertyChangedFor(nameof(IsPlaceholderSelected))]
     private NavItem _selectedNav;
 
@@ -88,8 +90,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool IsInstalledSelected => SelectedNav.Key == InstalledKey;
 
+    public bool IsBundlesSelected => SelectedNav.Key == BundlesKey;
+
     /// <summary>Páginas ainda não portadas mostram o texto de planejamento no lugar do conteúdo.</summary>
-    public bool IsPlaceholderSelected => !(IsDiscoverSelected || IsUpdatesSelected || IsInstalledSelected);
+    public bool IsPlaceholderSelected => !(IsDiscoverSelected || IsUpdatesSelected || IsInstalledSelected || IsBundlesSelected);
 
     /// <summary>Atualiza o badge da seção Atualizações com a quantidade de atualizações pendentes.</summary>
     public void SetUpdatesCount(int count) => NavItems.First(item => item.Key == UpdatesKey).BadgeCount = count;

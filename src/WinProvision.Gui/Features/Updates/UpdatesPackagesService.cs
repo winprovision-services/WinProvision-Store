@@ -43,6 +43,20 @@ public sealed class UpdatesPackagesService(
         return rows;
     }
 
+    /// <summary>Atualiza uma linha com as opções escolhidas no diálogo (BLOCO-34). A versão exata não se aplica a atualizações.</summary>
+    public async Task<PackageOperationOutcome> UpgradeAsync(
+        PackageRow package,
+        PackageInstallOptions options,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        ArgumentNullException.ThrowIfNull(options);
+
+        var request = options with { Version = null };
+        var result = await orchestrator.UpgradeAsync(request.ToInstallRequest(package), null, cancellationToken);
+        return new PackageOperationOutcome(package, result);
+    }
+
     public async Task<IReadOnlyList<PackageOperationOutcome>> UpgradeAsync(List<PackageRow> rows, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(rows);

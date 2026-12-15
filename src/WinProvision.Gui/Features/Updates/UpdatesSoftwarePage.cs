@@ -1,7 +1,7 @@
 // Estrutura inspirada em UniGetUI.Avalonia.Views.SoftwarePages.SoftwareUpdatesPage — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-33).
 // Atualizações de todos os provedores: atualizar seleção, atualizar tudo e ignorar a versão nova.
-// Detalhes e opções de instalação ficam para o BLOCO-34.
+// Detalhes e opções de instalação abrem em diálogos próprios (BLOCO-34).
 using WinProvision.Gui.Shared;
 using WinProvision.Gui.Shared.Dialogs;
 using WinProvision.Gui.Shared.Models;
@@ -58,10 +58,26 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
             _ = RunUpgradeAsync([package]);
     }
 
-    // Detalhes e opções de instalação ainda não existem (BLOCO-34).
-    protected override Task ShowDetailsForPackage(PackageRow? package) => Task.CompletedTask;
+    protected override Task ShowDetailsForPackage(PackageRow? package) =>
+        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package);
 
-    protected override Task ShowInstallationOptionsForPackage(PackageRow? package) => Task.CompletedTask;
+    protected override async Task ShowInstallationOptionsForPackage(PackageRow? package)
+    {
+        if (package is null)
+            return;
+
+        var options = await InstallOptionsDialog.ShowAsync(this, package, allowVersion: false, confirmLabel: "Atualizar");
+        if (options is null)
+            return;
+
+        var outcome = await _service.UpgradeAsync(package, options, CancellationToken.None);
+        OperationFinished?.Invoke();
+        if (!outcome.Result.IsSuccess)
+            await MessageDialog.ShowAsync(this, "Atualizações",
+                $"Falha ao atualizar {package.Name}: {outcome.Result.Message ?? outcome.Result.ErrorCode.ToString()}");
+
+        ViewModel.TriggerReload();
+    }
 
     private List<PackageRow> CheckedRows() =>
         ViewModel.FilteredPackages.GetCheckedPackages().Select(wrapper => wrapper.Package).ToList();

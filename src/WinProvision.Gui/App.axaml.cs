@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using WinProvision.Gui.Features.Bundles;
 using WinProvision.Gui.Features.Discover;
 using WinProvision.Gui.Features.Installed;
 using WinProvision.Gui.Features.Updates;
@@ -60,7 +61,10 @@ public partial class App : Application
                     installed.OnEnter();
             };
 
-            var window = new MainWindow(discover, updates, installed) { DataContext = viewModel };
+            // Coleções (BLOCO-34): abrir, salvar e instalar em lote pelo orquestrador.
+            var bundles = new BundlesSoftwarePage(new BundlesService(orchestrator));
+
+            var window = new MainWindow(discover, updates, installed, bundles) { DataContext = viewModel };
 
             // Backdrop Mica no Windows 11: as superfícies translúcidas do WindowsMicaStyles precisam dele.
             if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))

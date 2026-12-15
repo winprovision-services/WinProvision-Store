@@ -47,9 +47,11 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
     // Sem ação padrão ao pressionar Enter: desinstalar exige a seleção e a confirmação do botão.
     protected override void PerformMainPackageAction(PackageRow? package) { }
 
-    // Detalhes e opções de instalação ainda não existem (BLOCO-34).
-    protected override Task ShowDetailsForPackage(PackageRow? package) => Task.CompletedTask;
+    protected override Task ShowDetailsForPackage(PackageRow? package) =>
+        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package);
 
+    // Opções de desinstalação (escopo, silencioso) não estão no contrato de desinstalação do motor ainda;
+    // o botão de opções fica sem ação nesta página.
     protected override Task ShowInstallationOptionsForPackage(PackageRow? package) => Task.CompletedTask;
 
     private async Task UninstallSelectionAsync()

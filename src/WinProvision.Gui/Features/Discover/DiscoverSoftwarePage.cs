@@ -1,9 +1,10 @@
-// Porte adaptado de UniGetUI.Avalonia.Views.SoftwarePages.DiscoverSoftwarePage — Copyright (c) 2025 Martí Climent — MIT License.
+// Estrutura inspirada em UniGetUI.Avalonia.Views.SoftwarePages.DiscoverSoftwarePage — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-32c).
 // Sem categorias nem catálogo: a página busca no MultiProviderOrchestrator e instala a seleção.
-// Detalhes e opções de instalação ficam para o BLOCO-34 (painel e janela próprios).
+// Detalhes e opções de instalação abrem em diálogos próprios (BLOCO-34).
 
 using WinProvision.Gui.Shared;
+using WinProvision.Gui.Shared.Dialogs;
 using WinProvision.Gui.Shared.Models;
 using WinProvision.Gui.Shared.ViewModels;
 
@@ -55,10 +56,27 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
             _ = InstallAsync([package]);
     }
 
-    // Detalhes e opções de instalação ainda não existem (BLOCO-34): o duplo clique e o botão de detalhes não fazem nada.
-    protected override Task ShowDetailsForPackage(PackageRow? package) => Task.CompletedTask;
+    protected override Task ShowDetailsForPackage(PackageRow? package) =>
+        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package);
 
-    protected override Task ShowInstallationOptionsForPackage(PackageRow? package) => Task.CompletedTask;
+    protected override async Task ShowInstallationOptionsForPackage(PackageRow? package)
+    {
+        if (package is null)
+            return;
+
+        var options = await InstallOptionsDialog.ShowAsync(this, package, allowVersion: true, confirmLabel: "Instalar");
+        if (options is null)
+            return;
+
+        try
+        {
+            await _service.InstallAsync(package, options, CancellationToken.None);
+        }
+        finally
+        {
+            OperationFinished?.Invoke();
+        }
+    }
 
     private Task InstallSelectionAsync()
     {

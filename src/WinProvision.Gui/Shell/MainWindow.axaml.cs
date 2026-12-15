@@ -6,6 +6,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using WinProvision.Gui.Features.Bundles;
 using WinProvision.Gui.Features.Discover;
 using WinProvision.Gui.Features.Installed;
 using WinProvision.Gui.Features.Updates;
@@ -14,17 +15,23 @@ namespace WinProvision.Gui.Shell;
 
 public partial class MainWindow : Window
 {
-    public MainWindow(DiscoverSoftwarePage discoverPage, UpdatesSoftwarePage updatesPage, InstalledSoftwarePage installedPage)
+    public MainWindow(
+        DiscoverSoftwarePage discoverPage,
+        UpdatesSoftwarePage updatesPage,
+        InstalledSoftwarePage installedPage,
+        BundlesSoftwarePage bundlesPage)
     {
         InitializeComponent();
         DiscoverPageHost.Content = discoverPage;
         UpdatesPageHost.Content = updatesPage;
         InstalledPageHost.Content = installedPage;
+        BundlesPageHost.Content = bundlesPage;
 
         // Uma operação terminada em qualquer página atualiza a barra de operações imediatamente.
         discoverPage.OperationFinished += RefreshOperations;
         updatesPage.OperationFinished += RefreshOperations;
         installedPage.OperationFinished += RefreshOperations;
+        bundlesPage.OperationFinished += RefreshOperations;
         Activated += (_, _) => RefreshOperations();
     }
 

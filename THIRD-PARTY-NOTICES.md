@@ -76,6 +76,10 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
           - `src/WinProvision.Gui/Features/Installed/InstalledSoftwarePage.cs`: estrutura inspirada em `Views/SoftwarePages/InstalledPackagesPage.cs` (desinstalar seleção com confirmação e exportar CSV); código escrito para o WinProvision. Detalhes e opções adiados para o BLOCO-34.
       - `src/WinProvision.Gui/Features/Installed/InstalledPackagesService.cs`, `src/WinProvision.Gui/Shared/Models/PackageCsvWriter.cs`: escritos para o WinProvision.
     - **Diálogos e operações (BLOCO-33)**: `src/WinProvision.Gui/Shared/Dialogs/MessageDialog.cs` e `Shared/Models/PackageOperationOutcome.cs` escritos para o WinProvision (sem equivalente direto no UniGetUI).
+    - **Coleções, detalhes e opções (BLOCO-34)**, inspirados no UniGetUI (MIT — Copyright (c) 2025 Martí Climent):
+      - `src/WinProvision.Gui/Features/Bundles/BundlesSoftwarePage.cs` ← estrutura de `Views/SoftwarePages/PackageBundlesPage.cs`: abrir, salvar (.ubundle ou JSON do winget), carregar instalados e instalar em lote, com confirmação e limite de 16 MB por arquivo.
+      - `src/WinProvision.Gui/Shared/Dialogs/PackageDetailsDialog.cs` ← finalidade de `Views/DialogPages/PackageDetailsWindow`; `Shared/Dialogs/InstallOptionsDialog.cs` ← finalidade de `Views/DialogPages/InstallOptionsWindow` (versão exata, escopo, silencioso, forçar, argumentos). Código escrito para o WinProvision, em código (sem XAML).
+      - `src/WinProvision.Gui/Features/Bundles/BundlesService.cs`, `src/WinProvision.Orchestration/Bundles/BundleDocuments.cs`, `Shared/Models/PackageInstallOptions.cs`: escritos para o WinProvision. O codec de bundles já vinha de `WinProvision.Engine.Base` (BLOCO-14/15).
     - **Barra lateral (BLOCO-33)**: `Shell/NavItem.cs` (badge numérico) e `SidebarView.axaml` (exibição do badge) escritos para o WinProvision; a barra lateral base já vinha do BLOCO-31.
     - Ícones: Microsoft Fluent UI System Icons (MIT), mesma origem dos ícones já listados (`Platform.Icons`).
 
