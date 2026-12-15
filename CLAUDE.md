@@ -1,7 +1,8 @@
 # CLAUDE.md — Guia Mestre de Execução do WinProvision.Next
 
 Você está trabalhando na reconstrução modular do **WinProvision.Next** (licença **MIT**).
-**Prioridade atual**: Foco **100% no código de motor, provedores, bootstrap, ferramentas e CLI**. **NÃO construa interface gráfica (GUI/aparência) nesta etapa** — a UI será decidida apenas após todo o motor e a CLI estarem completos, rápidos e testados.
+**Idioma obrigatório**: Responda **sempre** ao usuário em **Português do Brasil (pt-BR)**.
+**Prioridade atual**: Foco **100% no código de motor, provedores, bootstrap, plataforma, LAN, ícones base e CLI**. **NÃO construa interface gráfica (GUI/aparência) nesta etapa** — a UI será decidida apenas após todos os blocos de motor e plataforma estarem completos e testados.
 
 ---
 
@@ -16,7 +17,8 @@ Os documentos foram divididos em arquivos curtos em `docs/` para leitura rápida
 5. `docs/05-ESPECIFICACAO-CLI.md` — Sintaxe estilo `winget` e `store.exe`, exit codes e modos `SetupComplete` / `FirstLogon`.
 6. `docs/06-PLANO-DE-IMPLANTACAO-BLOCOS.md` — Roteiro inicial (`BLOCO-01` a `BLOCO-14`).
 7. `docs/07-BLOCOS-REFINAMENTO.md` — Blocos especialistas de correção e hardening (`BLOCO-15` a `BLOCO-19`).
-8. `docs/08-BLOCOS-PLATAFORMA.md` — **Módulos de plataforma estilo UniGetUI (`BLOCO-20` a `BLOCO-25`)**: Configurações Gerais + DPAPI, Logs, Notificações, Agendador/Segundo Plano (EcoQoS), Auto-Atualização e Backup via GitHub Gist. Execute um bloco por vez na ordem definida.
+8. `docs/08-BLOCOS-PLATAFORMA.md` — **Módulos de plataforma estilo UniGetUI (`BLOCO-20` a `BLOCO-25`)**: Configurações Gerais + DPAPI, Logs, Notificações, Agendador/Segundo Plano (EcoQoS), Auto-Atualização e Backup via GitHub Gist.
+9. `docs/09-BLOCOS-LAN-E-ICONS.md` — **Distribuição LAN e Ícones Base (`BLOCO-26` a `BLOCO-28`)**: Distribuição P2P em LAN baseada no protocolo **LocalSend v2 (Apache-2.0)** + integração na CLI (`winprovision lan`) e catálogo **Microsoft Fluent Icons (MIT)** (`Platform.Icons`). Execute um bloco por vez na ordem definida.
 
 ---
 
