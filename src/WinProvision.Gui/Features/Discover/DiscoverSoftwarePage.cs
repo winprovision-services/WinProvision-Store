@@ -56,15 +56,16 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
 
     protected override void GenerateToolBar(PackagesPageViewModel vm)
     {
-        // ── Botão principal: instalar a seleção ──────────────────────────────
-        SetMainButtonState(enabled: true, showDropdown: false);
+        // ── Botão principal: instalar a seleção, com o menu de variantes (▾) como no UniGetUI ──
+        SetMainButtonState(enabled: true, showDropdown: true);
         SetMainButton("arrow_import_20_regular.svg", "Instalar seleção", () => _ = InstallSelectionAsync());
         EnableMainButtonWhenPackagesChecked();
+        SetMainButtonDropdown(BuildInstallSelectionMenu());
 
-        // ── "Todas as origens" fica antes de "Recarregar" (ordem do UniGetUI) ─
-        // Abre o painel de filtros, onde a árvore de fontes (gerenciador → fonte) fica disponível.
-        vm.AddToolbarButton("globe_20_regular.svg", "Todas as origens",
-            () => vm.IsFilterPaneOpen = !vm.IsFilterPaneOpen);
+        // ── "Todas as origens" fica antes de "Recarregar" (ordem do UniGetUI) e abre o menu de origens ─
+        Button? sourcesButton = null;
+        sourcesButton = vm.AddToolbarButton("globe_20_regular.svg", "Todas as origens",
+            () => ShowSourcesMenu(vm, sourcesButton!));
         var sourcesEntry = vm.ToolbarEntries[^1];
         vm.ToolbarEntries.RemoveAt(vm.ToolbarEntries.Count - 1);
         vm.AddToolbarEntry(sourcesEntry, index: 0);
@@ -131,10 +132,91 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
         }
     }
 
-    private Task InstallSelectionAsync()
+    /// <summary>Instala as linhas marcadas com as mesmas opções, uma por vez.</summary>
+    private async Task InstallPackagesWithOptionsAsync(List<PackageRow> packages, PackageInstallOptions options)
+    {
+        if (packages.Count == 0)
+            return;
+
+        try
+        {
+            foreach (var package in packages)
+                await _service.InstallAsync(package, options, CancellationToken.None);
+        }
+        finally
+        {
+            OperationFinished?.Invoke();
+        }
+    }
+
+    private Task InstallSelectionAsync(PackageInstallOptions? options = null)
     {
         var packages = ViewModel.FilteredPackages.GetCheckedPackages().Select(wrapper => wrapper.Package).ToList();
-        return InstallAsync(packages);
+        return options is null ? InstallAsync(packages) : InstallPackagesWithOptionsAsync(packages, options);
+    }
+
+    /// <summary>
+    /// Menu ▾ de "Instalar seleção", com os mesmos itens e a mesma ordem do UniGetUI.
+    /// Só "Instalação interativa" tem efeito no motor atual; os demais aparecem desabilitados, com o motivo.
+    /// </summary>
+    private MenuFlyout BuildInstallSelectionMenu()
+    {
+        var interactive = new MenuItem { Header = "Instalação interativa" };
+        interactive.Click += (_, _) => _ = InstallSelectionAsync(new PackageInstallOptions(Silent: false));
+
+        return new MenuFlyout
+        {
+            Items =
+            {
+                UnavailableMenuItem("Instalar como administrador"),
+                UnavailableMenuItem("Ignorar verificações de integridade"),
+                interactive,
+                new Separator(),
+                UnavailableMenuItem("Baixar instaladores selecionados"),
+            },
+        };
+    }
+
+    private static MenuItem UnavailableMenuItem(string header)
+    {
+        var item = new MenuItem { Header = header, IsEnabled = false };
+        ToolTip.SetTip(item, "Indisponível: o motor WinProvision ainda não oferece esta opção.");
+        ToolTip.SetShowOnDisabled(item, true);
+        return item;
+    }
+
+    /// <summary>Menu de origens ("Todas as origens"): marcar ou desmarcar cada gerenciador, como no UniGetUI.</summary>
+    private static void ShowSourcesMenu(PackagesPageViewModel vm, Button anchor)
+    {
+        var selectAll = new MenuItem { Header = "Selecionar tudo" };
+        selectAll.Click += (_, _) => vm.SelectAllSources();
+        var clear = new MenuItem { Header = "Limpar seleção" };
+        clear.Click += (_, _) => vm.ClearSourceSelection();
+
+        var menu = new MenuFlyout { Items = { selectAll, clear } };
+        if (vm.SourceNodes.Count == 0)
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(new MenuItem { Header = "Pesquise para listar as origens", IsEnabled = false });
+        }
+        else
+        {
+            menu.Items.Add(new Separator());
+            foreach (var node in vm.SourceNodes)
+            {
+                var captured = node;
+                var item = new MenuItem
+                {
+                    Header = node.PackageName,
+                    ToggleType = MenuItemToggleType.CheckBox,
+                    IsChecked = node.IsSelected,
+                };
+                item.Click += (_, _) => vm.SetSourceNodeSelected(captured, !captured.IsSelected);
+                menu.Items.Add(item);
+            }
+        }
+
+        menu.ShowAt(anchor);
     }
 
     private async Task InstallAsync(List<PackageRow> packages)

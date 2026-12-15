@@ -1,6 +1,7 @@
 using WinProvision.Contracts.Packages;
 using WinProvision.Gui.Shared.Models;
 using WinProvision.Gui.Shared.ViewModels;
+using WinProvision.Orchestration;
 using Xunit;
 
 namespace WinProvision.Gui.Tests;
@@ -100,13 +101,50 @@ public sealed class PackagesPageViewModelTests
     public void UnselectingASourceHidesItsRows()
     {
         var vm = LoadedVm();
-        var chocolatey = vm.SourceNodes.Single(n => n.PackageName == "chocolatey");
+        var chocolatey = vm.SourceNodes.Single(n => n.SelectionKey == "provider:chocolatey");
 
         chocolatey.Children.Single().IsSelected = false;
 
         Assert.DoesNotContain(vm.FilteredPackages, w => w.Package.Source.ProviderId == "chocolatey");
         Assert.Equal(3, vm.FilteredPackages.Count);
     }
+
+    [Fact]
+    public void SingleSourceNamedAfterItsProviderIsOneSelectableItem()
+    {
+        var vm = LoadedVm();
+
+        // winget/winget: a fonte tem o mesmo nome do provedor, então o próprio nó é o filtro (sem subitem repetido).
+        var winget = vm.SourceNodes.Single(n => n.SelectionKey == "winget|winget");
+        Assert.Empty(winget.Children);
+
+        winget.IsSelected = false;
+
+        Assert.DoesNotContain(vm.FilteredPackages, w => w.Package.Source.ProviderId == "winget");
+    }
+
+    [Fact]
+    public void SubtitleReportsFoundMatchingAndSelectedLikeUniGetUI()
+    {
+        var vm = LoadedVm();
+        Assert.Equal("4 pacotes foram encontrados, dos quais 4 correspondem aos filtros especificados. (0 selecionado(s))",
+            vm.Subtitle);
+
+        vm.GlobalQueryText = "git";
+        vm.FilterPackages();
+        vm.FilteredPackages.First().IsChecked = true;
+        vm.FilterPackages();
+
+        Assert.Equal("4 pacotes foram encontrados, dos quais 2 correspondem aos filtros especificados. (1 selecionado(s))",
+            vm.Subtitle);
+    }
+
+    [Theory]
+    [InlineData(ProviderIds.WinGet, "WinGet")]
+    [InlineData(ProviderIds.MicrosoftStore, "Microsoft Store")]
+    [InlineData(ProviderIds.Chocolatey, "Chocolatey")]
+    public void ProviderNamesAreReadableInsteadOfInternalIds(string providerId, string expected) =>
+        Assert.Equal(expected, ProviderDisplayNames.For(providerId));
 
     [Fact]
     public void SourceSelectionSurvivesReplacingRows()
@@ -171,7 +209,7 @@ public sealed class PackagesPageViewModelTests
     {
         var vm = LoadedVm();
 
-        Assert.Equal("4 pacotes", vm.Subtitle);
+        Assert.StartsWith("4 pacotes foram encontrados, dos quais 4", vm.Subtitle, StringComparison.Ordinal);
         Assert.Contains(vm.SubtitleSegments, s => s.IsNumber && s.Text == "4");
     }
 

@@ -63,6 +63,17 @@ public partial class MainWindow : Window
 
     private void GlobalSearchButton_Click(object? sender, RoutedEventArgs e) => SubmitGlobalSearch();
 
+    /// <summary>O X limpa o texto da busca global e devolve o foco à caixa.</summary>
+    private void GlobalSearchClearButton_Click(object? sender, RoutedEventArgs e)
+    {
+        GlobalSearchBox.Text = "";
+        GlobalSearchBox.Focus();
+    }
+
+    /// <summary>Mostra o X só enquanto a busca global tiver texto.</summary>
+    private void GlobalSearchBox_TextChanged(object? sender, TextChangedEventArgs e) =>
+        GlobalSearchClearButton.IsVisible = !string.IsNullOrEmpty(GlobalSearchBox.Text);
+
     private void SubmitGlobalSearch() => (DataContext as MainWindowViewModel)?.SubmitGlobalSearch();
 
     private void TitleBar_PointerPressed(object? sender, PointerPressedEventArgs e)

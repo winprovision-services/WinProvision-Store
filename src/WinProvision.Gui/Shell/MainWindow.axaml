@@ -298,11 +298,12 @@
                     ClipToBounds="True"
                     automation:AutomationProperties.AccessibilityView="Control">
                 <Panel>
-                    <Grid ColumnDefinitions="320,38">
+                    <Grid ColumnDefinitions="*,34,38">
                         <TextBox x:Name="GlobalSearchBox"
                                  Grid.Column="0"
                                  Text="{Binding GlobalQueryText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                  KeyDown="GlobalSearchBox_KeyDown"
+                                 TextChanged="GlobalSearchBox_TextChanged"
                                  MinHeight="20"
                                  FontSize="14"
                                  CornerRadius="0"
@@ -323,7 +324,22 @@
                                 <x:Double x:Key="TextControlPlaceholderOpacity">1</x:Double>
                             </TextBox.Resources>
                         </TextBox>
-                        <Button Grid.Column="1"
+                        <!-- Limpar a busca (X): aparece só quando há texto, como na busca do UniGetUI. -->
+                        <Button x:Name="GlobalSearchClearButton"
+                                Grid.Column="1"
+                                IsVisible="False"
+                                Click="GlobalSearchClearButton_Click"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                Padding="0"
+                                CornerRadius="0"
+                                BorderThickness="0"
+                                Background="Transparent"
+                                automation:AutomationProperties.Name="Limpar busca">
+                            <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/dismiss_16_regular.svg"
+                                              Width="12" Height="12"/>
+                        </Button>
+                        <Button Grid.Column="2"
                                 Click="GlobalSearchButton_Click"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"

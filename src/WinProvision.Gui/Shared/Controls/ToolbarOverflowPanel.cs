@@ -14,8 +14,16 @@ public sealed class ToolbarOverflowPanel : Panel
     public static readonly StyledProperty<double> SpacingProperty =
         AvaloniaProperty.Register<ToolbarOverflowPanel, double>(nameof(Spacing));
 
+    /// <summary>
+    /// Folga de largura exigida para mostrar os rótulos de novo depois de recolhê-los. Sem ela, recolher
+    /// os rótulos libera espaço, o overflow some, os rótulos voltam e a barra alterna sem parar
+    /// (a UI trava, com CPU alta, ao abrir uma página cuja barra fica no limite de largura).
+    /// </summary>
+    private const double LabelExpandMargin = 80;
+
     private readonly List<Control> _overflowed = [];
     private bool _labelsCollapsed;
+    private double _widthAtLabelCollapse;
 
     public double Spacing
     {
@@ -81,12 +89,20 @@ public sealed class ToolbarOverflowPanel : Panel
                 OverflowControl.Arrange(new Rect(0, 0, 0, finalSize.Height));
         }
 
-        if (overflow != _labelsCollapsed)
+        // Histerese: recolhe ao estourar; só volta a mostrar os rótulos com folga em relação à largura
+        // em que foram recolhidos.
+        bool collapse = overflow && !_labelsCollapsed;
+        bool expand = !overflow && _labelsCollapsed
+            && finalSize.Width >= _widthAtLabelCollapse + LabelExpandMargin;
+        if (collapse || expand)
         {
-            _labelsCollapsed = overflow;
+            _labelsCollapsed = collapse;
+            if (collapse)
+                _widthAtLabelCollapse = finalSize.Width;
             var callback = LabelCollapseRequested;
+            bool requested = collapse;
             if (callback is not null)
-                Dispatcher.UIThread.Post(() => callback(overflow));
+                Dispatcher.UIThread.Post(() => callback(requested));
         }
 
         return finalSize;

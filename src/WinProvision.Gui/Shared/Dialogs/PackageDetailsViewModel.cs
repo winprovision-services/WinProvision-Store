@@ -143,13 +143,7 @@ public sealed partial class PackageDetailsViewModel : ObservableObject
     }
 
     /// <summary>Rótulo de exibição de um provedor (identificador interno → nome comercial).</summary>
-    public static string ProviderLabel(string providerId) => providerId switch
-    {
-        ProviderIds.WinGet => "WinGet",
-        ProviderIds.MicrosoftStore => "Microsoft Store",
-        ProviderIds.Chocolatey => "Chocolatey",
-        _ => providerId,
-    };
+    public static string ProviderLabel(string providerId) => ProviderDisplayNames.For(providerId);
 
     private static Bitmap? LoadIcon(string? path)
     {

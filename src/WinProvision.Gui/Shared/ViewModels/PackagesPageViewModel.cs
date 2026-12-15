@@ -617,13 +617,31 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
 
         foreach (var group in groups)
         {
+            var sourceNames = group.Select(s => s.Name).Distinct(StringComparer.Ordinal)
+                .OrderBy(n => n, StringComparer.Ordinal).ToList();
+            // Um provedor cuja única fonte tem o mesmo nome dele (ex.: chocolatey/chocolatey) vira um item só:
+            // o próprio nó do provedor é o filtro, sem repetir o nome como subitem.
+            if (sourceNames.Count == 1 && sourceNames[0] == group.Key)
+            {
+                string leafKey = group.Key + "|" + sourceNames[0];
+                var leaf = new SourceTreeNode
+                {
+                    PackageName = ProviderDisplayNames.For(group.Key),
+                    Source = sourceNames[0],
+                    SelectionKey = leafKey,
+                    IsSelected = !_rememberedSourceSelection.TryGetValue(leafKey, out bool rememberedLeaf) || rememberedLeaf,
+                };
+                leaf.PropertyChanged += OnSourceNodeChanged;
+                SourceNodes.Add(leaf);
+                continue;
+            }
+
             var providerNode = new SourceTreeNode
             {
-                PackageName = group.Key,
+                PackageName = ProviderDisplayNames.For(group.Key),
                 SelectionKey = "provider:" + group.Key,
                 IsExpanded = true,
             };
-            var sourceNames = group.Select(s => s.Name).Distinct(StringComparer.Ordinal).OrderBy(n => n, StringComparer.Ordinal);
             foreach (var sourceName in sourceNames)
             {
                 string key = group.Key + "|" + sourceName;
@@ -676,8 +694,17 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     {
         var keys = new HashSet<string>(StringComparer.Ordinal);
         foreach (var provider in SourceNodes)
+        {
+            // Provedor de fonte única: o próprio nó é a fonte.
+            if (provider.Children.Count == 0)
+            {
+                if (provider.IsSelected && provider.SelectionKey is { } leafKey && !leafKey.StartsWith("provider:", StringComparison.Ordinal))
+                    keys.Add(leafKey);
+                continue;
+            }
             foreach (var source in provider.Children)
                 if (source.IsSelected && source.SelectionKey is { } key) keys.Add(key);
+        }
         return keys;
     }
 
@@ -686,16 +713,17 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     {
         int visible = FilteredPackages.Count;
         int total = _wrappedPackages.Count;
+        int selected = FilteredPackages.GetCheckedPackages().Count;
 
+        // Mesma frase do UniGetUI: total encontrado, quantos passam nos filtros e quantos estão selecionados.
         string text = IsLoading
             ? _stillLoadingSubtitle
             : total == 0
                 ? _noPackagesSubtitleBase
-                : visible == total
-                    ? (visible == 1 ? "1 pacote" : $"{visible} pacotes")
-                    : $"{visible} de {total} pacotes";
+                : $"{total} pacotes foram encontrados, dos quais {visible} correspondem aos filtros especificados. "
+                  + $"({selected} selecionado(s))";
 
-        SetSubtitle(text, visible, total);
+        SetSubtitle(text, total, visible, selected);
         SubtitleAccessibleText = text;
         SubtitleDetail = "";
     }

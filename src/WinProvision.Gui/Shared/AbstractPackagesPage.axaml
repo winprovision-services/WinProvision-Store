@@ -54,7 +54,8 @@
       <Style Selector="DataGridColumnHeader">
          <Setter Property="Background" Value="{DynamicResource PackageListHeaderBackground}"/>
          <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
-         <Setter Property="HorizontalContentAlignment" Value="Center"/>
+         <!-- Cabeçalhos alinhados à esquerda, como no UniGetUI, junto das células (BLOCO-32-FIX3). -->
+         <Setter Property="HorizontalContentAlignment" Value="Left"/>
          <Setter Property="SeparatorBrush" Value="Transparent"/>
          <Setter Property="BorderThickness" Value="0"/>
          <Setter Property="CornerRadius" Value="0"/>
@@ -561,7 +562,7 @@
 
                         <!-- Search options: how the title-bar search matches, folded so the pane leads with real filters -->
                         <Expander Classes="filter-pane-expander"
-                                  IsExpanded="False"
+                                  IsExpanded="True"
                                   CornerRadius="8"
                                   Padding="16,8,16,8"
                                   Background="{DynamicResource FilterExpanderContentBackground}"
@@ -747,9 +748,9 @@
                                             <CheckBox IsChecked="{Binding IsChecked}"
                                                       Classes="package-selector package-list-selector"
                                                       automation:AutomationProperties.Name="{Binding Package.AutomationName}"
-                                                      HorizontalAlignment="Center"
+                                                      HorizontalAlignment="Left"
                                                       VerticalAlignment="Center"
-                                                      Margin="5,0,0,0"/>
+                                                      Margin="10,0,0,0"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>

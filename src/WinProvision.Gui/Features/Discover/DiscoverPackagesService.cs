@@ -11,8 +11,12 @@ namespace WinProvision.Gui.Features.Discover;
 
 public sealed class DiscoverPackagesService(MultiProviderOrchestrator orchestrator, BoundedIconCache iconCache)
 {
-    /// <summary>Limite de resultados por provedor (o orquestrador junta e remove duplicatas).</summary>
-    public const int SearchLimit = 25;
+    /// <summary>
+    /// Limite de resultados por provedor. Era 25, e cortava a lista antes do filtro de texto da página:
+    /// a busca "chrome" devolvia 69 itens, mas só 10 passavam no filtro. Usa o máximo aceito pelos provedores
+    /// (WinGet, Microsoft Store e Chocolatey: 1000), como o UniGetUI, que lista todos os resultados.
+    /// </summary>
+    public const int SearchLimit = 1000;
 
     /// <summary>
     /// Busca a consulta em todos os provedores. Consulta vazia não chama provedor nenhum.
