@@ -524,7 +524,8 @@ public abstract partial class AbstractPackagesPage : UserControl,
 
     private void ApplyColumnSizing()
     {
-        foreach (var column in PackageList.Columns)
+        // A coluna do checkbox não tem Tag e mantém os 40 px, como no UniGetUI.
+        foreach (var column in PackageList.Columns.Where(column => column.Tag is string))
             column.Width = ViewModel.ColumnsFitToWindow
                 ? new DataGridLength(1, DataGridLengthUnitType.Star)
                 : DataGridLength.Auto;
