@@ -20,3 +20,16 @@
      - Executar `pwsh -NoProfile -File scripts/Test-ProvisioningPhases.ps1` (modo seguro) e smoke rápido de `winprovision --help` e `winprovision doctor --json`.
 - **Validação**: `dotnet test WinProvision.Next.slnx` (0 falhas, 0 warnings), `dotnet publish` NativeAOT limpo, `Sync-Icons.ps1 -Validate` e `Measure-Footprint.ps1` aprovados.
 - **Commit**: `[BLOCO-29] Fechar motor v2 com auditoria NativeAOT pos-BLOCO-28, footprint e config de self-update`
+
+---
+
+### `BLOCO-30` — Empacotamento Self-Contained (`Tools/` e `Assets/Icons/` no Publish)
+- **O que fazer**:
+  1. **Cópia automática no Publish (`WinProvision.Cli.csproj`)**:
+     - Configurar `<Content>` / `<Target Name="CopyToolsToPublish" AfterTargets="Publish">` (ou equivalente MSBuild limpo e determinístico) para copiar apenas os binários da arquitetura alvo (`Tools/<ferramenta>/<rid>/*`, `tool.json`, `LICENSE*` e `NOTICE*`) — evitando copiar binários de outras arquiteturas (ex: `win-arm64` quando publicando `win-x64`) — além dos ativos de `Platform.Icons/Assets/Icons/` necessários.
+  2. **Validação real no binário publicado**:
+     - Executar `dotnet publish src/WinProvision.Cli/WinProvision.Cli.csproj -c Release -r win-x64`.
+     - Rodar o `winprovision.exe` diretamente da pasta `publish/` (`winprovision doctor --json` e `winprovision --help`) confirmando que todas as ferramentas em `Tools/` são localizadas, passam na verificação `SHA-256` e `doctor` não acusa mais `tools: missing`.
+     - Rodar `scripts/Measure-Footprint.ps1` no binário publicado confirmando RAM < 25 MB e 0 arquivos órfãos.
+- **Validação**: `dotnet test WinProvision.Next.slnx` (0 falhas, 0 warnings), `dotnet publish` limpo e `winprovision.exe doctor --json` validando `Tools/` no diretório publicado.
+- **Commit**: `[BLOCO-30] Copiar Tools por arquitetura e ativos no publish da CLI com validacao real`
