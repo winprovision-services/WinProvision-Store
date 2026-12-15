@@ -13,6 +13,7 @@ using WinProvision.Gui.Features.Lan;
 using WinProvision.Gui.Features.Logs;
 using WinProvision.Gui.Features.Managers;
 using WinProvision.Gui.Features.Provisioning;
+using WinProvision.Gui.Features.Settings;
 using WinProvision.Gui.Features.Updates;
 
 namespace WinProvision.Gui.Shell;
@@ -27,7 +28,8 @@ public partial class MainWindow : Window
         ProvisioningView provisioningPage,
         ManagersView managersPage,
         LanView lanPage,
-        LogsView logsPage)
+        LogsView logsPage,
+        SettingsView settingsPage)
     {
         InitializeComponent();
         DiscoverPageHost.Content = discoverPage;
@@ -38,6 +40,7 @@ public partial class MainWindow : Window
         ManagersPageHost.Content = managersPage;
         LanPageHost.Content = lanPage;
         LogsPageHost.Content = logsPage;
+        SettingsPageHost.Content = settingsPage;
 
         // Uma operação terminada em qualquer página atualiza a barra de operações imediatamente.
         discoverPage.OperationFinished += RefreshOperations;

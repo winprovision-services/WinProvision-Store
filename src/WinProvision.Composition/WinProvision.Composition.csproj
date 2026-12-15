@@ -12,8 +12,11 @@
     <ProjectReference Include="..\WinProvision.Contracts\WinProvision.Contracts.csproj" />
     <ProjectReference Include="..\WinProvision.Core\WinProvision.Core.csproj" />
     <ProjectReference Include="..\WinProvision.Orchestration\WinProvision.Orchestration.csproj" />
+    <ProjectReference Include="..\Platform\Platform.CloudBackup\Platform.CloudBackup.csproj" />
     <ProjectReference Include="..\Platform\Platform.LanDistribution\Platform.LanDistribution.csproj" />
     <ProjectReference Include="..\Platform\Platform.Logs\Platform.Logs.csproj" />
+    <ProjectReference Include="..\Platform\Platform.Scheduler\Platform.Scheduler.csproj" />
+    <ProjectReference Include="..\Platform\Platform.Settings\Platform.Settings.csproj" />
     <ProjectReference Include="..\Providers\Provisioning\Provisioning.Orchestrator\Provisioning.Orchestrator.csproj" />
   </ItemGroup>
 </Project>

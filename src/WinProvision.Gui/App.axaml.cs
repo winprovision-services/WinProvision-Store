@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using WinProvision.Gui.Features.Bundles;
 using WinProvision.Gui.Features.Discover;
 using WinProvision.Gui.Features.Installed;
@@ -11,8 +12,10 @@ using WinProvision.Gui.Features.Lan;
 using WinProvision.Gui.Features.Logs;
 using WinProvision.Gui.Features.Managers;
 using WinProvision.Gui.Features.Provisioning;
+using WinProvision.Gui.Features.Settings;
 using WinProvision.Gui.Features.Updates;
 using WinProvision.Gui.Shared;
+using WinProvision.Gui.Shared.Dialogs;
 using WinProvision.Gui.Shared.Styles;
 using WinProvision.Gui.Shell;
 using WinProvision.Composition;
@@ -70,6 +73,17 @@ public partial class App : Application
                 Path.Combine(appData, "lan", "received"));
             var logsModel = new LogsViewModel(services.Logs, services.Diagnostics);
 
+            // Configurações (BLOCO-36): a view existe antes do ViewModel para servir de âncora à confirmação de restauração.
+            var settingsView = new SettingsView();
+            var settingsModel = new SettingsViewModel(
+                services.Settings,
+                services.CloudBackup,
+                services.Scheduler,
+                services.CliExecutablePath,
+                message => MessageDialog.ShowAsync(settingsView, "Restaurar backup", message, "Restaurar"),
+                action => Dispatcher.UIThread.Post(action));
+            settingsView.DataContext = settingsModel;
+
             var window = new MainWindow(
                 discover,
                 updates,
@@ -78,7 +92,8 @@ public partial class App : Application
                 new ProvisioningView { DataContext = provisioningModel },
                 new ManagersView { DataContext = managersModel },
                 new LanView { DataContext = lanModel },
-                new LogsView { DataContext = logsModel })
+                new LogsView { DataContext = logsModel },
+                settingsView)
             { DataContext = viewModel };
 
             // Badge de atualizações e carregamento da página ao entrar nela.
@@ -98,6 +113,9 @@ public partial class App : Application
                         break;
                     case "Logs":
                         _ = logsModel.EnsureLoadedAsync();
+                        break;
+                    case "Settings":
+                        _ = settingsModel.LoadAsync();
                         break;
                 }
             };

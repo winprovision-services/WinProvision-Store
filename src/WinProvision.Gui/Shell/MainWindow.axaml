@@ -145,6 +145,11 @@
                                 Grid.Row="0"
                                 IsVisible="{Binding IsLogsSelected}"/>
 
+                <!-- Configurações (BLOCO-36): preferências, agendamento e backup em nuvem. -->
+                <ContentControl x:Name="SettingsPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsSettingsSelected}"/>
+
                 <!-- Página atual das seções ainda não portadas. Cada uma entra no seu bloco (33 a 36). -->
                 <ScrollViewer Grid.Row="0" Margin="24,16,24,8"
                               IsVisible="{Binding IsPlaceholderSelected}"

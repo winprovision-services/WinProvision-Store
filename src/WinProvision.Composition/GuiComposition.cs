@@ -1,13 +1,20 @@
 using WinProvision.Contracts.Diagnostics;
+using WinProvision.Contracts.Scheduling;
+using WinProvision.Contracts.Settings;
 using WinProvision.Orchestration;
 using WinProvision.Core.Download;
 using WinProvision.Core.Elevation;
 using WinProvision.Core.Process;
+using WinProvision.Core.Security;
 using WinProvision.Core.Storage;
 using WinProvision.Core.Tools;
+using WinProvision.Core.WindowsApi;
 using WinProvision.Engine.Base.NuGet;
+using WinProvision.Platform.CloudBackup;
 using WinProvision.Platform.LanDistribution;
 using WinProvision.Platform.Logs;
+using WinProvision.Platform.Scheduler;
+using WinProvision.Platform.Settings;
 using WinProvision.Providers.Chocolatey.Bootstrap;
 using WinProvision.Providers.Chocolatey.Catalog;
 using WinProvision.Providers.Chocolatey.Interop;
@@ -44,7 +51,11 @@ public sealed record GuiServices(
     ProvisioningOrchestrator Provisioning,
     ILanDistributionService Lan,
     ILogReader Logs,
-    IDiagnosticsExporter Diagnostics);
+    IDiagnosticsExporter Diagnostics,
+    ISettingsStore Settings,
+    ISchedulerService Scheduler,
+    ICloudBackupService CloudBackup,
+    string CliExecutablePath);
 
 /// <summary>
 /// Raiz de composição da GUI. Espelha <c>CliComposition</c>: cada motor é criado sob demanda (<see cref="Lazy{T}"/>), e o
@@ -134,12 +145,63 @@ public static class GuiComposition
         var lanClient = new LanTransferClient(new HttpClient { Timeout = Timeout.InfiniteTimeSpan });
         var lan = new LanDistributionService(lanIdentity, lanRegistry, lanClient, Path.Combine(userData, "lan"));
 
+        // Configurações (BLOCO-36): mesmas preferências e segredos da CLI, lidos de %LOCALAPPDATA%\WinProvision.
+        var settings = new JsonSettingsStore(Path.Combine(userData, "settings.json"));
+
+        // Agendador: registra/remove tarefas no Task Scheduler apontando para o winprovision.exe ao lado da GUI.
+        // A GUI só habilita/desabilita tarefas; a execução em si é do processo da CLI, então não há runners aqui.
+        var cliExecutable = Path.Combine(appDirectory, "winprovision.exe");
+        var scheduler = new SchedulerService(
+            new MaintenanceScheduleStore(Path.Combine(userData, "schedule.json")),
+            new WindowsTaskRegistrar(processRunner),
+            new BackgroundEfficiencyGuard(new ProcessEfficiencyController(), new SystemPowerStatusProbe()),
+            clock: null,
+            runners: []);
+
+        // Backup em nuvem (BLOCO-25): token no DPAPI, client_id do OAuth do settings.json (ou variável de ambiente).
+        var backupHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+        var secrets = new DpapiSecureSettingsStore(Path.Combine(userData, "secure.dat"), new DpapiDataProtector());
+        var backupLocations = new CloudBackupLocations(
+            SnapshotDirectory: Path.Combine(userData, "backups", "snapshots"),
+            ProfilesDirectory: Path.Combine(userData, "profiles"),
+            RestoreDirectory: Path.Combine(userData, "restore"),
+            DefaultLocalBackupPath: Path.Combine(userData, "backups", "winprovision-backup.json"));
+        var clientId = ResolveGitHubClientId(settings);
+        var cloudBackup = new CloudBackupService(
+            settings,
+            secrets,
+            new GuiPackageBackupSource(packages),
+            new GitHubGistClient(backupHttp, new Uri("https://api.github.com/")),
+            new GitHubDeviceAuthClient(backupHttp, clientId, new Uri("https://github.com/")),
+            new LocalBackupManager(backupLocations.SnapshotDirectory),
+            backupLocations,
+            typeof(GuiComposition).Assembly.GetName().Version?.ToString() ?? "0.0.0");
+
         return new GuiServices(
             packages,
             engines,
             provisioning,
             lan,
             new LogReaderService(logDirectory),
-            new DiagnosticsBundleExporter(logDirectory, toolsRoot));
+            new DiagnosticsBundleExporter(logDirectory, toolsRoot),
+            settings,
+            scheduler,
+            cloudBackup,
+            cliExecutable);
+    }
+
+    /// <summary>
+    /// Variável <c>WINPROVISION_GITHUB_CLIENT_ID</c> tem prioridade; sem ela, usa <c>backup.githubClientId</c>. Ausência
+    /// de ambos resulta em cadeia vazia, o que mantém o login por Device Flow desabilitado com mensagem clara.
+    /// </summary>
+    private static string ResolveGitHubClientId(JsonSettingsStore settings)
+    {
+        var fromEnvironment = Environment.GetEnvironmentVariable("WINPROVISION_GITHUB_CLIENT_ID");
+        if (!string.IsNullOrWhiteSpace(fromEnvironment))
+            return fromEnvironment.Trim();
+
+        // Leitura curta e sem contexto de sincronização: não bloqueia a thread da interface.
+        var loaded = Task.Run(() => settings.LoadAsync()).GetAwaiter().GetResult();
+        return loaded.IsSuccess && loaded.Value is not null ? loaded.Value.CloudBackup.GitHubClientId ?? string.Empty : string.Empty;
     }
 }

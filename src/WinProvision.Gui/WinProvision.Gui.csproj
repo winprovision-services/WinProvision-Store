@@ -29,6 +29,8 @@
         <ProjectReference Include="..\WinProvision.Orchestration\WinProvision.Orchestration.csproj" />
         <ProjectReference Include="..\WinProvision.Composition\WinProvision.Composition.csproj" />
         <ProjectReference Include="..\Platform\Platform.Icons\Platform.Icons.csproj" />
+        <!-- Tipos de resultado do backup em nuvem (BLOCO-36). A composição, não a GUI, cria o serviço. -->
+        <ProjectReference Include="..\Platform\Platform.CloudBackup\Platform.CloudBackup.csproj" />
     </ItemGroup>
 
     <!--
