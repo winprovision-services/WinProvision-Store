@@ -1,3 +1,4 @@
+using WinProvision.Contracts.Diagnostics;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Settings;
 using WinProvision.Core.Elevation;
@@ -19,6 +20,8 @@ public interface ICliEngines
 /// <param name="Provisioning">Motor <c>SetupComplete</c>/<c>FirstLogon</c>. Nulo quando indisponível (testes).</param>
 /// <param name="LogDirectory">Pasta dos logs de <c>apply</c>. Nula desativa o log em arquivo.</param>
 /// <param name="Settings">Preferências gerais de <c>config</c>. Nulo quando indisponível.</param>
+/// <param name="Logs">Leitura e limpeza de <c>logs</c>. Nulo quando indisponível.</param>
+/// <param name="Diagnostics">Gerador do pacote <c>logs export</c>. Nulo quando indisponível.</param>
 public sealed record CliServices(
     ProviderRegistry Registry,
     MultiProviderOrchestrator Packages,
@@ -29,4 +32,6 @@ public sealed record CliServices(
     IToolLocator Tools,
     string? LogDirectory,
     string ExecutablePath,
-    ISettingsStore? Settings = null);
+    ISettingsStore? Settings = null,
+    ILogReader? Logs = null,
+    IDiagnosticsExporter? Diagnostics = null);

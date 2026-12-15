@@ -3,6 +3,7 @@ using System.Text.Json;
 using WinProvision.Cli.Output;
 using WinProvision.Cli.Parsing;
 using WinProvision.Contracts.Execution;
+using WinProvision.Contracts.Diagnostics;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
 using WinProvision.Contracts.Providers;
@@ -24,6 +25,7 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
 {
     private const int DefaultSearchLimit = 25;
     private const int ShowSearchLimit = 50;
+    private const int DefaultLogLines = 100;
 
     public async Task<int> RunAsync(IReadOnlyList<string> args, CancellationToken cancellationToken = default)
     {
@@ -64,6 +66,7 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
                 "error" => ErrorVerb(cli),
                 "apply" => await ApplyAsync(cli, cancellationToken),
                 "config" => await ConfigAsync(cli, cancellationToken),
+                "logs" => await LogsAsync(cli, cancellationToken),
                 _ => ExitCodes.Usage,
             };
         }
@@ -605,6 +608,89 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
             }
         }
     }
+
+    private async Task<int> LogsAsync(CliArguments cli, CancellationToken ct)
+    {
+        var command = $"logs {cli.Subcommand}";
+        var reader = services.Logs;
+        if (reader is null)
+        {
+            return Emit(cli, command, ExitCodes.Failure, StatusFor(ExitCodes.Failure), null, null,
+                [new CliFailure("logs", nameof(OperationErrorCode.ProviderUnavailable), "armazenamento de logs indisponível.")]);
+        }
+
+        switch (cli.Subcommand)
+        {
+            case "list":
+            {
+                var listed = await reader.ListAsync(ct);
+                if (!listed.IsSuccess || listed.Value is null)
+                    return EmitOperation(cli, command, "logs", listed);
+
+                var items = listed.Value.Select(info => new CliItem("log", null, info.Source, null, null, null,
+                    info.Exists ? "present" : "absent",
+                    info.Exists ? $"{info.Bytes} bytes, {info.RotatedFiles} rotação(ões)" : "sem registros")).ToList();
+                return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success), null, items);
+            }
+            case "tail":
+            {
+                var source = cli.Value("source");
+                var query = new LogQuery(source, SeverityOf(cli.Value("level")), LinesOf(cli));
+                var tailed = await reader.TailAsync(query, ct);
+                if (!tailed.IsSuccess || tailed.Value is null)
+                    return EmitOperation(cli, command, source ?? "logs", tailed);
+
+                var items = tailed.Value.Select(entry => new CliItem("log", null, entry.Source, entry.Module,
+                    entry.Timestamp?.ToString("O", CultureInfo.InvariantCulture), null,
+                    entry.Severity?.ToString(), entry.Message)).ToList();
+                var message = items.Count == 0 ? "Nenhum registro encontrado." : null;
+                return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success), message, items);
+            }
+            case "clear":
+            {
+                var source = cli.Value("source");
+                return EmitOperation(cli, command, source ?? "todos os logs", await reader.ClearAsync(source, ct));
+            }
+            default:
+            {
+                if (services.Diagnostics is null)
+                {
+                    return Emit(cli, command, ExitCodes.Failure, StatusFor(ExitCodes.Failure), null, null,
+                        [new CliFailure("logs", nameof(OperationErrorCode.ProviderUnavailable), "gerador de diagnóstico indisponível.")]);
+                }
+
+                var path = Path.GetFullPath(cli.Positional(0)!);
+                var exported = await services.Diagnostics.ExportAsync(path, DoctorReportAsync, ct);
+                if (!exported.IsSuccess || exported.Value is null)
+                    return EmitOperation(cli, command, path, exported);
+
+                var summary = exported.Value;
+                var message = $"Pacote de diagnóstico gerado: {summary.Path} ({summary.LogFiles} log(s), {summary.ToolFiles} arquivo(s) em Tools/).";
+                return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success), message);
+            }
+        }
+    }
+
+    /// <summary>Executa <c>doctor --json</c> em um buffer e devolve o envelope, para ser incluído no pacote de diagnóstico.</summary>
+    private async Task<string> DoctorReportAsync(CancellationToken ct)
+    {
+        var buffer = new StringWriter();
+        var doctor = new CliRunner(services, buffer, TextWriter.Null);
+        await doctor.RunAsync(["doctor", "--json"], ct);
+        return buffer.ToString();
+    }
+
+    private static int LinesOf(CliArguments cli) =>
+        int.Parse(cli.Value("lines") ?? DefaultLogLines.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+
+    private static LogSeverity? SeverityOf(string? level) => level switch
+    {
+        "debug" => LogSeverity.Debug,
+        "info" => LogSeverity.Info,
+        "warning" => LogSeverity.Warning,
+        "error" => LogSeverity.Error,
+        _ => null,
+    };
 
     private int UnknownSetting(CliArguments cli, string command, string key) =>
         Emit(cli, command, ExitCodes.Usage, StatusName(OperationStatus.Failed), null, null,

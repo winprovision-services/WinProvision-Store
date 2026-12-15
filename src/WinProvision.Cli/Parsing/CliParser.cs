@@ -1,4 +1,5 @@
 using System.Globalization;
+using WinProvision.Contracts.Diagnostics;
 
 namespace WinProvision.Cli.Parsing;
 
@@ -39,7 +40,7 @@ public static class CliParser
 
     private static readonly HashSet<string> ValueOptions = new(StringComparer.Ordinal)
     {
-        "source", "query", "limit", "version", "scope", "override", "provider", "name", "url", "phase",
+        "source", "query", "limit", "version", "scope", "override", "provider", "name", "url", "phase", "level", "lines",
     };
 
     private static readonly HashSet<string> FlagOptions = new(StringComparer.Ordinal)
@@ -65,8 +66,11 @@ public static class CliParser
         ["error"] = [],
         ["apply"] = ["phase", "continue-on-error", "json"],
         ["config"] = ["json"],
+        ["logs"] = ["source", "level", "lines", "json"],
     };
 
+    private static readonly string[] LogLevelValues = ["debug", "info", "warning", "error"];
+    private static readonly string[] LogActions = ["list", "tail", "clear", "export"];
     private static readonly string[] SourceValues = ["winget", "msstore", "choco", "all"];
     private static readonly string[] SourceManagementValues = ["winget", "choco"];
     private static readonly string[] ScopeValues = ["user", "machine"];
@@ -179,6 +183,24 @@ public static class CliParser
                 throw new CliUsageException("'source add' exige --url.");
         }
 
+        if (verb == "logs")
+        {
+            if (rest.Count == 0)
+                throw new CliUsageException("informe a ação de logs: list, tail, clear ou export.");
+
+            subcommand = rest[0];
+            rest.RemoveAt(0);
+            if (Array.IndexOf(LogActions, subcommand) < 0)
+                throw new CliUsageException($"ação de logs desconhecida: '{subcommand}'. Use list, tail, clear ou export.");
+
+            if (subcommand == "export")
+                Exactly("logs export", rest, 1, "<caminho.zip>");
+            else
+                Exactly($"logs {subcommand}", rest, 0, string.Empty);
+
+            ValidateLogsAction(subcommand, options);
+        }
+
         if (verb == "config")
         {
             if (rest.Count == 0)
@@ -214,10 +236,25 @@ public static class CliParser
 
     private static void ValidateOptionValues(string verb, Dictionary<string, string?> options)
     {
-        if (options.TryGetValue("limit", out var limit))
+        foreach (var name in new[] { "limit", "lines" })
         {
-            if (!int.TryParse(limit, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) || parsed is < 1 or > MaxLimit)
-                throw new CliUsageException($"--limit deve ser um número entre 1 e {MaxLimit}.");
+            if (options.TryGetValue(name, out var count)
+                && (!int.TryParse(count, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) || parsed is < 1 or > MaxLimit))
+            {
+                throw new CliUsageException($"--{name} deve ser um número entre 1 e {MaxLimit}.");
+            }
+        }
+
+        // --source de 'logs' nomeia um arquivo de log; nos demais verbos nomeia um provedor de pacotes.
+        if (verb == "logs")
+        {
+            if (options.TryGetValue("source", out var logSource))
+                RequireOneOf("--source", logSource, LogSources.Known);
+
+            if (options.TryGetValue("level", out var level))
+                RequireOneOf("--level", level, LogLevelValues);
+
+            return;
         }
 
         if (options.TryGetValue("source", out var source))
@@ -237,6 +274,12 @@ public static class CliParser
 
         if (verb is "install" or "uninstall" && source is "all")
             throw new CliUsageException($"'{verb}' exige uma fonte específica: winget, msstore ou choco.");
+    }
+
+    private static void ValidateLogsAction(string action, Dictionary<string, string?> options)
+    {
+        if (action == "export" && (options.ContainsKey("source") || options.ContainsKey("level") || options.ContainsKey("lines")))
+            throw new CliUsageException("'logs export' não aceita --source, --level nem --lines.");
     }
 
     private static void ValidateArity(string verb, List<string> rest, Dictionary<string, string?> options)
@@ -279,6 +322,7 @@ public static class CliParser
                     throw new CliUsageException("'upgrade <id>' exige uma fonte específica: winget, msstore ou choco.");
                 break;
             case "config":
+            case "logs":
                 // Aridade já validada por ação em Parse().
                 break;
             case "bootstrap":
@@ -304,9 +348,9 @@ public static class CliParser
             throw new CliUsageException($"argumentos inesperados para '{verb}': {string.Join(' ', rest.Skip(count))}.");
     }
 
-    private static void RequireOneOf(string option, string? value, string[] allowed)
+    private static void RequireOneOf(string option, string? value, IEnumerable<string> allowed)
     {
-        if (value is null || Array.IndexOf(allowed, value) < 0)
+        if (value is null || !allowed.Contains(value, StringComparer.Ordinal))
             throw new CliUsageException($"valor inválido para {option}: '{value}'. Valores aceitos: {string.Join(", ", allowed)}.");
     }
 }

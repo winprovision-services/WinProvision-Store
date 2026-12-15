@@ -12,5 +12,6 @@
     <ProjectReference Include="..\..\src\WinProvision.Contracts\WinProvision.Contracts.csproj" />
     <ProjectReference Include="..\..\src\WinProvision.Core\WinProvision.Core.csproj" />
     <ProjectReference Include="..\..\src\Platform\Platform.Settings\Platform.Settings.csproj" />
+    <ProjectReference Include="..\..\src\Platform\Platform.Logs\Platform.Logs.csproj" />
   </ItemGroup>
 </Project>

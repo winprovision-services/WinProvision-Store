@@ -17,6 +17,7 @@
     <ProjectReference Include="..\WinProvision.Engine.Base\WinProvision.Engine.Base.csproj" />
     <ProjectReference Include="..\WinProvision.Orchestration\WinProvision.Orchestration.csproj" />
     <ProjectReference Include="..\Platform\Platform.Settings\Platform.Settings.csproj" />
+    <ProjectReference Include="..\Platform\Platform.Logs\Platform.Logs.csproj" />
     <ProjectReference Include="..\Providers\WinGet\WinGet.Interop\WinGet.Interop.csproj" />
     <ProjectReference Include="..\Providers\WinGet\WinGet.Bootstrap\WinGet.Bootstrap.csproj" />
     <ProjectReference Include="..\Providers\WinGet\WinGet.Catalog\WinGet.Catalog.csproj" />
