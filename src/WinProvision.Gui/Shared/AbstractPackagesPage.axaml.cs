@@ -241,7 +241,8 @@ public abstract partial class AbstractPackagesPage : UserControl,
             : string.Format(System.Globalization.CultureInfo.CurrentCulture, TranslateExtension.Translate(key), args);
 
     /// <summary>Caminho avares de um ícone Fluent (MIT) já incluído em Platform.Icons.</summary>
-    protected static string FluentIcon(string fileName) => IconFolder + fileName;
+    protected static string FluentIcon(string fileName) =>
+        fileName.StartsWith("avares:", StringComparison.Ordinal) ? fileName : IconFolder + fileName;
 
     // ─── Abstratos: o WinProvision define a página concreta ───────────────────
 

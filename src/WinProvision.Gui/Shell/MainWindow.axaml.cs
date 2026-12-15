@@ -7,6 +7,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
+using WinProvision.Gui.Shared.Extensions;
 using Avalonia.VisualTree;
 using WinProvision.Gui.Features.History;
 using WinProvision.Gui.Features.Bundles;
@@ -48,9 +50,74 @@ public partial class MainWindow : Window
 
         HistoryPageHost.Content = historyPage;
         _historyPage = historyPage;
+
+        this.GetObservable(BoundsProperty).SubscribeTo(bounds =>
+        {
+            if (bounds.Width > 0 && DataContext is MainWindowViewModel viewModel)
+                viewModel.WindowWidth = bounds.Width;
+        });
+        TitleBarGrid.GetObservable(BoundsProperty).SubscribeTo(_ => LayoutTitleBarSearch());
+        BackButton.GetObservable(IsVisibleProperty).SubscribeTo(_ => LayoutTitleBarSearch());
+        AddHandler(KeyDownEvent, Window_KeyDown, RoutingStrategies.Tunnel);
+
+        var discover = discoverPage.ViewModel;
+        discover.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(discover.IsLoading) && DataContext is MainWindowViewModel viewModel)
+                viewModel.NavItems[0].IsLoading = discover.IsLoading;
+        };
     }
 
     private readonly HistoryView _historyPage;
+
+    private const double SearchTextWidth = 320;
+    private const double SearchButtonWidth = 38;
+    private const double SearchCentreOffset = 40;
+    private const double SearchMinWidth = 120;
+
+    // Porte de SetupTitleBarSearchLayout: centraliza a busca e a encolhe antes de invadir o título.
+    private void LayoutTitleBarSearch()
+    {
+        var width = TitleBarGrid.Bounds.Width;
+        if (width <= 0)
+            return;
+
+        const double chrome = SearchButtonWidth + 2;
+        const double naturalWidth = SearchTextWidth + chrome;
+        var gap = HamburgerPanel.Margin.Right;
+        var leading = HamburgerPanel.Margin.Left + SidebarToggleButton.Width + HamburgerPanel.Spacing
+            + (BackButton.IsVisible ? BackButton.Width + HamburgerPanel.Spacing : 0);
+        var trailing = width - WindowButtons.Bounds.Width - gap;
+
+        TitleBarTextBlock.Measure(Size.Infinity);
+        var left = Math.Max((width - SearchCentreOffset - naturalWidth) / 2, leading + TitleBarTextBlock.DesiredSize.Width + gap);
+        var searchWidth = Math.Clamp(trailing - left, SearchMinWidth, naturalWidth);
+        left = Math.Max(0, Math.Min(left, trailing - searchWidth));
+
+        Grid.SetColumn(GlobalSearchContainer, 0);
+        Grid.SetColumnSpan(GlobalSearchContainer, 3);
+        GlobalSearchContainer.HorizontalAlignment = HorizontalAlignment.Left;
+        GlobalSearchContainer.Margin = new Thickness(left, 0, 0, 0);
+        GlobalSearchContainer.Width = searchWidth;
+        GlobalSearchGrid.ColumnDefinitions[0].Width = new GridLength(searchWidth - chrome);
+        TitleBarTextBlock.MaxWidth = Math.Max(0, left - gap - leading);
+    }
+
+    private void Window_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.F && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            GlobalSearchBox.Focus();
+            GlobalSearchBox.SelectAll();
+            e.Handled = true;
+        }
+    }
+
+    private void FlyoutDismiss_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel viewModel)
+            viewModel.IsNavExpanded = false;
+    }
 
     /// <summary>Clique no cartão (fora dos botões) abre a saída da operação.</summary>
     private void OperationCard_Tapped(object? sender, TappedEventArgs e)

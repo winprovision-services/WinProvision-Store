@@ -58,7 +58,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
         PageName = data.PageName ?? "";
         PageTitle = data.PageTitle ?? "";
         // IconName já traz o arquivo completo (ex.: "search_20_regular.svg"); sem ele, o ícone do cabeçalho não aparece.
-        PageIconPath = IconFolder + (data.IconName ?? "search_20_regular.svg");
+        PageIconPath = ResolveIcon(data.IconName ?? "search_20_regular.svg");
         DisableFilterOnQueryChange = data.DisableFilterOnQueryChange;
         MegaQueryBoxEnabled = data.MegaQueryBlockEnabled;
         DisableReload = data.DisableReload;
@@ -201,13 +201,17 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
 
     public bool HasParentPage => ParentPageTitle.Length > 0;
 
+    /// <summary>Aceita o nome de um SVG de Icons/fluent/mcp ou um caminho avares completo.</summary>
+    private static string ResolveIcon(string icon) =>
+        icon.StartsWith("avares:", StringComparison.Ordinal) ? icon : IconFolder + icon;
+
     // ─── Barra de ferramentas ─────────────────────────────────────────────────
     /// <summary>Adiciona um botão de ação. <paramref name="iconFileName"/> é o SVG em Assets/Icons/fluent/mcp/.</summary>
     public Button AddToolbarButton(string iconFileName, string label, Action onClick, bool showLabel = true)
     {
         var icon = new SvgIcon
         {
-            Path = IconFolder + iconFileName,
+            Path = ResolveIcon(iconFileName),
             Width = 20,
             Height = 20,
             VerticalAlignment = VerticalAlignment.Center,
@@ -230,7 +234,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
 
         var button = new Button
         {
-            Height = 36,
+            Height = 40,
             Padding = new Thickness(10, 4),
             CornerRadius = new CornerRadius(4),
             Content = content,

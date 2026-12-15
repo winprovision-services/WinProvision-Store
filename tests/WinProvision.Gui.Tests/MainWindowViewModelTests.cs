@@ -23,11 +23,11 @@ public sealed class MainWindowViewModelTests
         var vm = new MainWindowViewModel(orchestrator);
 
         Assert.Equal(
-            ["Discover", "Updates", "Installed", "Bundles", "Provisioning", "Managers", "Settings", "History", "Lan", "Logs"],
+            ["Discover", "Updates", "Installed", "Bundles", "Provisioning", "Settings", "Managers", "History", "Lan", "Logs"],
             AllSections(vm).Select(item => item.Key).ToArray());
 
         Assert.Equal(
-            ["BLOCO-32", "BLOCO-33", "BLOCO-33", "BLOCO-34", "BLOCO-35", "BLOCO-35", "BLOCO-36", "BLOCO-38", "BLOCO-35", "BLOCO-35"],
+            ["BLOCO-32", "BLOCO-33", "BLOCO-33", "BLOCO-34", "BLOCO-35", "BLOCO-36", "BLOCO-35", "BLOCO-38", "BLOCO-35", "BLOCO-35"],
             AllSections(vm).Select(item => item.PlannedBlock).ToArray());
     }
 
@@ -37,7 +37,7 @@ public sealed class MainWindowViewModelTests
         using var orchestrator = NewOrchestrator();
         var vm = new MainWindowViewModel(orchestrator);
 
-        Assert.Equal(["Managers", "Settings"], vm.FooterNavItems.Select(item => item.Key).ToArray());
+        Assert.Equal(["Settings", "Managers"], vm.FooterNavItems.Select(item => item.Key).ToArray());
         Assert.Equal(["History", "Lan", "Logs"], vm.MoreNavItems.Select(item => item.Key).ToArray());
     }
 
@@ -47,7 +47,7 @@ public sealed class MainWindowViewModelTests
         using var orchestrator = NewOrchestrator();
         var vm = new MainWindowViewModel(orchestrator);
 
-        Assert.Equal("Descobrir", vm.CurrentPageTitle);
+        Assert.Equal("Descobrir Pacotes", vm.CurrentPageTitle);
         Assert.Contains("BLOCO-32", vm.CurrentPageNote);
     }
 
@@ -64,17 +64,27 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
-    public void ToggleSidebarSwitchesBetweenRailAndExpandedWidths()
+    public void SidebarIsRailBelow1600AndDocksOnWideWindows()
     {
         using var orchestrator = NewOrchestrator();
         var vm = new MainWindowViewModel(orchestrator);
 
-        Assert.True(vm.SidebarLabelsVisible);
-        Assert.Equal(250, vm.SidebarWidth);
-
-        vm.ToggleSidebarCommand.Execute(null);
-
         Assert.False(vm.SidebarLabelsVisible);
         Assert.Equal(64, vm.SidebarWidth);
+
+        vm.ToggleSidebarCommand.Execute(null);
+        Assert.True(vm.OverlayActive);
+        Assert.Equal(64, vm.SidebarWidth);
+
+        vm.SelectNav(vm.NavItems[1]);
+        Assert.False(vm.OverlayActive);
+        Assert.True(vm.CanGoBack);
+        vm.NavigateBackCommand.Execute(null);
+        Assert.Equal("Discover", vm.SelectedNav.Key);
+        Assert.False(vm.CanGoBack);
+
+        vm.WindowWidth = 1700;
+        Assert.True(vm.SidebarLabelsVisible);
+        Assert.Equal(250, vm.SidebarWidth);
     }
 }

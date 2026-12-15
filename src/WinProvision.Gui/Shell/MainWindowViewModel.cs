@@ -16,6 +16,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
 {
     private const int ExpandedSidebarWidth = 250;
     private const int RailSidebarWidth = 64;
+    private const double DockThreshold = 1600;
+    private const double RailThreshold = 800;
     private const string DiscoverKey = "Discover";
     private const string UpdatesKey = "Updates";
     private const string InstalledKey = "Installed";
@@ -52,16 +54,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
         // Barra lateral: seções principais no topo; Gerenciadores e Configurações no rodapé; LAN e Logs no menu "Mais".
         NavItems = new ObservableCollection<NavItem>(
         [
-            new NavItem("Discover", "Descobrir", Icon("search_20_regular.svg"), "BLOCO-32"),
-            new NavItem("Updates", "Atualizações", Icon("arrow_sync_20_regular.svg"), "BLOCO-33"),
-            new NavItem("Installed", "Instalados", Icon("apps_20_regular.svg"), "BLOCO-33"),
-            new NavItem("Bundles", "Coleções", Icon("collections_20_regular.svg"), "BLOCO-34"),
-            new NavItem("Provisioning", "Provisionamento", Icon("document_20_regular.svg"), "BLOCO-35"),
+            new NavItem("Discover", "Descobrir Pacotes", Symbol("box_search_24_regular.svg"), "BLOCO-32"),
+            new NavItem("Updates", "Atualizações", Symbol("arrow_circle_up_24_regular.svg"), "BLOCO-33"),
+            new NavItem("Installed", "Instalados", Symbol("box_checkmark_24_regular.svg"), "BLOCO-33"),
+            new NavItem("Bundles", "Coleções", Symbol("box_multiple_24_regular.svg"), "BLOCO-34"),
+            new NavItem("Provisioning", "Provisionamento", Symbol("document_24_regular.svg"), "BLOCO-35"),
         ]);
         FooterNavItems = new ObservableCollection<NavItem>(
         [
-            new NavItem("Managers", "Gerenciadores", Icon("archive_multiple_20_regular.svg"), "BLOCO-35"),
-            new NavItem("Settings", "Configurações", Icon("settings_20_regular.svg"), "BLOCO-36"),
+            new NavItem("Settings", "Configurações", Symbol("settings_24_regular.svg"), "BLOCO-36"),
+            new NavItem("Managers", "Gerenciadores", Symbol("toolbox_24_regular.svg"), "BLOCO-35"),
         ]);
         MoreNavItems = new ObservableCollection<NavItem>(
         [
@@ -87,7 +89,37 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Disparado quando a seção selecionada muda (ex.: para carregar a página ao entrar nela).</summary>
     public event Action<NavItem>? NavigationChanged;
 
-    partial void OnSelectedNavChanged(NavItem value) => NavigationChanged?.Invoke(value);
+    private readonly Stack<NavItem> _history = new();
+    private bool _navigatingBack;
+
+    partial void OnSelectedNavChanged(NavItem? oldValue, NavItem newValue)
+    {
+        if (!_navigatingBack && oldValue is not null)
+        {
+            _history.Push(oldValue);
+            OnPropertyChanged(nameof(CanGoBack));
+        }
+
+        // Fora do modo ancorado o painel é sobreposto: navegar fecha, como no UniGetUI.
+        if (!IsDocked)
+            IsNavExpanded = false;
+
+        NavigationChanged?.Invoke(newValue);
+    }
+
+    public bool CanGoBack => _history.Count > 0;
+
+    [RelayCommand]
+    private void NavigateBack()
+    {
+        if (!_history.TryPop(out var previous))
+            return;
+
+        _navigatingBack = true;
+        SelectedNav = previous;
+        _navigatingBack = false;
+        OnPropertyChanged(nameof(CanGoBack));
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CurrentPageTitle))]
@@ -113,7 +145,27 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SidebarWidth))]
     [NotifyPropertyChangedFor(nameof(SidebarLabelsVisible))]
-    private bool _isNavExpanded = true;
+    [NotifyPropertyChangedFor(nameof(OverlayActive))]
+    private bool _isNavExpanded;
+
+    /// <summary>Largura da janela, informada pelo shell. A partir de 1600 px o painel fica ancorado.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDocked))]
+    [NotifyPropertyChangedFor(nameof(SidebarWidth))]
+    [NotifyPropertyChangedFor(nameof(SidebarLabelsVisible))]
+    [NotifyPropertyChangedFor(nameof(OverlayActive))]
+    private double _windowWidth = 1450;
+
+    public bool IsDocked => WindowWidth >= DockThreshold;
+
+    public bool OverlayActive => !IsDocked && IsNavExpanded;
+
+    // Ao cruzar o limite, o painel abre quando ancora e recolhe quando deixa de ancorar (como no UniGetUI).
+    partial void OnWindowWidthChanged(double oldValue, double newValue)
+    {
+        if (oldValue >= DockThreshold != newValue >= DockThreshold)
+            IsNavExpanded = newValue >= DockThreshold;
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowFailedOperationBadge))]
@@ -155,9 +207,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Atualiza o badge da seção Atualizações com a quantidade de atualizações pendentes.</summary>
     public void SetUpdatesCount(int count) => NavItems.First(item => item.Key == UpdatesKey).BadgeCount = count;
 
-    public int SidebarWidth => IsNavExpanded ? ExpandedSidebarWidth : RailSidebarWidth;
+    public int SidebarWidth => IsDocked && IsNavExpanded
+        ? ExpandedSidebarWidth
+        : WindowWidth >= RailThreshold ? RailSidebarWidth : 0;
 
-    public bool SidebarLabelsVisible => IsNavExpanded;
+    public bool SidebarLabelsVisible => IsDocked && IsNavExpanded;
 
     public string CurrentPageTitle => SelectedNav.Title;
 
@@ -270,6 +324,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(CanCancelAllOperations));
         OnPropertyChanged(nameof(ShowFailedOperationBadge));
     }
+
+    private static string Symbol(string file) => $"avares://WinProvision.Gui/Assets/Symbols/{file}";
 
     private static string Icon(string file) => $"avares://WinProvision.Gui/Assets/Icons/fluent/mcp/{file}";
 }

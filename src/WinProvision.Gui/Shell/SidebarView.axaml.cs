@@ -2,6 +2,7 @@
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-31).
 // BLOCO-32-FIX: as duas listas (principal e rodapé) compartilham a seleção por código, sem TwoWay,
 // porque cada lista só contém parte dos itens. O menu "Mais" lista LAN e Logs.
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using WinProvision.Gui.Shared.Controls;
@@ -10,9 +11,42 @@ namespace WinProvision.Gui.Shell;
 
 public partial class SidebarView : UserControl
 {
+    public static readonly StyledProperty<bool> ShowLabelsProperty =
+        AvaloniaProperty.Register<SidebarView, bool>(nameof(ShowLabels));
+
+    /// <summary>Falso: trilho só com ícones. Verdadeiro: painel com rótulos.</summary>
+    public bool ShowLabels
+    {
+        get => GetValue(ShowLabelsProperty);
+        set => SetValue(ShowLabelsProperty, value);
+    }
+
     public SidebarView()
     {
         InitializeComponent();
+        NavListBox.ContainerPrepared += MarkNavItem;
+        FooterListBox.ContainerPrepared += MarkNavItem;
+        LayoutUpdated += (_, _) => UpdateSelectionPill();
+    }
+
+    private static void MarkNavItem(object? sender, ContainerPreparedEventArgs e) => e.Container.Classes.Add("nav-item");
+
+    private void UpdateSelectionPill()
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        var list = viewModel.NavItems.Contains(viewModel.SelectedNav) ? NavListBox : FooterListBox;
+        var item = list.ContainerFromItem(viewModel.SelectedNav);
+        var origin = item?.TranslatePoint(default, SidebarLayout);
+        SelectionPill.IsVisible = origin is not null;
+        if (item is null || origin is not { } point)
+            return;
+
+        var top = point.Y + (item.Bounds.Height - SelectionPill.Height) / 2;
+        Canvas.SetLeft(SelectionPill, point.X);
+        if (Math.Abs(Canvas.GetTop(SelectionPill) - top) > 0.5 || double.IsNaN(Canvas.GetTop(SelectionPill)))
+            Canvas.SetTop(SelectionPill, top);
     }
 
     private void NavListBox_SelectionChanged(object? sender, SelectionChangedEventArgs e) => SelectFrom(NavListBox.SelectedItem);
