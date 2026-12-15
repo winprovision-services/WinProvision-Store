@@ -14,6 +14,7 @@ Para manter a documentação organizada, direta e fácil de navegar, o planejame
 - **[docs/05-ESPECIFICACAO-CLI.md](docs/05-ESPECIFICACAO-CLI.md)** — Especificação da CLI consonante com `winget.exe` e `store.exe`.
 - **[docs/06-PLANO-DE-IMPLANTACAO-BLOCOS.md](docs/06-PLANO-DE-IMPLANTACAO-BLOCOS.md)** — Plano inicial de implantação (`BLOCO-01` a `BLOCO-14`).
 - **[docs/07-BLOCOS-REFINAMENTO.md](docs/07-BLOCOS-REFINAMENTO.md)** — Blocos especialistas de correção, COM/APIs do Windows, elevação e hardening (`BLOCO-15` a `BLOCO-19`).
+- **[docs/08-BLOCOS-PLATAFORMA.md](docs/08-BLOCOS-PLATAFORMA.md)** — Módulos de plataforma (`BLOCO-20` a `BLOCO-25`): Configurações/DPAPI, Logs, Notificações, Agendador/EcoQoS, Auto-Atualização e Backup GitHub Gist.
 - **[Tools/README.md](Tools/README.md)** & **[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)** — Organização de binários de terceiros e conformidade de licenças.
 
 ## Perfis, testes e medições

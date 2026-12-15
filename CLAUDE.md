@@ -15,7 +15,8 @@ Os documentos foram divididos em arquivos curtos em `docs/` para leitura rápida
 4. `docs/04-MOTORES-BOOTSTRAP-E-TOOLS.md` — Auto-verificação e provisionamento dos motores (`WinGet`, `Store.exe`, `Chocolatey`), pasta `Tools/` e conformidade MIT.
 5. `docs/05-ESPECIFICACAO-CLI.md` — Sintaxe estilo `winget` e `store.exe`, exit codes e modos `SetupComplete` / `FirstLogon`.
 6. `docs/06-PLANO-DE-IMPLANTACAO-BLOCOS.md` — Roteiro inicial (`BLOCO-01` a `BLOCO-14`).
-7. `docs/07-BLOCOS-REFINAMENTO.md` — **Blocos especialistas de correção e hardening (`BLOCO-15` a `BLOCO-19`)**: elevação (`gsudo`), `Tools/` + SHA-256, WinGet COM (`winrtact.dll`), bootstrap WinRT, fontes/flags CLI reais, pacotes no `ProvisioningProfile` e `CsWin32` (`RestartManager`). Execute um bloco por vez na ordem definida.
+7. `docs/07-BLOCOS-REFINAMENTO.md` — Blocos especialistas de correção e hardening (`BLOCO-15` a `BLOCO-19`).
+8. `docs/08-BLOCOS-PLATAFORMA.md` — **Módulos de plataforma estilo UniGetUI (`BLOCO-20` a `BLOCO-25`)**: Configurações Gerais + DPAPI, Logs, Notificações, Agendador/Segundo Plano (EcoQoS), Auto-Atualização e Backup via GitHub Gist. Execute um bloco por vez na ordem definida.
 
 ---
 
