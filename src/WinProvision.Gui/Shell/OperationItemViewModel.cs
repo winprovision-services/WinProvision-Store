@@ -1,56 +1,86 @@
-// Linha da barra de operações, alimentada pelo histórico do MultiProviderOrchestrator.
+// Porte adaptado de UniGetUI.Avalonia.ViewModels.OperationViewModel — Copyright (c) 2025 Martí Climent — MIT License.
+// Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-38).
 using CommunityToolkit.Mvvm.ComponentModel;
-using WinProvision.Contracts.Operations;
+using CommunityToolkit.Mvvm.Input;
+using WinProvision.Gui.Features.History;
 using WinProvision.Orchestration;
 
 namespace WinProvision.Gui.Shell;
 
+/// <summary>Cartão do painel de operações, ligado a uma <see cref="OperationRun"/>.</summary>
 public sealed partial class OperationItemViewModel : ObservableObject
 {
-    public OperationItemViewModel(OperationHistoryEntry entry)
+    private readonly Action<Action> _dispatch;
+    private readonly Action<OperationItemViewModel> _close;
+    private OperationRunState _state = OperationRunState.Queued;
+
+    public OperationItemViewModel(OperationRun run, Action<Action> dispatch, Action<OperationItemViewModel> close)
     {
-        Timestamp = entry.Timestamp;
-        Title = $"{entry.Action} {entry.PackageId}";
-        Subtitle = $"{entry.ProviderId} · {entry.Timestamp.LocalDateTime:HH:mm:ss}";
-        LiveLine = entry.Message ?? string.Empty;
-        StatusText = DescribeStatus(entry.Status);
-        StatusKind = ClassifyStatus(entry.Status);
+        ArgumentNullException.ThrowIfNull(run);
+        Run = run;
+        _dispatch = dispatch;
+        _close = close;
+        Title = OperationText.Title(run.Action, run.Description.Name);
+        IconPath = OperationText.IconPath(run.Action);
+        Run.Changed += OnRunChanged;
     }
 
-    public DateTimeOffset Timestamp { get; }
+    public OperationRun Run { get; }
+
+    /// <summary>Disparado quando o estado muda (fila, execução ou término).</summary>
+    public event Action<OperationItemViewModel>? StateChanged;
 
     public string Title { get; }
 
-    public string Subtitle { get; }
+    public string IconPath { get; }
 
-    public string LiveLine { get; }
+    public bool IsRunning => _state == OperationRunState.Running;
 
-    public string StatusText { get; }
+    public bool IsSucceeded => _state == OperationRunState.Succeeded;
 
-    /// <summary>Classe visual do cartão: "succeeded", "failed" ou "canceled".</summary>
-    public string StatusKind { get; }
+    public bool IsFailed => _state == OperationRunState.Failed;
 
-    public bool IsSucceeded => StatusKind == "succeeded";
+    public bool IsCanceled => _state == OperationRunState.Canceled;
 
-    public bool IsFailed => StatusKind == "failed";
+    public bool IsFinished => IsSucceeded || IsFailed || IsCanceled;
 
-    public bool IsCanceled => StatusKind == "canceled";
-
-    private static string DescribeStatus(OperationStatus status) => status switch
+    public string LiveLine => _state switch
     {
-        OperationStatus.Success => "Concluída",
-        OperationStatus.PartialSuccess => "Concluída parcialmente",
-        OperationStatus.NeedsReboot => "Concluída (reinício necessário)",
-        OperationStatus.RequiresElevation => "Requer elevação",
-        OperationStatus.Cancelled => "Cancelada",
-        OperationStatus.Failed => "Falhou",
-        _ => "Desconhecido",
+        OperationRunState.Queued => "Na fila...",
+        OperationRunState.Running => Run.LiveLine.Length > 0 ? Run.LiveLine : "Aguarde...",
+        OperationRunState.Succeeded => OperationText.Success(Run),
+        OperationRunState.Failed => Run.Result?.Message is { Length: > 0 } message
+            ? $"{OperationText.Failure(Run)}: {message}"
+            : OperationText.Failure(Run),
+        _ => "Operação cancelada",
     };
 
-    private static string ClassifyStatus(OperationStatus status) => status switch
+    public string ButtonText => IsFinished ? "Fechar" : "Cancelar";
+
+    public bool ProgressIndeterminate => IsRunning && Run.Percentage is null;
+
+    public double ProgressValue => IsFinished ? 100 : Run.Percentage ?? 0;
+
+    [RelayCommand]
+    private void Button()
     {
-        OperationStatus.Success or OperationStatus.PartialSuccess or OperationStatus.NeedsReboot => "succeeded",
-        OperationStatus.Cancelled => "canceled",
-        _ => "failed",
-    };
+        if (IsFinished)
+            _close(this);
+        else
+            Run.Cancel();
+    }
+
+    public void Detach() => Run.Changed -= OnRunChanged;
+
+    /// <summary>Relê o estado da operação e atualiza o cartão.</summary>
+    public void Refresh()
+    {
+        var previous = _state;
+        _state = Run.State;
+        OnPropertyChanged(string.Empty);
+        if (previous != _state)
+            StateChanged?.Invoke(this);
+    }
+
+    private void OnRunChanged(OperationRun run) => _dispatch(Refresh);
 }

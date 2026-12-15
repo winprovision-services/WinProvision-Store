@@ -59,7 +59,8 @@ public sealed class UpdatesPackagesService(
         ArgumentNullException.ThrowIfNull(options);
 
         var request = options with { Version = null };
-        var result = await orchestrator.UpgradeAsync(request.ToInstallRequest(package), null, cancellationToken);
+        var result = await orchestrator.UpgradeAsync(request.ToInstallRequest(package), null, cancellationToken,
+            new OperationDescription(package.Name, package.Version, package.NewVersion));
         return new PackageOperationOutcome(package, result);
     }
 
@@ -71,7 +72,8 @@ public sealed class UpdatesPackagesService(
         foreach (var row in rows)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var result = await orchestrator.UpgradeAsync(new InstallRequest(row.Identity), null, cancellationToken);
+            var result = await orchestrator.UpgradeAsync(new InstallRequest(row.Identity), null, cancellationToken,
+                new OperationDescription(row.Name, row.Version, row.NewVersion));
             outcomes.Add(new PackageOperationOutcome(row, result));
         }
 

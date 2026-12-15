@@ -195,6 +195,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool _lanEnabled;
 
+    // ── Operações ─────────────────────────────────────────────────────────
+
+    /// <summary>Limpa do painel as operações bem-sucedidas após 5 segundos.</summary>
+    [ObservableProperty]
+    private bool _clearSuccessfulOperations = true;
+
     // ── Atualizações ──────────────────────────────────────────────────────
 
     [ObservableProperty]
@@ -300,6 +306,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         LogBackupCountText = settings.Logs.BackupCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         LanEnabled = settings.Lan.Enabled;
+        ClearSuccessfulOperations = !settings.KeepSuccessfulOperations;
 
         AutoUpdateEnabled = settings.AutoUpdate.Enabled;
         AutoUpdateIntervalText = settings.AutoUpdate.IntervalHours.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -353,6 +360,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                 },
                 Logs = baseline.Logs with { MaxMegabytes = maxMegabytes, BackupCount = backupCount },
                 Lan = baseline.Lan with { Enabled = LanEnabled },
+                KeepSuccessfulOperations = !ClearSuccessfulOperations,
                 AutoUpdate = baseline.AutoUpdate with
                 {
                     Enabled = AutoUpdateEnabled,

@@ -23,6 +23,11 @@ public sealed record AppSettings
     public CloudBackupSettings CloudBackup { get; set; } = new();
 
     public LanSettings Lan { get; set; } = new();
+
+    /// <summary>
+    /// Mantém no painel as operações bem-sucedidas. Desligado, elas somem após 5 segundos (padrão do UniGetUI).
+    /// </summary>
+    public bool KeepSuccessfulOperations { get; set; }
 }
 
 /// <summary>Cache de instaladores na LAN antes da internet (BLOCO-27). Desligado por padrão.</summary>

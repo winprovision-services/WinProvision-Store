@@ -67,6 +67,15 @@
         </StackPanel>
       </Border>
 
+      <!-- Operações: mesma preferência do UniGetUI. -->
+      <Border Background="{DynamicResource SettingsCardBackground}" BorderBrush="{DynamicResource SettingsCardBorderBrush}"
+              BorderThickness="1" CornerRadius="8" Padding="16">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Operações" FontWeight="SemiBold" FontSize="15"/>
+          <CheckBox Content="Limpar as operações bem-sucedidas da lista após um atraso de 5 segundos" IsChecked="{Binding ClearSuccessfulOperations}"/>
+        </StackPanel>
+      </Border>
+
       <!-- Rede local: cache LAN antes da internet. -->
       <Border Background="{DynamicResource SettingsCardBackground}" BorderBrush="{DynamicResource SettingsCardBorderBrush}"
               BorderThickness="1" CornerRadius="8" Padding="16">

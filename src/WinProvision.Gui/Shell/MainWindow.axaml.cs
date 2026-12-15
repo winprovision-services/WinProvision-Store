@@ -1,11 +1,14 @@
 // Porte adaptado de UniGetUI.Avalonia.Views.MainWindow — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-31).
 // Mantém apenas o comportamento de janela do Windows (arrastar, minimizar, maximizar, fechar) e
-// atualiza a barra de operações quando a janela é ativada. O restante do code-behind do UniGetUI
+// trata os cliques do painel de operações. O restante do code-behind do UniGetUI
 // depende de serviços do UniGetUI.Core e não é portado nesta etapa.
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
+using WinProvision.Gui.Features.History;
 using WinProvision.Gui.Features.Bundles;
 using WinProvision.Gui.Features.Discover;
 using WinProvision.Gui.Features.Installed;
@@ -29,7 +32,8 @@ public partial class MainWindow : Window
         ManagersView managersPage,
         LanView lanPage,
         LogsView logsPage,
-        SettingsView settingsPage)
+        SettingsView settingsPage,
+        HistoryView historyPage)
     {
         InitializeComponent();
         DiscoverPageHost.Content = discoverPage;
@@ -42,15 +46,47 @@ public partial class MainWindow : Window
         LogsPageHost.Content = logsPage;
         SettingsPageHost.Content = settingsPage;
 
-        // Uma operação terminada em qualquer página atualiza a barra de operações imediatamente.
-        discoverPage.OperationFinished += RefreshOperations;
-        updatesPage.OperationFinished += RefreshOperations;
-        installedPage.OperationFinished += RefreshOperations;
-        bundlesPage.OperationFinished += RefreshOperations;
-        Activated += (_, _) => RefreshOperations();
+        HistoryPageHost.Content = historyPage;
+        _historyPage = historyPage;
     }
 
-    private void RefreshOperations() => (DataContext as MainWindowViewModel)?.RefreshOperations();
+    private readonly HistoryView _historyPage;
+
+    /// <summary>Clique no cartão (fora dos botões) abre a saída da operação.</summary>
+    private void OperationCard_Tapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is Visual source && source.FindAncestorOfType<Button>(includeSelf: true) is not null)
+            return;
+
+        if ((sender as Control)?.DataContext is OperationItemViewModel item)
+            _ = OperationLogDialog.ShowAsync(this, item.Run);
+    }
+
+    private void OperationOutput_Click(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is OperationItemViewModel item)
+            _ = OperationLogDialog.ShowAsync(this, item.Run);
+    }
+
+    private void OperationMore_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: OperationItemViewModel item } button
+            || DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        var flyout = new MenuFlyout { Placement = PlacementMode.TopEdgeAlignedRight };
+        flyout.Items.Add(OperationMenu.Item("Ver saída", "document_search_20_regular.svg",
+            () => _ = OperationLogDialog.ShowAsync(this, item.Run)));
+        if (item.IsFailed)
+        {
+            flyout.Items.Add(OperationMenu.Item("Tentar novamente", "arrow_repeat_all_16_regular.svg",
+                () => viewModel.Retry(item, interactive: false)));
+            flyout.Items.Add(OperationMenu.Item("Tentar de modo interativo", "arrow_repeat_all_16_regular.svg",
+                () => viewModel.Retry(item, interactive: true)));
+        }
+
+        flyout.ShowAt(button);
+    }
 
     private void GlobalSearchBox_KeyDown(object? sender, KeyEventArgs e)
     {
@@ -71,8 +107,14 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Mostra o X só enquanto a busca global tiver texto.</summary>
-    private void GlobalSearchBox_TextChanged(object? sender, TextChangedEventArgs e) =>
+    private void GlobalSearchBox_TextChanged(object? sender, TextChangedEventArgs e)
+    {
         GlobalSearchClearButton.IsVisible = !string.IsNullOrEmpty(GlobalSearchBox.Text);
+        // No histórico, como no UniGetUI, a busca global filtra a lista enquanto se digita.
+        if (DataContext is MainWindowViewModel { IsHistorySelected: true }
+            && _historyPage.DataContext is HistoryViewModel history)
+            history.SetFilter(GlobalSearchBox.Text);
+    }
 
     private void SubmitGlobalSearch() => (DataContext as MainWindowViewModel)?.SubmitGlobalSearch();
 

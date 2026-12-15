@@ -46,7 +46,8 @@ public sealed class InstalledPackagesService(MultiProviderOrchestrator orchestra
         foreach (var row in rows)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var result = await orchestrator.UninstallAsync(new UninstallRequest(row.Identity), null, cancellationToken);
+            var result = await orchestrator.UninstallAsync(new UninstallRequest(row.Identity), null, cancellationToken,
+                new OperationDescription(row.Name, VersionBefore: row.Version));
             outcomes.Add(new PackageOperationOutcome(row, result));
         }
 

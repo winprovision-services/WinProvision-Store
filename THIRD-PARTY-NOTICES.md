@@ -94,6 +94,11 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
       - `src/WinProvision.Composition/GuiComposition.cs`: compõe `JsonSettingsStore`, `SchedulerService` (sem runners: a GUI só registra e remove tarefas) e `CloudBackupService` com a mesma fiação da CLI. `src/WinProvision.Composition/GuiPackageBackupSource.cs` é a ponte de inventário, equivalente a `CliPackageBackupSource`.
       - Testes: `tests/WinProvision.Gui.Tests/SettingsViewModelTests.cs` (fakes de backup e agendador; `JsonSettingsStore` real para validação).
       - Ícones: Microsoft Fluent UI System Icons (MIT), já listados acima; a página não adiciona ícones novos.
+    - **Operações concluídas (BLOCO-38)**, portadas do UniGetUI (MIT — Copyright (c) 2025 Martí Climent):
+      - Painel: `Shell/OperationItemViewModel.cs`, `MainWindowViewModel.cs` e `MainWindow.axaml(.cs)` ← `ViewModels/OperationViewModel`, `Infrastructure/AvaloniaOperationRegistry.cs` e o painel de `Views/MainWindow.axaml`.
+      - Histórico: `Features/History/` ← `Views/Pages/LogPages/OperationHistoryPage.axaml(.cs)`, `ViewModels/Pages/LogPages/OperationHistory*.cs`, `Infrastructure/OperationHistoryActionService.cs` e `OperationHistoryLogDialog.cs`.
+      - Motor: `src/WinProvision.Orchestration/OperationRun.cs` e `OperationHistory.cs` (persistência) ← `UniGetUI.PackageOperations.AbstractOperation` e `OperationHistoryStore`.
+      - Não portados (o motor não tem o recurso): reordenar a fila, repetir como administrador ou sem verificação de integridade, desligar ao concluir.
     - Ícones: Microsoft Fluent UI System Icons (MIT), mesma origem dos ícones já listados (`Platform.Icons`).
 
 - **Microsoft.Windows.CsWin32** (`microsoft/CsWin32`)

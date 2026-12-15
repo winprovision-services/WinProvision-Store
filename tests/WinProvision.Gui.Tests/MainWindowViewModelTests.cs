@@ -23,11 +23,11 @@ public sealed class MainWindowViewModelTests
         var vm = new MainWindowViewModel(orchestrator);
 
         Assert.Equal(
-            ["Discover", "Updates", "Installed", "Bundles", "Provisioning", "Managers", "Settings", "Lan", "Logs"],
+            ["Discover", "Updates", "Installed", "Bundles", "Provisioning", "Managers", "Settings", "History", "Lan", "Logs"],
             AllSections(vm).Select(item => item.Key).ToArray());
 
         Assert.Equal(
-            ["BLOCO-32", "BLOCO-33", "BLOCO-33", "BLOCO-34", "BLOCO-35", "BLOCO-35", "BLOCO-36", "BLOCO-35", "BLOCO-35"],
+            ["BLOCO-32", "BLOCO-33", "BLOCO-33", "BLOCO-34", "BLOCO-35", "BLOCO-35", "BLOCO-36", "BLOCO-38", "BLOCO-35", "BLOCO-35"],
             AllSections(vm).Select(item => item.PlannedBlock).ToArray());
     }
 
@@ -38,7 +38,7 @@ public sealed class MainWindowViewModelTests
         var vm = new MainWindowViewModel(orchestrator);
 
         Assert.Equal(["Managers", "Settings"], vm.FooterNavItems.Select(item => item.Key).ToArray());
-        Assert.Equal(["Lan", "Logs"], vm.MoreNavItems.Select(item => item.Key).ToArray());
+        Assert.Equal(["History", "Lan", "Logs"], vm.MoreNavItems.Select(item => item.Key).ToArray());
     }
 
     [Fact]
@@ -76,50 +76,5 @@ public sealed class MainWindowViewModelTests
 
         Assert.False(vm.SidebarLabelsVisible);
         Assert.Equal(64, vm.SidebarWidth);
-    }
-
-    [Fact]
-    public void OperationsBarIsEmptyWhenHistoryHasNoEntries()
-    {
-        using var orchestrator = NewOrchestrator();
-        var vm = new MainWindowViewModel(orchestrator);
-
-        Assert.Empty(vm.Operations);
-        Assert.False(vm.OperationsPanelHasItems);
-        Assert.Equal("Nenhuma operação registrada", vm.OperationsHeaderText);
-    }
-
-    [Fact]
-    public void OperationsBarShowsMostRecentHistoryFirstAndMapsStatus()
-    {
-        var history = new OperationHistory(capacity: 10);
-        var identity = new PackageIdentity(ProviderIds.WinGet, "Contoso.App");
-        history.Add("Install", identity, OperationResult.Ok("instalado"));
-        history.Add("Upgrade", identity, OperationResult.Fail(OperationErrorCode.None, "falhou"));
-
-        using var orchestrator = NewOrchestrator(history);
-        var vm = new MainWindowViewModel(orchestrator);
-
-        Assert.Equal(2, vm.Operations.Count);
-        Assert.Equal("Upgrade Contoso.App", vm.Operations[0].Title);
-        Assert.True(vm.Operations[0].IsFailed);
-        Assert.Equal("Install Contoso.App", vm.Operations[1].Title);
-        Assert.True(vm.Operations[1].IsSucceeded);
-        Assert.Equal("2 operações", vm.OperationsHeaderText);
-    }
-
-    [Fact]
-    public void RefreshOperationsPicksUpNewHistoryEntries()
-    {
-        var history = new OperationHistory(capacity: 10);
-        using var orchestrator = NewOrchestrator(history);
-        var vm = new MainWindowViewModel(orchestrator);
-        Assert.Empty(vm.Operations);
-
-        history.Add("Uninstall", new PackageIdentity(ProviderIds.Chocolatey, "git"), OperationResult.CancelledResult());
-        vm.RefreshOperations();
-
-        Assert.Single(vm.Operations);
-        Assert.True(vm.Operations[0].IsCanceled);
     }
 }

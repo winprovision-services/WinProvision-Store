@@ -102,3 +102,8 @@
   - Garantir empacotamento conjunto com `WinProvision.Cli`, `Tools/` (por arquitetura) e `Assets/Icons/fluent/`.
 - **Validação**: `dotnet test WinProvision.Next.slnx` + publish Release de GUI e CLI aprovados.
 - **Commit**: `[BLOCO-37] Validar publish Release da WinProvision.Gui e empacotamento conjunto`
+
+### `BLOCO-38` — Operações concluídas (painel e Histórico)
+- **O que fazer**: portar do `UniGetUI.Avalonia` o painel de operações (cartões por operação, fechar/cancelar, limpar bem-sucedidas/concluídas, limpeza automática após 5 s) e a página `Histórico de operações` (persistência, filtros, log, reverter, executar novamente).
+- **Validação**: `dotnet test WinProvision.Next.slnx` e execução da GUI.
+- **Commit**: `[BLOCO-38] Portar operações concluídas e histórico do UniGetUI`

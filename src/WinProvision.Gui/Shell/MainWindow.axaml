@@ -91,8 +91,24 @@
         <Style Selector="Border.operation-card.failed">
             <Setter Property="Background" Value="{DynamicResource StatusErrorBackground}"/>
         </Style>
-        <Style Selector="Border.operation-card.succeeded">
-            <Setter Property="Background" Value="{DynamicResource OperationNeutralBackgroundBrush}"/>
+        <Style Selector="Border.operation-card.running">
+            <Setter Property="Background" Value="{DynamicResource OperationAttentionBackgroundBrush}"/>
+        </Style>
+        <Style Selector="ProgressBar.operation-progress">
+            <Setter Property="Foreground" Value="{DynamicResource OperationNeutralForegroundBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+        </Style>
+        <Style Selector="ProgressBar.operation-progress.running">
+            <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+        </Style>
+        <Style Selector="ProgressBar.operation-progress.succeeded">
+            <Setter Property="Foreground" Value="#0F7B0F"/>
+        </Style>
+        <Style Selector="ProgressBar.operation-progress.failed">
+            <Setter Property="Foreground" Value="#C42B1C"/>
         </Style>
     </Window.Styles>
 
@@ -152,6 +168,11 @@
                                 Grid.Row="0"
                                 IsVisible="{Binding IsSettingsSelected}"/>
 
+                <!-- Histórico de operações (BLOCO-38). -->
+                <ContentControl x:Name="HistoryPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsHistorySelected}"/>
+
                 <!-- Página atual das seções ainda não portadas. Cada uma entra no seu bloco (33 a 36). -->
                 <ScrollViewer Grid.Row="0" Margin="24,16,24,8"
                               IsVisible="{Binding IsPlaceholderSelected}"
@@ -168,10 +189,11 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <!-- Barra de operações: histórico do MultiProviderOrchestrator. -->
+                <!-- Painel de operações: operações da sessão, como no UniGetUI (some quando vazio). -->
                 <Border x:Name="OperationsPanelBorder"
                         Grid.Row="1"
                         Classes="operations-panel-border"
+                        IsVisible="{Binding OperationsPanelVisible}"
                         BorderThickness="0,1,0,0"
                         Background="{DynamicResource AppOperationsPanelBackground}"
                         automation:AutomationProperties.AccessibilityView="Control"
@@ -179,7 +201,7 @@
                         automation:AutomationProperties.LandmarkType="{x:Static peers:AutomationLandmarkType.Region}">
                     <Grid RowDefinitions="Auto,Auto">
 
-                        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Height="32" Margin="4,2">
+                        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" Height="28" Margin="4,2">
                             <Button Grid.Column="0"
                                     Width="28" Height="24" Padding="4"
                                     Background="Transparent" BorderThickness="0" CornerRadius="4"
@@ -195,13 +217,44 @@
                                               automation:AutomationProperties.AccessibilityView="Raw"
                                               IsVisible="{Binding !OperationsPanelExpanded}"
                                               Data="M0,6 L5,0 L10,6"/>
+                                    <Ellipse Width="7" Height="7" Fill="#C42B1C"
+                                             HorizontalAlignment="Left" VerticalAlignment="Top"
+                                             Margin="-3,-4,0,0"
+                                             IsVisible="{Binding ShowFailedOperationBadge}"
+                                             automation:AutomationProperties.AccessibilityView="Raw"/>
                                 </Panel>
                             </Button>
                             <TextBlock Grid.Column="1"
                                        Text="{Binding OperationsHeaderText}"
-                                       FontSize="12" Opacity="0.7"
+                                       FontSize="12" Opacity="0.6"
                                        VerticalAlignment="Center"
                                        Margin="4,0,0,0"/>
+                            <Button Grid.Column="2"
+                                    Height="24" Padding="10,0" Margin="0,0,4,0"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding CanCancelAllOperations}"
+                                    Command="{Binding CancelAllOperationsCommand}">
+                                <TextBlock Text="Cancelar tudo" FontSize="12" VerticalAlignment="Center"/>
+                            </Button>
+                            <Button Grid.Column="3"
+                                    Width="28" Height="24" Padding="0" Margin="0,0,4,0"
+                                    Background="Transparent" BorderThickness="0" CornerRadius="4"
+                                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                    automation:AutomationProperties.Name="Ações em massa"
+                                    ToolTip.Tip="Ações em massa">
+                                <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/more_horizontal_16_regular.svg"
+                                                  Width="16" Height="16"/>
+                                <Button.Flyout>
+                                    <MenuFlyout>
+                                        <MenuItem Header="Tentar novamente as que falharam"
+                                                  Command="{Binding RetryFailedOperationsCommand}"/>
+                                        <MenuItem Header="Limpar bem-sucedidas"
+                                                  Command="{Binding ClearSuccessfulOperationsCommand}"/>
+                                        <MenuItem Header="Limpar concluídas"
+                                                  Command="{Binding ClearFinishedOperationsCommand}"/>
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
                         </Grid>
 
                         <ScrollViewer Grid.Row="1"
@@ -209,37 +262,78 @@
                                       IsVisible="{Binding OperationsPanelExpanded}"
                                       HorizontalScrollBarVisibility="Disabled"
                                       VerticalScrollBarVisibility="Auto">
-                            <ItemsControl ItemsSource="{Binding Operations}" Margin="8,4,8,8">
+                            <ItemsControl ItemsSource="{Binding Operations}" Margin="8,4,8,4">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:OperationItemViewModel">
                                         <Border Classes="operation-card"
+                                                Classes.running="{Binding IsRunning}"
                                                 Classes.succeeded="{Binding IsSucceeded}"
                                                 Classes.failed="{Binding IsFailed}"
-                                                Classes.canceled="{Binding IsCanceled}"
                                                 BorderBrush="{DynamicResource OperationCardBorderBrush}"
                                                 BorderThickness="1"
                                                 CornerRadius="8"
                                                 Margin="0,4"
-                                                Padding="10,8">
-                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                                <StackPanel Grid.Column="0" Spacing="2">
-                                                    <TextBlock Text="{Binding Title}"
-                                                               FontWeight="SemiBold"
+                                                Padding="8"
+                                                Cursor="Hand"
+                                                Tapped="OperationCard_Tapped">
+                                            <Grid ColumnDefinitions="40,*,Auto,36">
+                                                <controls:SvgIcon Grid.Column="0"
+                                                                  Path="{Binding IconPath}"
+                                                                  Width="24" Height="24"
+                                                                  VerticalAlignment="Center"/>
+                                                <Grid Grid.Column="1" ColumnDefinitions="Auto,*">
+                                                    <TextBlock Grid.Column="0"
+                                                               Margin="6,0,0,0"
+                                                               MaxWidth="360"
+                                                               VerticalAlignment="Center"
+                                                               Text="{Binding Title}"
                                                                TextTrimming="CharacterEllipsis"/>
-                                                    <TextBlock Text="{Binding LiveLine}"
-                                                               FontFamily="Consolas,Cascadia Mono,Menlo,monospace"
-                                                               FontSize="12"
-                                                               Opacity="0.75"
-                                                               TextTrimming="CharacterEllipsis"/>
-                                                    <TextBlock Text="{Binding Subtitle}"
-                                                               FontSize="12"
-                                                               Opacity="0.6"
-                                                               TextTrimming="CharacterEllipsis"/>
-                                                </StackPanel>
-                                                <TextBlock Grid.Column="1"
-                                                           Text="{Binding StatusText}"
-                                                           FontSize="13"
-                                                           VerticalAlignment="Center"/>
+                                                    <Button Grid.Column="1"
+                                                            Margin="12,0,0,0" Height="32"
+                                                            HorizontalAlignment="Stretch"
+                                                            HorizontalContentAlignment="Left"
+                                                            VerticalContentAlignment="Center"
+                                                            Background="Transparent" BorderThickness="0" CornerRadius="5"
+                                                            FontFamily="Consolas,Cascadia Mono,monospace"
+                                                            Padding="8,7,8,4" Cursor="Hand"
+                                                            Click="OperationOutput_Click"
+                                                            automation:AutomationProperties.Name="{Binding Title}"
+                                                            automation:AutomationProperties.HelpText="{Binding LiveLine}">
+                                                        <TextBlock Text="{Binding LiveLine}" TextTrimming="CharacterEllipsis"/>
+                                                    </Button>
+                                                    <ProgressBar Grid.Column="1"
+                                                                 Classes="operation-progress"
+                                                                 Classes.running="{Binding IsRunning}"
+                                                                 Classes.succeeded="{Binding IsSucceeded}"
+                                                                 Classes.failed="{Binding IsFailed}"
+                                                                 IsIndeterminate="{Binding ProgressIndeterminate}"
+                                                                 Value="{Binding ProgressValue}"
+                                                                 Minimum="0" Maximum="100"
+                                                                 Height="2.5" Margin="12,0,0,0"
+                                                                 VerticalAlignment="Bottom"
+                                                                 IsHitTestVisible="False"
+                                                                 automation:AutomationProperties.AccessibilityView="Raw"/>
+                                                </Grid>
+                                                <Button Grid.Column="2"
+                                                        Margin="6,0,1,0" Height="32" MinWidth="110"
+                                                        HorizontalContentAlignment="Center"
+                                                        VerticalContentAlignment="Center"
+                                                        Command="{Binding ButtonCommand}"
+                                                        Content="{Binding ButtonText}"
+                                                        automation:AutomationProperties.Name="{Binding ButtonText}"
+                                                        BorderThickness="0"
+                                                        CornerRadius="6,0,0,6"/>
+                                                <Button Grid.Column="3"
+                                                        Width="36" Height="32" Padding="0"
+                                                        HorizontalContentAlignment="Center"
+                                                        VerticalContentAlignment="Center"
+                                                        BorderThickness="0"
+                                                        CornerRadius="0,6,6,0"
+                                                        Click="OperationMore_Click"
+                                                        automation:AutomationProperties.Name="Mais">
+                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/more_horizontal_16_regular.svg"
+                                                                      Width="16" Height="16"/>
+                                                </Button>
                                             </Grid>
                                         </Border>
                                     </DataTemplate>

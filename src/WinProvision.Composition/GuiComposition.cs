@@ -128,7 +128,8 @@ public static class GuiComposition
         registry.Register(ProviderIds.MicrosoftStore, () => store.Value);
         registry.Register(ProviderIds.Chocolatey, () => chocolatey.Value);
 
-        var packages = new MultiProviderOrchestrator(registry);
+        var packages = new MultiProviderOrchestrator(
+            registry, new OperationHistory(filePath: Path.Combine(userData, "operation-history.json")));
         var engines = new EngineManagement(registry, winGet, store, chocolatey);
 
         var provisioning = new ProvisioningOrchestrator(

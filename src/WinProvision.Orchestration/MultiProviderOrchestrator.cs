@@ -40,6 +40,9 @@ public sealed class MultiProviderOrchestrator : IDisposable
 
     public OperationHistory History => _history;
 
+    /// <summary>Uma mutação entrou na fila. O assinante acompanha o resto por <see cref="OperationRun.Changed"/>.</summary>
+    public event Action<OperationRun>? OperationStarted;
+
     public void Dispose() => _mutationGate.Dispose();
 
     /// <summary>Busca em todos os provedores em paralelo. Resultados duplicados (mesmo provedor e id) são removidos.</summary>
@@ -102,35 +105,44 @@ public sealed class MultiProviderOrchestrator : IDisposable
         }
     }
 
+    // CA1068: a descrição é opcional e vem depois do token para não quebrar os chamadores posicionais (CLI, perfis).
+#pragma warning disable CA1068
     public Task<OperationResult> InstallAsync(
         InstallRequest request,
         IProgress<OperationProgress>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        OperationDescription? description = null)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return MutateAsync("install", request.Identity,
-            provider => provider.InstallAsync(request, progress, cancellationToken), cancellationToken);
+        var run = new OperationRun("install", request.Identity, description, request, null, cancellationToken);
+        return MutateAsync(run,
+            (provider, sink, token) => provider.InstallAsync(request, sink, token), progress, cancellationToken);
     }
 
     public Task<OperationResult> UpgradeAsync(
         InstallRequest request,
         IProgress<OperationProgress>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        OperationDescription? description = null)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return MutateAsync("upgrade", request.Identity,
-            provider => provider.UpgradeAsync(request, progress, cancellationToken), cancellationToken);
+        var run = new OperationRun("upgrade", request.Identity, description, request, null, cancellationToken);
+        return MutateAsync(run,
+            (provider, sink, token) => provider.UpgradeAsync(request, sink, token), progress, cancellationToken);
     }
 
     public Task<OperationResult> UninstallAsync(
         UninstallRequest request,
         IProgress<OperationProgress>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        OperationDescription? description = null)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return MutateAsync("uninstall", request.Identity,
-            provider => provider.UninstallAsync(request, progress, cancellationToken), cancellationToken);
+        var run = new OperationRun("uninstall", request.Identity, description, null, request, cancellationToken);
+        return MutateAsync(run,
+            (provider, sink, token) => provider.UninstallAsync(request, sink, token), progress, cancellationToken);
     }
+#pragma warning restore CA1068
 
     /// <summary>
     /// Instala cada entrada de um bundle, em ordem. Uma falha não interrompe as demais; cada resultado é devolvido.
@@ -149,7 +161,8 @@ public sealed class MultiProviderOrchestrator : IDisposable
 
             var version = string.IsNullOrWhiteSpace(entry.Version) ? null : entry.Version;
             var request = new InstallRequest(new PackageIdentity(entry.ProviderId, entry.PackageId), version);
-            var result = await InstallAsync(request, progress, cancellationToken).ConfigureAwait(false);
+            var result = await InstallAsync(request, progress, cancellationToken,
+                new OperationDescription(entry.Name ?? entry.PackageId, VersionAfter: version)).ConfigureAwait(false);
             results.Add(new BundleItemResult(entry, result));
         }
 
@@ -241,41 +254,66 @@ public sealed class MultiProviderOrchestrator : IDisposable
     private sealed record ProviderOutcome<T>(string ProviderId, IReadOnlyList<T> Items, OperationResult Result);
 
     private async Task<OperationResult> MutateAsync(
-        string action,
-        PackageIdentity identity,
-        Func<IPackageProvider, Task<OperationResult>> work,
+        OperationRun run,
+        Func<IPackageProvider, IProgress<OperationProgress>, CancellationToken, Task<OperationResult>> work,
+        IProgress<OperationProgress>? progress,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(identity);
+        using (run)
+        {
+            OperationStarted?.Invoke(run);
 
-        var resolved = _registry.Resolve(identity.ProviderId);
-        if (!resolved.IsSuccess || resolved.Value is null)
-        {
-            var failed = OperationResult.Fail(resolved.ErrorCode, resolved.Message ?? "Provedor indisponível.");
-            _history.Add(action, identity, failed);
-            return failed;
-        }
+            var resolved = _registry.Resolve(run.Identity.ProviderId);
+            if (!resolved.IsSuccess || resolved.Value is null)
+                return Complete(run, OperationResult.Fail(resolved.ErrorCode, resolved.Message ?? "Provedor indisponível."));
 
-        await _mutationGate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        OperationResult result;
-        try
-        {
-            result = await work(resolved.Value).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            result = OperationResult.CancelledResult();
-        }
-        catch (Exception ex)
-        {
-            result = OperationResult.Fail(OperationErrorCode.Unknown, ex.Message);
-        }
-        finally
-        {
-            _mutationGate.Release();
-        }
+            try
+            {
+                await _mutationGate.WaitAsync(run.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                var cancelled = Complete(run, OperationResult.CancelledResult());
+                cancellationToken.ThrowIfCancellationRequested();
+                return cancelled;
+            }
 
-        _history.Add(action, identity, result);
+            OperationResult result;
+            try
+            {
+                run.Start();
+                result = await work(resolved.Value, new RunProgress(run, progress), run.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (run.Token.IsCancellationRequested)
+            {
+                result = OperationResult.CancelledResult();
+            }
+            catch (Exception ex)
+            {
+                result = OperationResult.Fail(OperationErrorCode.Unknown, ex.Message);
+            }
+            finally
+            {
+                _mutationGate.Release();
+            }
+
+            return Complete(run, result);
+        }
+    }
+
+    private OperationResult Complete(OperationRun run, OperationResult result)
+    {
+        run.Finish(result);
+        _history.Add(run);
         return result;
+    }
+
+    private sealed class RunProgress(OperationRun run, IProgress<OperationProgress>? inner) : IProgress<OperationProgress>
+    {
+        public void Report(OperationProgress value)
+        {
+            run.Report(value);
+            inner?.Report(value);
+        }
     }
 }

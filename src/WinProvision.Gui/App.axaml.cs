@@ -7,6 +7,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using WinProvision.Gui.Features.Bundles;
 using WinProvision.Gui.Features.Discover;
+using WinProvision.Gui.Features.History;
 using WinProvision.Gui.Features.Installed;
 using WinProvision.Gui.Features.Lan;
 using WinProvision.Gui.Features.Logs;
@@ -58,7 +59,11 @@ public partial class App : Application
             var updates = new UpdatesSoftwarePage(new UpdatesPackagesService(orchestrator, ignoredUpdates, iconCache));
             var installed = new InstalledSoftwarePage(new InstalledPackagesService(orchestrator, iconCache));
 
-            var viewModel = new MainWindowViewModel(orchestrator, discover);
+            var viewModel = new MainWindowViewModel(
+                orchestrator,
+                discover,
+                action => Dispatcher.UIThread.Post(action),
+                async () => (await services.Settings.LoadAsync()).Value?.KeepSuccessfulOperations ?? false);
 
             // Coleções (BLOCO-34): abrir, salvar e instalar em lote pelo orquestrador.
             var bundles = new BundlesSoftwarePage(new BundlesService(orchestrator));
@@ -93,7 +98,14 @@ public partial class App : Application
                 new ManagersView { DataContext = managersModel },
                 new LanView { DataContext = lanModel },
                 new LogsView { DataContext = logsModel },
-                settingsView)
+                settingsView,
+                new HistoryView
+                {
+                    DataContext = new HistoryViewModel(
+                        orchestrator.History,
+                        new OperationActions(orchestrator),
+                        action => Dispatcher.UIThread.Post(action)),
+                })
             { DataContext = viewModel };
 
             // Badge de atualizações e carregamento da página ao entrar nela.

@@ -48,7 +48,8 @@ public sealed class DiscoverPackagesService(MultiProviderOrchestrator orchestrat
         ArgumentNullException.ThrowIfNull(package);
         ArgumentNullException.ThrowIfNull(options);
 
-        var result = await orchestrator.InstallAsync(options.ToInstallRequest(package), null, cancellationToken);
+        var result = await orchestrator.InstallAsync(options.ToInstallRequest(package), null, cancellationToken,
+            new OperationDescription(package.Name, VersionAfter: options.Version ?? package.Version));
         return new PackageOperationOutcome(package, result);
     }
 
@@ -63,7 +64,8 @@ public sealed class DiscoverPackagesService(MultiProviderOrchestrator orchestrat
         foreach (var package in packages)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var result = await orchestrator.InstallAsync(new InstallRequest(package.Identity), null, cancellationToken);
+            var result = await orchestrator.InstallAsync(new InstallRequest(package.Identity), null, cancellationToken,
+                new OperationDescription(package.Name, VersionAfter: package.Version));
             outcomes.Add(new PackageOperationOutcome(package, result));
         }
 
