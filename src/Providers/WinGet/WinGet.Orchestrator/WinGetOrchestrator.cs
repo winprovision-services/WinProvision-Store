@@ -21,7 +21,7 @@ namespace WinProvision.Providers.WinGet.Orchestrator;
 /// </list>
 /// Installed-package listings are cached in the shared snapshot and invalidated after every mutation.
 /// </summary>
-public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider, IPackageInstallerDownloader
+public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider, IPackageInstallerDownloader, IPackageLocationProvider
 {
     public const string Id = WinGetCatalog.ProviderId;
 
@@ -96,6 +96,9 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
         bool includeUnknown = false,
         CancellationToken cancellationToken = default) =>
         _inventory.ListUpgradesAsync(includeUnknown, cancellationToken);
+
+    public string? FindInstallLocation(PackageIdentity identity, string name, string version) =>
+        _inventory.ResolveInstallLocation(new InstalledPackage(identity, name, version));
 
     public Task<OperationResult<PackageDetails>> GetDetailsAsync(PackageIdentity identity, CancellationToken cancellationToken = default)
     {

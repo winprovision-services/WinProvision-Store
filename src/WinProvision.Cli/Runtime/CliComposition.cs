@@ -151,12 +151,17 @@ public static class CliComposition
             ? new GitHubReleaseFeed(releaseHttp, releaseUri)
             : new UnconfiguredReleaseFeed();
 
+        // Mesmas regras de ignorar/pular/pausar gravadas pela tela de Atualizações da GUI.
+        var ignoredUpdates = new IgnoredUpdatesStore(Path.Combine(userData, "ignored-updates.json"));
         var packageUpdater = new PackageAutoUpdater(
             packages,
             settings,
             new AutoUpdateHistoryStore(Path.Combine(userData, "autoupdate-history.json")),
             notifications,
-            WindowsInstallerLock.WaitBeforeRetryAsync);
+            WindowsInstallerLock.WaitBeforeRetryAsync,
+            isIgnoredByUser: item => ignoredUpdates.IsIgnored(
+                IgnoredUpdatesStore.KeyFor(item.Identity.ProviderId, item.Identity.Source, item.Identity.PackageId),
+                item.AvailableVersion ?? ""));
         var selfUpdater = new AppSelfUpdater(
             releaseFeed,
             new ReleaseCacheStore(Path.Combine(userData, "update-cache.json")),

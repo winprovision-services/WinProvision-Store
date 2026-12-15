@@ -1,6 +1,7 @@
 // Porte adaptado de UniGetUI.Avalonia.Views.SoftwarePages.SoftwareUpdatesPage — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md.
 // Mesma barra de ferramentas, menu de botão e menu de contexto, ligados ao motor do WinProvision Store.
+using WinProvision.Core.Storage;
 using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
@@ -20,6 +21,11 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
 
     // Item do menu de contexto cujo estado depende do pacote focado. O menu é criado no construtor da base.
     private MenuItem? _menuReleaseNotes;
+    private MenuItem? _menuAsAdmin;
+    private MenuItem? _menuInteractive;
+    private MenuItem? _menuSkipHash;
+    private MenuItem? _menuDownload;
+    private MenuItem? _menuOpenLocation;
     private PackageRow? _releaseNotesPackage;
 
     public UpdatesSoftwarePage(UpdatesPackagesService service) : base(CreateData(service))
@@ -102,9 +108,11 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
     {
         _menuReleaseNotes = Item("Notas da versão", "info_20_regular.svg", () => ShowReleaseNotesAsync(SelectedItem));
 
-        var openLocation = new MenuItem { Header = "Abrir local de instalação", Icon = LoadMenuIcon("folder_open_16_regular.svg"), IsEnabled = false };
-        ToolTip.SetTip(openLocation, "Indisponível: o motor do WinProvision Store ainda não informa o local de instalação.");
-        ToolTip.SetShowOnDisabled(openLocation, true);
+        _menuOpenLocation = Item("Abrir local de instalação", "folder_open_16_regular.svg", () => OpenInstallLocationAsync(SelectedItem));
+        _menuAsAdmin = Item("Atualizar como administrador", Symbols + "shield_20_regular.svg", () => RunUpgradeAsync(Focused(), AsAdmin));
+        _menuInteractive = Item("Atualização interativa", Symbols + "cursor_click_20_regular.svg", () => RunUpgradeAsync(Focused(), Interactive));
+        _menuSkipHash = Item("Ignorar verificação de hash", Symbols + "shield_error_20_regular.svg", () => RunUpgradeAsync(Focused(), SkipHash));
+        _menuDownload = Item("Baixar instalador", Symbols + "arrow_download_20_regular.svg", () => DownloadAsync(Focused()));
 
         var pause = new MenuItem { Header = "Pausar atualizações por", Icon = LoadMenuIcon("clock_20_regular.svg") };
         foreach (var (label, days) in new[]
@@ -133,12 +141,12 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
                 new Separator(),
                 options,
                 Item("Atualização manual", Symbols + "window_console_20_regular.svg", () => ManualUpdateAsync(SelectedItem)),
-                openLocation,
+                _menuOpenLocation,
                 new Separator(),
-                Item("Atualizar como administrador", Symbols + "shield_20_regular.svg", () => RunUpgradeAsync(Focused(), AsAdmin)),
-                Item("Atualização interativa", Symbols + "cursor_click_20_regular.svg", () => RunUpgradeAsync(Focused(), Interactive)),
-                Item("Ignorar verificação de hash", Symbols + "shield_error_20_regular.svg", () => RunUpgradeAsync(Focused(), SkipHash)),
-                Item("Baixar instalador", Symbols + "arrow_download_20_regular.svg", () => DownloadAsync(Focused())),
+                _menuAsAdmin,
+                _menuInteractive,
+                _menuSkipHash,
+                _menuDownload,
                 new Separator(),
                 Item("Desinstalar o pacote e depois atualizar", "arrow_undo_16_regular.svg", () => UninstallThenUpdateAsync(SelectedItem)),
                 Item("Desinstalar pacote", "dismiss_16_regular.svg", () => UninstallAsync(Focused())),
@@ -159,12 +167,33 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
 
     protected override void WhenShowingContextMenu(PackageRow package)
     {
-        if (_menuReleaseNotes is null)
+        if (_menuReleaseNotes is null || _menuAsAdmin is null || _menuInteractive is null
+            || _menuSkipHash is null || _menuDownload is null || _menuOpenLocation is null)
             return;
+
+        // O que cada gerenciador suporta: a Microsoft Store não tem elevação, modo interativo nem hash; só o WinGet baixa.
+        var provider = package.Identity.ProviderId;
+        _menuAsAdmin.IsEnabled = _menuInteractive.IsEnabled = _menuSkipHash.IsEnabled = provider is "winget" or "choco";
+        _menuDownload.IsEnabled = provider == "winget";
+        _menuOpenLocation.IsEnabled = false;
+        _ = UpdateInstallLocationAvailabilityAsync(package);
 
         _releaseNotesPackage = package;
         _menuReleaseNotes.IsEnabled = false;
         _ = UpdateReleaseNotesAvailabilityAsync(package);
+    }
+
+    private async Task UpdateInstallLocationAvailabilityAsync(PackageRow package)
+    {
+        var location = await _service.GetInstallLocationAsync(package);
+        if (_menuOpenLocation is not null && ReferenceEquals(_releaseNotesPackage, package))
+            _menuOpenLocation.IsEnabled = location is not null;
+    }
+
+    private async Task OpenInstallLocationAsync(PackageRow? package)
+    {
+        if (package is not null && await _service.GetInstallLocationAsync(package) is { } folder && Directory.Exists(folder))
+            Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
     }
 
     private async Task UpdateReleaseNotesAvailabilityAsync(PackageRow package)

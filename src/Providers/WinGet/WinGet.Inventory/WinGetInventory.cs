@@ -98,7 +98,8 @@ public sealed class WinGetInventory
         return OperationResults.Ok(WinGetInventoryParser.ParsePins(PositionalTableParser.Parse(command.StandardOutput)));
     }
 
-    private string? ResolveInstallLocation(InstalledPackage package)
+    /// <summary>Install folder from ARP, when an ARP reader was provided.</summary>
+    public string? ResolveInstallLocation(InstalledPackage package)
     {
         if (_arp is null)
             return null;

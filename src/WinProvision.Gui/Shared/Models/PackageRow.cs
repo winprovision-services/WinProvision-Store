@@ -21,6 +21,14 @@ public sealed class PackageSourceLabel(string providerId, string name)
         : $"{ProviderDisplayNames.For(ProviderId)}: {Name}";
 }
 
+/// <summary>Situação da operação em andamento sobre uma linha.</summary>
+public enum PackageRowState
+{
+    Idle,
+    Queued,
+    Processing,
+}
+
 /// <summary>Linha de pacote independente de provedor, montada a partir dos contratos do motor.</summary>
 public sealed class PackageRow
 {
@@ -54,6 +62,24 @@ public sealed class PackageRow
     /// <summary>Caminho do ícone no <c>BoundedIconCache</c>, quando existir; nulo se o ícone ainda não foi obtido.</summary>
     public string? IconPath { get; set; }
 
+    private PackageRowState _state;
+
+    /// <summary>Na fila ou em processamento; a lista mostra o selo correspondente sobre o ícone.</summary>
+    public PackageRowState State
+    {
+        get => _state;
+        set
+        {
+            if (_state == value)
+                return;
+
+            _state = value;
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public event EventHandler? StateChanged;
+
     public string AutomationName => $"{Name}, {Id}, {Version}";
 
     /// <summary>Editor informado pelo provedor na busca; nulo quando não houver.</summary>
@@ -80,6 +106,12 @@ public sealed partial class PackageWrapper : ObservableObject
     public PackageWrapper(PackageRow package)
     {
         Package = package ?? throw new ArgumentNullException(nameof(package));
+        Package.StateChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(TagIconVisible));
+            OnPropertyChanged(nameof(TagSymbolIconPath));
+            OnPropertyChanged(nameof(TagBackdropIconPath));
+        };
     }
 
     public PackageRow Package { get; }
@@ -145,9 +177,16 @@ public sealed partial class PackageWrapper : ObservableObject
 
     public bool HasCustomIcon => false;
 
-    public bool TagIconVisible => false;
+    public bool TagIconVisible => Package.State != PackageRowState.Idle;
 
-    public string TagSymbolIconPath => "";
+    public string TagSymbolIconPath => Package.State switch
+    {
+        PackageRowState.Queued => Symbols + "history_24_regular.svg",
+        PackageRowState.Processing => Symbols + "arrow_sync_circle_24_regular.svg",
+        _ => "",
+    };
 
-    public string TagBackdropIconPath => "";
+    public string TagBackdropIconPath => TagIconVisible ? Symbols + "tag_backdrop.svg" : "";
+
+    private const string Symbols = "avares://WinProvision.Gui/Assets/Symbols/";
 }

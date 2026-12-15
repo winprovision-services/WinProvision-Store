@@ -20,7 +20,8 @@ public sealed class PackageAutoUpdater(
     AutoUpdateHistoryStore history,
     INotificationService? notifications = null,
     Func<CancellationToken, Task>? waitForInstaller = null,
-    TimeProvider? clock = null) : IPackageAutoUpdater, IMaintenanceTaskRunner
+    TimeProvider? clock = null,
+    Func<InstalledPackage, bool>? isIgnoredByUser = null) : IPackageAutoUpdater, IMaintenanceTaskRunner
 {
     public const string NotificationTag = "autoupdate.packages";
 
@@ -51,6 +52,12 @@ public sealed class PackageAutoUpdater(
         {
             cancellationToken.ThrowIfCancellationRequested();
             var identity = item.Identity;
+
+            if (isIgnoredByUser?.Invoke(item) == true)
+            {
+                outcomes.Add(new PackageUpdateOutcome(identity, item.Name, item.InstalledVersion, PackageUpdateStatus.Skipped, "ignorado na tela de Atualizações"));
+                continue;
+            }
 
             if (IsIgnored(ignored, identity))
             {

@@ -22,7 +22,7 @@ namespace WinProvision.Providers.MicrosoftStore.Orchestrator;
 /// </list>
 /// Installed-package listings are cached in the shared snapshot and invalidated after every mutation.
 /// </summary>
-public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider
+public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, IPackageLocationProvider
 {
     public const string Id = StoreIdentity.ProviderId;
 
@@ -86,6 +86,13 @@ public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider
         int limit = 25,
         CancellationToken cancellationToken = default) =>
         _catalog.SearchAsync(query, limit, cancellationToken);
+
+    public string? FindInstallLocation(PackageIdentity identity, string name, string version)
+    {
+        string[] families = StoreIdentity.IsPackageFamilyName(identity.PackageId) ? [identity.PackageId] : [];
+        var location = _appx.Find(families, name, version)?.InstallLocation;
+        return Directory.Exists(location) ? location : null;
+    }
 
     public async Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetInstalledAsync(CancellationToken cancellationToken = default)
     {

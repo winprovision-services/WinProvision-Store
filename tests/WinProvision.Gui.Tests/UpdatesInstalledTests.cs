@@ -1,4 +1,5 @@
 // Testes das páginas Atualizações e Instalados, do store de ignorados e da exportação CSV (BLOCO-33).
+using WinProvision.Core.Storage;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
 using WinProvision.Contracts.Providers;
@@ -189,6 +190,25 @@ public sealed class UpdatesInstalledTests : IDisposable
         await installer.HandleAsync([Update("1.1")]);
 
         Assert.Equal(1, installs);
+
+        await installer.HandleAsync([Update("1.2")]);
+        Assert.Equal(2, installs);
+    }
+
+    [Fact]
+    public async Task UpgradeMarksQueuedRowsAndClearsTheMarkAfterwards()
+    {
+        using var orchestrator = new MultiProviderOrchestrator(RegistryWith(new FakeProvider("fake")));
+        var service = new UpdatesPackagesService(orchestrator, new IgnoredUpdatesStore(Path.Combine(_root, "i.json")), new BoundedIconCache(_root));
+        var row = Update("1.1");
+        var states = new List<PackageRowState>();
+        row.StateChanged += (_, _) => states.Add(row.State);
+
+        await service.UpgradeAsync([row], CancellationToken.None);
+
+        Assert.Equal([PackageRowState.Queued, PackageRowState.Processing, PackageRowState.Idle], states);
+        Assert.False(service.IsBusy);
+        Assert.Null(await service.GetInstallLocationAsync(row));
     }
 
     private static PackageRow Update(string newVersion) =>

@@ -1,5 +1,6 @@
 // Serviço da página Atualizações (BLOCO-33): lista, atualiza e ignora pelo MultiProviderOrchestrator.
 using WinProvision.Contracts.Packages;
+using WinProvision.Core.Storage;
 using WinProvision.Gui.Shared.Models;
 using WinProvision.Orchestration;
 using WinProvision.Platform.Icons;
@@ -25,6 +26,12 @@ public sealed class UpdatesPackagesService(
 
     /// <summary>Última lista carregada, sem filtro de busca; usada por "Atualizar tudo".</summary>
     public IReadOnlyList<PackageRow> LastLoaded => _lastLoaded;
+
+    /// <summary>Há operação em andamento; a verificação periódica espera para não recriar as linhas.</summary>
+    public bool IsBusy => _pending.Count > 0;
+
+    public Task<string?> GetInstallLocationAsync(PackageRow row) =>
+        orchestrator.GetInstallLocationAsync(row.Identity, row.Name, row.Version);
 
     /// <summary>Baixa o instalador do pacote para a pasta escolhida.</summary>
     public Task<WinProvision.Contracts.Operations.OperationResult> DownloadInstallerAsync(
@@ -72,9 +79,20 @@ public sealed class UpdatesPackagesService(
         ArgumentNullException.ThrowIfNull(options);
 
         var request = options with { Version = null };
-        var result = await orchestrator.UpgradeAsync(request.ToInstallRequest(package), null, cancellationToken,
-            new OperationDescription(package.Name, package.Version, package.NewVersion));
-        return new PackageOperationOutcome(package, result);
+        var queued = _pending.Add(package.RowKey);
+        package.State = PackageRowState.Processing;
+        try
+        {
+            var result = await orchestrator.UpgradeAsync(request.ToInstallRequest(package), null, cancellationToken,
+                new OperationDescription(package.Name, package.Version, package.NewVersion));
+            return new PackageOperationOutcome(package, result);
+        }
+        finally
+        {
+            package.State = PackageRowState.Idle;
+            if (queued)
+                _pending.Remove(package.RowKey);
+        }
     }
 
     /// <summary>
@@ -90,6 +108,8 @@ public sealed class UpdatesPackagesService(
 
         var queued = rows.Where(row => _pending.Add(row.RowKey)).ToList();
         var outcomes = new List<PackageOperationOutcome>(queued.Count);
+        foreach (var row in queued)
+            row.State = PackageRowState.Queued;
         try
         {
             foreach (var row in queued)
@@ -98,15 +118,20 @@ public sealed class UpdatesPackagesService(
                 var options = InstallOptionsStore.Load(row) with { Version = null };
                 if (adjust is not null)
                     options = adjust(row, options);
+                row.State = PackageRowState.Processing;
                 var result = await orchestrator.UpgradeAsync(options.ToInstallRequest(row), null, cancellationToken,
                     new OperationDescription(row.Name, row.Version, row.NewVersion));
+                row.State = PackageRowState.Idle;
                 outcomes.Add(new PackageOperationOutcome(row, result));
             }
         }
         finally
         {
             foreach (var row in queued)
+            {
+                row.State = PackageRowState.Idle;
                 _pending.Remove(row.RowKey);
+            }
         }
 
         return outcomes;

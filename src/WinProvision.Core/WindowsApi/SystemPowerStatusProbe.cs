@@ -23,6 +23,9 @@ public sealed class SystemPowerStatusProbe : IPowerStatusProbe
         return OperationResults.Ok(Map(status.ACLineStatus));
     }
 
+    /// <summary>Indica se a economia de bateria do Windows está ligada.</summary>
+    public bool IsBatterySaverOn() => PInvoke.GetSystemPowerStatus(out var status) && status.SystemStatusFlag == 1;
+
     internal static PowerSource Map(byte acLineStatus) => acLineStatus switch
     {
         1 => PowerSource.Ac,

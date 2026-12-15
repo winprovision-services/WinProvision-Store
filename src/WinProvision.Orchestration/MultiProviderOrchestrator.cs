@@ -122,6 +122,12 @@ public sealed class MultiProviderOrchestrator : IDisposable
         return await downloader.DownloadInstallerAsync(identity, directory, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Pasta de instalação do pacote; nulo quando o provedor não sabe informar.</summary>
+    public Task<string?> GetInstallLocationAsync(PackageIdentity identity, string name, string version) =>
+        Task.Run(() => _registry.Resolve(identity.ProviderId).Value is IPackageLocationProvider locator
+            ? locator.FindInstallLocation(identity, name, version)
+            : null);
+
     public Task<OperationResult> InstallAsync(
         InstallRequest request,
         IProgress<OperationProgress>? progress = null,

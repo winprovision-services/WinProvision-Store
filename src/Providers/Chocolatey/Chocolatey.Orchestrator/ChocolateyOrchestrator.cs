@@ -19,7 +19,7 @@ namespace WinProvision.Providers.Chocolatey.Orchestrator;
 /// <item>Installed listings are cached in the shared snapshot and invalidated after every mutation.</item>
 /// </list>
 /// </summary>
-public sealed class ChocolateyOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider
+public sealed class ChocolateyOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider, IPackageLocationProvider
 {
     public const string Id = ChocolateyIdentity.ProviderId;
 
@@ -87,6 +87,17 @@ public sealed class ChocolateyOrchestrator : PackageProviderBase, IPackageProvid
     /// <summary>
     /// <c>choco outdated</c> has no "include unknown" flag, so <paramref name="includeUnknown"/> is accepted and ignored on purpose.
     /// </summary>
+    public string? FindInstallLocation(PackageIdentity identity, string name, string version)
+    {
+        var root = Environment.GetEnvironmentVariable("ChocolateyInstall");
+        if (string.IsNullOrWhiteSpace(root))
+            root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "chocolatey");
+
+        // O id vem de uma listagem; GetFileName impede que ele aponte para fora de lib.
+        var folder = Path.Combine(root, "lib", Path.GetFileName(identity.PackageId));
+        return Directory.Exists(folder) ? folder : null;
+    }
+
     public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(
         bool includeUnknown = false,
         CancellationToken cancellationToken = default) =>

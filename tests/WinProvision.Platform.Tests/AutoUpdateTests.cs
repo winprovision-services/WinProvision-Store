@@ -50,6 +50,19 @@ public sealed class PackageAutoUpdaterTests : IDisposable
     }
 
     [Fact]
+    public async Task SkipsPackagesIgnoredOnTheUpdatesPage()
+    {
+        var provider = new FakeProvider(ProviderIds.WinGet, Upgrade("A.One", "One"), Upgrade("B.Two", "Two"));
+        var updater = BuildUpdater(provider, Enabled(), new FakeNotifications(),
+            isIgnoredByUser: item => item.Identity.PackageId == "A.One");
+
+        var result = await updater.RunAsync();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(["B.Two"], provider.UpgradedIds);
+    }
+
+    [Fact]
     public async Task DoesNothingWhenAutoUpdateIsDisabled()
     {
         var provider = new FakeProvider(ProviderIds.WinGet, Upgrade("Git.Git", "Git"));
@@ -130,7 +143,8 @@ public sealed class PackageAutoUpdaterTests : IDisposable
         ISettingsStore settings,
         INotificationService notifications,
         AutoUpdateHistoryStore? history = null,
-        Func<CancellationToken, Task>? waitForInstaller = null)
+        Func<CancellationToken, Task>? waitForInstaller = null,
+        Func<InstalledPackage, bool>? isIgnoredByUser = null)
     {
         var registry = new ProviderRegistry();
         registry.Register(provider.ProviderId, () => provider);
@@ -140,7 +154,8 @@ public sealed class PackageAutoUpdaterTests : IDisposable
             settings,
             history ?? new AutoUpdateHistoryStore(Path.Combine(_root, "autoupdate-history.json")),
             notifications,
-            waitForInstaller);
+            waitForInstaller,
+            isIgnoredByUser: isIgnoredByUser);
     }
 
     private static FakeSettings Enabled() => new(new AppSettings { AutoUpdate = new AutoUpdateSettings { Enabled = true } });

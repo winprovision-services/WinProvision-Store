@@ -1,5 +1,6 @@
 // Porte adaptado de UniGetUI.Avalonia.Views.DialogPages.ManageIgnoredUpdatesWindow — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md.
+using WinProvision.Core.Storage;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;

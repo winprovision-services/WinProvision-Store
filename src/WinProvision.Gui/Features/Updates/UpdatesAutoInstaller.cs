@@ -7,18 +7,18 @@ using WinProvision.Gui.Shared.Models;
 namespace WinProvision.Gui.Features.Updates;
 
 /// <summary>
-/// Depois de cada verificação: instala sozinho quando <c>autoUpdate.enabled</c> está ligado (uma vez por sessão e fora da
-/// bateria); caso contrário, avisa que há atualizações.
+/// Depois de cada verificação: instala sozinho quando <c>autoUpdate.enabled</c> está ligado (uma tentativa por versão, e
+/// nunca na bateria, na economia de bateria ou em conexão limitada); caso contrário, avisa que há atualizações.
 /// </summary>
 public sealed class UpdatesAutoInstaller(
     ISettingsStore settings,
     Func<List<PackageRow>, Task> install,
-    Func<bool> isOnBattery,
+    Func<bool> shouldDefer,
     INotificationService? notifications = null)
 {
     public const string NotificationTag = "updates.available";
 
-    private bool _installed;
+    private readonly HashSet<string> _attempted = new(StringComparer.Ordinal);
     private string _lastNotified = "";
 
     public async Task HandleAsync(IReadOnlyList<PackageRow> rows)
@@ -30,28 +30,31 @@ public sealed class UpdatesAutoInstaller(
         var loaded = await settings.LoadAsync();
         var config = loaded.IsSuccess ? loaded.Value : null;
 
-        if (config?.AutoUpdate.Enabled == true && !_installed && !isOnBattery())
+        if (config?.AutoUpdate.Enabled == true && !shouldDefer())
         {
             var ignored = new HashSet<string>(config.Packages.IgnoredPackages, StringComparer.OrdinalIgnoreCase);
             var targets = rows
                 .Where(row => !ignored.Contains(row.Id) && !ignored.Contains($"{row.Identity.ProviderId}:{row.Id}"))
+                .Where(row => !_attempted.Contains(Signature(row)))
                 .ToList();
             if (targets.Count > 0)
             {
-                _installed = true;
+                _attempted.UnionWith(targets.Select(Signature));
                 await NotifyAsync("Atualizando pacotes", Describe(targets));
                 await install(targets);
                 return;
             }
         }
 
-        var signature = string.Join('\n', rows.Select(row => row.RowKey + "@" + row.NewVersionString).Order(StringComparer.Ordinal));
+        var signature = string.Join('\n', rows.Select(Signature).Order(StringComparer.Ordinal));
         if (signature == _lastNotified)
             return;
 
         _lastNotified = signature;
         await NotifyAsync("Atualizações disponíveis", Describe(rows));
     }
+
+    private static string Signature(PackageRow row) => row.RowKey + "@" + row.NewVersionString;
 
     private static string Describe(IReadOnlyList<PackageRow> rows) =>
         rows.Count == 1 ? rows[0].Name : $"{rows.Count} pacotes: {string.Join(", ", rows.Take(3).Select(row => row.Name))}";

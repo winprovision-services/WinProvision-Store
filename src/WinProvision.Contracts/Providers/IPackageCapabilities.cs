@@ -35,3 +35,10 @@ public interface IPackageInstallerDownloader
 {
     Task<OperationResult> DownloadInstallerAsync(PackageIdentity identity, string directory, CancellationToken cancellationToken = default);
 }
+
+/// <summary>Optional capability: resolves the folder where an installed package lives.</summary>
+public interface IPackageLocationProvider
+{
+    /// <summary>Existing install folder, or null when it cannot be determined. May read the registry: call off the UI thread.</summary>
+    string? FindInstallLocation(PackageIdentity identity, string name, string version);
+}

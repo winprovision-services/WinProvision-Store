@@ -20,6 +20,7 @@ using WinProvision.Gui.Shared.Dialogs;
 using WinProvision.Gui.Shared.Styles;
 using WinProvision.Gui.Shell;
 using WinProvision.Composition;
+using WinProvision.Core.Storage;
 using WinProvision.Orchestration;
 using WinProvision.Platform.Icons;
 
@@ -56,11 +57,12 @@ public partial class App : Application
             // Atualizações (BLOCO-33): ignorar uma versão grava em ignored-updates.json, ao lado do cache de ícones.
             var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision");
             var ignoredUpdates = new IgnoredUpdatesStore(Path.Combine(appData, "ignored-updates.json"));
-            var updates = new UpdatesSoftwarePage(new UpdatesPackagesService(orchestrator, ignoredUpdates, iconCache));
+            var updatesService = new UpdatesPackagesService(orchestrator, ignoredUpdates, iconCache);
+            var updates = new UpdatesSoftwarePage(updatesService);
             var installed = new InstalledSoftwarePage(new InstalledPackagesService(orchestrator, iconCache));
 
             var autoInstaller = new UpdatesAutoInstaller(
-                services.Settings, updates.UpdatePackagesAsync, services.IsOnBattery, services.Notifications);
+                services.Settings, updates.UpdatePackagesAsync, services.DeferAutoUpdates, services.Notifications);
             updates.PackagesLoaded += rows => _ = autoInstaller.HandleAsync(rows);
 
             var viewModel = new MainWindowViewModel(
@@ -141,6 +143,14 @@ public partial class App : Application
             desktop.MainWindow = window;
             // Como no UniGetUI, a verificação de atualizações começa junto com o app (e alimenta o badge).
             window.Opened += (_, _) => updates.ViewModel.TriggerReload();
+            // E se repete de hora em hora (intervalo padrão do UniGetUI), sem interromper uma operação em andamento.
+            var updatesTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(1) };
+            updatesTimer.Tick += (_, _) =>
+            {
+                if (!updatesService.IsBusy && !updates.ViewModel.IsLoading)
+                    updates.ViewModel.TriggerReload();
+            };
+            updatesTimer.Start();
             desktop.ShutdownRequested += (_, _) =>
             {
                 lanModel.Dispose();

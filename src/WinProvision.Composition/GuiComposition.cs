@@ -59,7 +59,7 @@ public sealed record GuiServices(
     ICloudBackupService CloudBackup,
     string CliExecutablePath,
     INotificationService Notifications,
-    Func<bool> IsOnBattery);
+    Func<bool> DeferAutoUpdates);
 
 /// <summary>
 /// Raiz de composição da GUI. Espelha <c>CliComposition</c>: cada motor é criado sob demanda (<see cref="Lazy{T}"/>), e o
@@ -198,7 +198,20 @@ public static class GuiComposition
                 environment,
                 new UserNotificationStateProbe(),
                 new ShellNotificationSink(TimeSpan.FromSeconds(8))),
-            () => new SystemPowerStatusProbe().Query() is { IsSuccess: true, Value: PowerSource.Battery });
+            ShouldDeferAutoUpdates);
+    }
+
+    /// <summary>Como no UniGetUI: não instala sozinho na bateria, na economia de bateria ou em conexão limitada.</summary>
+    private static bool ShouldDeferAutoUpdates()
+    {
+        var power = new SystemPowerStatusProbe();
+        if (power.Query() is { IsSuccess: true, Value: PowerSource.Battery } || power.IsBatterySaverOn())
+            return true;
+
+        var cost = Windows.Networking.Connectivity.NetworkInformation.GetInternetConnectionProfile()?.GetConnectionCost();
+        return cost is not null && cost.NetworkCostType
+            is Windows.Networking.Connectivity.NetworkCostType.Fixed
+            or Windows.Networking.Connectivity.NetworkCostType.Variable;
     }
 
     /// <summary>

@@ -1,4 +1,5 @@
 // Testes das opções de instalação, da página Coleções e dos diálogos de dados (BLOCO-34), com provedor falso.
+using WinProvision.Core.Storage;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
 using WinProvision.Contracts.Providers;
