@@ -56,6 +56,15 @@ public static class CliHelp
           winprovision lan pull <arquivo|sha256> --from <peer|ip[:porta]> [--out <pasta>] [--pin <pin>] [--json]
           Cache LAN antes da internet nos downloads: winprovision config set lan.enabled true (desligado por padrão).
 
+        Office (Office Deployment Tool oficial da Microsoft):
+          winprovision office install --product <id> [opções] [--json]
+          winprovision office download --product <id> --out <pasta> [opções] [--json]
+          winprovision office export-xml --product <id> --out <arquivo.xml> [opções]
+          Opções: [--arch 64|32] [--channel <c>] [--lang pt-br,en-us,MatchOS] [--exclude <app1,app2>] [--remove-msi] [--no-updates]
+          Produtos: O365ProPlusRetail, ProPlus2024Volume, ProPlus2021Volume, HomeBusiness2024Retail, VisioPro2024Volume, ProjectPro2024Volume.
+          Apps: Word, Excel, PowerPoint, Outlook, OneNote, Access, Publisher, Teams, OneDrive.
+          install e download exigem --odt-url <https> --odt-sha256 <hash> (ou WINPROVISION_ODT_URL e WINPROVISION_ODT_SHA256).
+
         Diagnóstico e motores:
           winprovision doctor [--json]
           winprovision logs list [--json]

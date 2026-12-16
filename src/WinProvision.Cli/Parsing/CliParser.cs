@@ -1,6 +1,7 @@
 using System.Globalization;
 using WinProvision.Contracts.Diagnostics;
 using WinProvision.Platform.Scheduler;
+using WinProvision.Providers.Provisioning.Office;
 
 namespace WinProvision.Cli.Parsing;
 
@@ -43,13 +44,14 @@ public static class CliParser
     {
         "source", "query", "limit", "version", "scope", "override", "provider", "name", "url", "phase", "level", "lines",
         "interval", "file", "to", "from", "out", "dir", "port", "pin",
+        "product", "arch", "channel", "lang", "exclude", "odt-url", "odt-sha256",
     };
 
     private static readonly HashSet<string> FlagOptions = new(StringComparer.Ordinal)
     {
         "exact", "versions", "json", "all", "include-unknown", "silent", "interactive", "force",
         "include-versions", "ignore-unavailable", "ignore-versions", "continue-on-error", "background",
-        "check", "apply", "pat",
+        "check", "apply", "pat", "remove-msi", "no-updates",
     };
 
     private static readonly Dictionary<string, string[]> AllowedOptions = new(StringComparer.Ordinal)
@@ -74,6 +76,7 @@ public static class CliParser
         ["self-update"] = ["check", "apply", "json"],
         ["backup"] = ["name", "json"],
         ["lan"] = ["to", "from", "out", "dir", "port", "pin", "json"],
+        ["office"] = ["product", "arch", "channel", "lang", "exclude", "remove-msi", "no-updates", "out", "odt-url", "odt-sha256", "json"],
     };
 
     private static readonly string[] LogLevelValues = ["debug", "info", "warning", "error"];
@@ -349,15 +352,69 @@ public static class CliParser
                 throw new CliUsageException("--pin deve ter entre 4 e 16 caracteres.");
         }
 
+        if (verb == "office")
+        {
+            if (rest.Count == 0)
+                throw new CliUsageException("informe a ação do Office: install, download ou export-xml.");
+
+            subcommand = rest[0];
+            rest.RemoveAt(0);
+            if (subcommand is not ("install" or "download" or "export-xml"))
+                throw new CliUsageException($"ação do Office desconhecida: '{subcommand}'. Use install, download ou export-xml.");
+
+            Exactly($"office {subcommand}", rest, 0, string.Empty);
+
+            if (!options.ContainsKey("product"))
+                throw new CliUsageException($"'office {subcommand}' exige --product <id>.");
+
+            if (subcommand == "install" && options.ContainsKey("out"))
+                throw new CliUsageException("--out não se aplica a 'office install'.");
+
+            if (subcommand != "install" && !options.ContainsKey("out"))
+                throw new CliUsageException($"'office {subcommand}' exige --out.");
+
+            if (subcommand == "export-xml" && (options.ContainsKey("odt-url") || options.ContainsKey("odt-sha256")))
+                throw new CliUsageException("'office export-xml' não baixa o ODT: remova --odt-url e --odt-sha256.");
+
+            if (options.TryGetValue("arch", out var arch))
+                RequireOneOf("--arch", arch, ["64", "32"]);
+
+            RequireList(options, "lang", OfficeCatalog.Languages, strict: false);
+            RequireList(options, "exclude", OfficeCatalog.Apps, strict: true);
+        }
+
         if (verb == "self-update" && options.ContainsKey("check") && options.ContainsKey("apply"))
             throw new CliUsageException("--check e --apply são mutuamente exclusivos.");
 
         // 'schedule', 'backup', 'lan' e 'config'/'logs' validam a aridade por ação acima.
-        if (verb is not ("schedule" or "backup" or "lan"))
+        if (verb is not ("schedule" or "backup" or "lan" or "office"))
             ValidateArity(verb, rest, options);
 
         return new CliArguments(verb, subcommand, rest.AsReadOnly(), options);
     }
+
+    /// <summary>Valida uma lista separada por vírgulas. <paramref name="strict"/> restringe aos valores conhecidos.</summary>
+    private static void RequireList(Dictionary<string, string?> options, string name, IReadOnlyList<string> known, bool strict)
+    {
+        if (!options.TryGetValue(name, out var value))
+            return;
+
+        var items = SplitList(value!);
+        if (items.Length == 0)
+            throw new CliUsageException($"a opção --{name} não pode ficar vazia.");
+
+        if (!strict)
+            return;
+
+        foreach (var item in items)
+        {
+            if (!known.Contains(item, StringComparer.OrdinalIgnoreCase))
+                throw new CliUsageException($"valor inválido para --{name}: '{item}'. Valores aceitos: {string.Join(", ", known)}.");
+        }
+    }
+
+    public static string[] SplitList(string value) =>
+        value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     private static void RequireMaintenanceTask(string name)
     {
