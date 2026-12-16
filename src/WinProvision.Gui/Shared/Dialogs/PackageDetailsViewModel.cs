@@ -28,7 +28,7 @@ public sealed partial class PackageDetailsViewModel : ObservableObject
         Role = actions.Role;
         MainActionLabel = Role switch
         {
-            PackageDetailsRole.Update when !string.IsNullOrWhiteSpace(package.NewVersion) => "Atualizar para a versão " + package.NewVersion,
+            PackageDetailsRole.Update when !string.IsNullOrWhiteSpace(package.NewVersion) && package.NewVersion != "Unknown" => "Atualizar para a versão " + package.NewVersion,
             PackageDetailsRole.Update => "Atualizar",
             PackageDetailsRole.Uninstall => "Desinstalar",
             _ => "Instalar",
@@ -81,9 +81,9 @@ public sealed partial class PackageDetailsViewModel : ObservableObject
 
     public string VersionDisplay => Role switch
     {
-        PackageDetailsRole.Update when !string.IsNullOrWhiteSpace(Package.NewVersion) => Package.Version + " ➤ " + Package.NewVersion,
-        PackageDetailsRole.Install => Details?.Version ?? Package.Version,
-        _ => Package.Version,
+        PackageDetailsRole.Update when Package.NewVersionDisplay.Length > 0 => Package.VersionDisplay + " ➤ " + Package.NewVersionDisplay,
+        PackageDetailsRole.Install => string.IsNullOrWhiteSpace(Details?.Version) ? Package.VersionDisplay : Details.Version,
+        _ => Package.VersionDisplay,
     };
 
     public string LabelInstallationOptions => "Opções de instalação";

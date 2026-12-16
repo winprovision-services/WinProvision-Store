@@ -182,7 +182,7 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
 
         var upgrade = Upgradable(package);
         _menuUpdate.IsEnabled = upgrade is not null;
-        _menuUpdate.Header = upgrade is null ? "Atualizar" : $"Atualizar para a versão {upgrade.NewVersion}";
+        _menuUpdate.Header = upgrade?.NewVersion is null or "Unknown" ? "Atualizar" : $"Atualizar para a versão {upgrade.NewVersion}";
         _menuUpdateAsAdmin.IsEnabled = upgrade is not null && SupportsAdmin(package);
 
         _menuIgnoreUpdates.Header = IsIgnored(package)

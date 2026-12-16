@@ -56,6 +56,25 @@ public sealed class PackageRow
 
     public string NewVersionString => NewVersion ?? "";
 
+    /// <summary>A Store só informa a versão depois de instalado; o texto abaixo ocupa o lugar dela.</summary>
+    public const string AvailableOnceInstalled = "Disponível após a instalação";
+
+    public const string LatestVersion = "Última";
+
+    /// <summary>Pacote da Microsoft Store, pelo provedor próprio ou pela fonte <c>msstore</c> do WinGet.</summary>
+    public bool IsFromStore => Identity.ProviderId == WinProvision.Orchestration.ProviderIds.MicrosoftStore
+        || string.Equals(Identity.Source, "msstore", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Texto exibido quando um pacote da Store vem sem versão; a <see cref="Version"/> em si não muda.</summary>
+    public string? VersionPlaceholder { get; init; }
+
+    public string VersionDisplay => IsFromStore && VersionPlaceholder is { } text && IsUnknown(Version) ? text : Version;
+
+    public string NewVersionDisplay => IsFromStore && IsUnknown(NewVersion) ? LatestVersion : NewVersionString;
+
+    private static bool IsUnknown(string? version) =>
+        string.IsNullOrWhiteSpace(version) || version.Equals("Unknown", StringComparison.OrdinalIgnoreCase);
+
     public PackageSourceLabel Source { get; }
 
     /// <summary>Chave estável para deduplicação e reconciliação de linhas.</summary>
@@ -82,7 +101,7 @@ public sealed class PackageRow
 
     public event EventHandler? StateChanged;
 
-    public string AutomationName => $"{Name}, {Id}, {Version}";
+    public string AutomationName => $"{Name}, {Id}, {VersionDisplay}";
 
     /// <summary>Editor informado pelo provedor na busca; nulo quando não houver.</summary>
     public string? Publisher { get; init; }
@@ -93,6 +112,7 @@ public sealed class PackageRow
     public static PackageRow FromSearch(PackageSearchResult result) =>
         new(result.Identity, result.Name, result.Version)
         {
+            VersionPlaceholder = AvailableOnceInstalled,
             Publisher = result.Publisher,
             Description = result.Description,
         };
@@ -131,15 +151,17 @@ public sealed partial class PackageWrapper : ObservableObject
 
     public string PackageName => Package.Name;
 
-    public string CardVersionString => Package.Version;
+    public string CardVersionString => Package.VersionDisplay;
 
-    public string VersionComboString => Package.Version;
+    public string VersionComboString => Package.VersionDisplay;
 
-    public string VersionAutomationName => Package.Version;
+    public string VersionAutomationName => Package.VersionDisplay;
 
-    public string NewVersionAutomationName => Package.NewVersionString;
+    public string NewVersionAutomationName => Package.NewVersionDisplay;
 
-    public bool ShowsNewVersionIcon => Package.NewVersion is not null;
+    public string NewVersionComboString => Package.NewVersionDisplay;
+
+    public bool ShowsNewVersionIcon => Package.NewVersionDisplay.Length > 0;
 
     public bool ShowsReinstallIcon => false;
 
@@ -147,7 +169,7 @@ public sealed partial class PackageWrapper : ObservableObject
 
     public string ReinstallTooltip => "";
 
-    public string InstalledVersionTooltip => Package.Version;
+    public string InstalledVersionTooltip => Package.VersionDisplay;
 
     public bool InstalledVersionIsUnverified => false;
 

@@ -88,7 +88,10 @@ public sealed class BundlesService(MultiProviderOrchestrator orchestrator)
         foreach (var entry in pending.Bundle.Entries)
         {
             var row = new PackageRow(new PackageIdentity(entry.ProviderId, entry.PackageId, entry.Source),
-                entry.Name ?? entry.PackageId, entry.Version ?? "");
+                entry.Name ?? entry.PackageId, entry.Version ?? "")
+            {
+                VersionPlaceholder = PackageRow.LatestVersion,
+            };
             Append(new Item(row, ParseOptions(entry.InstallationOptions), entry.Updates));
         }
 
@@ -112,7 +115,10 @@ public sealed class BundlesService(MultiProviderOrchestrator orchestrator)
         var added = false;
         foreach (var source in rows)
         {
-            var copy = new PackageRow(source.Identity, source.Name, source.Version);
+            var copy = new PackageRow(source.Identity, source.Name, source.Version)
+            {
+                VersionPlaceholder = PackageRow.LatestVersion,
+            };
             // Programa só do registro do Windows não pode ser reinstalado: fica listado como incompatível.
             var local = copy.Identity.ProviderId == "winget" && copy.Identity.Source is null;
             var item = new Item(copy, ToJson(InstallOptionsStore.Load(copy), []), null)
