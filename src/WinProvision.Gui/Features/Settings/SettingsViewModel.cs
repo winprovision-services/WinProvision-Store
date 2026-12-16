@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Scheduling;
 using WinProvision.Contracts.Settings;
+using WinProvision.Core.Elevation;
 using WinProvision.Platform.CloudBackup;
 
 namespace WinProvision.Gui.Features.Settings;
@@ -89,6 +90,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly Func<string, Task<bool>> _confirm;
     private readonly Action<Action> _onUiThread;
     private string? _loadedClientId;
+    private readonly IElevationCache? _elevationCache;
     private readonly SemaphoreSlim _saveGate = new(1, 1);
     private bool _autoSave;
 
@@ -98,6 +100,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(SelectedLevel), nameof(LogMaxMegabytesText), nameof(LogBackupCountText), nameof(LanEnabled),
         nameof(ClearSuccessfulOperations), nameof(AutoUpdateEnabled), nameof(AutoUpdateIntervalText),
         nameof(ReleaseApiUrlText), nameof(GitHubClientIdText),
+        nameof(ProhibitElevation), nameof(CacheAdminOnce), nameof(CacheAdminPerBatch),
     ];
 
     /// <param name="settings">Preferências gerais (validadas na gravação).</param>
@@ -112,8 +115,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         ISchedulerService scheduler,
         string cliExecutablePath,
         Func<string, Task<bool>> confirm,
-        Action<Action>? onUiThread = null)
+        Action<Action>? onUiThread = null,
+        IElevationCache? elevationCache = null)
     {
+        _elevationCache = elevationCache;
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _cloud = cloud ?? throw new ArgumentNullException(nameof(cloud));
         _scheduler = scheduler ?? throw new ArgumentNullException(nameof(scheduler));
@@ -139,6 +144,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                 "Envia configurações, perfis e lista de pacotes ao Gist privado.", ToggleScheduleAsync),
         ];
 
+        ReleaseElevationCacheCommand = new AsyncRelayCommand(ReleaseElevationCacheAsync);
         LoadCommand = new AsyncRelayCommand(() => LoadAsync(), () => !IsBusy);
         SaveCommand = new AsyncRelayCommand(() => SaveAsync(), () => !IsBusy);
         LoginWithTokenCommand = new AsyncRelayCommand(() => LoginWithTokenAsync(), () => !IsBusy);
@@ -229,6 +235,34 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Limpa do painel as operações bem-sucedidas após 5 segundos.</summary>
     [ObservableProperty]
     private bool _clearSuccessfulOperations = true;
+
+    // ── Direitos de administrador ─────────────────────────────────────────
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsElevationAllowed))]
+    private bool _prohibitElevation;
+
+    [ObservableProperty]
+    private bool _cacheAdminOnce;
+
+    [ObservableProperty]
+    private bool _cacheAdminPerBatch;
+
+    /// <summary>Os cartões de cache só valem quando a elevação não está proibida.</summary>
+    public bool IsElevationAllowed => !ProhibitElevation;
+
+    public IAsyncRelayCommand ReleaseElevationCacheCommand { get; }
+
+    private async Task ReleaseElevationCacheAsync()
+    {
+        if (_elevationCache is null)
+            return;
+
+        var result = await _elevationCache.ReleaseAsync();
+        StatusMessage = result.IsSuccess
+            ? "A permissão guardada foi encerrada."
+            : result.Message ?? "Não foi possível encerrar a permissão guardada.";
+    }
 
     // ── Atualizações ──────────────────────────────────────────────────────
 
@@ -341,6 +375,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         LanEnabled = settings.Lan.Enabled;
         ClearSuccessfulOperations = !settings.KeepSuccessfulOperations;
 
+        ProhibitElevation = settings.Elevation.Prohibited;
+        CacheAdminOnce = settings.Elevation.CacheOnce;
+        CacheAdminPerBatch = settings.Elevation.CachePerBatch;
+
         AutoUpdateEnabled = settings.AutoUpdate.Enabled;
         AutoUpdateIntervalText = settings.AutoUpdate.IntervalHours.ToString(System.Globalization.CultureInfo.InvariantCulture);
         ReleaseApiUrlText = settings.AutoUpdate.ReleaseApiUrl ?? string.Empty;
@@ -446,6 +484,12 @@ public sealed partial class SettingsViewModel : ObservableObject
                 Logs = baseline.Logs with { MaxMegabytes = maxMegabytes, BackupCount = backupCount },
                 Lan = baseline.Lan with { Enabled = LanEnabled },
                 KeepSuccessfulOperations = !ClearSuccessfulOperations,
+                Elevation = baseline.Elevation with
+                {
+                    Prohibited = ProhibitElevation,
+                    CacheOnce = CacheAdminOnce,
+                    CachePerBatch = CacheAdminPerBatch,
+                },
                 AutoUpdate = baseline.AutoUpdate with
                 {
                     Enabled = AutoUpdateEnabled,
@@ -464,6 +508,10 @@ public sealed partial class SettingsViewModel : ObservableObject
                 StatusMessage = saved.Message ?? "Configurações recusadas pela validação.";
                 return saved;
             }
+
+            // Regras novas: a permissão guardada com as antigas é encerrada.
+            if (baseline.Elevation != updated.Elevation && _elevationCache is not null)
+                await _elevationCache.ReleaseAsync(cancellationToken);
 
             RestartRequired = !string.Equals(_loadedClientId, updated.CloudBackup.GitHubClientId, StringComparison.Ordinal);
             StatusMessage = RestartRequired

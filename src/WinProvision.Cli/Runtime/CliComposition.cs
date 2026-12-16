@@ -54,13 +54,15 @@ public static class CliComposition
         ArgumentException.ThrowIfNullOrWhiteSpace(appDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(executablePath);
 
-        var processRunner = new ProcessRunner();
         var toolsRoot = Path.Combine(appDirectory, "Tools");
         var tools = new ToolRegistry(toolsRoot);
 
         var userData = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision");
         var settings = new JsonSettingsStore(Path.Combine(userData, "settings.json"));
+        var environment = new ExecutionEnvironment();
+        var elevationModule = ElevationModule.Create(environment, tools, settings, () => Environment.UserInteractive);
+        var processRunner = elevationModule.ProcessRunner;
 
         // LAN (BLOCO-27): cache de instaladores consultado pelo download só quando lan.enabled está ligado.
         var lanIdentity = LanNodeIdentity.Create(Environment.MachineName, "WinProvision");
@@ -70,13 +72,12 @@ public static class CliComposition
         var lanCache = new LanPeerCache(settings, lanRegistry, lanClient, ct => lan.DiscoverAsync(ct));
 
         var downloads = new DownloadService(tools, processRunner, lanCache: lanCache);
-        var environment = new ExecutionEnvironment();
         var registryService = new WindowsRegistryService();
 
         // WinGet
         var winGetFiles = new SystemWinGetFileProbe();
         var winGetClient = new WinGetClient(processRunner, tools, winGetFiles);
-        var elevation = new GsudoElevationService(environment, tools, () => Environment.UserInteractive);
+        var elevation = elevationModule.Elevation;
         var winGet = new Lazy<WinGetOrchestrator>(() => new WinGetOrchestrator(
             winGetClient,
             new WinGetBootstrap(
@@ -128,7 +129,7 @@ public static class CliComposition
         var provisioning = new ProvisioningOrchestrator(
             new SystemTweakEngine(registryService),
             new AppxCleanupService(processRunner),
-            new OfficeInstaller(downloads, processRunner),
+            new OfficeInstaller(downloads, processRunner, elevation: elevationModule.Elevation),
             registryService,
             paths: null,
             packages: new ProfilePackageApplier(packages));

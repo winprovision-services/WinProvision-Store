@@ -168,3 +168,10 @@ em `src/WinProvision.Gui/Features/Settings/` e `src/WinProvision.Gui/Shared/Cont
 Porte adaptado de `ManagersHomepage`, `PackageManagerPage` e `SourceManagerCard` — Copyright (c) 2025 Martí Climent — MIT License.
 Arquivos: `src/WinProvision.Gui/Features/Managers/`, `src/WinProvision.Gui/Shared/Models/ManagerPreferencesStore.cs`.
 Ícones: Microsoft Fluent UI System Icons (MIT).
+
+## BLOCO-46 — WinProvision Elevator (módulos de elevação)
+
+Comportamento adaptado de **UniGetUI** (MIT) — Copyright (c) 2025 Martí Climent: cache de permissão do elevador
+(`UniGetUI.Core.Tools/Tools.cs`), modo "piped" quando o Windows recusa a troca de token
+(`ElevatorTokenSwitchFallback.cs`), proibição de elevação e tela "Direitos de administrador".
+Arquivos: `src/WinProvision.Core/Elevation/**`. O binário é o fork MIT do **gsudo** (Gerardo Grignoli) em `Tools/gsudo`.

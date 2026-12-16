@@ -55,6 +55,7 @@ public sealed record GuiServices(
     ILogReader Logs,
     IDiagnosticsExporter Diagnostics,
     ISettingsStore Settings,
+    IElevationCache ElevationCache,
     ISchedulerService Scheduler,
     ICloudBackupService CloudBackup,
     string CliExecutablePath,
@@ -71,21 +72,23 @@ public static class GuiComposition
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(appDirectory);
 
-        var processRunner = new ProcessRunner();
         var toolsRoot = Path.Combine(appDirectory, "Tools");
         var tools = new ToolRegistry(toolsRoot);
-        var downloads = new DownloadService(tools, processRunner);
+        var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision");
+        var settings = new JsonSettingsStore(Path.Combine(userData, "settings.json"));
         var environment = new ExecutionEnvironment();
+        var elevationModule = ElevationModule.Create(environment, tools, settings, () => Environment.UserInteractive);
+        var processRunner = elevationModule.ProcessRunner;
+        var elevation = elevationModule.Elevation;
+        var downloads = new DownloadService(tools, processRunner);
         var registryService = new WindowsRegistryService();
 
-        var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision");
         var logDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "WinProvision", "Logs");
 
         // WinGet
         var winGetFiles = new SystemWinGetFileProbe();
         var winGetClient = new WinGetClient(processRunner, tools, winGetFiles);
-        var elevation = new GsudoElevationService(environment, tools, () => Environment.UserInteractive);
         var winGet = new Lazy<WinGetOrchestrator>(() => new WinGetOrchestrator(
             winGetClient,
             new WinGetBootstrap(
@@ -139,7 +142,7 @@ public static class GuiComposition
         var provisioning = new ProvisioningOrchestrator(
             new SystemTweakEngine(registryService),
             new AppxCleanupService(processRunner),
-            new OfficeInstaller(downloads, processRunner),
+            new OfficeInstaller(downloads, processRunner, elevation: elevation),
             registryService,
             paths: null,
             packages: new ProfilePackageApplier(packages));
@@ -151,7 +154,6 @@ public static class GuiComposition
         var lan = new LanDistributionService(lanIdentity, lanRegistry, lanClient, Path.Combine(userData, "lan"));
 
         // Configurações (BLOCO-36): mesmas preferências e segredos da CLI, lidos de %LOCALAPPDATA%\WinProvision.
-        var settings = new JsonSettingsStore(Path.Combine(userData, "settings.json"));
 
         // Agendador: registra/remove tarefas no Task Scheduler apontando para o winprovision.exe ao lado da GUI.
         // A GUI só habilita/desabilita tarefas; a execução em si é do processo da CLI, então não há runners aqui.
@@ -190,6 +192,7 @@ public static class GuiComposition
             new LogReaderService(logDirectory),
             new DiagnosticsBundleExporter(logDirectory, toolsRoot),
             settings,
+            elevationModule.Cache,
             scheduler,
             cloudBackup,
             cliExecutable,

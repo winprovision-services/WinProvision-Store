@@ -24,6 +24,8 @@ public sealed record AppSettings
 
     public LanSettings Lan { get; set; } = new();
 
+    public ElevationSettings Elevation { get; set; } = new();
+
     /// <summary>
     /// Mantém no painel as operações bem-sucedidas. Desligado, elas somem após 5 segundos (padrão do UniGetUI).
     /// </summary>

@@ -108,7 +108,8 @@ public partial class App : Application
                 services.Scheduler,
                 services.CliExecutablePath,
                 message => MessageDialog.ShowAsync(settingsView, "Restaurar backup", message, "Restaurar"),
-                action => Dispatcher.UIThread.Post(action));
+                action => Dispatcher.UIThread.Post(action),
+                services.ElevationCache);
             settingsView.DataContext = settingsModel;
             settingsView.ManagersRequested += () =>
                 viewModel.SelectedNav = viewModel.NavItems.Concat(viewModel.MoreNavItems).First(item => item.Key == "Managers");

@@ -1,6 +1,7 @@
 using System.Xml.Linq;
 using WinProvision.Contracts.Download;
 using WinProvision.Contracts.Operations;
+using WinProvision.Core.Elevation;
 using WinProvision.Core.Process;
 
 namespace WinProvision.Providers.Provisioning.Office;
@@ -78,7 +79,8 @@ public static class OfficeConfigurationBuilder
 public sealed class OfficeInstaller(
     IDownloadService downloads,
     IProcessRunner processRunner,
-    string? workRootDirectory = null)
+    string? workRootDirectory = null,
+    IElevationService? elevation = null)
 {
     private static readonly TimeSpan InstallTimeout = TimeSpan.FromHours(2);
     private static readonly TimeSpan ExtractTimeout = TimeSpan.FromMinutes(5);
@@ -125,20 +127,22 @@ public sealed class OfficeInstaller(
                 return download;
 
             progress?.Report(new OperationProgress("office-extract", Message: "Extraindo o ODT."));
-            var extract = await _processRunner.RunAsync(
-                    new ProcessRunOptions(odtExe, [$"/extract:{extractDir}", "/quiet"], Timeout: ExtractTimeout),
-                    cancellationToken)
+            var extract = await RunElevatedAsync(
+                    odtExe, [$"/extract:{extractDir}", "/quiet"], ExtractTimeout, cancellationToken)
                 .ConfigureAwait(false);
-            if (extract.TimedOut || extract.ExitCode != 0)
-                return Native(extract, "Falha ao extrair o ODT.");
+            if (extract.Value is null)
+                return OperationResult.Fail(extract.ErrorCode, extract.Message ?? "Elevação exigida.");
+            if (extract.Value.TimedOut || extract.Value.ExitCode != 0)
+                return Native(extract.Value, "Falha ao extrair o ODT.");
 
             progress?.Report(new OperationProgress("office-install", Message: "Instalando o Office (silencioso)."));
-            var setup = await _processRunner.RunAsync(
-                    new ProcessRunOptions(Path.Combine(extractDir, "setup.exe"), ["/configure", configPath], Timeout: InstallTimeout),
-                    cancellationToken)
+            var setup = await RunElevatedAsync(
+                    Path.Combine(extractDir, "setup.exe"), ["/configure", configPath], InstallTimeout, cancellationToken)
                 .ConfigureAwait(false);
-            if (setup.TimedOut || setup.ExitCode != 0)
-                return Native(setup, "O ODT retornou erro durante a instalação do Office.");
+            if (setup.Value is null)
+                return OperationResult.Fail(setup.ErrorCode, setup.Message ?? "Elevação exigida.");
+            if (setup.Value.TimedOut || setup.Value.ExitCode != 0)
+                return Native(setup.Value, "O ODT retornou erro durante a instalação do Office.");
 
             return OperationResult.Ok("Office instalado.");
         }
@@ -146,6 +150,23 @@ public sealed class OfficeInstaller(
         {
             TryDeleteDirectory(workDir);
         }
+    }
+
+    private async Task<OperationResult<ProcessRunResult>> RunElevatedAsync(
+        string fileName, IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        if (elevation is not null)
+        {
+            var prepared = await elevation.PrepareAsync(fileName, arguments, cancellationToken).ConfigureAwait(false);
+            if (prepared.Value is null)
+                return OperationResults.Fail<ProcessRunResult>(prepared.ErrorCode, prepared.Message ?? "Elevação exigida.");
+            (fileName, arguments) = (prepared.Value.FileName, prepared.Value.Arguments);
+        }
+
+        var run = await _processRunner
+            .RunAsync(new ProcessRunOptions(fileName, arguments, Timeout: timeout), cancellationToken)
+            .ConfigureAwait(false);
+        return OperationResults.Ok(run);
     }
 
     private static OperationResult Native(ProcessRunResult run, string message) =>

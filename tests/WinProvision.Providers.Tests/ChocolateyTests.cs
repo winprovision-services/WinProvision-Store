@@ -93,7 +93,7 @@ public sealed class ChocolateyTests
         var bootstrap = new ChocolateyBootstrap(client, files, env, downloads ?? new FakeDownloadService(_ => OperationResult.Ok()), package);
         var catalog = new ChocolateyCatalog(client, new NuGetLiteClient(new HttpClient()));
         var inventory = new ChocolateyInventory(client);
-        var installer = new ChocolateyInstaller(client, new GsudoElevationService(env, tools, () => interactive));
+        var installer = new ChocolateyInstaller(client, new WinProvisionElevationService(env, tools, () => interactive, new FixedElevationPolicy(), new ElevationCache(runner)));
         var orchestrator = new ChocolateyOrchestrator(bootstrap, catalog, inventory, installer);
         return new Components(client, bootstrap, catalog, inventory, installer, orchestrator);
     }
@@ -383,4 +383,9 @@ public sealed class ChocolateyTests
         Assert.Equal(OperationErrorCode.InvalidArgument, result.ErrorCode);
         Assert.Empty(runner.Calls);
     }
+}
+
+internal sealed class FixedElevationPolicy : IElevationPolicyProvider
+{
+    public Task<ElevationPolicy> GetAsync(CancellationToken cancellationToken = default) => Task.FromResult(new ElevationPolicy());
 }

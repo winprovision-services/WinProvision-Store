@@ -274,7 +274,10 @@ public sealed class WinGetInstaller
         if (removeData && action is WinGetInstallAction.Uninstall)
             arguments = [.. arguments, "--purge"];
 
-        if (elevated)
+        // Machine-scope packages need admin rights: ask through the WinProvision Elevator up front, so the installer
+        // never raises its own UAC prompt.
+        var wrapped = false;
+        if (elevated || (scope == PackageScope.Machine && _elevation is not null))
         {
             if (_elevation is null)
                 return OperationResult.ElevationRequired("A elevação não está disponível nesta execução.");
@@ -285,7 +288,9 @@ public sealed class WinGetInstaller
 
             executable = prepared.Value.FileName;
             arguments = prepared.Value.Arguments;
+            wrapped = true;
         }
+
         progress?.Report(new OperationProgress(Stage, Message: $"{VerbPresentOf(action)} {identity.PackageId}..."));
 
         void Forward(string line)
@@ -308,7 +313,18 @@ public sealed class WinGetInstaller
                 continue;
             }
 
-            return MapOutcome(action, exitCode, identity.PackageId);
+            var outcome = MapOutcome(action, exitCode, identity.PackageId);
+            if (outcome.Status != OperationStatus.RequiresElevation || wrapped || _elevation is null)
+                return outcome;
+
+            // WinGet asked for administrator rights: repeat once through the elevator.
+            var retry = await _elevation.PrepareAsync(executable, arguments, cancellationToken).ConfigureAwait(false);
+            if (retry.Value is null)
+                return OperationResult.Fail(retry.ErrorCode, retry.Message ?? "Falha ao elevar.");
+            if (retry.Value.FileName == executable)
+                return outcome;
+
+            (executable, arguments, wrapped) = (retry.Value.FileName, retry.Value.Arguments, true);
         }
     }
 
