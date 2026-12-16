@@ -273,7 +273,7 @@ public sealed class WinGetInstallerOrchestratorTests
 
         var result = uninstall
             ? await orchestrator.UninstallAsync(new UninstallRequest(Git))
-            : await orchestrator.UpgradeAsync(new InstallRequest(Git));
+            : await orchestrator.UpgradeAsync(new InstallRequest(Git, Scope: PackageScope.Machine));
 
         Assert.True(result.IsSuccess, result.Message);
         var mutation = runner.Calls[^1];

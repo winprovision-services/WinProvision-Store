@@ -157,7 +157,7 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
     {
         ArgumentNullException.ThrowIfNull(request);
         return Manual(update ? WinGetInstallAction.Upgrade : WinGetInstallAction.Install, request.Identity,
-            request.Scope, request.Silent, request.Version, request.CustomArguments, request.Force,
+            update ? PackageScope.Default : request.Scope, request.Silent, request.Version, request.CustomArguments, request.Force,
             extra: WinGetInstaller.OptionArguments(request));
     }
 
@@ -217,8 +217,9 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
         if (executable.Value is null)
             return FailFrom(executable);
 
-        var scoped = request with { Scope = ResolveScope(request.Scope) };
-        if (scoped.Scope == PackageScope.Default && await IsMachineWideAsync(request.Identity, cancellationToken).ConfigureAwait(false))
+        // Nunca "--scope" ao atualizar: o filtro esconde a cópia instalada no outro escopo (APPINSTALLER_CLI_ERROR_NO_APPLICATIONS_FOUND).
+        var scoped = request with { Scope = PackageScope.Default };
+        if (await IsMachineWideAsync(request.Identity, cancellationToken).ConfigureAwait(false))
             scoped = scoped with { RunElevated = true };
         return Complete(await _installer.UpgradeAsync(scoped, executable.Value, progress, cancellationToken).ConfigureAwait(false));
     }
