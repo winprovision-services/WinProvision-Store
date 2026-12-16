@@ -1,0 +1,121 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Extensions.AgentSkills"
+             xmlns:ext="using:WinProvision.Extensions.AgentSkills"
+             x:Class="WinProvision.Gui.Features.Extensions.AgentSkills.AgentSkillsView"
+             x:DataType="vm:AgentSkillsViewModel">
+
+  <Grid RowDefinitions="Auto,*,Auto">
+    <TextBlock Grid.Row="0" Text="Agent Skills" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,8"/>
+
+    <TabControl Grid.Row="1">
+      <TabItem Header="Skills">
+        <Grid RowDefinitions="Auto,Auto,Auto,*" IsEnabled="{Binding !IsBusy}">
+          <Grid Grid.Row="0" ColumnDefinitions="*,Auto,220,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+            <TextBox Text="{Binding SourceInput}" PlaceholderText="Fonte: dono/repositório, URL git ou índice HTTPS"/>
+            <Button Grid.Column="1" Content="Adicionar fonte" Command="{Binding AddSourceCommand}"/>
+            <ComboBox Grid.Column="2" ItemsSource="{Binding Sources}" SelectedItem="{Binding SelectedSource}"
+                      PlaceholderText="Fontes" HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="ext:SkillSourceLocator">
+                  <TextBlock Text="{Binding Name}"/>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Grid.Column="3" Content="Remover fonte" Command="{Binding RemoveSourceCommand}"/>
+          </Grid>
+
+          <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
+            <TextBox Text="{Binding Query}" PlaceholderText="Filtrar ao descobrir (opcional)"/>
+            <Button Grid.Column="1" Classes="accent" Content="Descobrir" Command="{Binding DiscoverCommand}"/>
+            <Button Grid.Column="2" Content="Instaladas" Command="{Binding ListInstalledCommand}"/>
+            <Button Grid.Column="3" Content="Atualizações" Command="{Binding CheckUpdatesCommand}"/>
+            <CheckBox Grid.Column="4" Content="Buscar no skills.sh" IsChecked="{Binding PublicCatalog}"/>
+          </Grid>
+
+          <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+            <Button Content="Visualizar" Command="{Binding PreviewSkillCommand}"/>
+            <Button Content="Instalar" Command="{Binding InstallCommand}"/>
+            <Button Content="Atualizar" Command="{Binding UpdateSkillCommand}"/>
+            <Button Content="Remover" Command="{Binding RemoveSkillCommand}"/>
+          </StackPanel>
+
+          <Grid Grid.Row="3" ColumnDefinitions="*,*" ColumnSpacing="8">
+            <ListBox ItemsSource="{Binding Skills}" SelectedItem="{Binding SelectedSkill}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="ext:SkillItem">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Name}"/>
+                    <TextBlock Text="{Binding Provenance}" FontSize="12" Opacity="0.65"/>
+                    <TextBlock Text="{Binding Description}" FontSize="12" Opacity="0.65" MaxLines="2" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBox Grid.Column="1" Text="{Binding Preview}" IsReadOnly="True" AcceptsReturn="True"
+                     TextWrapping="Wrap" PlaceholderText="SKILL.md da skill selecionada"/>
+          </Grid>
+        </Grid>
+      </TabItem>
+
+      <TabItem Header="Plugins">
+        <Grid RowDefinitions="Auto,Auto,*,Auto,120" IsEnabled="{Binding !IsBusy}">
+          <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+            <ComboBox ItemsSource="{Binding Providers}" SelectedItem="{Binding Provider}" MinWidth="200">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="ext:IAgentPluginService">
+                  <TextBlock Text="{Binding Name}"/>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Classes="accent" Content="Carregar" Command="{Binding LoadPluginsCommand}"/>
+          </StackPanel>
+
+          <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+            <Button Content="Instalar" Command="{Binding PluginActionCommand}" CommandParameter="Install"/>
+            <Button Content="Atualizar" Command="{Binding PluginActionCommand}" CommandParameter="Update"/>
+            <Button Content="Ativar/desativar" Command="{Binding PluginActionCommand}" CommandParameter="Enable"/>
+            <Button Content="Desinstalar" Command="{Binding PluginActionCommand}" CommandParameter="Uninstall"/>
+          </StackPanel>
+
+          <ListBox Grid.Row="2" ItemsSource="{Binding Plugins}" SelectedItem="{Binding SelectedPlugin}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="ext:AgentPluginItem">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Id}"/>
+                    <TextBlock Text="{Binding Description}" FontSize="12" Opacity="0.65" MaxLines="2" TextWrapping="Wrap"/>
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="12" VerticalAlignment="Center"/>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,8">
+            <TextBox Text="{Binding MarketplaceInput}" PlaceholderText="Marketplace: dono/repositório ou URL"/>
+            <Button Grid.Column="1" Content="Adicionar marketplace" Command="{Binding AddMarketplaceCommand}"/>
+            <Button Grid.Column="2" Content="Remover marketplace" Command="{Binding RemoveMarketplaceCommand}"/>
+          </Grid>
+
+          <ListBox Grid.Row="4" ItemsSource="{Binding Marketplaces}" SelectedItem="{Binding SelectedMarketplace}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="ext:AgentPluginMarketplace">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <TextBlock Text="{Binding Name}"/>
+                  <TextBlock Text="{Binding Source}" FontSize="12" Opacity="0.65" VerticalAlignment="Center"/>
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Grid>
+      </TabItem>
+    </TabControl>
+
+    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="80" VerticalAlignment="Center"/>
+      <Button Content="Cancelar" IsVisible="{Binding IsBusy}" Command="{Binding CancelCommand}"/>
+      <TextBlock Text="{Binding StatusMessage}" Opacity="0.75" MaxWidth="700" TextWrapping="Wrap" VerticalAlignment="Center"/>
+    </StackPanel>
+  </Grid>
+</UserControl>

@@ -9,9 +9,13 @@
     <Project Path="src/WinProvision.Gui/WinProvision.Gui.csproj" />
   </Folder>
   <Folder Name="/src/Extensions/">
+    <Project Path="src/Extensions/Extensions.AgentSkills/Extensions.AgentSkills.csproj" />
     <Project Path="src/Extensions/Extensions.Drivers/Extensions.Drivers.csproj" />
     <Project Path="src/Extensions/Extensions.GitRepositories/Extensions.GitRepositories.csproj" />
     <Project Path="src/Extensions/Extensions.WindowsUpdate/Extensions.WindowsUpdate.csproj" />
+  </Folder>
+  <Folder Name="/src/Vendor/">
+    <Project Path="src/Vendor/Devolutions.AgentSkills/Devolutions.AgentSkills.csproj" />
   </Folder>
   <Folder Name="/src/Platform/">
     <Project Path="src/Platform/Platform.Settings/Platform.Settings.csproj" />

@@ -1,0 +1,15 @@
+<!-- Cópia sem alterações de UniGetUI.AgentSkills (Devolutions, MIT). Ver LICENSE nesta pasta e THIRD-PARTY-NOTICES.md. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Devolutions.AgentSkills</AssemblyName>
+    <RootNamespace>Skills</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- Código de terceiros: os analisadores de estilo do WinProvision não se aplicam; os de AOT/trim continuam. -->
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+</Project>

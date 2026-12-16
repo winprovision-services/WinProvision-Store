@@ -37,6 +37,8 @@
     <ItemGroup>
         <ProjectReference Include="..\WinProvision.Orchestration\WinProvision.Orchestration.csproj" />
         <ProjectReference Include="..\WinProvision.Composition\WinProvision.Composition.csproj" />
+        <!-- Tipos da extensão Agent Skills; a composição cria os serviços. -->
+        <ProjectReference Include="..\Extensions\Extensions.AgentSkills\Extensions.AgentSkills.csproj" />
         <ProjectReference Include="..\Platform\Platform.Icons\Platform.Icons.csproj" />
         <ProjectReference Include="..\Platform\Platform.InstallOptions\Platform.InstallOptions.csproj" />
         <!-- Tipos de resultado do backup em nuvem (BLOCO-36). A composição, não a GUI, cria o serviço. -->

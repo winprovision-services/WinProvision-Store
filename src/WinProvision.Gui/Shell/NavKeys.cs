@@ -15,5 +15,6 @@ public static class NavKeys
     public const string History = "History";
     public const string WindowsUpdate = "WindowsUpdate";
     public const string Drivers = "Drivers";
+    public const string AgentSkills = "AgentSkills";
     public const string GitRepositories = "GitRepositories";
 }

@@ -52,6 +52,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             // Extensões (BLOCO-63).
             new NavItem(NavKeys.WindowsUpdate, "Windows Update", Symbol("arrow_sync_circle_24_regular.svg"), "BLOCO-63"),
             new NavItem(NavKeys.Drivers, "Drivers", Symbol("phone_desktop_24_regular.svg"), "BLOCO-63"),
+            new NavItem(NavKeys.AgentSkills, "Agent Skills", Symbol("document_24_regular.svg"), "BLOCO-64"),
             new NavItem(NavKeys.GitRepositories, "Repositórios Git", Symbol("box_arrow_up_24_regular.svg"), "BLOCO-63"),
         ]);
         FooterNavItems = new ObservableCollection<NavItem>(
@@ -130,6 +131,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsHistorySelected))]
     [NotifyPropertyChangedFor(nameof(IsWindowsUpdateSelected))]
     [NotifyPropertyChangedFor(nameof(IsDriversSelected))]
+    [NotifyPropertyChangedFor(nameof(IsAgentSkillsSelected))]
     [NotifyPropertyChangedFor(nameof(IsGitRepositoriesSelected))]
     [NotifyPropertyChangedFor(nameof(GlobalSearchPlaceholder))]
     [NotifyPropertyChangedFor(nameof(IsPlaceholderSelected))]
@@ -198,6 +200,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool IsWindowsUpdateSelected => SelectedNav.Key == NavKeys.WindowsUpdate;
 
+    public bool IsAgentSkillsSelected => SelectedNav.Key == NavKeys.AgentSkills;
+
     public bool IsDriversSelected => SelectedNav.Key == NavKeys.Drivers;
 
     public bool IsGitRepositoriesSelected => SelectedNav.Key == NavKeys.GitRepositories;
@@ -205,7 +209,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Páginas ainda não portadas mostram o texto de planejamento no lugar do conteúdo.</summary>
     public bool IsPlaceholderSelected => !(IsDiscoverSelected || IsUpdatesSelected || IsInstalledSelected || IsBundlesSelected
         || IsProvisioningSelected || IsManagersSelected || IsLanSelected || IsLogsSelected || IsSettingsSelected
-        || IsHistorySelected || IsWindowsUpdateSelected || IsDriversSelected || IsGitRepositoriesSelected);
+        || IsHistorySelected || IsWindowsUpdateSelected || IsDriversSelected || IsAgentSkillsSelected || IsGitRepositoriesSelected);
 
     /// <summary>Atualiza o badge da seção Atualizações com a quantidade de atualizações pendentes.</summary>
     public void SetUpdatesCount(int count) => Item(NavKeys.Updates).BadgeCount = count;

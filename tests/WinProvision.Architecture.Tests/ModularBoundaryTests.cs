@@ -223,7 +223,9 @@ public sealed class ModularBoundaryTests
         {
             var refs = GetProjectReferences(csproj).Select(Path.GetFileNameWithoutExtension);
             Assert.All(refs, r => Assert.True(
-                r is "WinProvision.Contracts" or "WinProvision.Core",
+                r is "WinProvision.Contracts" or "WinProvision.Core"
+                    // Biblioteca de terceiros sem dependências do WinProvision.
+                    || (r == "Devolutions.AgentSkills" && csproj.EndsWith("Extensions.AgentSkills.csproj", StringComparison.Ordinal)),
                 $"Extension '{Path.GetFileNameWithoutExtension(csproj)}' cannot reference '{r}'."));
         }
     }

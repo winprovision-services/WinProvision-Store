@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>WinProvision.Extensions.AgentSkills</AssemblyName>
+    <RootNamespace>WinProvision.Extensions.AgentSkills</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- Código portado: mantido próximo ao original para acompanhar correções. -->
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\WinProvision.Contracts\WinProvision.Contracts.csproj" />
+    <ProjectReference Include="..\..\WinProvision.Core\WinProvision.Core.csproj" />
+    <ProjectReference Include="..\..\Vendor\Devolutions.AgentSkills\Devolutions.AgentSkills.csproj" />
+  </ItemGroup>
+</Project>

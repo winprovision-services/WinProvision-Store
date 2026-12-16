@@ -15,6 +15,11 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
     - `src/WinProvision.Contracts/Extensions/GitContracts.cs` ← `UniGetUI.Extensions.GitRepositories/GitModels.cs`.
     - `src/WinProvision.Core/WindowsUpdate/WindowsUpdateAgent.cs`, `src/WinProvision.Contracts/Extensions/WindowsUpdateContracts.cs` e `src/Extensions/Extensions.Drivers/` ← `UniGetUI.Extensions.Drivers/` (scripts WUA e modelos).
 
+  - **Agent Skills (BLOCO-64)**:
+    - `src/Vendor/Devolutions.AgentSkills/` ← `UniGetUI.AgentSkills` (Devolutions, MIT), sem alterações; ver `LICENSE` na pasta.
+    - `src/Extensions/Extensions.AgentSkills/` ← `UniGetUI.Extensions.AgentSkills/`, com cabeçalho de atribuição; `Translations.cs` vem de `Languages/lang_pt_BR.json`.
+    - Dependência nova: **YamlDotNet** (MIT — Copyright (c) Antoine Aubry e colaboradores).
+
   - **Arquivos portados (BLOCO-01)**, com cabeçalho de atribuição no topo de cada arquivo:
     - `src/WinProvision.Core/WindowsApi/WindowsInstallerLock.cs` ← `UniGetUI.PackageEngine.Managers.WinGet/Helpers/WindowsInstallerLock.cs`.
     - `src/WinProvision.Core/Storage/ArpRegistryReader.cs` ← `UniGetUI.PackageEngine.PackageManagerClasses/Manager/Helpers/ArpRegistryHelper.cs`.

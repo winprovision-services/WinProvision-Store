@@ -11,6 +11,7 @@ using WinProvision.Gui.Features.Notifications;
 using WinProvision.Gui.Features.Manual;
 using WinProvision.Gui.Features.Bundles;
 using WinProvision.Gui.Features.Discover;
+using WinProvision.Gui.Features.Extensions.AgentSkills;
 using WinProvision.Gui.Features.Extensions.Git;
 using WinProvision.Gui.Features.Extensions.Updates;
 using WinProvision.Gui.Features.History;
@@ -179,6 +180,11 @@ public partial class App : Application
                 (title, message) => MessageDialog.ShowAsync(gitView, title, message, "Remover"));
             gitView.DataContext = gitModel;
 
+            var skillsView = new AgentSkillsView();
+            var skillsModel = new AgentSkillsViewModel(services.AgentSkills, services.AgentPlugins,
+                (title, message, button) => MessageDialog.ShowAsync(skillsView, title, message, button));
+            skillsView.DataContext = skillsModel;
+
             var window = new MainWindow(
                 discover,
                 updates,
@@ -198,7 +204,8 @@ public partial class App : Application
                 },
             new WindowsUpdatesView { DataContext = windowsUpdateModel },
             new WindowsUpdatesView { DataContext = driversModel },
-            gitView)
+            gitView,
+                    skillsView)
             { DataContext = viewModel };
 
             // BLOCO-53: consumo só durante o processamento (memória liberada ao terminar, EcoQoS se minimizado).
@@ -209,6 +216,7 @@ public partial class App : Application
             governor.Watch(windowsUpdateModel, () => windowsUpdateModel.IsBusy);
             governor.Watch(driversModel, () => driversModel.IsBusy);
             governor.Watch(gitModel, () => gitModel.IsBusy);
+            governor.Watch(skillsModel, () => skillsModel.IsBusy);
             governor.Watch(lanModel, () => lanModel.IsBusy || lanModel.IsServing);
             governor.Watch(logsModel, () => logsModel.IsBusy);
             governor.Watch(managersModel, () => managersModel.IsBusy);
@@ -245,6 +253,9 @@ public partial class App : Application
                     case NavKeys.Managers:
                         managersView.ShowHome();
                         _ = managersModel.RefreshAsync();
+                        break;
+                    case NavKeys.AgentSkills:
+                        skillsModel.LoadSources();
                         break;
                     case NavKeys.GitRepositories:
                         _ = gitModel.EnsureLoadedAsync();

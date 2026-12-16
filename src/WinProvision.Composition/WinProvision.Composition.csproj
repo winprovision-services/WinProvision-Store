@@ -12,6 +12,7 @@
     <ProjectReference Include="..\WinProvision.Contracts\WinProvision.Contracts.csproj" />
     <ProjectReference Include="..\WinProvision.Core\WinProvision.Core.csproj" />
     <ProjectReference Include="..\WinProvision.Orchestration\WinProvision.Orchestration.csproj" />
+    <ProjectReference Include="..\Extensions\Extensions.AgentSkills\Extensions.AgentSkills.csproj" />
     <ProjectReference Include="..\Extensions\Extensions.Drivers\Extensions.Drivers.csproj" />
     <ProjectReference Include="..\Extensions\Extensions.GitRepositories\Extensions.GitRepositories.csproj" />
     <ProjectReference Include="..\Extensions\Extensions.WindowsUpdate\Extensions.WindowsUpdate.csproj" />
