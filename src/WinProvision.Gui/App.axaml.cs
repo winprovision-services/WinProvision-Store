@@ -352,7 +352,7 @@ public partial class App : Application
                         _ = managersModel.RefreshAsync();
                         break;
                     case NavKeys.AgentSkills:
-                        skillsModel.LoadSources();
+                        _ = skillsModel.LoadAsync();
                         break;
                     case NavKeys.GitRepositories:
                         _ = gitModel.EnsureLoadedAsync();

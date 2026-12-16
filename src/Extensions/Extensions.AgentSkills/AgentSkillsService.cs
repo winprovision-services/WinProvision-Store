@@ -11,7 +11,7 @@ public sealed record SourceAddResult(SkillSourceLocator Source, bool Added);
 
 public sealed record SkillItem(string Id, string Description, SkillSourceLocator? Source,
     string Version = "latest", string? NewVersion = null, IReadOnlyList<string>? Agents = null,
-    bool IsInstalled = false, bool HasUpdate = false)
+    bool IsInstalled = false, bool HasUpdate = false, string? Path = null, string? DeclaredVersion = null)
 {
     public string Name => CoreTools.FormatAsName(Id);
     public string SourceName => Source?.Name ?? CoreTools.Translate("Local");
@@ -250,7 +250,23 @@ public sealed class AgentSkillsService
     public IReadOnlyList<SkillItem> ListInstalled(CancellationToken token = default) =>
         _backend.GetInstalledSkills(token).Select(skill => new SkillItem(skill.Name, skill.Description,
             SkillSourceLocator.ForInstalled(skill), skill.IsTracked ? ShortHash(skill.Hash) : UntrackedVersion,
-            Agents: skill.Agents)).ToArray();
+            Agents: skill.Agents, Path: skill.Path, DeclaredVersion: ReadDeclaredVersion(skill.Path))).ToArray();
+
+    /// <summary>Campo <c>version</c> do cabeçalho do SKILL.md, quando a skill declara um.</summary>
+    internal static string? ReadDeclaredVersion(string directory)
+    {
+        try
+        {
+            string file = System.IO.Path.Combine(directory, "SKILL.md");
+            if (!File.Exists(file)) return null;
+            foreach (var line in File.ReadLines(file).Skip(1).TakeWhile(line => line.Trim() != "---").Take(40))
+                if (line.TrimStart().StartsWith("version:", StringComparison.Ordinal))
+                    return line[(line.IndexOf(':') + 1)..].Trim().Trim('"', '\'') is { Length: > 0 } version ? version : null;
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        return null;
+    }
 
     public IReadOnlyList<SkillItem> CheckUpdates(IProgress<string>? progress = null, CancellationToken token = default, bool refresh = true)
     {

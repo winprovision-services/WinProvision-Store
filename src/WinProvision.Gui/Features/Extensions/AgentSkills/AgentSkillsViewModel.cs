@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Extensions.AgentSkills;
@@ -27,30 +28,48 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
         _provider = providers.Count > 0 ? providers[0] : null;
         Title = "Agent Skills";
         SearchPlaceholder = "Pesquisar skills e plugins";
-        StatusMessage = "Nada é consultado até você pedir.";
-        Actions.Add(new("Instaladas", ListInstalledCommand));
-        Actions.Add(new("Atualizações", CheckUpdatesCommand));
-        Actions.Add(new("Descobrir", DiscoverCommand, IsPrimary: true));
+        const string symbols = IconRoot + "Symbols/";
+        Actions.Add(new("Adicionar fonte", ShowAddSourceCommand, icon: symbols + "add_20_regular.svg"));
+        Actions.Add(new("Sincronizar skills", SyncCommand, IsPrimary: true, icon: symbols + "arrow_sync_20_regular.svg"));
         AddFilters(
-            new("Skills", item => item.Source is SkillItem),
+            new("Instaladas", item => item.Source is SkillItem { IsInstalled: true }),
+            new("Descobrir", item => item.Source is SkillItem { IsInstalled: false }),
+            new("Fontes", item => item.Source is SkillSourceLocator),
             new("Plugins", item => item.Source is AgentPluginItem),
             new("Marketplaces", item => item.Source is AgentPluginMarketplace));
+        Tabs = [.. Filters.Take(3)];
+        MenuActions.Add(new("Plugins dos agentes", new RelayCommand(() => SelectFilter(Filters[3]))));
+        MenuActions.Add(new("Marketplaces", new RelayCommand(() => SelectFilter(Filters[4]))));
         _itemAction = new AsyncRelayCommand<ExtensionItemViewModel>(ItemActionAsync);
     }
 
     private readonly AsyncRelayCommand<ExtensionItemViewModel> _itemAction;
 
-    public bool IsSkillsTab => FilterIndex == 0;
+    /// <summary>As três pílulas visíveis; plugins e marketplaces ficam na engrenagem.</summary>
+    public IReadOnlyList<ExtensionFilterTab> Tabs { get; }
 
-    public bool IsPluginsTab => FilterIndex == 1;
+    public bool IsDiscoverTab => FilterIndex == 1;
 
-    public bool IsMarketplacesTab => FilterIndex == 2;
+    public bool IsSourcesTab => FilterIndex == 2;
+
+    public bool IsPluginsTab => FilterIndex == 3;
+
+    public bool IsMarketplacesTab => FilterIndex == 4;
+
+    public bool IsProviderTab => IsPluginsTab || IsMarketplacesTab;
+
+    public string Summary => $"{Installed.Count} {(Installed.Count == 1 ? "skill instalada" : "skills instaladas")} • Destino: {SkillRow.Destination}";
 
     protected override void OnFilterChanged()
     {
-        OnPropertyChanged(nameof(IsSkillsTab));
+        OnPropertyChanged(nameof(IsDiscoverTab));
+        OnPropertyChanged(nameof(IsSourcesTab));
         OnPropertyChanged(nameof(IsPluginsTab));
         OnPropertyChanged(nameof(IsMarketplacesTab));
+        OnPropertyChanged(nameof(IsProviderTab));
+        // Abrir "Descobrir" pela primeira vez já busca nas fontes.
+        if (IsDiscoverTab && Skills.Count == 0 && Sources.Count > 0 && !IsBusy)
+            DiscoverCommand.Execute(null);
     }
 
     protected override void OnCurrentSelected(ExtensionItemViewModel item)
@@ -71,20 +90,22 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
 
     private void Publish()
     {
-        const string skillIcon = IconRoot + "Icons/fluent/mcp/document_20_regular.svg";
         const string pluginIcon = IconRoot + "Icons/fluent/mcp/apps_20_regular.svg";
         const string marketIcon = IconRoot + "Icons/fluent/mcp/globe_20_regular.svg";
+        var installedIds = Installed.Select(skill => skill.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         SetItems(
         [
-            .. Skills.Select(skill => new ExtensionItemViewModel
+            .. Installed.Select(skill => Row(_updates.TryGetValue(skill.Id, out var update)
+                ? skill with { HasUpdate = true, Version = update.Version, NewVersion = update.NewVersion }
+                : skill)),
+            .. Skills.Where(skill => !installedIds.Contains(skill.Id)).Select(Row),
+            .. Sources.Select(source => new ExtensionItemViewModel
             {
-                Source = skill,
-                Icon = skillIcon,
-                Title = skill.Name,
-                Subtitle = $"{skill.Provenance} — {skill.Description}",
-                StatusText = skill.HasUpdate ? "Atualização" : skill.IsInstalled ? "Instalada" : "",
-                StatusTone = skill.HasUpdate ? StatusBadgeSeverity.Warning : StatusBadgeSeverity.Success,
-                ActionLabel = skill.HasUpdate ? "Atualizar" : skill.IsInstalled ? "Remover" : "Instalar",
+                Source = source,
+                Icon = marketIcon,
+                Title = source.Name,
+                Subtitle = source.Url.AbsoluteUri,
+                ActionLabel = "Remover",
                 ItemActionCommand = _itemAction,
             }),
             .. Plugins.Select(plugin => new ExtensionItemViewModel
@@ -108,6 +129,26 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
                 ItemActionCommand = _itemAction,
             }),
         ]);
+        OnPropertyChanged(nameof(Summary));
+    }
+
+    private SkillRow Row(SkillItem skill) => new(skill)
+    {
+        ItemActionCommand = _itemAction,
+        OpenFolderCommand = new RelayCommand(() => OpenFolder(skill)),
+        RemoveCommand = new AsyncRelayCommand(() =>
+        {
+            SelectedSkill = skill;
+            return RemoveSkillAsync();
+        }),
+    };
+
+    private void OpenFolder(SkillItem skill)
+    {
+        if (skill.Path is { } path && Directory.Exists(path))
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        else
+            StatusMessage = $"Pasta de {skill.Id} não encontrada.";
     }
 
     private Task ItemActionAsync(ExtensionItemViewModel? item)
@@ -122,10 +163,16 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
             SkillItem { IsInstalled: true } => RemoveSkillAsync(),
             SkillItem => InstallAsync(),
             AgentPluginItem plugin => PluginActionAsync(plugin.IsInstalled ? "Uninstall" : "Install"),
+            SkillSourceLocator source => RemoveSource(source),
             _ => RemoveMarketplaceAsync(),
         };
     }
 
+    private readonly Dictionary<string, SkillItem> _updates = new(StringComparer.OrdinalIgnoreCase);
+
+    public ObservableCollection<SkillItem> Installed { get; } = [];
+
+    /// <summary>Resultado da última busca em "Descobrir".</summary>
     public ObservableCollection<SkillItem> Skills { get; } = [];
 
     public ObservableCollection<SkillSourceLocator> Sources { get; } = [];
@@ -164,12 +211,28 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
         }
     }
 
-    /// <summary>Lê só a lista local de fontes.</summary>
-    public void LoadSources()
+    /// <summary>Lê só o que está no disco: fontes e skills instaladas. Nada vai à rede.</summary>
+    public Task LoadAsync() => RunAsync(async (_, token) =>
+    {
+        LoadSources();
+        await ReloadInstalledAsync(token);
+    });
+
+    private void LoadSources()
     {
         Sources.Clear();
         foreach (var source in AgentSkillsService.GetConfiguredSources())
             Sources.Add(source);
+        Publish();
+    }
+
+    private async Task ReloadInstalledAsync(CancellationToken token)
+    {
+        var installed = await Task.Run(() => _service.ListInstalled(token), token);
+        Installed.Clear();
+        foreach (var skill in installed.OrderBy(skill => skill.Id, StringComparer.OrdinalIgnoreCase))
+            Installed.Add(skill with { IsInstalled = true });
+        Publish();
     }
 
     partial void OnSelectedSkillChanged(SkillItem? value) => Preview = "";
@@ -185,47 +248,54 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
     private void Cancel() => _operation?.Cancel();
 
     [RelayCommand]
+    private void ShowAddSource() => SelectFilter(Filters[2]);
+
+    [RelayCommand]
     private Task AddSourceAsync() => RunAsync(async (progress, token) =>
     {
         var result = await _service.AddSourceAsync(SourceInput, progress, token);
+        Skills.Clear();
         LoadSources();
         SourceInput = "";
         StatusMessage = result.Added ? $"Fonte {result.Source.Name} adicionada." : $"{result.Source.Name} já estava na lista.";
     });
 
-    [RelayCommand]
-    private void RemoveSource()
+    private async Task RemoveSource(SkillSourceLocator source)
     {
-        if (SelectedSource is not { } source)
+        if (IsBusy || !await _confirm("Remover fonte", $"Remover a fonte {source.Name}? As skills instaladas continuam.", "Remover"))
             return;
 
         _service.RemoveSource(source);
+        Skills.Clear();
         LoadSources();
-        StatusMessage = $"Fonte {source.Name} removida. As skills instaladas continuam.";
+        StatusMessage = $"Fonte {source.Name} removida.";
     }
 
     [RelayCommand]
     private Task DiscoverAsync() => RunAsync(async (progress, token) =>
-        Show(await Task.Run(() => _service.Search(Query.Trim(), progress, token, filterSources: Query.Trim().Length > 0), token),
-            "skill(s) disponível(is)"));
-
-    [RelayCommand]
-    private Task ListInstalledAsync() => RunAsync(async (_, token) =>
-        Show(await Task.Run(() => _service.ListInstalled(token), token), "skill(s) instalada(s)", installed: true));
-
-    [RelayCommand]
-    private Task CheckUpdatesAsync() => RunAsync(async (progress, token) =>
-        Show(await Task.Run(() => _service.CheckUpdates(progress, token), token), "atualização(ões)", update: true));
-
-    private void Show(IReadOnlyList<SkillItem> items, string noun, bool installed = false, bool update = false)
     {
+        var found = await Task.Run(() => _service.Search(Query.Trim(), progress, token, filterSources: Query.Trim().Length > 0), token);
         SelectedSkill = null;
         Skills.Clear();
-        foreach (var item in items.OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase))
-            Skills.Add(item with { IsInstalled = installed || update, HasUpdate = update });
+        foreach (var item in found.OrderBy(item => item.Id, StringComparer.OrdinalIgnoreCase))
+            Skills.Add(item);
         Publish();
-        StatusMessage = $"{Skills.Count} {noun}.";
-    }
+        StatusMessage = $"{Skills.Count} skill(s) encontrada(s).";
+    });
+
+    /// <summary>Relê as instaladas e procura atualizações nas fontes.</summary>
+    [RelayCommand]
+    private Task SyncAsync() => RunAsync(async (progress, token) =>
+    {
+        SelectFilter(Filters[0]);
+        await ReloadInstalledAsync(token);
+        var updates = await Task.Run(() => _service.CheckUpdates(progress, token), token);
+        _updates.Clear();
+        foreach (var update in updates)
+            _updates[update.Id] = update;
+        Publish();
+        StatusMessage = updates.Count == 0 ? "Nenhuma atualização encontrada." : $"{updates.Count} atualização(ões) disponível(is).";
+    });
 
     [RelayCommand]
     private Task PreviewSkillAsync() => RunAsync(async (_, token) =>
@@ -263,8 +333,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
             return;
 
         await _service.PerformAsync(skill, SkillAction.Install, progress, token);
-        Skills.Remove(skill);
-        Publish();
+        await ReloadInstalledAsync(token);
         StatusMessage = $"{skill.Name} instalada.";
     });
 
@@ -278,6 +347,8 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
         }
 
         await _service.PerformAsync(skill, SkillAction.Update, progress, token);
+        _updates.Remove(skill.Id);
+        await ReloadInstalledAsync(token);
         StatusMessage = $"{skill.Name} atualizada.";
     });
 
@@ -289,8 +360,8 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
             return;
 
         await _service.PerformAsync(skill, SkillAction.Remove, progress, token);
-        Skills.Remove(skill);
-        Publish();
+        _updates.Remove(skill.Id);
+        await ReloadInstalledAsync(token);
         StatusMessage = $"{skill.Name} removida.";
     });
 
