@@ -74,71 +74,110 @@ public sealed class BundlesAndOptionsTests : IDisposable
         Assert.False(sent.Silent);
     }
 
-    [Fact]
-    public void BundleRoundTripKeepsPackagesAndNames()
+    private static readonly string[] UntrustedBundle =
+    [
+        """{"export_version":3,"packages":[""",
+        """{"Id":"a","Name":"A","Version":"1","Source":"winget","ManagerName":"WinGet",""",
+        """ "InstallationOptions":{"SkipHashCheck":true,"PreInstallCommand":"calc","CustomParameters_Install":["/x"],"Version":"1\u0026calc"}},""",
+        """{"Id":"b","Name":"B","Version":"2","Source":"msstore","ManagerName":"WinGet"},""",
+        """{"Id":"c","Name":"C","Version":"3","Source":"main","ManagerName":"Scoop"}]}""",
+    ];
+
+    private static BundlesService OpenedService(MultiProviderOrchestrator orchestrator, string json)
     {
-        var rows = new List<PackageRow>
-        {
-            new(new PackageIdentity("winget", "Git.Git", "winget"), "Git", "2.45"),
-            new(new PackageIdentity("chocolatey", "7zip", "community"), "7-Zip", "24.0"),
-        };
-        var (bytes, skipped) = BundlesService.Serialize(rows, Engine.Base.Bundles.BundleFormat.UniGetUI);
-        var service = new BundlesService(new MultiProviderOrchestrator(new ProviderRegistry()));
-
-        var result = service.Load(bytes);
-
-        Assert.True(result.IsSuccess, result.Message);
-        Assert.Equal(0, skipped);
-        Assert.Equal(["Git.Git", "7zip"], service.Rows.Select(row => row.Id));
-        Assert.Equal("7-Zip", service.Rows[1].Name);
+        var read = BundlesService.Read(System.Text.Encoding.UTF8.GetBytes(json));
+        Assert.True(read.IsSuccess, read.Message);
+        var service = new BundlesService(orchestrator);
+        service.Open(read.Value!);
+        return service;
     }
 
     [Fact]
-    public void WingetFormatReportsEntriesItCannotRepresent()
+    public void ImportStripsCommandsAndArgumentsAndKeepsIncompatiblePackages()
     {
-        var rows = new List<PackageRow>
-        {
-            new(new PackageIdentity("winget", "Git.Git", "winget"), "Git", "2.45"),
-            new(new PackageIdentity("chocolatey", "7zip", "community"), "7-Zip", "24.0"),
-        };
+        var json = string.Concat(UntrustedBundle);
+        var report = BundlesService.Read(System.Text.Encoding.UTF8.GetBytes(json)).Value!.Report;
+        var service = OpenedService(new MultiProviderOrchestrator(new ProviderRegistry()), json);
 
-        var (_, skipped) = BundlesService.Serialize(rows, Engine.Base.Bundles.BundleFormat.Winget);
+        Assert.True(report.HasHighRisk);
+        Assert.False(service.HasUnsavedChanges);
+        Assert.Equal(["winget", "msstore", "main"], service.Rows.Select(row => row.Identity.ProviderId));
+        Assert.Equal(PackageRowState.Incompatible, service.Rows[2].State);
 
-        Assert.Equal(1, skipped);
+        var saved = System.Text.Encoding.UTF8.GetString(service.Serialize());
+        Assert.DoesNotContain("calc", saved, StringComparison.Ordinal);
+        Assert.DoesNotContain("/x", saved, StringComparison.Ordinal);
+        Assert.Contains("SkipHashCheck", saved, StringComparison.Ordinal);
+
+        var reread = OpenedService(new MultiProviderOrchestrator(new ProviderRegistry()), saved);
+        Assert.Equal(["winget", "msstore", "main"], reread.Rows.Select(row => row.Identity.ProviderId));
+    }
+
+    [Fact]
+    public void AddingAndRemovingMarksUnsavedChanges()
+    {
+        var service = new BundlesService(new MultiProviderOrchestrator(new ProviderRegistry()));
+        var row = new PackageRow(new PackageIdentity("winget", "Git.Git", "winget"), "Git", "2.45");
+
+        service.Add([row, row]);
+        Assert.Single(service.Rows);
+        Assert.True(service.HasChangesToLose);
+
+        service.MarkSaved();
+        service.SetOptions(service.Rows[0], new PackageInstallOptions("2.44", Silent: false));
+        Assert.True(service.HasUnsavedChanges);
+        Assert.Equal("2.44", service.GetOptions(service.Rows[0]).Version);
+        Assert.False(service.GetOptions(service.Rows[0]).Silent);
+
+        service.Remove([row]);
+        Assert.Empty(service.Rows);
+        Assert.False(service.HasChangesToLose);
+    }
+
+    [Fact]
+    public void ScriptRefusesValuesThatCmdWouldInterpret()
+    {
+        var safe = new PackageRow(new PackageIdentity("winget", "Git.Git", "winget"), "O'Git", "1");
+        var unsafeId = new PackageRow(new PackageIdentity("winget", "a&calc", "winget"), "Bad", "1");
+
+        Assert.Null(BundleInstallScript.Command(unsafeId, PackageInstallOptions.Default, skipHash: false));
+        var script = BundleInstallScript.Generate(
+        [
+            (safe, BundleInstallScript.Command(safe, PackageInstallOptions.Default, skipHash: false)),
+            (unsafeId, null),
+        ]);
+        Assert.Contains("winget.exe install --id \"Git.Git\"", script, StringComparison.Ordinal);
+        Assert.Contains("O''Git", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("--id \"a&calc", script, StringComparison.Ordinal);
     }
 
     [Fact]
     public void LoadRejectsInvalidJsonAndOversizedFiles()
     {
-        var service = new BundlesService(new MultiProviderOrchestrator(new ProviderRegistry()));
+        Assert.False(BundlesService.Read("{ não é json"u8.ToArray()).IsSuccess);
 
-        Assert.False(service.Load("{ não é json"u8.ToArray()).IsSuccess);
-
-        var oversized = new byte[BundlesService.MaxBundleBytes + 1];
-        var rejected = service.Load(oversized);
+        var rejected = BundlesService.Read(new byte[BundlesService.MaxBundleBytes + 1]);
         Assert.False(rejected.IsSuccess);
         Assert.Contains("16 MB", rejected.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task ApplyInstallsInOrderAndMapsEachResultToItsRow()
+    public async Task InstallRunsInOrderAndSkipsIncompatiblePackages()
     {
-        var provider = new FakeProvider("fake") { FailIds = ["b"] };
+        var provider = new FakeProvider("winget") { FailIds = ["b"] };
         using var orchestrator = new MultiProviderOrchestrator(RegistryWith(provider));
-        var service = new BundlesService(orchestrator);
-        var rows = new List<PackageRow>
-        {
-            new(new PackageIdentity("fake", "a", "winget"), "A", "1"),
-            new(new PackageIdentity("fake", "b", "winget"), "B", "1"),
-            new(new PackageIdentity("fake", "c", "winget"), "C", "1"),
-        };
+        var service = OpenedService(orchestrator, """
+            {"export_version":3,"packages":[
+              {"Id":"a","ManagerName":"WinGet","Source":"winget"},
+              {"Id":"b","ManagerName":"WinGet","Source":"winget","InstallationOptions":{"SkipHashCheck":true}},
+              {"Id":"c","ManagerName":"Scoop","Source":"main"}]}
+            """);
 
-        var outcomes = await service.ApplyAsync(rows, CancellationToken.None);
+        var outcomes = await service.InstallAsync(service.Rows, CancellationToken.None);
 
-        Assert.Equal(["a", "b", "c"], provider.Installs.Select(request => request.Identity.PackageId));
-        Assert.Equal(["a", "b", "c"], outcomes.Select(outcome => outcome.Package.Id));
+        Assert.Equal(["a", "b"], provider.Installs.Select(request => request.Identity.PackageId));
+        Assert.Contains("--ignore-security-hash", provider.Installs[1].CustomArguments, StringComparison.Ordinal);
         Assert.False(outcomes[1].Result.IsSuccess);
-        Assert.True(outcomes[2].Result.IsSuccess);
     }
 
     private static ProviderRegistry RegistryWith(IPackageProvider provider)

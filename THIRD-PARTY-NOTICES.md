@@ -149,3 +149,9 @@ Cada utilitário de terceiro reside exclusivamente em `Tools/<NomeDaFerramenta>/
   - *Nota de Conformidade MIT + GPLv2*: O `aria2c.exe` NUNCA é linkado estática ou dinamicamente ao código do WinProvision. É distribuído sem modificações em subpasta isolada como *mera agregação* e invocado exclusivamente fora de processo (CLI / stdio / JSON-RPC), acompanhado da licença GPL-2.0 integral e referência oficial ao código-fonte da versão exata em `Tools/aria2/tool.json`.
 - **`Tools/7zip-extra/`** — `7zr.exe` (Igor Pavlov / 7-Zip Extra), **Domínio Público / BSD / LGPL-2.1+** (executável standalone não modificado invocado fora de processo). Binário baixado de `https://www.7-zip.org/a/7zr.exe`; licença `license.txt` oficial registrada em `Tools/7zip-extra/LICENSE.txt` (BLOCO-15).
   - **Pacotes Instalados (BLOCO-42)**, portados do `UniGetUI` (MIT, Copyright (c) 2025 Martí Climent): `Features/Installed/InstalledSoftwarePage.cs` (barra de ferramentas, menu do botão e menu de contexto de `Views/SoftwarePages/InstalledPackagesPage.cs`) e `InstalledPackagesService.cs` (reinstalar, desinstalar e reinstalar). Ícones: Microsoft Fluent (MIT).
+
+    - **Coleções de Pacotes (BLOCO-43)**, porte do UniGetUI (MIT — Copyright (c) 2025 Martí Climent):
+      - `src/WinProvision.Gui/Features/Bundles/BundlesSoftwarePage.cs` e `BundlesService.cs` ← `Views/SoftwarePages/PackageBundlesPage.cs` e `PackageBundlesLoader.cs`.
+      - `BundleImportFilter.cs` ← `BundleImportFilter.cs`; `BundleSecurityReportDialog.cs` ← `BundleSecurityReportDialog`; `BundleInstallScript.cs` ← `BundleInstallScript.cs` e o modelo de script da página.
+      - `src/WinProvision.Engine.Base/Bundles/` preserva `InstallationOptions`, `Updates` e `incompatible_packages` do formato .ubundle.
+      - Ícones: Microsoft Fluent UI System Icons (MIT), já listados.

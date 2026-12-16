@@ -28,7 +28,13 @@ public sealed partial class NavItem(string key, string title, string iconPath, s
     [NotifyPropertyChangedFor(nameof(BadgeText))]
     private int _badgeCount;
 
-    public bool HasBadge => BadgeCount > 0;
+    /// <summary>Ponto sem número (ex.: coleção com alterações não salvas).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBadge))]
+    [NotifyPropertyChangedFor(nameof(BadgeText))]
+    private bool _showDot;
 
-    public string BadgeText => BadgeCount > 0 ? (BadgeCount > 99 ? "99+" : BadgeCount.ToString(CultureInfo.CurrentCulture)) : "";
+    public bool HasBadge => BadgeCount > 0 || ShowDot;
+
+    public string BadgeText => BadgeCount > 0 ? (BadgeCount > 99 ? "99+" : BadgeCount.ToString(CultureInfo.CurrentCulture)) : ShowDot ? "•" : "";
 }

@@ -86,8 +86,13 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
             () => _ = ShowDetailsForPackage(SelectedItem), showLabel: false), () => HasSelectedItem);
         vm.AddToolbarSeparator();
         EnableWhen(vm.AddToolbarButton("collections_add_20_regular.svg", "Adicionar seleção à coleção",
-            () => _ = ExportSelectionToBundleAsync(vm)), () => HasCheckedPackages);
+            () => AddToBundleRequested?.Invoke(
+                vm.FilteredPackages.GetCheckedPackages().Select(wrapper => wrapper.Package).ToList())),
+            () => HasCheckedPackages);
     }
+
+    /// <summary>"Adicionar seleção à coleção".</summary>
+    public event Action<IReadOnlyList<PackageRow>>? AddToBundleRequested;
 
     protected override void PerformMainPackageAction(PackageRow? package)
     {
@@ -324,47 +329,4 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
         "choco" => $"choco install {package.Id}",
         _ => null,
     };
-
-    /// <summary>Salva os pacotes marcados como uma coleção (.ubundle ou .json do winget), como na página Coleções.</summary>
-    private async Task ExportSelectionToBundleAsync(PackagesPageViewModel vm)
-    {
-        var rows = vm.FilteredPackages.GetCheckedPackages().Select(wrapper => wrapper.Package).ToList();
-        var storage = TopLevel.GetTopLevel(this)?.StorageProvider;
-        if (rows.Count == 0 || storage is null)
-            return;
-
-        var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = "Adicionar à coleção",
-            SuggestedFileName = "colecao.ubundle",
-            DefaultExtension = "ubundle",
-            FileTypeChoices =
-            [
-                new FilePickerFileType("Coleção WinProvision/UniGetUI") { Patterns = ["*.ubundle"] },
-                new FilePickerFileType("JSON do winget") { Patterns = ["*.json"] },
-            ],
-        });
-        if (file is null)
-            return;
-
-        var format = file.Name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
-            ? BundleFormat.Winget
-            : BundleFormat.UniGetUI;
-        var (bytes, skipped) = BundlesService.Serialize(rows, format);
-
-        try
-        {
-            await using var stream = await file.OpenWriteAsync();
-            await stream.WriteAsync(bytes);
-        }
-        catch (IOException ex)
-        {
-            await MessageDialog.ShowAsync(this, "Adicionar à coleção", $"Não foi possível salvar a coleção: {ex.Message}");
-            return;
-        }
-
-        if (skipped > 0)
-            await MessageDialog.ShowAsync(this, "Adicionar à coleção",
-                $"{skipped} pacote(s) não puderam ser incluídos no formato escolhido.");
-    }
 }

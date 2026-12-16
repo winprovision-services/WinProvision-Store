@@ -41,7 +41,7 @@ public sealed class PackageBundleCodecTests
         Assert.Contains("\"export_version\": 3", json);
         Assert.Contains("\"ManagerName\": \"WinGet\"", json);
         Assert.Contains("\"ManagerName\": \"Chocolatey\"", json);
-        Assert.Contains("\"ManagerName\": \"Microsoft Store\"", json);
+        Assert.Contains("\"Source\": \"msstore\"", json);
     }
 
     [Fact]

@@ -27,6 +27,8 @@ public enum PackageRowState
     Idle,
     Queued,
     Processing,
+    AlreadyInstalled,
+    Incompatible,
 }
 
 /// <summary>Linha de pacote independente de provedor, montada a partir dos contratos do motor.</summary>
@@ -183,6 +185,8 @@ public sealed partial class PackageWrapper : ObservableObject
     {
         PackageRowState.Queued => Symbols + "history_24_regular.svg",
         PackageRowState.Processing => Symbols + "arrow_sync_circle_24_regular.svg",
+        PackageRowState.AlreadyInstalled => "avares://WinProvision.Gui/Assets/Icons/fluent/mcp/checkmark_circle_20_regular.svg",
+        PackageRowState.Incompatible => "avares://WinProvision.Gui/Assets/Icons/fluent/mcp/warning_20_regular.svg",
         _ => "",
     };
 

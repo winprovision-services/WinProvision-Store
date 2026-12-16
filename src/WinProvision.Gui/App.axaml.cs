@@ -17,6 +17,7 @@ using WinProvision.Gui.Features.Settings;
 using WinProvision.Gui.Features.Updates;
 using WinProvision.Gui.Shared;
 using WinProvision.Gui.Shared.Dialogs;
+using WinProvision.Gui.Shared.Models;
 using WinProvision.Gui.Shared.Styles;
 using WinProvision.Gui.Shell;
 using WinProvision.Composition;
@@ -73,15 +74,19 @@ public partial class App : Application
                 action => Dispatcher.UIThread.Post(action),
                 async () => (await services.Settings.LoadAsync()).Value?.KeepSuccessfulOperations ?? false);
 
-            // Coleções (BLOCO-34): abrir, salvar e instalar em lote pelo orquestrador.
+            // Coleções (BLOCO-43): como no UniGetUI, Descobrir e Instalados acrescentam à coleção aberta.
             var bundlesService = new BundlesService(orchestrator);
             var bundles = new BundlesSoftwarePage(bundlesService);
-            installed.AddToBundleRequested += rows =>
+            async void AddToBundle(IReadOnlyList<PackageRow> rows)
             {
-                bundlesService.Add(rows);
-                bundles.ViewModel.TriggerReload();
                 viewModel.SelectedNav = viewModel.NavItems.First(item => item.Key == "Bundles");
-            };
+                await bundles.AddAsync(rows);
+            }
+
+            discover.AddToBundleRequested += AddToBundle;
+            installed.AddToBundleRequested += AddToBundle;
+            bundlesService.UnsavedChangesStateChanged += (_, _) => Dispatcher.UIThread.Post(() =>
+                viewModel.NavItems.First(item => item.Key == "Bundles").ShowDot = bundlesService.HasUnsavedChanges);
 
             // Provisionamento, Gerenciadores, LAN e Logs (BLOCO-35), sempre sobre os serviços compostos.
             var provisioningModel = new ProvisioningViewModel((profile, phase, ct) =>
@@ -150,6 +155,32 @@ public partial class App : Application
             // O backdrop Mica é pedido no próprio MainWindow.axaml (TransparencyLevelHint="Mica"), junto do WindowsMicaStyles.
 
             desktop.MainWindow = window;
+
+            // Coleção com alterações não salvas: pergunta antes de fechar, como no UniGetUI.
+            var closeConfirmed = false;
+            window.Closing += async (_, e) =>
+            {
+                if (closeConfirmed || !bundlesService.HasChangesToLose)
+                    return;
+
+                e.Cancel = true;
+                if (await bundles.ConfirmDiscardAsync())
+                {
+                    closeConfirmed = true;
+                    window.Close();
+                }
+            };
+
+            // Um arquivo .ubundle passado na linha de comando abre direto na coleção.
+            if (desktop.Args?.FirstOrDefault(arg => arg.EndsWith(".ubundle", StringComparison.OrdinalIgnoreCase) && File.Exists(arg))
+                is { } bundleFile)
+            {
+                window.Opened += (_, _) =>
+                {
+                    viewModel.SelectedNav = viewModel.NavItems.First(item => item.Key == "Bundles");
+                    _ = bundles.OpenFileAsync(bundleFile);
+                };
+            }
             // Como no UniGetUI, a verificação de atualizações começa junto com o app (e alimenta o badge).
             window.Opened += (_, _) => updates.ViewModel.TriggerReload();
             // A lista de instalados também carrega junto com o app, como no UniGetUI.
