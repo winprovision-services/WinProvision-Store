@@ -461,7 +461,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void RetryFailedOperations()
     {
         foreach (var item in Operations.Where(item => item.IsFailed).ToList())
-            Retry(item, interactive: false);
+            Retry(item, RetryMode.Retry);
     }
 
     [RelayCommand]
@@ -471,11 +471,46 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void ClearFinishedOperations() => RemoveWhere(item => item.IsFinished);
 
     /// <summary>Repete uma operação com falha: o cartão antigo sai e a nova entra no fim da fila.</summary>
-    public void Retry(OperationItemViewModel item, bool interactive)
+    public void Retry(OperationItemViewModel item, RetryMode mode)
     {
         ArgumentNullException.ThrowIfNull(item);
         Remove(item);
-        _ = _actions.RetryAsync(item.Run, interactive);
+        _ = _actions.RetryAsync(item.Run, mode);
+    }
+
+    public void RunNow(OperationItemViewModel item) => _orchestrator.RunNow(item.Run);
+
+    public void RunNext(OperationItemViewModel item) => _orchestrator.RunNext(item.Run);
+
+    public void RunLast(OperationItemViewModel item) => _orchestrator.RunLast(item.Run);
+
+    /// <summary>Operações a repetir depois de reiniciar o computador; nulo desliga o recurso.</summary>
+    public RetryAfterRestartStore? RetryAfterRestart { get; set; }
+
+    /// <summary>Executa o que foi agendado antes do boot atual.</summary>
+    public void RunDueRetries()
+    {
+        if (RetryAfterRestart is not { } store)
+            return;
+
+        foreach (var entry in store.TakeDue())
+        {
+            if (_actions.CanReRun(entry))
+                _ = _actions.ReRunAsync(entry);
+        }
+    }
+
+    /// <summary>Agenda (ou desagenda) a repetição de uma operação com falha.</summary>
+    public void ToggleRetryAfterRestart(OperationItemViewModel item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (RetryAfterRestart is not { } store)
+            return;
+
+        if (store.IsQueued(item.Run.Identity))
+            store.Cancel(item.Run.Identity);
+        else if (_orchestrator.History.Find(item.Run) is { } entry)
+            store.Queue(entry);
     }
 
     public void Remove(OperationItemViewModel item)
@@ -496,6 +531,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private void Track(OperationRun run)
     {
+        // Uma nova tentativa do mesmo pacote substitui a que estava agendada para depois do reinício.
+        RetryAfterRestart?.Cancel(run.Identity);
         var item = new OperationItemViewModel(run, _dispatch, Remove);
         item.StateChanged += OnOperationStateChanged;
         Operations.Add(item);

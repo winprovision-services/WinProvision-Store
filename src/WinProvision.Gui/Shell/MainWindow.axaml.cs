@@ -3,6 +3,7 @@
 // Mantém apenas o comportamento de janela do Windows (arrastar, minimizar, maximizar, fechar) e
 // trata os cliques do painel de operações. O restante do code-behind do UniGetUI
 // depende de serviços do UniGetUI.Core e não é portado nesta etapa.
+using WinProvision.Orchestration;
 using WinProvision.Gui.Features.Extensions.AgentSkills;
 using WinProvision.Gui.Features.Extensions.Git;
 using WinProvision.Gui.Features.Extensions.Updates;
@@ -158,12 +159,36 @@ public partial class MainWindow : Window
         var flyout = new MenuFlyout { Placement = PlacementMode.TopEdgeAlignedRight };
         flyout.Items.Add(OperationMenu.Item("Ver saída", "document_search_20_regular.svg",
             () => _ = OperationLogDialog.ShowAsync(this, item.Run)));
-        if (item.IsFailed)
+        void Add(string header, string icon, Action action) => flyout.Items.Add(OperationMenu.Item(header, icon, action));
+
+        if (item.IsQueued)
         {
-            flyout.Items.Add(OperationMenu.Item("Tentar novamente", "arrow_repeat_all_16_regular.svg",
-                () => viewModel.Retry(item, interactive: false)));
-            flyout.Items.Add(OperationMenu.Item("Tentar de modo interativo", "arrow_repeat_all_16_regular.svg",
-                () => viewModel.Retry(item, interactive: true)));
+            Add("Executar agora", "arrow_repeat_all_16_regular.svg", () => viewModel.RunNow(item));
+            Add("Executar em seguida", "arrow_repeat_all_16_regular.svg", () => viewModel.RunNext(item));
+            Add("Executar por último", "arrow_undo_16_regular.svg", () => viewModel.RunLast(item));
+        }
+
+        if (!item.IsFinished)
+        {
+            Add("Cancelar", "dismiss_16_regular.svg", item.Run.Cancel);
+        }
+        else if (!item.IsSucceeded)
+        {
+            var run = item.Run;
+            Add("Tentar novamente", "arrow_repeat_all_16_regular.svg", () => viewModel.Retry(item, RetryMode.Retry));
+            if (run.LockingProcesses.Count > 0)
+                Add("Fechar os programas e tentar novamente", "dismiss_16_regular.svg",
+                    () => viewModel.Retry(item, RetryMode.CloseLockingProcesses));
+            Add("Tentar como administrador", "arrow_repeat_all_16_regular.svg",
+                () => viewModel.Retry(item, RetryMode.AsAdministrator));
+            Add("Tentar de modo interativo", "arrow_repeat_all_16_regular.svg",
+                () => viewModel.Retry(item, RetryMode.Interactive));
+            if (run.Install is { SkipHashCheck: false } && run.Result is { } result && OperationDiagnostics.IsHashMismatch(result))
+                Add("Tentar sem verificar o hash", "arrow_repeat_all_16_regular.svg",
+                    () => viewModel.Retry(item, RetryMode.SkipHashCheck));
+            if (item.IsFailed && viewModel.RetryAfterRestart is { } store)
+                Add(store.IsQueued(run.Identity) ? "Não tentar após reiniciar" : "Tentar após reiniciar o computador",
+                    "arrow_repeat_all_16_regular.svg", () => viewModel.ToggleRetryAfterRestart(item));
         }
 
         flyout.ShowAt(button);

@@ -36,6 +36,9 @@ public sealed record AppSettings
     /// Mantém no painel as operações bem-sucedidas. Desligado, elas somem após 5 segundos (padrão do UniGetUI).
     /// </summary>
     public bool KeepSuccessfulOperations { get; set; }
+
+    /// <summary>Quantas instalações, atualizações e remoções rodam ao mesmo tempo (1 a 20).</summary>
+    public int ParallelOperations { get; set; } = 1;
 }
 
 /// <summary>Extensões opcionais. Todas desligadas por padrão, como no UniGetUI; ligada, aparece no menu "Mais".</summary>

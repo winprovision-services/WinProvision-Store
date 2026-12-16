@@ -3,6 +3,7 @@
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
 using WinProvision.Core.Diagnostics;
+using WinProvision.Core.WindowsApi;
 
 namespace WinProvision.Orchestration;
 
@@ -16,7 +17,11 @@ public enum OperationRunState
 }
 
 /// <summary>Nome e versões de um pacote, informados por quem pede a operação (usados no painel e no histórico).</summary>
-public sealed record OperationDescription(string Name, string? VersionBefore = null, string? VersionAfter = null);
+public sealed record OperationDescription(string Name, string? VersionBefore = null, string? VersionAfter = null)
+{
+    /// <summary>Programas a fechar, já na vez da operação, antes de executá-la.</summary>
+    public IReadOnlyList<LockingProcess>? CloseFirst { get; init; }
+}
 
 /// <summary>Uma mutação em andamento: estado, saída capturada e cancelamento. Os eventos podem vir de qualquer thread.</summary>
 public sealed class OperationRun : IDisposable
@@ -69,6 +74,9 @@ public sealed class OperationRun : IDisposable
     public bool IsFinished => State is OperationRunState.Succeeded or OperationRunState.Failed or OperationRunState.Canceled;
 
     internal CancellationToken Token { get; }
+
+    /// <summary>Programas que seguravam arquivos do pacote quando a operação falhou.</summary>
+    public IReadOnlyList<LockingProcess> LockingProcesses { get; internal set; } = [];
 
     public event Action<OperationRun>? Changed;
 

@@ -252,3 +252,13 @@ em `src/WinProvision.Gui/Features/Settings/ScheduledTaskViewModel.cs` (sobre o A
 Adaptados de `UniGetUI.Avalonia` (MIT, Copyright (c) 2025 Martí Climent): `Infrastructure/QuitAfterAutomaticUpdates.cs` em
 `src/WinProvision.Gui/Features/Updates/AutomaticQuit.cs` e `ManageAutoUpdatesWindow` em
 `src/WinProvision.Gui/Features/Settings/ManageAutoUpdatesDialog.cs`.
+
+## BLOCO-78 — Operações de pacotes (conclusão)
+
+Portado de `UniGetUI.PackageEngine.Operations` (MIT, Copyright (c) 2025 Martí Climent):
+
+- `AbstractOperation` (fila, limite paralelo, executar agora/em seguida/por último) → `WinProvision.Orchestration/OperationQueue.cs`
+- `PackageOperation` (explicações de falha e modos de repetição) → `WinProvision.Orchestration/OperationDiagnostics.cs` e `WinProvision.Gui/Features/History/OperationActions.cs`
+- `LockedFiles/LockingProcessFinder`, `LockingProcess` e `CloseLockingProcessesOperation` → `WinProvision.Core/WindowsApi/LockingProcessFinder.cs`
+- `Reboot/RetryAfterRestartStore` e `BootSession` → `WinProvision.Orchestration/RetryAfterRestartStore.cs`
+- `OperationViewModel` (menu do cartão) → `WinProvision.Gui/Shell/MainWindow.axaml.cs`

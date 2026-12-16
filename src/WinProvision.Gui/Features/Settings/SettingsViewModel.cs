@@ -75,7 +75,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(SelectedSource), nameof(SelectedScope), nameof(IgnoredPackagesText), nameof(NotificationsEnabled),
         nameof(NotifyUpdates), nameof(NotifyErrors), nameof(NotifySuccess), nameof(NotifyProgress),
         nameof(LogMaxMegabytesText), nameof(LogBackupCountText), nameof(LanEnabled),
-        nameof(ClearSuccessfulOperations), nameof(AutoUpdateEnabled), nameof(AutoUpdateOnlyMarked), nameof(AutoUpdateIntervalText),
+        nameof(ClearSuccessfulOperations), nameof(SelectedParallel), nameof(AutoUpdateEnabled), nameof(AutoUpdateOnlyMarked), nameof(AutoUpdateIntervalText),
         nameof(ReleaseApiUrlText),
         nameof(SkipOnMetered), nameof(SkipOnBattery), nameof(SkipOnBatterySaver),
         nameof(QuitAfterUpdates), nameof(QuitWhenNothingToInstall), nameof(QuitEvenWhenWindowOpen),
@@ -158,6 +158,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     // ── Opções das listas suspensas ───────────────────────────────────────
 
     public IReadOnlyList<SettingsChoice> SourceOptions { get; }
+
+    public IReadOnlyList<string> ParallelOptions { get; } = ["1", "2", "3", "4", "5", "6", "8", "10", "15", "20"];
+
+    [ObservableProperty]
+    private string _selectedParallel = "1";
 
     public IReadOnlyList<SettingsChoice> ScopeOptions { get; }
 
@@ -460,6 +465,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         LanEnabled = settings.Lan.Enabled;
         ClearSuccessfulOperations = !settings.KeepSuccessfulOperations;
+        SelectedParallel = ParallelOptions.FirstOrDefault(option => option == settings.ParallelOperations.ToString(System.Globalization.CultureInfo.InvariantCulture)) ?? "1";
 
         ProhibitElevation = settings.Elevation.Prohibited;
         CacheAdminOnce = settings.Elevation.CacheOnce;
@@ -596,6 +602,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                 Logs = baseline.Logs with { MaxMegabytes = maxMegabytes, BackupCount = backupCount },
                 Lan = baseline.Lan with { Enabled = LanEnabled },
                 KeepSuccessfulOperations = !ClearSuccessfulOperations,
+                ParallelOperations = int.Parse(SelectedParallel, System.Globalization.CultureInfo.InvariantCulture),
                 Elevation = baseline.Elevation with
                 {
                     Prohibited = ProhibitElevation,

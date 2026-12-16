@@ -97,6 +97,18 @@ public sealed class OperationHistory
         });
     }
 
+    /// <summary>Registro mais recente gravado para uma operação terminada.</summary>
+    public OperationHistoryEntry? Find(OperationRun run)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        lock (_gate)
+        {
+            return _entries.Where(entry => entry.Action == run.Action
+                && entry.ProviderId == run.Identity.ProviderId && entry.PackageId == run.Identity.PackageId)
+                .MaxBy(entry => entry.Timestamp);
+        }
+    }
+
     internal void Add(OperationRun run)
     {
         var result = run.Result!;

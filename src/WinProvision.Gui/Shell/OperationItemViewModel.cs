@@ -34,6 +34,8 @@ public sealed partial class OperationItemViewModel : ObservableObject
 
     public string IconPath { get; }
 
+    public bool IsQueued => _state == OperationRunState.Queued;
+
     public bool IsRunning => _state == OperationRunState.Running;
 
     public bool IsSucceeded => _state == OperationRunState.Succeeded;

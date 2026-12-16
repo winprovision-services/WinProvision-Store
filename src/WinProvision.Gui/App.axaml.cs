@@ -78,6 +78,7 @@ public partial class App : Application
             TaskScheduler.UnobservedTaskException += (_, e) => AppLog.Error(e.Exception, "unobserved-task");
             Dispatcher.UIThread.UnhandledException += (_, e) => AppLog.Error(e.Exception, "ui");
             orchestrator.IsProviderEnabled = id => !ManagerPreferencesStore.Get(id).Disabled;
+            orchestrator.ReadParallelLimit = async () => (await services.Settings.LoadAsync()).Value?.ParallelOperations ?? 1;
             var iconCache = new BoundedIconCache(Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "icons"));
             ManualOperations.Orchestrator = orchestrator;
@@ -108,6 +109,11 @@ public partial class App : Application
                 discover,
                 action => Dispatcher.UIThread.Post(action),
                 async () => (await services.Settings.LoadAsync()).Value?.KeepSuccessfulOperations ?? false);
+
+            // Repetir após reiniciar (UniGetUI): o que ficou agendado antes deste boot roda agora.
+            viewModel.RetryAfterRestart = new RetryAfterRestartStore(Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "retry-after-restart.json"));
+            viewModel.RunDueRetries();
 
             // Coleções (BLOCO-43): como no UniGetUI, Descobrir e Instalados acrescentam à coleção aberta.
             var bundlesService = new BundlesService(orchestrator);

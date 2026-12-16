@@ -11,7 +11,7 @@
       <s:ComboCard CornerRadius="8,8,0,0" Text="Fonte padrão" ItemsSource="{Binding SourceOptions}" SelectedItem="{Binding SelectedSource}" />
       <s:ComboCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Escopo padrão" ItemsSource="{Binding ScopeOptions}" SelectedItem="{Binding SelectedScope}" />
       <TextBlock Text="Simultaneidade e execução" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
-      <s:ComboCard CornerRadius="8,8,0,0" Text="Quantas operações executar em paralelo" UnavailableValue="1"/>
+      <s:ComboCard CornerRadius="8,8,0,0" Text="Quantas operações executar em paralelo" ItemsSource="{Binding ParallelOptions}" SelectedItem="{Binding SelectedParallel}"/>
       <s:ToggleCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Limpar as operações bem-sucedidas da lista após um atraso de 5 segundos" IsChecked="{Binding ClearSuccessfulOperations}"/>
       <Border Height="16"/>
       <s:ToggleCard CornerRadius="8" Text="Tentar encerrar os processos que se recusam a fechar" Unavailable="True"/>

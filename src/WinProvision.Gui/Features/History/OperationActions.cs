@@ -6,6 +6,15 @@ using WinProvision.Orchestration;
 
 namespace WinProvision.Gui.Features.History;
 
+public enum RetryMode
+{
+    Retry,
+    AsAdministrator,
+    Interactive,
+    SkipHashCheck,
+    CloseLockingProcesses,
+}
+
 /// <summary>Refaz, tenta de novo ou reverte uma operação pelo orquestrador.</summary>
 public sealed class OperationActions(MultiProviderOrchestrator orchestrator)
 {
@@ -22,19 +31,35 @@ public sealed class OperationActions(MultiProviderOrchestrator orchestrator)
         // Desfazer uma atualização exige saber a versão anterior.
         && (entry.Action != "upgrade" || entry.VersionBefore.Length > 0);
 
-    public Task RetryAsync(OperationRun run, bool interactive)
+    /// <summary>Repete uma operação terminada, com o ajuste pedido (modos de repetição do UniGetUI).</summary>
+    public Task RetryAsync(OperationRun run, RetryMode mode)
     {
         ArgumentNullException.ThrowIfNull(run);
+        var description = run.Description with
+        {
+            CloseFirst = mode == RetryMode.CloseLockingProcesses ? run.LockingProcesses : null,
+        };
+        var interactive = mode == RetryMode.Interactive;
+        var elevated = mode == RetryMode.AsAdministrator;
+
         if (run.Uninstall is { } uninstall)
         {
-            return orchestrator.UninstallAsync(
-                uninstall with { Silent = !interactive && uninstall.Silent }, description: run.Description);
+            return orchestrator.UninstallAsync(uninstall with
+            {
+                Silent = !interactive && uninstall.Silent,
+                RunElevated = elevated || uninstall.RunElevated,
+            }, description: description);
         }
 
-        var install = run.Install! with { Silent = !interactive && run.Install!.Silent };
+        var install = run.Install! with
+        {
+            Silent = !interactive && run.Install!.Silent,
+            RunElevated = elevated || run.Install!.RunElevated,
+            SkipHashCheck = mode == RetryMode.SkipHashCheck || run.Install!.SkipHashCheck,
+        };
         return run.Action == "upgrade"
-            ? orchestrator.UpgradeAsync(install, description: run.Description)
-            : orchestrator.InstallAsync(install, description: run.Description);
+            ? orchestrator.UpgradeAsync(install, description: description)
+            : orchestrator.InstallAsync(install, description: description);
     }
 
     public Task ReRunAsync(OperationHistoryEntry entry, bool interactive = false)

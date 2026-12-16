@@ -3,6 +3,7 @@ using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
 using WinProvision.Contracts.Providers;
 using WinProvision.Core.Diagnostics;
+using WinProvision.Core.WindowsApi;
 using WinProvision.Engine.Base.Bundles;
 
 namespace WinProvision.Orchestration;
@@ -21,8 +22,8 @@ public sealed record BundleItemResult(BundleEntry Entry, OperationResult Result)
 
 /// <summary>
 /// Orquestra vários provedores. Consultas (busca, instalados, upgrades) rodam em paralelo com timeout por provedor
-/// e deduplicação. Mutações (instalar, atualizar, remover) passam por uma fila serializada, pois os instaladores
-/// disputam o lock do MSI e o estado do sistema. Cada operação fica registrada no histórico leve.
+/// e deduplicação. Mutações (instalar, atualizar, remover) passam por uma fila (uma por vez, salvo
+/// <see cref="MaxParallelOperations"/>), pois os instaladores disputam o lock do MSI e o estado do sistema. Cada operação fica registrada no histórico leve.
 /// </summary>
 public sealed class MultiProviderOrchestrator : IDisposable
 {
@@ -30,7 +31,7 @@ public sealed class MultiProviderOrchestrator : IDisposable
 
     private readonly ProviderRegistry _registry;
     private readonly OperationHistory _history;
-    private readonly SemaphoreSlim _mutationGate = new(1, 1);
+    private readonly OperationQueue _queue = new();
 
     public MultiProviderOrchestrator(ProviderRegistry registry, OperationHistory? history = null)
     {
@@ -51,7 +52,31 @@ public sealed class MultiProviderOrchestrator : IDisposable
     /// <summary>Uma mutação entrou na fila. O assinante acompanha o resto por <see cref="OperationRun.Changed"/>.</summary>
     public event Action<OperationRun>? OperationStarted;
 
-    public void Dispose() => _mutationGate.Dispose();
+    // Nada a liberar hoje; a interface fica porque quem compõe descarta o orquestrador ao sair.
+#pragma warning disable CA1822
+    public void Dispose()
+    {
+    }
+#pragma warning restore CA1822
+
+    /// <summary>Quantas mutações rodam ao mesmo tempo (padrão 1).</summary>
+    public int MaxParallelOperations
+    {
+        get => _queue.Limit;
+        set => _queue.Limit = value;
+    }
+
+    /// <summary>Lê o limite salvo a cada nova operação; nulo mantém <see cref="MaxParallelOperations"/>.</summary>
+    public Func<Task<int>>? ReadParallelLimit { get; set; }
+
+    /// <summary>Começa já uma operação que está na fila, mesmo acima do limite.</summary>
+    public void RunNow(OperationRun run) => _queue.RunNow(run);
+
+    /// <summary>Passa a operação na fila para a frente das demais.</summary>
+    public void RunNext(OperationRun run) => _queue.RunNext(run);
+
+    /// <summary>Manda a operação na fila para o fim.</summary>
+    public void RunLast(OperationRun run) => _queue.RunLast(run);
 
     /// <summary>Busca em todos os provedores em paralelo. Resultados duplicados (mesmo provedor e id) são removidos.</summary>
     public Task<AggregatedResult<PackageSearchResult>> SearchAsync(
@@ -431,7 +456,10 @@ public sealed class MultiProviderOrchestrator : IDisposable
 
             try
             {
-                await _mutationGate.WaitAsync(run.Token).ConfigureAwait(false);
+                var turn = _queue.EnterAsync(run, run.Token);
+                if (ReadParallelLimit is { } readLimit)
+                    _queue.Limit = await readLimit().ConfigureAwait(false);
+                await turn.ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -444,7 +472,12 @@ public sealed class MultiProviderOrchestrator : IDisposable
             try
             {
                 run.Start();
-                result = await work(resolved.Value, new RunProgress(run, progress), run.Token).ConfigureAwait(false);
+                var sink = new RunProgress(run, progress);
+                if (run.Description.CloseFirst is { Count: > 0 } blockers)
+                    await CloseBlockersAsync(blockers, sink, run.Token).ConfigureAwait(false);
+                result = await work(resolved.Value, sink, run.Token).ConfigureAwait(false);
+                if (result.Status == OperationStatus.Failed)
+                    result = await OperationDiagnostics.ExplainAsync(this, run, result).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (run.Token.IsCancellationRequested)
             {
@@ -456,11 +489,22 @@ public sealed class MultiProviderOrchestrator : IDisposable
             }
             finally
             {
-                _mutationGate.Release();
+                _queue.Release(run);
             }
 
             return Complete(run, result);
         }
+    }
+
+    private static async Task CloseBlockersAsync(IReadOnlyList<LockingProcess> blockers,
+        IProgress<OperationProgress> progress, CancellationToken cancellationToken)
+    {
+        foreach (var blocker in blockers)
+            progress.Report(new OperationProgress("operation", null, $"Pedindo para {blocker.DisplayName} fechar..."));
+
+        var survivors = await Task.Run(() => LockingProcessFinder.Close(blockers, cancellationToken), cancellationToken).ConfigureAwait(false);
+        foreach (var survivor in survivors)
+            progress.Report(new OperationProgress("operation", null, $"{survivor.DisplayName} continua em execução."));
     }
 
     private OperationResult Complete(OperationRun run, OperationResult result)

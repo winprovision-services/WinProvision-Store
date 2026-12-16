@@ -109,7 +109,7 @@ public sealed class RestartManagerLockDetector : IFileLockDetector
                         for (var i = 0; i < count; i++)
                         {
                             var name = new string((char*)&infoPtr[i].strAppName, 0, 256);
-                            processes.Add(new LockingProcess((int)infoPtr[i].Process.dwProcessId, TrimNul(name)));
+                            processes.Add(Describe(infoPtr[i], TrimNul(name)));
                         }
                     }
                 }
@@ -123,6 +123,34 @@ public sealed class RestartManagerLockDetector : IFileLockDetector
         }
 
         return Fail("A lista de processos bloqueadores mudou durante a consulta; tente novamente.", OperationErrorCode.Timeout, null);
+    }
+
+    private static LockingProcess Describe(in RM_PROCESS_INFO info, string applicationName)
+    {
+        var processId = (int)info.Process.dwProcessId;
+        var time = info.Process.ProcessStartTime;
+        var startTime = ((long)(uint)time.dwHighDateTime << 32) | (uint)time.dwLowDateTime;
+        var kind = (int)info.ApplicationType switch
+        {
+            1 or 2 => LockingProcessKind.Window,
+            3 => LockingProcessKind.Service,
+            4 => LockingProcessKind.Explorer,
+            5 => LockingProcessKind.Console,
+            1000 => LockingProcessKind.Critical,
+            _ => LockingProcessKind.Unknown,
+        };
+
+        var executable = "";
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById(processId);
+            executable = process.ProcessName + ".exe";
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+        }
+
+        return new LockingProcess(processId, applicationName, kind, startTime, executable);
     }
 
     private static string TrimNul(string value)
