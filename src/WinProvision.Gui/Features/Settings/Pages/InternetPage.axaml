@@ -1,21 +1,20 @@
 <!-- Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-44). -->
-<UserControl xmlns="https://github.com/avaloniaui"
+<s:SettingsLayout xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WinProvision.Gui.Features.Settings"
              xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
              x:Class="WinProvision.Gui.Features.Settings.Pages.InternetPage"
-             x:DataType="vm:SettingsViewModel">
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="0,0,0,24">
-      <TextBlock Text="Configurações de proxy" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
-      <s:ToggleCard CornerRadius="8,8,0,0" Text="Conectar à Internet usando um proxy personalizado" Unavailable="True"/>
-      <s:TextCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Endereço do proxy"  Unavailable="True"/>
-      <Border Height="16"/>
-      <s:ToggleCard CornerRadius="8" Text="Autenticar no proxy com usuário e senha" Unavailable="True"/>
-      <TextBlock Text="Outras configurações" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
-      <s:ToggleCard CornerRadius="8,8,0,0" Text="Buscar instaladores na rede local antes da Internet (SHA-256 obrigatório)" IsChecked="{Binding LanEnabled}"/>
-      <s:ToggleCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Aguardar a conexão com a Internet antes de tarefas que precisem dela" Unavailable="True"/>
-
-    </StackPanel>
-  </ScrollViewer>
-</UserControl>
+             x:DataType="vm:SettingsViewModel"
+                  Title="Conexão com a Internet">
+  <s:SettingsSection Title="Configurações de proxy">
+    <s:ToggleCard Text="Conectar à Internet usando um proxy personalizado" Unavailable="True"/>
+    <s:TextCard Text="Endereço do proxy"  Unavailable="True"/>
+  </s:SettingsSection>
+  <s:SettingsSection>
+    <s:ToggleCard Text="Autenticar no proxy com usuário e senha" Unavailable="True"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Outras configurações">
+    <s:ToggleCard Text="Buscar instaladores na rede local antes da Internet (SHA-256 obrigatório)" IsChecked="{Binding LanEnabled}"/>
+    <s:ToggleCard Text="Aguardar a conexão com a Internet antes de tarefas que precisem dela" Unavailable="True"/>
+  </s:SettingsSection>
+</s:SettingsLayout>

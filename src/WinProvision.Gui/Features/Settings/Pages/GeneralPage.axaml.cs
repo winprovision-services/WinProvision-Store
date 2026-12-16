@@ -2,9 +2,11 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 
+using WinProvision.Gui.Shared.Controls.Settings;
+
 namespace WinProvision.Gui.Features.Settings.Pages;
 
-public partial class GeneralPage : UserControl
+public partial class GeneralPage : SettingsLayout
 {
     public GeneralPage()
     {

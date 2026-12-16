@@ -1,27 +1,28 @@
 <!-- Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-44). -->
-<UserControl xmlns="https://github.com/avaloniaui"
+<s:SettingsLayout xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WinProvision.Gui.Features.Settings"
              xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
              x:Class="WinProvision.Gui.Features.Settings.Pages.UpdatesPage"
-             x:DataType="vm:SettingsViewModel">
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="0,0,0,24">
-      <Border Height="32"/>
-      <s:SettingsPageButton CornerRadius="8" Page="Scheduler" Icon="clock_20_regular" Text="Manutenção agendada" UnderText="Escolha quando as atualizações são verificadas e instaladas e quando os backups são feitos"/>
-      <TextBlock Text="Atualizações automáticas" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
-      <s:ToggleCard CornerRadius="8,8,0,0" Text="Instalar as atualizações de pacotes automaticamente" IsChecked="{Binding AutoUpdateEnabled}"/>
-      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Atualizar automaticamente só os pacotes marcados" Description="Marque cada pacote nas opções de instalação dele." IsChecked="{Binding AutoUpdateOnlyMarked}"/>
-      <s:TextCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Intervalo (horas)" Placeholder="De 1 a 720" Value="{Binding AutoUpdateIntervalText}"/>
-      <s:TextCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Pacotes ignorados nas atualizações" Placeholder="Ex.: Git.Git, Microsoft.PowerToys" Value="{Binding IgnoredPackagesText}"/>
-      <TextBlock Text="Segurança das atualizações" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
-      <s:ComboCard CornerRadius="8" Text="Idade mínima das atualizações" UnavailableValue="Sem mínimo"/>
-      <Border Height="8"/>
-      <s:ToggleCard CornerRadius="8" Text="Avisar quando o endereço do instalador mudar (somente WinGet)" Unavailable="True"/>
-      <TextBlock Text="Configurações relacionadas" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
-      <s:SettingsPageButton CornerRadius="8,8,0,0" Page="Operations" Icon="archive_20_regular" Text="Preferências de operações de pacotes" UnderText="Como o WinProvision Store instala, atualiza e desinstala pacotes"/>
-      <s:SettingsPageButton CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Page="Administrator" Icon="shield_20_regular" Text="Direitos de administrador e outras configurações perigosas" UnderText="Reduza os avisos do UAC, eleve instalações por padrão, libere recursos perigosos etc."/>
-
-    </StackPanel>
-  </ScrollViewer>
-</UserControl>
+             x:DataType="vm:SettingsViewModel"
+                  Title="Atualização de pacotes">
+  <s:SettingsSection>
+    <s:SettingsPageButton Page="Scheduler" Icon="clock_20_regular" Text="Manutenção agendada" UnderText="Escolha quando as atualizações são verificadas e instaladas e quando os backups são feitos"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Atualizações automáticas">
+    <s:ToggleCard Text="Instalar as atualizações de pacotes automaticamente" IsChecked="{Binding AutoUpdateEnabled}"/>
+    <s:ToggleCard Text="Atualizar automaticamente só os pacotes marcados" Description="Marque cada pacote nas opções de instalação dele." IsChecked="{Binding AutoUpdateOnlyMarked}"/>
+    <s:TextCard Text="Intervalo (horas)" Placeholder="De 1 a 720" Value="{Binding AutoUpdateIntervalText}"/>
+    <s:TextCard Text="Pacotes ignorados nas atualizações" Placeholder="Ex.: Git.Git, Microsoft.PowerToys" Value="{Binding IgnoredPackagesText}"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Segurança das atualizações">
+    <s:ComboCard Text="Idade mínima das atualizações" UnavailableValue="Sem mínimo"/>
+  </s:SettingsSection>
+  <s:SettingsSection>
+    <s:ToggleCard Text="Avisar quando o endereço do instalador mudar (somente WinGet)" Unavailable="True"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Configurações relacionadas">
+    <s:SettingsPageButton Page="Operations" Icon="archive_20_regular" Text="Preferências de operações de pacotes" UnderText="Como o WinProvision Store instala, atualiza e desinstala pacotes"/>
+    <s:SettingsPageButton Page="Administrator" Icon="shield_20_regular" Text="Direitos de administrador e outras configurações perigosas" UnderText="Reduza os avisos do UAC, eleve instalações por padrão, libere recursos perigosos etc."/>
+  </s:SettingsSection>
+</s:SettingsLayout>

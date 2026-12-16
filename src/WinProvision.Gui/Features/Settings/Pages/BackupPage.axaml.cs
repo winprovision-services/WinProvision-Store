@@ -1,9 +1,11 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 
+using WinProvision.Gui.Shared.Controls.Settings;
+
 namespace WinProvision.Gui.Features.Settings.Pages;
 
-public partial class BackupPage : UserControl
+public partial class BackupPage : SettingsLayout
 {
     public BackupPage()
     {

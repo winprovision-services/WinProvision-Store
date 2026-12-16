@@ -1,37 +1,39 @@
 <!-- Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-44). -->
-<UserControl xmlns="https://github.com/avaloniaui"
+<s:SettingsLayout xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WinProvision.Gui.Features.Settings"
              xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
              x:Class="WinProvision.Gui.Features.Settings.Pages.GeneralPage"
-             x:DataType="vm:SettingsViewModel">
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="0,0,0,24">
-      <TextBlock Text="Idioma" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
-      <s:ComboCard CornerRadius="8" Text="Idioma de exibição do WinProvision Store:" UnavailableValue="Português (Brasil)"/>
-      <TextBlock Text="Atualizador do WinProvision Store" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
-      <s:SettingsCard CornerRadius="8,8,0,0" Header="Atualizar o WinProvision Store automaticamente" Description="{Binding SelfUpdateTask.StatusText}">
-        <s:SettingsCard.Content>
-          <ToggleSwitch IsChecked="{Binding SelfUpdateTask.Enabled, Mode=OneWay}" Command="{Binding SelfUpdateTask.ToggleCommand}" OnContent="Ativado" OffContent="Desativado"/>
-        </s:SettingsCard.Content>
-      </s:SettingsCard>
-      <s:TextCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Releases do aplicativo (HTTPS)" Placeholder="Vazio desabilita" Value="{Binding ReleaseApiUrlText}"/>
-      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Instalar as atualizações do aplicativo quando ele estiver ocioso" Unavailable="True"/>
-      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Instalar versões de pré-lançamento do WinProvision Store" Unavailable="True"/>
-      <s:ToggleCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Mostrar as notas de versão depois de atualizar" Unavailable="True"/>
-      <TextBlock Text="Telemetria" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
-      <s:ButtonCard CornerRadius="8" Text="Gerenciar configurações de telemetria" ButtonText="Gerenciar" Unavailable="True"/>
-      <TextBlock Text="Privacidade e registros" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
-      <s:ToggleCard CornerRadius="8,8,0,0" Text="Ocultar meu nome de usuário nos registros" Unavailable="True"/>
-      <s:TextCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Tamanho máximo do log (MB)" Placeholder="De 1 a 100" Value="{Binding LogMaxMegabytesText}"/>
-      <s:TextCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Logs rotacionados mantidos" Placeholder="De 0 a 10" Value="{Binding LogBackupCountText}"/>
-      <TextBlock Text="Gerenciar as configurações do WinProvision Store" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
-      <s:ButtonCard CornerRadius="8,8,0,0" Text="Importar configurações de um arquivo local" ButtonText="Importar" ButtonClick="Import_Click"/>
-      <s:ButtonCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Exportar configurações para um arquivo local" ButtonText="Exportar" ButtonClick="Export_Click"/>
-      <s:ButtonCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Redefinir o WinProvision Store" ButtonText="Redefinir" ButtonClick="Reset_Click"/>
-      <TextBlock Text="Configurações relacionadas" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
-      <s:SettingsPageButton CornerRadius="8" Page="Interface" Icon="paint_brush_20_regular" Text="Preferências da interface" UnderText="Tema do aplicativo, página inicial, ícones dos pacotes, limpeza automática de instalações"/>
-
-    </StackPanel>
-  </ScrollViewer>
-</UserControl>
+             x:DataType="vm:SettingsViewModel"
+                  Title="Preferências gerais">
+  <s:SettingsSection Title="Idioma">
+    <s:ComboCard Text="Idioma de exibição do WinProvision Store:" UnavailableValue="Português (Brasil)"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Atualizador do WinProvision Store">
+    <s:SettingsCard Header="Atualizar o WinProvision Store automaticamente" Description="{Binding SelfUpdateTask.StatusText}">
+      <s:SettingsCard.Content>
+        <ToggleSwitch IsChecked="{Binding SelfUpdateTask.Enabled, Mode=OneWay}" Command="{Binding SelfUpdateTask.ToggleCommand}" OnContent="Ativado" OffContent="Desativado"/>
+      </s:SettingsCard.Content>
+    </s:SettingsCard>
+    <s:TextCard Text="Releases do aplicativo (HTTPS)" Placeholder="Vazio desabilita" Value="{Binding ReleaseApiUrlText}"/>
+    <s:ToggleCard Text="Instalar as atualizações do aplicativo quando ele estiver ocioso" Unavailable="True"/>
+    <s:ToggleCard Text="Instalar versões de pré-lançamento do WinProvision Store" Unavailable="True"/>
+    <s:ToggleCard Text="Mostrar as notas de versão depois de atualizar" Unavailable="True"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Telemetria">
+    <s:ButtonCard Text="Gerenciar configurações de telemetria" ButtonText="Gerenciar" Unavailable="True"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Privacidade e registros">
+    <s:ToggleCard Text="Ocultar meu nome de usuário nos registros" Unavailable="True"/>
+    <s:TextCard Text="Tamanho máximo do log (MB)" Placeholder="De 1 a 100" Value="{Binding LogMaxMegabytesText}"/>
+    <s:TextCard Text="Logs rotacionados mantidos" Placeholder="De 0 a 10" Value="{Binding LogBackupCountText}"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Gerenciar as configurações do WinProvision Store">
+    <s:ButtonCard Text="Importar configurações de um arquivo local" ButtonText="Importar" ButtonClick="Import_Click"/>
+    <s:ButtonCard Text="Exportar configurações para um arquivo local" ButtonText="Exportar" ButtonClick="Export_Click"/>
+    <s:ButtonCard Text="Redefinir o WinProvision Store" ButtonText="Redefinir" ButtonClick="Reset_Click"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Configurações relacionadas">
+    <s:SettingsPageButton Page="Interface" Icon="paint_brush_20_regular" Text="Preferências da interface" UnderText="Tema do aplicativo, página inicial, ícones dos pacotes, limpeza automática de instalações"/>
+  </s:SettingsSection>
+</s:SettingsLayout>

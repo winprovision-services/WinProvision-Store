@@ -1,32 +1,34 @@
 <!-- Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-44). -->
-<UserControl xmlns="https://github.com/avaloniaui"
+<s:SettingsLayout xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WinProvision.Gui.Features.Settings"
              xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
              x:Class="WinProvision.Gui.Features.Settings.Pages.InterfacePage"
-             x:DataType="vm:SettingsViewModel">
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="0,0,0,24">
-      <TextBlock Text="Aparência" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
-      <s:ComboCard CornerRadius="8,8,0,0" Text="Tema do aplicativo:" UnavailableValue="Seguir o esquema de cores do sistema"/>
-      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Usar a fonte configurada no Windows em vez da fonte padrão" Unavailable="True"/>
-      <s:ComboCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Página inicial do WinProvision Store:" UnavailableValue="Padrão"/>
-      <s:ComboCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Menu de navegação:" UnavailableValue="Automático"/>
-      <Border Height="16"/>
-      <s:ButtonCard CornerRadius="8" Text="Ordem do menu de navegação" ButtonText="Redefinir" Unavailable="True"/>
-      <TextBlock Text="Renderização" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
-      <s:ToggleCard CornerRadius="8" Text="Alternar para renderização por software quando o Windows não tiver GPU" Unavailable="True"/>
-      <TextBlock Text="WinProvision Store em segundo plano e bandeja do sistema" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
-      <s:ToggleCard CornerRadius="8,8,0,0" Text="Manter o WinProvision Store em execução quando a janela for fechada" Unavailable="True"/>
-      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Mostrar o ícone do WinProvision Store na bandeja do sistema" Unavailable="True"/>
-      <s:ButtonCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Gerenciar a inicialização automática do WinProvision Store" ButtonText="Abrir" Unavailable="True"/>
-      <TextBlock Text="Listas de pacotes" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
-      <s:ToggleCard CornerRadius="8,8,0,0" Text="Mostrar ícones nas listas de pacotes" Unavailable="True"/>
-      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Mostrar ilustrações nas listas de pacotes" Unavailable="True"/>
-      <s:ButtonCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Cache de ícones" ButtonText="Limpar cache" Unavailable="True"/>
-      <Border Height="16"/>
-      <s:ToggleCard CornerRadius="8" Text="Selecionar os pacotes atualizáveis por padrão" Unavailable="True"/>
-
-    </StackPanel>
-  </ScrollViewer>
-</UserControl>
+             x:DataType="vm:SettingsViewModel"
+                  Title="Preferências da interface">
+  <s:SettingsSection Title="Aparência">
+    <s:ComboCard Text="Tema do aplicativo:" UnavailableValue="Seguir o esquema de cores do sistema"/>
+    <s:ToggleCard Text="Usar a fonte configurada no Windows em vez da fonte padrão" Unavailable="True"/>
+    <s:ComboCard Text="Página inicial do WinProvision Store:" UnavailableValue="Padrão"/>
+    <s:ComboCard Text="Menu de navegação:" UnavailableValue="Automático"/>
+  </s:SettingsSection>
+  <s:SettingsSection>
+    <s:ButtonCard Text="Ordem do menu de navegação" ButtonText="Redefinir" Unavailable="True"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Renderização">
+    <s:ToggleCard Text="Alternar para renderização por software quando o Windows não tiver GPU" Unavailable="True"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="WinProvision Store em segundo plano e bandeja do sistema">
+    <s:ToggleCard Text="Manter o WinProvision Store em execução quando a janela for fechada" Unavailable="True"/>
+    <s:ToggleCard Text="Mostrar o ícone do WinProvision Store na bandeja do sistema" Unavailable="True"/>
+    <s:ButtonCard Text="Gerenciar a inicialização automática do WinProvision Store" ButtonText="Abrir" Unavailable="True"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Listas de pacotes">
+    <s:ToggleCard Text="Mostrar ícones nas listas de pacotes" Unavailable="True"/>
+    <s:ToggleCard Text="Mostrar ilustrações nas listas de pacotes" Unavailable="True"/>
+    <s:ButtonCard Text="Cache de ícones" ButtonText="Limpar cache" Unavailable="True"/>
+  </s:SettingsSection>
+  <s:SettingsSection>
+    <s:ToggleCard Text="Selecionar os pacotes atualizáveis por padrão" Unavailable="True"/>
+  </s:SettingsSection>
+</s:SettingsLayout>

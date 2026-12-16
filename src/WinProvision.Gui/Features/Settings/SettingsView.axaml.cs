@@ -4,6 +4,7 @@ using WinProvision.Gui.Shared;
 using WinProvision.Gui.Shared.Search;
 using Avalonia.Animation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using WinProvision.Gui.Features.Settings.Pages;
 using WinProvision.Gui.Shared.Controls.Settings;
@@ -17,11 +18,13 @@ public partial class SettingsView : UserControl
     private ViewSearch.Panels? _search;
 
     public ISearchBoxPage Search => _search ??= new ViewSearch.Panels("Pesquisar configurações",
-        () => [ViewSearch.PanelOf(Frame.Content)]);
+        () => Current?.SearchPanels ?? []);
 
     private const string Home = "Home";
 
-    private readonly Dictionary<string, UserControl> _pages = [];
+    private SettingsLayout? Current => (Frame.Content as ScrollViewer)?.Content as SettingsLayout;
+
+    private readonly Dictionary<string, ScrollViewer> _pages = [];
     private readonly Stack<string> _history = new();
     private string _current = Home;
 
@@ -87,19 +90,23 @@ public partial class SettingsView : UserControl
     {
         if (!_pages.TryGetValue(name, out var page))
         {
-            page = Create(name);
-            page.DataContext = DataContext;
+            page = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Content = Create(name),
+                DataContext = DataContext,
+            };
             _pages[name] = page;
         }
 
         _current = name;
         Frame.IsTransitionReversed = !forward;
         Frame.Content = page;
-        TitleText.Text = Title(name);
+        TitleText.Text = Current!.Title;
         _search?.Refresh();
     }
 
-    private static UserControl Create(string name) => name switch
+    private static SettingsLayout Create(string name) => name switch
     {
         "General" => new GeneralPage(),
         "Interface" => new InterfacePage(),
@@ -113,21 +120,5 @@ public partial class SettingsView : UserControl
         "Extensions" => new ExtensionsPage(),
         "Experimental" => new ExperimentalPage(),
         _ => new HomePage(),
-    };
-
-    private static string Title(string name) => name switch
-    {
-        "General" => "Preferências gerais",
-        "Interface" => "Preferências da interface",
-        "Notifications" => "Preferências de notificações",
-        "Administrator" => "Direitos de administrador",
-        "Operations" => "Operações de pacotes",
-        "Updates" => "Atualização de pacotes",
-        "Scheduler" => "Manutenção agendada",
-        "Backup" => "Backup de pacotes",
-        "Internet" => "Conexão com a Internet",
-        "Extensions" => "Extensões",
-        "Experimental" => "Configurações experimentais",
-        _ => "Configurações do WinProvision Store",
     };
 }
