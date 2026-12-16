@@ -122,6 +122,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _more = stored.More is null
             ? [.. DefaultMore().Except(Parse(legacyPinned))]
             : [.. Parse(stored.More).Where(known.Contains)];
+        // Extensão criada depois da disposição gravada entra em "Mais", como as outras, e não na barra lateral.
+        if (stored.More is not null)
+            _more.AddRange(DefaultMore().Where(key => !Parse(stored.Order).Contains(key) && !_more.Contains(key)));
         ArrangePages();
     }
 

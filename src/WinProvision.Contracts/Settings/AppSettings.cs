@@ -32,6 +32,8 @@ public sealed record AppSettings
 
     public NavigationSettings Navigation { get; set; } = new();
 
+    public OfficeSettings Office { get; set; } = new();
+
     /// <summary>
     /// Mantém no painel as operações bem-sucedidas. Desligado, elas somem após 5 segundos (padrão do UniGetUI).
     /// </summary>
@@ -65,6 +67,29 @@ public sealed record ExtensionSettings
 
     /// <summary>Extensões fixadas pelos blocos 65/66. Só é lida enquanto <see cref="NavigationSettings.More"/> for nulo.</summary>
     public string Pinned { get; set; } = "";
+}
+
+/// <summary>Configurações gerais da extensão Office, usadas por qualquer produto instalado ou baixado.</summary>
+public sealed record OfficeSettings
+{
+    public string Architecture { get; set; } = "64";
+
+    /// <summary>Canal de atualização; vazio usa o canal próprio de cada produto.</summary>
+    public string Channel { get; set; } = "";
+
+    public string Language { get; set; } = "pt-br";
+
+    /// <summary>Aplicativos deixados de fora, separados por vírgula.</summary>
+    public string ExcludedApps { get; set; } = "";
+
+    public bool RemoveMsi { get; set; }
+
+    public bool UpdatesEnabled { get; set; } = true;
+
+    /// <summary>Endereço HTTPS do Office Deployment Tool; vazio usa <c>WINPROVISION_ODT_URL</c>.</summary>
+    public string ToolUrl { get; set; } = "";
+
+    public string ToolSha256 { get; set; } = "";
 }
 
 /// <summary>Disposição da barra lateral e da página "Mais" (chaves separadas por vírgula).</summary>

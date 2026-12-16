@@ -27,16 +27,17 @@ public sealed class OfficeViewModelTests
         url,
         new string('a', 64));
 
+    private const string Product = "O365ProPlusRetail";
+
     [Fact]
-    public void PlanReflectsSelectionAndProductSetsChannel()
+    public void PlanReflectsGeneralSettingsAndChannelFollowsProduct()
     {
         var vm = Create();
-        vm.SelectedProduct = vm.Products.Single(p => p.Value == "ProPlus2024Volume");
         vm.SelectedArchitecture = vm.Architectures.Single(a => a.Value == "32");
         vm.Apps.Single(a => a.Id == "Teams").IsIncluded = false;
         vm.RemoveMsi = true;
 
-        var plan = vm.BuildPlan();
+        var plan = vm.BuildPlan("ProPlus2024Volume");
 
         Assert.Equal("PerpetualVL2024", plan.Channel);
         Assert.Equal("32", plan.Architecture);
@@ -46,20 +47,36 @@ public sealed class OfficeViewModelTests
     }
 
     [Fact]
-    public async Task InstallNeedsToolSourceAndConfirmation()
+    public void SettingsRoundTripWithoutPersistingToolDefaults()
+    {
+        var vm = Create();
+        vm.SelectedChannel = vm.Channels.Single(c => c.Value == "SemiAnnual");
+        vm.Apps.Single(a => a.Id == "Access").IsIncluded = false;
+        var stored = vm.ToSettings();
+
+        var other = Create();
+        other.Load(stored);
+
+        Assert.Equal("", stored.ToolUrl);
+        Assert.Equal(stored, other.ToSettings());
+        Assert.Equal("https://example.test/odt.exe", other.ToolUrl);
+    }
+
+    [Fact]
+    public async Task InstallNeedsToolSourceAndSingleConfirmation()
     {
         var withoutTool = Create(url: "");
-        await withoutTool.InstallAsync();
+        await withoutTool.InstallAsync([Product]);
         Assert.Contains("SHA-256", withoutTool.StatusMessage);
 
         _confirm = false;
-        await Create().InstallAsync();
+        await Create().InstallAsync([Product]);
         Assert.Empty(_installed);
 
         _confirm = true;
         var vm = Create();
-        await vm.InstallAsync();
-        Assert.Single(_installed);
+        await vm.InstallAsync([Product, "VisioPro2024Volume"]);
+        Assert.Equal(2, _installed.Count);
         Assert.Equal("Office instalado.", vm.StatusMessage);
         Assert.False(vm.IsBusy);
     }
@@ -69,7 +86,7 @@ public sealed class OfficeViewModelTests
     {
         var vm = Create(result: OperationResult.Fail(OperationErrorCode.Timeout, "Tempo esgotado."));
 
-        await vm.DownloadAsync(@"C:\cache");
+        await vm.DownloadAsync([Product], @"C:\cache");
 
         Assert.Equal([@"C:\cache"], _folders);
         Assert.Equal("Tempo esgotado.", vm.StatusMessage);
@@ -82,9 +99,9 @@ public sealed class OfficeViewModelTests
         var path = Path.Combine(Path.GetTempPath(), $"office-{Guid.NewGuid():N}.xml");
         try
         {
-            await Create(url: "").ExportAsync(path);
+            await Create(url: "").ExportAsync(Product, path);
 
-            Assert.Contains("O365ProPlusRetail", await File.ReadAllTextAsync(path));
+            Assert.Contains(Product, await File.ReadAllTextAsync(path));
         }
         finally
         {

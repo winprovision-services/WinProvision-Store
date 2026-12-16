@@ -25,3 +25,10 @@
     - Ações reais conectadas ao motor: **Instalar**, **Baixar Offline (Cache/LAN)** e **Exportar `configuration.xml`**.
 - **Validação**: Testes de `OfficeViewModel` + `dotnet test WinProvision.Next.slnx` (0 falhas, 0 warnings).
 - **Commit**: `[BLOCO-86] Implementar página da Extensão Office na GUI seguindo padrão modular do BLOCO-84`
+
+---
+
+### `BLOCO-87` — Office na interface padrão de pacotes
+- A página Office usa a mesma receita das páginas de pacotes (`PageRecipe`): cada produto é uma linha.
+- As configurações gerais (arquitetura, canal, idioma, aplicativos, ODT) ficam em **Opções de instalação** e são gravadas em `settings.json` (`office`).
+- É extensão como as demais: aparece em **Mais**, inclusive para quem já tinha a disposição do menu gravada.

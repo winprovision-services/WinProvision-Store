@@ -54,7 +54,7 @@ public partial class MainWindow : Window
         GitRepositoriesView gitRepositoriesPage,
         AgentSkillsView agentSkillsPage,
         MoreView morePage,
-        OfficeView officePage)
+        OfficeSoftwarePage officePage)
     {
         InitializeComponent();
         DiscoverPageHost.Content = discoverPage;

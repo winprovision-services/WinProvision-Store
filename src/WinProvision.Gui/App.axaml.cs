@@ -247,15 +247,13 @@ public partial class App : Application
             skillsView.DataContext = skillsModel;
 
             // Office (BLOCO-86): o motor do BLOCO-85, pelo mesmo orquestrador da CLI.
-            var officeView = new OfficeView();
-            var officeModel = new OfficeViewModel(
+            var office = new OfficeSoftwarePage(
                 new OfficeActions(
                     (tool, plan, progress, ct) => services.Provisioning.InstallOfficeAsync(tool, plan, progress, ct),
                     (tool, plan, folder, progress, ct) => services.Provisioning.DownloadOfficeAsync(tool, plan, folder, progress, ct)),
-                message => MessageDialog.ShowAsync(officeView, "Instalar o Office", message, "Instalar"),
+                services.Settings,
                 Environment.GetEnvironmentVariable("WINPROVISION_ODT_URL"),
                 Environment.GetEnvironmentVariable("WINPROVISION_ODT_SHA256"));
-            officeView.DataContext = officeModel;
 
             var window = new MainWindow(
                 discover,
@@ -279,7 +277,7 @@ public partial class App : Application
             gitView,
                     skillsView,
                     new MoreView { DataContext = viewModel },
-                    officeView)
+                    office)
             { DataContext = viewModel };
 
             // BLOCO-53: consumo só durante o processamento (memória liberada ao terminar, EcoQoS se minimizado).
@@ -294,7 +292,7 @@ public partial class App : Application
             governor.Watch(lanModel, () => lanModel.IsBusy || lanModel.IsServing);
             governor.Watch(logsModel, () => logsModel.IsBusy);
             governor.Watch(managersModel, () => managersModel.IsBusy);
-            governor.Watch(officeModel, () => officeModel.IsBusy);
+            governor.Watch(office.Model, () => office.Model.IsBusy);
             governor.Watch(provisioningModel, () => provisioningModel.IsBusy);
             governor.Watch(settingsModel, () => settingsModel.IsBusy);
             governor.Watch(() => viewModel.Operations.Any(item => !item.Run.IsFinished) || updatesService.IsBusy);
