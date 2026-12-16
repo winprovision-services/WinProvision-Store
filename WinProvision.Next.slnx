@@ -8,6 +8,11 @@
     <Project Path="src/WinProvision.Composition/WinProvision.Composition.csproj" />
     <Project Path="src/WinProvision.Gui/WinProvision.Gui.csproj" />
   </Folder>
+  <Folder Name="/src/Extensions/">
+    <Project Path="src/Extensions/Extensions.Drivers/Extensions.Drivers.csproj" />
+    <Project Path="src/Extensions/Extensions.GitRepositories/Extensions.GitRepositories.csproj" />
+    <Project Path="src/Extensions/Extensions.WindowsUpdate/Extensions.WindowsUpdate.csproj" />
+  </Folder>
   <Folder Name="/src/Platform/">
     <Project Path="src/Platform/Platform.Settings/Platform.Settings.csproj" />
     <Project Path="src/Platform/Platform.Logs/Platform.Logs.csproj" />

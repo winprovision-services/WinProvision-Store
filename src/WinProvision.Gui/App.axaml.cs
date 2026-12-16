@@ -11,6 +11,8 @@ using WinProvision.Gui.Features.Notifications;
 using WinProvision.Gui.Features.Manual;
 using WinProvision.Gui.Features.Bundles;
 using WinProvision.Gui.Features.Discover;
+using WinProvision.Gui.Features.Extensions.Git;
+using WinProvision.Gui.Features.Extensions.Updates;
 using WinProvision.Gui.Features.History;
 using WinProvision.Gui.Features.Installed;
 using WinProvision.Gui.Features.Lan;
@@ -167,6 +169,16 @@ public partial class App : Application
                 settingsView.Open("Administrator");
             };
 
+            // Extensões (BLOCO-63): sem consulta nenhuma até a página ser usada.
+            var windowsUpdateModel = new WindowsUpdatesViewModel(services.SystemUpdates, "Windows Update",
+                "Atualizações do sistema e de software oferecidas pela Microsoft. Opcionais não vêm marcadas.");
+            var driversModel = new WindowsUpdatesViewModel(services.Drivers, "Drivers",
+                "Atualizações de drivers oferecidas pelo Windows Update para os dispositivos deste computador.");
+            var gitView = new GitRepositoriesView();
+            var gitModel = new GitRepositoriesViewModel(services.GitRepositories,
+                (title, message) => MessageDialog.ShowAsync(gitView, title, message, "Remover"));
+            gitView.DataContext = gitModel;
+
             var window = new MainWindow(
                 discover,
                 updates,
@@ -183,7 +195,10 @@ public partial class App : Application
                         orchestrator.History,
                         new OperationActions(orchestrator),
                         action => Dispatcher.UIThread.Post(action)),
-                })
+                },
+            new WindowsUpdatesView { DataContext = windowsUpdateModel },
+            new WindowsUpdatesView { DataContext = driversModel },
+            gitView)
             { DataContext = viewModel };
 
             // BLOCO-53: consumo só durante o processamento (memória liberada ao terminar, EcoQoS se minimizado).
@@ -191,6 +206,9 @@ public partial class App : Application
                 ProcessIdleResources.TrimMemory, ProcessIdleResources.SetEfficiencyMode);
             foreach (var page in new[] { discover.ViewModel, updates.ViewModel, installed.ViewModel, bundles.ViewModel })
                 governor.Watch(page, () => page.IsLoading);
+            governor.Watch(windowsUpdateModel, () => windowsUpdateModel.IsBusy);
+            governor.Watch(driversModel, () => driversModel.IsBusy);
+            governor.Watch(gitModel, () => gitModel.IsBusy);
             governor.Watch(lanModel, () => lanModel.IsBusy || lanModel.IsServing);
             governor.Watch(logsModel, () => logsModel.IsBusy);
             governor.Watch(managersModel, () => managersModel.IsBusy);
@@ -227,6 +245,9 @@ public partial class App : Application
                     case NavKeys.Managers:
                         managersView.ShowHome();
                         _ = managersModel.RefreshAsync();
+                        break;
+                    case NavKeys.GitRepositories:
+                        _ = gitModel.EnsureLoadedAsync();
                         break;
                     case NavKeys.Logs:
                         _ = logsModel.EnsureLoadedAsync();

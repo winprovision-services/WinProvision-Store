@@ -166,6 +166,18 @@
                                 Grid.Row="0"
                                 IsVisible="{Binding IsLogsSelected}"/>
 
+                <ContentControl x:Name="WindowsUpdatePageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsWindowsUpdateSelected}"/>
+
+                <ContentControl x:Name="DriversPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsDriversSelected}"/>
+
+                <ContentControl x:Name="GitRepositoriesPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsGitRepositoriesSelected}"/>
+
                 <!-- Configurações (BLOCO-36): preferências, agendamento e backup em nuvem. -->
                 <ContentControl x:Name="SettingsPageHost"
                                 Grid.Row="0"

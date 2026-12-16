@@ -49,6 +49,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
             new NavItem(NavKeys.Installed, "Pacotes Instalados", Symbol("phone_desktop_24_regular.svg"), "BLOCO-33"),
             new NavItem(NavKeys.Bundles, "Coleção de Pacotes", Symbol("box_arrow_up_24_regular.svg"), "BLOCO-34"),
             new NavItem(NavKeys.Provisioning, "Provisionamento", Symbol("document_24_regular.svg"), "BLOCO-35"),
+            // Extensões (BLOCO-63).
+            new NavItem(NavKeys.WindowsUpdate, "Windows Update", Symbol("arrow_sync_circle_24_regular.svg"), "BLOCO-63"),
+            new NavItem(NavKeys.Drivers, "Drivers", Symbol("phone_desktop_24_regular.svg"), "BLOCO-63"),
+            new NavItem(NavKeys.GitRepositories, "Repositórios Git", Symbol("box_arrow_up_24_regular.svg"), "BLOCO-63"),
         ]);
         FooterNavItems = new ObservableCollection<NavItem>(
         [
@@ -124,6 +128,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsLogsSelected))]
     [NotifyPropertyChangedFor(nameof(IsSettingsSelected))]
     [NotifyPropertyChangedFor(nameof(IsHistorySelected))]
+    [NotifyPropertyChangedFor(nameof(IsWindowsUpdateSelected))]
+    [NotifyPropertyChangedFor(nameof(IsDriversSelected))]
+    [NotifyPropertyChangedFor(nameof(IsGitRepositoriesSelected))]
     [NotifyPropertyChangedFor(nameof(GlobalSearchPlaceholder))]
     [NotifyPropertyChangedFor(nameof(IsPlaceholderSelected))]
     private NavItem _selectedNav;
@@ -189,10 +196,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool IsHistorySelected => SelectedNav.Key == NavKeys.History;
 
+    public bool IsWindowsUpdateSelected => SelectedNav.Key == NavKeys.WindowsUpdate;
+
+    public bool IsDriversSelected => SelectedNav.Key == NavKeys.Drivers;
+
+    public bool IsGitRepositoriesSelected => SelectedNav.Key == NavKeys.GitRepositories;
+
     /// <summary>Páginas ainda não portadas mostram o texto de planejamento no lugar do conteúdo.</summary>
     public bool IsPlaceholderSelected => !(IsDiscoverSelected || IsUpdatesSelected || IsInstalledSelected || IsBundlesSelected
         || IsProvisioningSelected || IsManagersSelected || IsLanSelected || IsLogsSelected || IsSettingsSelected
-        || IsHistorySelected);
+        || IsHistorySelected || IsWindowsUpdateSelected || IsDriversSelected || IsGitRepositoriesSelected);
 
     /// <summary>Atualiza o badge da seção Atualizações com a quantidade de atualizações pendentes.</summary>
     public void SetUpdatesCount(int count) => Item(NavKeys.Updates).BadgeCount = count;

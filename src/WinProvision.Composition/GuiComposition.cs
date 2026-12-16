@@ -1,4 +1,8 @@
 using WinProvision.Contracts.Diagnostics;
+using WinProvision.Contracts.Extensions;
+using WinProvision.Extensions.Drivers;
+using WinProvision.Extensions.GitRepositories;
+using WinProvision.Extensions.WindowsUpdate;
 using WinProvision.Contracts.Notifications;
 using WinProvision.Contracts.Scheduling;
 using WinProvision.Contracts.Settings;
@@ -75,7 +79,10 @@ public sealed record GuiServices(
     ICloudBackupService CloudBackup,
     string CliExecutablePath,
     INotificationService Notifications,
-    Func<bool> DeferAutoUpdates);
+    Func<bool> DeferAutoUpdates,
+    ISystemUpdatesExtension SystemUpdates,
+    IDriverUpdatesExtension Drivers,
+    IGitRepositoriesExtension GitRepositories);
 
 /// <summary>
 /// Raiz de composição da GUI. Espelha <c>CliComposition</c>: cada motor é criado sob demanda (<see cref="Lazy{T}"/>), e o
@@ -240,7 +247,11 @@ public static class GuiComposition
                 new UserNotificationStateProbe(),
                 new ShellNotificationSink(TimeSpan.FromSeconds(8)),
                 isAppOnScreen),
-            ShouldDeferAutoUpdates);
+            ShouldDeferAutoUpdates,
+            // Extensões: cada uma é um projeto isolado e só faz algo quando a página é usada.
+            new SystemUpdatesExtension(processRunner, elevation),
+            new DriverUpdatesExtension(processRunner, elevation),
+            new GitRepositoriesExtension(Path.Combine(userData, "git-repositories.json")));
     }
 
     /// <summary>Como no UniGetUI: não instala sozinho na bateria, na economia de bateria ou em conexão limitada.</summary>

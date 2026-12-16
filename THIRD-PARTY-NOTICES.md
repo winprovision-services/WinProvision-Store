@@ -10,6 +10,11 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
   - Origem: https://github.com/Devolutions/UniGetUI/blob/main/LICENSE
   - Escopo de reuso autorizado: parsers de saída de CLI (`store.exe`, `winget.exe`, `choco.exe`), detecção de lock `Global\_MSIExecute` (`WindowsInstallerLock`), reconciliação ARP (`Uninstall` registry), cliente NuGet V3/V2 e fluxos de reparo de gerenciadores. Todo arquivo C# que portar ou adaptar algoritmos do UniGetUI DEVE manter cabeçalho de atribuição ao autor original.
 
+  - **Extensões (BLOCO-63)**, com cabeçalho de atribuição no topo de cada arquivo:
+    - `src/Extensions/Extensions.GitRepositories/{GitError,GitRunner,GitRepositoryService}.cs` ← `UniGetUI.Extensions.GitRepositories/`.
+    - `src/WinProvision.Contracts/Extensions/GitContracts.cs` ← `UniGetUI.Extensions.GitRepositories/GitModels.cs`.
+    - `src/WinProvision.Core/WindowsUpdate/WindowsUpdateAgent.cs`, `src/WinProvision.Contracts/Extensions/WindowsUpdateContracts.cs` e `src/Extensions/Extensions.Drivers/` ← `UniGetUI.Extensions.Drivers/` (scripts WUA e modelos).
+
   - **Arquivos portados (BLOCO-01)**, com cabeçalho de atribuição no topo de cada arquivo:
     - `src/WinProvision.Core/WindowsApi/WindowsInstallerLock.cs` ← `UniGetUI.PackageEngine.Managers.WinGet/Helpers/WindowsInstallerLock.cs`.
     - `src/WinProvision.Core/Storage/ArpRegistryReader.cs` ← `UniGetUI.PackageEngine.PackageManagerClasses/Manager/Helpers/ArpRegistryHelper.cs`.

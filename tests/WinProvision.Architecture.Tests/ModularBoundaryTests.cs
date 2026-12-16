@@ -212,6 +212,22 @@ public sealed class ModularBoundaryTests
         }
     }
 
+    /// <summary>Cada extensão é uma ilha: só conhece Contracts e Core.</summary>
+    [Fact]
+    public void ExtensionsMayOnlyReferenceContractsAndCore()
+    {
+        var projects = Directory.GetFiles(Path.Combine(SrcRoot, "Extensions"), "*.csproj", SearchOption.AllDirectories);
+        Assert.NotEmpty(projects);
+
+        foreach (var csproj in projects)
+        {
+            var refs = GetProjectReferences(csproj).Select(Path.GetFileNameWithoutExtension);
+            Assert.All(refs, r => Assert.True(
+                r is "WinProvision.Contracts" or "WinProvision.Core",
+                $"Extension '{Path.GetFileNameWithoutExtension(csproj)}' cannot reference '{r}'."));
+        }
+    }
+
     private static List<string> GetProjectReferences(string csprojPath)
     {
         var doc = XDocument.Load(csprojPath);

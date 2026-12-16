@@ -3,6 +3,8 @@
 // Mantém apenas o comportamento de janela do Windows (arrastar, minimizar, maximizar, fechar) e
 // trata os cliques do painel de operações. O restante do code-behind do UniGetUI
 // depende de serviços do UniGetUI.Core e não é portado nesta etapa.
+using WinProvision.Gui.Features.Extensions.Git;
+using WinProvision.Gui.Features.Extensions.Updates;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -35,7 +37,10 @@ public partial class MainWindow : Window
         LanView lanPage,
         LogsView logsPage,
         SettingsView settingsPage,
-        HistoryView historyPage)
+        HistoryView historyPage,
+        WindowsUpdatesView windowsUpdatePage,
+        WindowsUpdatesView driversPage,
+        GitRepositoriesView gitRepositoriesPage)
     {
         InitializeComponent();
         DiscoverPageHost.Content = discoverPage;
@@ -46,6 +51,9 @@ public partial class MainWindow : Window
         ManagersPageHost.Content = managersPage;
         LanPageHost.Content = lanPage;
         LogsPageHost.Content = logsPage;
+        WindowsUpdatePageHost.Content = windowsUpdatePage;
+        DriversPageHost.Content = driversPage;
+        GitRepositoriesPageHost.Content = gitRepositoriesPage;
         SettingsPageHost.Content = settingsPage;
 
         HistoryPageHost.Content = historyPage;
