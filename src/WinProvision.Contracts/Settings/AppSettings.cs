@@ -30,6 +30,8 @@ public sealed record AppSettings
 
     public ExtensionSettings Extensions { get; set; } = new();
 
+    public NavigationSettings Navigation { get; set; } = new();
+
     /// <summary>
     /// Mantém no painel as operações bem-sucedidas. Desligado, elas somem após 5 segundos (padrão do UniGetUI).
     /// </summary>
@@ -47,8 +49,18 @@ public sealed record ExtensionSettings
 
     public bool GitRepositories { get; set; }
 
-    /// <summary>Chaves das extensões fixadas na barra lateral, separadas por vírgula. As demais ficam em "Mais".</summary>
+    /// <summary>Extensões fixadas pelos blocos 65/66. Só é lida enquanto <see cref="NavigationSettings.More"/> for nulo.</summary>
     public string Pinned { get; set; } = "";
+}
+
+/// <summary>Disposição da barra lateral e da página "Mais" (chaves separadas por vírgula).</summary>
+public sealed record NavigationSettings
+{
+    /// <summary>Ordem das páginas móveis; vazio segue a ordem padrão.</summary>
+    public string Order { get; set; } = "";
+
+    /// <summary>Páginas enviadas a "Mais"; nulo usa o padrão, vazio significa nenhuma.</summary>
+    public string? More { get; set; }
 }
 
 /// <summary>O que das opções de instalação pode chegar à linha de comando. Desligado por padrão, como no UniGetUI.</summary>

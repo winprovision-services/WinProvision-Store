@@ -1,6 +1,6 @@
 <!-- Porte adaptado de UniGetUI.Avalonia.Views.SidebarView — Copyright (c) 2025 Martí Climent — MIT License.
      Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-31).
-     BLOCO-32-FIX: rodapé com Gerenciadores, Configurações e o menu "Mais" (LAN e Logs). -->
+     BLOCO-67: "Mais" é uma página no rodapé; as páginas podem ser arrastadas entre a barra e ela. -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:automation="clr-namespace:Avalonia.Automation;assembly=Avalonia.Controls"
@@ -16,6 +16,9 @@
             <Setter Property="Padding" Value="4,2"/>
             <Setter Property="CornerRadius" Value="6"/>
             <Setter Property="MinHeight" Value="0"/>
+        </Style>
+        <Style Selector="ListBoxItem.drop-target">
+            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
         </Style>
         <Style Selector="ListBox TextBlock.nav-label">
             <Setter Property="IsVisible" Value="False"/>
@@ -61,7 +64,7 @@
         <!-- Seções principais. A seleção vem de SelectedNav (OneWay): quem muda a seleção é o código-behind. -->
         <ListBox Grid.Row="0" x:Name="NavListBox"
                  ItemsSource="{Binding NavItems}"
-                 SelectedItem="{Binding SelectedNav, Mode=OneWay}"
+                 SelectedItem="{Binding SidebarSelection, Mode=OneWay}"
                  Classes.labels="{Binding #Root.ShowLabels}"
                  SelectionChanged="NavListBox_SelectionChanged"
                  SelectionMode="Single"
@@ -74,11 +77,11 @@
                  automation:AutomationProperties.AccessibilityView="Control"
                  automation:AutomationProperties.Name="Navegação"/>
 
-        <!-- Rodapé: Gerenciadores, Configurações e o menu Mais (LAN e Logs). -->
+        <!-- Rodapé: Configurações, Gerenciadores e Mais. -->
         <StackPanel Grid.Row="1" Margin="8,0,8,12" Spacing="2">
             <ListBox x:Name="FooterListBox"
                      ItemsSource="{Binding FooterNavItems}"
-                     SelectedItem="{Binding SelectedNav, Mode=OneWay}"
+                     SelectedItem="{Binding SidebarSelection, Mode=OneWay}"
                      Classes.labels="{Binding #Root.ShowLabels}"
                      SelectionChanged="FooterListBox_SelectionChanged"
                      SelectionMode="Single"
@@ -89,36 +92,12 @@
                      BorderThickness="0"
                      Padding="0"
                      automation:AutomationProperties.Name="Rodapé da navegação"/>
-
-            <Button x:Name="MoreButton"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    CornerRadius="6"
-                    Padding="4,2"
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Left"
-                    Click="MoreButton_Click"
-                    automation:AutomationProperties.Name="Mais"
-                    ToolTip.Tip="Mais">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="8,8">
-                    <TextBlock Grid.Column="0"
-                               Text="···"
-                               FontSize="20"
-                               Width="24"
-                               TextAlignment="Center"
-                               VerticalAlignment="Center"
-                               automation:AutomationProperties.AccessibilityView="Raw"/>
-                    <TextBlock Grid.Column="1"
-                               Text="Mais"
-                               FontSize="14"
-                               VerticalAlignment="Center"
-                               IsVisible="{Binding #Root.ShowLabels}"/>
-                </Grid>
-            </Button>
         </StackPanel>
 
         <!-- Indicador único de seleção, que desliza entre os itens. -->
         <Canvas Grid.RowSpan="2" IsHitTestVisible="False">
+            <Border x:Name="ExternalDropIndicator" Height="2" CornerRadius="1" IsVisible="False"
+                    Background="{DynamicResource AccentFillColorDefaultBrush}"/>
             <Border x:Name="SelectionPill" Width="3" Height="16" CornerRadius="1.5" IsVisible="False"
                     Background="{DynamicResource AccentFillColorDefaultBrush}">
                 <Border.Transitions>

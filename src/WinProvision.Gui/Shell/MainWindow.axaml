@@ -187,6 +187,11 @@
                                 Grid.Row="0"
                                 IsVisible="{Binding IsSettingsSelected}"/>
 
+                <!-- Página "Mais" (BLOCO-67). -->
+                <ContentControl x:Name="MorePageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsMoreSelected}"/>
+
                 <!-- Histórico de operações (BLOCO-38). -->
                 <ContentControl x:Name="HistoryPageHost"
                                 Grid.Row="0"

@@ -42,79 +42,166 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _actions = new OperationActions(orchestrator);
         _orchestrator = orchestrator;
         _globalSearchTarget = globalSearchTarget;
-        // Barra lateral: seções principais no topo; Gerenciadores e Configurações no rodapé; LAN e Logs no menu "Mais".
-        NavItems = new ObservableCollection<NavItem>(
+        // Barra lateral como no UniGetUI: páginas móveis no topo; Configurações, Gerenciadores e "Mais" no rodapé.
+        // As páginas enviadas a "Mais" viram blocos naquela página; Histórico e Logs são ferramentas fixas dela.
+        NavItem[] main =
         [
-            new NavItem(NavKeys.Discover, "Descobrir Pacotes", Symbol("globe_search_24_regular.svg"), "BLOCO-32"),
-            new NavItem(NavKeys.Updates, "Atualizações de Software", Symbol("arrow_sync_24_regular.svg"), "BLOCO-33"),
-            new NavItem(NavKeys.Installed, "Pacotes Instalados", Symbol("phone_desktop_24_regular.svg"), "BLOCO-33"),
-            new NavItem(NavKeys.Bundles, "Coleção de Pacotes", Symbol("box_arrow_up_24_regular.svg"), "BLOCO-34"),
-            new NavItem(NavKeys.Provisioning, "Provisionamento", Symbol("document_24_regular.svg"), "BLOCO-35"),
-        ]);
+            new(NavKeys.Discover, "Descobrir Pacotes", Symbol("globe_search_24_regular.svg"), "BLOCO-32"),
+            new(NavKeys.Updates, "Atualizações de Software", Symbol("arrow_sync_24_regular.svg"), "BLOCO-33"),
+            new(NavKeys.Installed, "Pacotes Instalados", Symbol("phone_desktop_24_regular.svg"), "BLOCO-33"),
+            new(NavKeys.Bundles, "Coleção de Pacotes", Symbol("box_arrow_up_24_regular.svg"), "BLOCO-34"),
+            new(NavKeys.Provisioning, "Provisionamento", Symbol("document_24_regular.svg"), "BLOCO-35"),
+        ];
+        // Extensões: fora do menu até serem ativadas em Configurações > Extensões (BLOCO-65).
+        _extensionItems =
+        [
+            new(NavKeys.WindowsUpdate, "Windows Update", Symbol("arrow_sync_circle_24_regular.svg"), "BLOCO-63"),
+            new(NavKeys.Drivers, "Drivers", Symbol("phone_desktop_24_regular.svg"), "BLOCO-63"),
+            new(NavKeys.AgentSkills, "Agent Skills", Symbol("document_24_regular.svg"), "BLOCO-64"),
+            new(NavKeys.GitRepositories, "Repositórios Git", Symbol("box_arrow_up_24_regular.svg"), "BLOCO-63"),
+        ];
+        _movable = [.. main, .. _extensionItems, new NavItem(NavKeys.Lan, "LAN", Icon("globe_20_regular.svg"), "BLOCO-35")];
+        NavItems = new ObservableCollection<NavItem>(main);
+        MoreNavItems = [];
+        MoreItem = new NavItem(NavKeys.More, "Mais", Icon("more_horizontal_16_regular.svg"), "BLOCO-67");
         FooterNavItems = new ObservableCollection<NavItem>(
         [
             new NavItem(NavKeys.Settings, "Configurações", Symbol("settings_24_regular.svg"), "BLOCO-36"),
             new NavItem(NavKeys.Managers, "Gerenciadores de Pacotes", Symbol("arrow_sync_circle_24_regular.svg"), "BLOCO-35"),
+            MoreItem,
         ]);
-        MoreNavItems = new ObservableCollection<NavItem>(
+        ToolItems =
         [
             new NavItem(NavKeys.History, "Histórico de operações", Icon("history_20_regular.svg"), "BLOCO-38"),
-            new NavItem(NavKeys.Lan, "LAN", Icon("globe_20_regular.svg"), "BLOCO-35"),
             new NavItem(NavKeys.Logs, "Logs", Icon("document_search_20_regular.svg"), "BLOCO-35"),
-        ]);
-        // Extensões: fora do menu até serem ativadas em Configurações > Extensões (BLOCO-65).
-        _extensionItems =
-        [
-            new NavItem(NavKeys.WindowsUpdate, "Windows Update", Symbol("arrow_sync_circle_24_regular.svg"), "BLOCO-63"),
-            new NavItem(NavKeys.Drivers, "Drivers", Symbol("phone_desktop_24_regular.svg"), "BLOCO-63"),
-            new NavItem(NavKeys.AgentSkills, "Agent Skills", Symbol("document_24_regular.svg"), "BLOCO-64"),
-            new NavItem(NavKeys.GitRepositories, "Repositórios Git", Symbol("box_arrow_up_24_regular.svg"), "BLOCO-63"),
         ];
+        _order = [.. _movable.Select(item => item.Key)];
+        _more = DefaultMore();
+        ArrangePages();
+        foreach (var item in _movable)
+            item.PropertyChanged += (_, _) => UpdateMoreBadge();
         _selectedNav = NavItems[0];
         Operations = new ObservableCollection<OperationItemViewModel>();
         orchestrator.OperationStarted += run => _dispatch(() => Track(run));
     }
 
+    /// <summary>Páginas móveis que estão na barra lateral, na ordem escolhida.</summary>
     public ObservableCollection<NavItem> NavItems { get; }
 
     private readonly NavItem[] _extensionItems;
+    private readonly NavItem[] _movable;
 
+    // Ordem completa e conteúdo de "Mais", inclusive extensões desligadas: religar devolve ao mesmo lugar.
+    private List<string> _order;
+    private List<string> _more;
     private ExtensionSettings _enabledExtensions = new();
-    private readonly HashSet<string> _pinned = [];
 
-    /// <summary>As extensões fixadas mudaram: quem hospeda grava o texto nas preferências.</summary>
-    public event Action<string>? PinnedExtensionsChanged;
+    /// <summary>A disposição mudou por ação do usuário: quem hospeda grava nas preferências.</summary>
+    public event Action<NavigationSettings>? NavigationLayoutChanged;
 
-    /// <summary>Como no UniGetUI, uma extensão ativada entra no menu "Mais"; fixada, vai para a barra lateral.</summary>
+    /// <summary>Pedido do estado vazio de "Mais": abrir Configurações &gt; Extensões.</summary>
+    public event Action? ExtensionsRequested;
+
     public void SetExtensions(ExtensionSettings enabled)
     {
         ArgumentNullException.ThrowIfNull(enabled);
         _enabledExtensions = enabled;
-        ArrangeExtensions();
+        ArrangePages();
     }
 
-    /// <summary>Restaura as extensões fixadas gravadas nas preferências.</summary>
-    public void RestorePinnedExtensions(string pinned)
+    /// <summary>Restaura a disposição gravada. Sem gravação, vale a padrão mais as fixadas dos blocos 65/66.</summary>
+    public void RestoreNavigation(NavigationSettings stored, string legacyPinned = "")
     {
-        ArgumentNullException.ThrowIfNull(pinned);
-        _pinned.Clear();
-        _pinned.UnionWith(pinned.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-        ArrangeExtensions();
+        ArgumentNullException.ThrowIfNull(stored);
+        var known = _movable.Select(item => item.Key).ToList();
+        var order = Parse(stored.Order).Where(known.Contains).ToList();
+        _order = [.. order, .. known.Where(key => !order.Contains(key))];
+        _more = stored.More is null
+            ? [.. DefaultMore().Except(Parse(legacyPinned))]
+            : [.. Parse(stored.More).Where(known.Contains)];
+        ArrangePages();
     }
 
-    /// <summary>Extensões ativadas, na ordem padrão, estejam na barra lateral ou em "Mais".</summary>
-    public IEnumerable<NavItem> EnabledExtensionItems => _extensionItems.Where(IsEnabled);
+    public static bool IsExtensionKey(string key) =>
+        key is NavKeys.WindowsUpdate or NavKeys.Drivers or NavKeys.AgentSkills or NavKeys.GitRepositories;
 
-    public bool IsPinned(NavItem item) => NavItems.Contains(item);
+    public bool IsMovable(NavItem item) => _movable.Contains(item);
 
-    public void SetPinned(NavItem item, bool pinned)
+    /// <summary>Páginas móveis disponíveis (extensões desligadas ficam de fora), na ordem padrão.</summary>
+    public IEnumerable<NavItem> AvailablePages => _movable.Where(IsEnabled);
+
+    public void ReorderNavigationPages(IReadOnlyList<NavItem> pages)
     {
-        ArgumentNullException.ThrowIfNull(item);
-        if (!_extensionItems.Contains(item) || !(pinned ? _pinned.Add(item.Key) : _pinned.Remove(item.Key)))
+        Merge(_order, [.. pages.Select(item => item.Key)]);
+        CommitLayout();
+    }
+
+    public void ReorderMorePages(IReadOnlyList<NavItem> pages)
+    {
+        Merge(_more, [.. pages.Select(item => item.Key)]);
+        CommitLayout();
+    }
+
+    /// <summary>Envia a página a "Mais". A barra lateral nunca fica vazia.</summary>
+    public void MovePageToMore(NavItem page, int? index = null)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        if (!IsMovable(page) || (NavItems.Contains(page) && NavItems.Count == 1))
             return;
 
-        ArrangeExtensions();
-        PinnedExtensionsChanged?.Invoke(string.Join(',', _pinned.Order(StringComparer.Ordinal)));
+        var visible = MoreNavItems.Where(item => item != page).Select(item => item.Key).ToList();
+        visible.Insert(Math.Clamp(index ?? visible.Count, 0, visible.Count), page.Key);
+        _more.Remove(page.Key);
+        _more.Add(page.Key);
+        Merge(_more, visible);
+        CommitLayout();
+    }
+
+    public void PinPageToSidebar(NavItem page, int? index = null)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        if (!IsMovable(page))
+            return;
+
+        var visible = NavItems.Where(item => item != page).Select(item => item.Key).ToList();
+        visible.Insert(Math.Clamp(index ?? visible.Count, 0, visible.Count), page.Key);
+        _more.Remove(page.Key);
+        // A página pode vir de qualquer ponto da ordem: ela é reposta logo após o vizinho escolhido.
+        _order.Remove(page.Key);
+        var position = visible.IndexOf(page.Key);
+        _order.Insert(position == 0 ? 0 : _order.IndexOf(visible[position - 1]) + 1, page.Key);
+        CommitLayout();
+    }
+
+    public void ResetNavigationPages()
+    {
+        _order = [.. _movable.Select(item => item.Key)];
+        _more = DefaultMore();
+        CommitLayout();
+    }
+
+    public void RequestExtensions() => ExtensionsRequested?.Invoke();
+
+    private List<string> DefaultMore() => [.. _extensionItems.Select(item => item.Key), NavKeys.Lan];
+
+    private static string[] Parse(string keys) =>
+        [.. keys.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct()];
+
+    // Porte de NavigationPageOrder.Merge: reordena só as chaves visíveis, mantendo as ocultas onde estavam.
+    private static void Merge(List<string> full, List<string> visible)
+    {
+        var next = 0;
+        for (var i = 0; i < full.Count && next < visible.Count; i++)
+        {
+            if (visible.Contains(full[i]))
+                full[i] = visible[next++];
+        }
+    }
+
+    private void CommitLayout()
+    {
+        ArrangePages();
+        NavigationLayoutChanged?.Invoke(new NavigationSettings { Order = string.Join(',', _order), More = string.Join(',', _more) });
     }
 
     private bool IsEnabled(NavItem item) => item.Key switch
@@ -123,40 +210,48 @@ public sealed partial class MainWindowViewModel : ObservableObject
         NavKeys.Drivers => _enabledExtensions.Drivers,
         NavKeys.AgentSkills => _enabledExtensions.AgentSkills,
         NavKeys.GitRepositories => _enabledExtensions.GitRepositories,
-        _ => false,
+        _ => true,
     };
 
-    private void ArrangeExtensions()
+    private void ArrangePages()
     {
-        var sidebar = NavItems.Count(item => !_extensionItems.Contains(item));
-        var more = 0;
-        foreach (var item in _extensionItems)
-        {
-            var enabled = IsEnabled(item);
-            var pinned = enabled && _pinned.Contains(item.Key);
-            Place(NavItems, item, pinned, ref sidebar);
-            Place(MoreNavItems, item, enabled && !pinned, ref more);
-        }
+        Sync(NavItems, _order.Where(key => !_more.Contains(key)));
+        Sync(MoreNavItems, _more);
+        UpdateMoreBadge();
+        OnPropertyChanged(nameof(SidebarSelection));
 
-        static void Place(ObservableCollection<NavItem> list, NavItem item, bool belongs, ref int position)
+        void Sync(ObservableCollection<NavItem> list, IEnumerable<string> keys)
         {
-            if (!belongs)
-            {
+            var wanted = keys.Select(key => _movable.First(item => item.Key == key)).Where(IsEnabled).ToList();
+            foreach (var item in list.Except(wanted).ToList())
                 list.Remove(item);
-                return;
+            for (var i = 0; i < wanted.Count; i++)
+            {
+                var from = list.IndexOf(wanted[i]);
+                if (from < 0)
+                    list.Insert(i, wanted[i]);
+                else if (from != i)
+                    list.Move(from, i);
             }
-
-            if (!list.Contains(item))
-                list.Insert(position, item);
-            position++;
         }
     }
 
-    /// <summary>Itens fixos no rodapé da barra lateral (Gerenciadores, Configurações).</summary>
+    private void UpdateMoreBadge() => MoreItem.ShowDot = MoreNavItems.Any(item => item.HasBadge);
+
+    /// <summary>Itens fixos no rodapé da barra lateral (Configurações, Gerenciadores, Mais).</summary>
     public ObservableCollection<NavItem> FooterNavItems { get; }
 
-    /// <summary>Itens do menu "Mais": extensões ativadas e não fixadas, histórico, LAN e Logs.</summary>
+    /// <summary>Páginas móveis enviadas a "Mais": os blocos da seção Páginas.</summary>
     public ObservableCollection<NavItem> MoreNavItems { get; }
+
+    /// <summary>Ferramentas fixas da página "Mais".</summary>
+    public IReadOnlyList<NavItem> ToolItems { get; }
+
+    public NavItem MoreItem { get; }
+
+    /// <summary>Item marcado na barra: "Mais" representa as páginas alcançadas por ele.</summary>
+    public NavItem SidebarSelection =>
+        MoreNavItems.Contains(SelectedNav) || ToolItems.Contains(SelectedNav) ? MoreItem : SelectedNav;
 
     public ObservableCollection<OperationItemViewModel> Operations { get; }
 
@@ -193,7 +288,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             if (!_history.TryPop(out previous))
                 return;
         }
-        while (_extensionItems.Contains(previous) && !IsEnabled(previous));
+        while (!IsEnabled(previous));
 
         _navigatingBack = true;
         SelectedNav = previous;
@@ -202,6 +297,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SidebarSelection))]
+    [NotifyPropertyChangedFor(nameof(IsMoreSelected))]
     [NotifyPropertyChangedFor(nameof(CurrentPageTitle))]
     [NotifyPropertyChangedFor(nameof(CurrentPageNote))]
     [NotifyPropertyChangedFor(nameof(IsDiscoverSelected))]
@@ -283,6 +380,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool IsHistorySelected => SelectedNav.Key == NavKeys.History;
 
+    public bool IsMoreSelected => SelectedNav.Key == NavKeys.More;
+
     public bool IsWindowsUpdateSelected => SelectedNav.Key == NavKeys.WindowsUpdate;
 
     public bool IsAgentSkillsSelected => SelectedNav.Key == NavKeys.AgentSkills;
@@ -294,7 +393,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Páginas ainda não portadas mostram o texto de planejamento no lugar do conteúdo.</summary>
     public bool IsPlaceholderSelected => !(IsDiscoverSelected || IsUpdatesSelected || IsInstalledSelected || IsBundlesSelected
         || IsProvisioningSelected || IsManagersSelected || IsLanSelected || IsLogsSelected || IsSettingsSelected
-        || IsHistorySelected || IsWindowsUpdateSelected || IsDriversSelected || IsAgentSkillsSelected || IsGitRepositoriesSelected);
+        || IsHistorySelected || IsMoreSelected || IsWindowsUpdateSelected || IsDriversSelected || IsAgentSkillsSelected || IsGitRepositoriesSelected);
 
     /// <summary>Atualiza o badge da seção Atualizações com a quantidade de atualizações pendentes.</summary>
     public void SetUpdatesCount(int count) => Item(NavKeys.Updates).BadgeCount = count;
@@ -321,7 +420,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public bool ShowFailedOperationBadge => !OperationsPanelExpanded && Operations.Any(item => item.IsFailed);
 
     /// <summary>A seção com a chave pedida, esteja no topo, no rodapé ou no menu "Mais".</summary>
-    public NavItem Item(string key) => NavItems.Concat(FooterNavItems).Concat(MoreNavItems).First(item => item.Key == key);
+    public NavItem Item(string key) => NavItems.Concat(FooterNavItems).Concat(MoreNavItems).Concat(ToolItems).First(item => item.Key == key);
 
     /// <summary>Abre a seção pela chave (atalhos entre páginas).</summary>
     public void Navigate(string key) => SelectedNav = Item(key);

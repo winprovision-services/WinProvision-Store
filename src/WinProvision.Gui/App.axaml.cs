@@ -18,6 +18,7 @@ using WinProvision.Gui.Features.History;
 using WinProvision.Gui.Features.Installed;
 using WinProvision.Gui.Features.Lan;
 using WinProvision.Gui.Features.Logs;
+using WinProvision.Gui.Features.More;
 using WinProvision.Gui.Features.Managers;
 using WinProvision.Gui.Features.Provisioning;
 using WinProvision.Gui.Features.Settings;
@@ -143,16 +144,20 @@ public partial class App : Application
                 });
             settingsView.DataContext = settingsModel;
             settingsModel.ExtensionsChanged += viewModel.SetExtensions;
-            viewModel.PinnedExtensionsChanged += async pinned =>
+            viewModel.NavigationLayoutChanged += async layout =>
             {
                 var stored = await services.Settings.LoadAsync();
                 if (stored.Value is not { } preferences)
                     return;
 
-                var saved = await services.Settings.SaveAsync(
-                    preferences with { Extensions = preferences.Extensions with { Pinned = pinned } });
+                var saved = await services.Settings.SaveAsync(preferences with { Navigation = layout });
                 if (!saved.IsSuccess)
-                    AppLog.Info("Extensões fixadas não gravadas: " + saved.Message);
+                    AppLog.Info("Disposição do menu não gravada: " + saved.Message);
+            };
+            viewModel.ExtensionsRequested += () =>
+            {
+                viewModel.Navigate(NavKeys.Settings);
+                settingsView.Open("Extensions");
             };
             settingsView.ManagersRequested += () =>
                 viewModel.Navigate(NavKeys.Managers);
@@ -217,7 +222,8 @@ public partial class App : Application
             new WindowsUpdatesView { DataContext = windowsUpdateModel },
             new WindowsUpdatesView { DataContext = driversModel },
             gitView,
-                    skillsView)
+                    skillsView,
+                    new MoreView { DataContext = viewModel })
             { DataContext = viewModel };
 
             // BLOCO-53: consumo só durante o processamento (memória liberada ao terminar, EcoQoS se minimizado).
@@ -311,13 +317,13 @@ public partial class App : Application
                     _ = bundles.OpenFileAsync(bundleFile);
                 };
             }
-            // Extensões ativadas voltam à barra lateral na abertura.
+            // Extensões ativadas e a disposição do menu voltam na abertura.
             window.Opened += async (_, _) =>
             {
                 var stored = await services.Settings.LoadAsync();
                 if (stored.Value is { } preferences)
                 {
-                    viewModel.RestorePinnedExtensions(preferences.Extensions.Pinned);
+                    viewModel.RestoreNavigation(preferences.Navigation, preferences.Extensions.Pinned);
                     viewModel.SetExtensions(preferences.Extensions);
                 }
             };

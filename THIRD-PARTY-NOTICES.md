@@ -20,6 +20,7 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
     - `src/Extensions/Extensions.AgentSkills/` ← `UniGetUI.Extensions.AgentSkills/`, com cabeçalho de atribuição; `Translations.cs` vem de `Languages/lang_pt_BR.json`.
     - Dependência nova: **YamlDotNet** (MIT — Copyright (c) Antoine Aubry e colaboradores).
   - **Ativação de extensões (BLOCO-65)**: `Features/Settings/Pages/ExtensionsPage.axaml` e a barra lateral seguem `ExtensionsHomepage`/`AppExtensions` do UniGetUI.
+  - **Página "Mais" (BLOCO-67)**: `Features/More/MoreView.axaml(.cs)` ← `Views/Pages/MorePage`; `Shell/Navigation/NavigationDrag.cs` ← `Infrastructure/DragGhost.cs`, `EdgeAutoScroller.cs` e `NavigationDropTargets.cs`; o arraste da `SidebarView` e as regras de `NavigationPageOrder` foram adaptados em `Shell/`.
 
   - **Arquivos portados (BLOCO-01)**, com cabeçalho de atribuição no topo de cada arquivo:
     - `src/WinProvision.Core/WindowsApi/WindowsInstallerLock.cs` ← `UniGetUI.PackageEngine.Managers.WinGet/Helpers/WindowsInstallerLock.cs`.

@@ -19,6 +19,7 @@ using WinProvision.Gui.Features.Discover;
 using WinProvision.Gui.Features.Installed;
 using WinProvision.Gui.Features.Lan;
 using WinProvision.Gui.Features.Logs;
+using WinProvision.Gui.Features.More;
 using WinProvision.Gui.Features.Managers;
 using WinProvision.Gui.Features.Provisioning;
 using WinProvision.Gui.Features.Settings;
@@ -42,7 +43,8 @@ public partial class MainWindow : Window
         WindowsUpdatesView windowsUpdatePage,
         WindowsUpdatesView driversPage,
         GitRepositoriesView gitRepositoriesPage,
-        AgentSkillsView agentSkillsPage)
+        AgentSkillsView agentSkillsPage,
+        MoreView morePage)
     {
         InitializeComponent();
         DiscoverPageHost.Content = discoverPage;
@@ -58,6 +60,7 @@ public partial class MainWindow : Window
         GitRepositoriesPageHost.Content = gitRepositoriesPage;
         AgentSkillsPageHost.Content = agentSkillsPage;
         SettingsPageHost.Content = settingsPage;
+        MorePageHost.Content = morePage;
 
         HistoryPageHost.Content = historyPage;
         _historyPage = historyPage;
@@ -75,7 +78,7 @@ public partial class MainWindow : Window
         discover.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(discover.IsLoading) && DataContext is MainWindowViewModel viewModel)
-                viewModel.NavItems[0].IsLoading = discover.IsLoading;
+                viewModel.Item(NavKeys.Discover).IsLoading = discover.IsLoading;
         };
     }
 

@@ -14,7 +14,7 @@ public sealed class MainWindowViewModelTests
 
     /// <summary>Todas as seções: topo, rodapé e menu "Mais", na ordem em que aparecem na barra lateral.</summary>
     private static List<NavItem> AllSections(MainWindowViewModel vm) =>
-        [.. vm.NavItems, .. vm.FooterNavItems, .. vm.MoreNavItems];
+        [.. vm.NavItems, .. vm.FooterNavItems, .. vm.MoreNavItems, .. vm.ToolItems];
 
     [Fact]
     public void NavigationExposesEveryPlannedPageInSidebarOrder()
@@ -23,11 +23,11 @@ public sealed class MainWindowViewModelTests
         var vm = new MainWindowViewModel(orchestrator);
 
         Assert.Equal(
-            ["Discover", "Updates", "Installed", "Bundles", "Provisioning", "Settings", "Managers", "History", "Lan", "Logs"],
+            ["Discover", "Updates", "Installed", "Bundles", "Provisioning", "Settings", "Managers", "More", "Lan", "History", "Logs"],
             AllSections(vm).Select(item => item.Key).ToArray());
 
         Assert.Equal(
-            ["BLOCO-32", "BLOCO-33", "BLOCO-33", "BLOCO-34", "BLOCO-35", "BLOCO-36", "BLOCO-35", "BLOCO-38", "BLOCO-35", "BLOCO-35"],
+            ["BLOCO-32", "BLOCO-33", "BLOCO-33", "BLOCO-34", "BLOCO-35", "BLOCO-36", "BLOCO-35", "BLOCO-67", "BLOCO-35", "BLOCO-38", "BLOCO-35"],
             AllSections(vm).Select(item => item.PlannedBlock).ToArray());
     }
 
@@ -38,17 +38,17 @@ public sealed class MainWindowViewModelTests
         var vm = new MainWindowViewModel(orchestrator);
         var main = vm.NavItems.Select(item => item.Key).ToArray();
         var more = vm.MoreNavItems.Select(item => item.Key).ToArray();
-        var saved = "";
-        vm.PinnedExtensionsChanged += value => saved = value;
+        WinProvision.Contracts.Settings.NavigationSettings? saved = null;
+        vm.NavigationLayoutChanged += value => saved = value;
 
         vm.SetExtensions(new() { GitRepositories = true, WindowsUpdate = true });
 
         Assert.Equal(main, vm.NavItems.Select(item => item.Key).ToArray());
         Assert.Equal(["WindowsUpdate", "GitRepositories", .. more], vm.MoreNavItems.Select(item => item.Key).ToArray());
 
-        vm.SetPinned(vm.Item("GitRepositories"), true);
+        vm.PinPageToSidebar(vm.Item("GitRepositories"));
 
-        Assert.Equal("GitRepositories", saved);
+        Assert.DoesNotContain("GitRepositories", saved!.More);
         Assert.Equal([.. main, "GitRepositories"], vm.NavItems.Select(item => item.Key).ToArray());
         Assert.Equal(["WindowsUpdate", .. more], vm.MoreNavItems.Select(item => item.Key).ToArray());
 
@@ -63,13 +63,59 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
-    public void FooterHoldsManagersAndSettingsAndMoreHoldsLanAndLogs()
+    public void FooterEndsWithMoreAndMoreHoldsLanAndTools()
     {
         using var orchestrator = NewOrchestrator();
         var vm = new MainWindowViewModel(orchestrator);
 
-        Assert.Equal(["Settings", "Managers"], vm.FooterNavItems.Select(item => item.Key).ToArray());
-        Assert.Equal(["History", "Lan", "Logs"], vm.MoreNavItems.Select(item => item.Key).ToArray());
+        Assert.Equal(["Settings", "Managers", "More"], vm.FooterNavItems.Select(item => item.Key).ToArray());
+        Assert.Equal(["Lan"], vm.MoreNavItems.Select(item => item.Key).ToArray());
+        Assert.Equal(["History", "Logs"], vm.ToolItems.Select(item => item.Key).ToArray());
+
+        vm.Navigate("Logs");
+        Assert.Same(vm.MoreItem, vm.SidebarSelection);
+    }
+
+    [Fact]
+    public void PagesCanBeMovedReorderedRestoredAndReset()
+    {
+        using var orchestrator = NewOrchestrator();
+        var vm = new MainWindowViewModel(orchestrator);
+        WinProvision.Contracts.Settings.NavigationSettings? saved = null;
+        vm.NavigationLayoutChanged += value => saved = value;
+
+        vm.MovePageToMore(vm.Item("Updates"), 0);
+        vm.ReorderNavigationPages([.. vm.NavItems.Reverse()]);
+        vm.SetUpdatesCount(3);
+
+        Assert.Equal(["Provisioning", "Bundles", "Installed", "Discover"], vm.NavItems.Select(item => item.Key).ToArray());
+        Assert.Equal(["Updates", "Lan"], vm.MoreNavItems.Select(item => item.Key).ToArray());
+        Assert.True(vm.MoreItem.HasBadge);
+
+        var other = new MainWindowViewModel(orchestrator);
+        other.RestoreNavigation(saved!);
+        Assert.Equal(vm.NavItems.Select(item => item.Key), other.NavItems.Select(item => item.Key));
+        Assert.Equal(["Updates", "Lan"], other.MoreNavItems.Select(item => item.Key).ToArray());
+
+        vm.PinPageToSidebar(vm.Item("Updates"), 1);
+        Assert.Equal(["Provisioning", "Updates", "Bundles", "Installed", "Discover"], vm.NavItems.Select(item => item.Key).ToArray());
+
+        vm.ResetNavigationPages();
+        Assert.Equal(["Discover", "Updates", "Installed", "Bundles", "Provisioning"], vm.NavItems.Select(item => item.Key).ToArray());
+        Assert.False(vm.MoreNavItems.Any(item => item.Key == "Updates"));
+    }
+
+    [Fact]
+    public void LegacyPinnedExtensionsStayInTheSidebar()
+    {
+        using var orchestrator = NewOrchestrator();
+        var vm = new MainWindowViewModel(orchestrator);
+
+        vm.RestoreNavigation(new(), "Drivers");
+        vm.SetExtensions(new() { Drivers = true });
+
+        Assert.Equal("Drivers", vm.NavItems[^1].Key);
+        Assert.DoesNotContain(vm.MoreNavItems, item => item.Key == "Drivers");
     }
 
     // Atalhos entre páginas (ex.: Configurações > Gerenciadores) precisam alcançar qualquer seção, em qualquer lista.

@@ -9,6 +9,7 @@ public static class NavKeys
     public const string Bundles = "Bundles";
     public const string Provisioning = "Provisioning";
     public const string Managers = "Managers";
+    public const string More = "More";
     public const string Lan = "Lan";
     public const string Logs = "Logs";
     public const string Settings = "Settings";
