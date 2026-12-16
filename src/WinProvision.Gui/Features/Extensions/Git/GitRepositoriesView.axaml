@@ -2,16 +2,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="using:WinProvision.Gui.Shared.Controls"
              xmlns:vm="using:WinProvision.Gui.Features.Extensions.Git"
-             xmlns:ext="using:WinProvision.Extensions.AgentSkills"
              x:Class="WinProvision.Gui.Features.Extensions.Git.GitRepositoriesView"
              x:DataType="vm:GitRepositoriesViewModel">
 
-  <!-- Molde único (BLOCO-87): aqui só os campos próprios desta página. -->
-  <c:ExtensionPageShell>
-    <c:ExtensionPageShell.ExtraContent>
-      <StackPanel Spacing="8" Margin="0,0,0,8">
-        <Button Content="Tirar o clone selecionado da lista" Command="{Binding RemoveFromListCommand}" IsEnabled="{Binding !IsBusy}"/>
-      </StackPanel>
-    </c:ExtensionPageShell.ExtraContent>
-  </c:ExtensionPageShell>
+  <!-- Molde único (BLOCO-87). -->
+  <c:ExtensionPageShell/>
 </UserControl>

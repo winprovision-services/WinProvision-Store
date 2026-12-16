@@ -1,12 +1,11 @@
 using System.Collections.ObjectModel;
-using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Extensions;
 using WinProvision.Gui.Shared.Controls;
 
 namespace WinProvision.Gui.Features.Extensions.Git;
 
-/// <summary>Um clone principal acompanhado.</summary>
+/// <summary>Um clone principal acompanhado, com o que há para atualizar e limpar nele.</summary>
 public sealed class GitRepositoryRow : ExtensionItemViewModel
 {
     public GitRepositoryRow(string path)
@@ -14,64 +13,92 @@ public sealed class GitRepositoryRow : ExtensionItemViewModel
         Path = path;
         Title = System.IO.Path.GetFileName(path.TrimEnd('\\', '/'));
         Subtitle = path;
-        StatusText = "Não verificado";
+        ShowSelection = true;
     }
 
     public string Path { get; }
 
     public string Name => Title;
 
+    public GitRepositoryStatus? Status { get; private set; }
+
+    public IReadOnlyList<GitWorktree> Orphans { get; private set; } = [];
+
+    public long OrphanBytes { get; private set; }
+
+    public bool IsOutdated => Status?.State == GitRepositoryState.Behind;
+
+    public bool NeedsCleanup => Orphans.Count > 0;
+
     public void Apply(GitRepositoryStatus status)
     {
-        var text = status.State switch
-        {
-            GitRepositoryState.UpToDate => "Em dia",
-            GitRepositoryState.Behind => $"{status.Behind} commit(s) atrás",
-            GitRepositoryState.Ahead => $"{status.Ahead} commit(s) à frente",
-            GitRepositoryState.Diverged => $"Divergiu ({status.Ahead} à frente, {status.Behind} atrás)",
-            GitRepositoryState.HasLocalChanges => "Com alterações locais",
-            GitRepositoryState.NotOnDefaultBranch => $"No branch {status.CurrentBranch}",
-            GitRepositoryState.DetachedHead => "HEAD solto",
-            GitRepositoryState.NoUpstream => "Sem remoto para comparar",
-            _ => "Erro: " + status.Error?.Split('\n')[0].Trim(),
-        };
-        StatusTone = status.State switch
-        {
-            GitRepositoryState.UpToDate => StatusBadgeSeverity.Success,
-            GitRepositoryState.Behind or GitRepositoryState.Diverged or GitRepositoryState.HasLocalChanges => StatusBadgeSeverity.Warning,
-            GitRepositoryState.Ahead or GitRepositoryState.NotOnDefaultBranch or GitRepositoryState.DetachedHead
-                or GitRepositoryState.NoUpstream => StatusBadgeSeverity.Info,
-            _ => StatusBadgeSeverity.Error,
-        };
-        StatusText = status.TrackingRef is { } tracking ? $"{text} · {tracking}" : text;
+        var wasOutdated = IsOutdated;
+        Status = status;
+        if (IsOutdated != wasOutdated)
+            IsSelected = IsOutdated;
+        Refresh();
     }
-}
 
-/// <summary>Uma worktree ligada ou um branch local do clone selecionado.</summary>
-public sealed class GitItemRow : ExtensionItemViewModel
-{
-    public GitItemRow(string kind, string name, string details, string? worktreePath, string? branch, bool canRemove)
+    public void SetOrphans(IReadOnlyList<GitWorktree> orphans, long bytes)
     {
-        Title = name;
-        Subtitle = details;
-        StatusText = kind;
-        WorktreePath = worktreePath;
-        Branch = branch;
-        CanRemove = canRemove;
+        Orphans = orphans;
+        OrphanBytes = bytes;
+        Refresh();
     }
 
-    public string? WorktreePath { get; }
+    private void Refresh()
+    {
+        List<string> parts = [Path];
+        if (Status?.CurrentBranch is { } branch)
+            parts.Add("branch: " + branch);
+        if (Status is { Behind: > 0 })
+            parts.Add($"↓ {Count(Status.Behind, "commit", "commits")}");
+        if (Status is { Ahead: > 0 })
+            parts.Add($"↑ {Count(Status.Ahead, "commit", "commits")}");
+        if (NeedsCleanup)
+            parts.Add($"{Count(Orphans.Count, "worktree antigo", "worktrees antigos")} ({Size(OrphanBytes)})");
+        Subtitle = string.Join("  •  ", parts);
 
-    public string? Branch { get; }
+        (StatusText, StatusTone) = Status?.State switch
+        {
+            null => ("Não verificado", StatusBadgeSeverity.Info),
+            GitRepositoryState.Behind => ("Desatualizado", StatusBadgeSeverity.Info),
+            GitRepositoryState.Error => ("Erro: " + Status.Error?.Split('\n')[0].Trim(), StatusBadgeSeverity.Error),
+            _ when NeedsCleanup => ("Limpeza", StatusBadgeSeverity.Warning),
+            GitRepositoryState.UpToDate => ("Em dia", StatusBadgeSeverity.Success),
+            GitRepositoryState.Ahead => ("À frente do remoto", StatusBadgeSeverity.Info),
+            GitRepositoryState.Diverged => ("Divergiu", StatusBadgeSeverity.Warning),
+            GitRepositoryState.HasLocalChanges => ("Com alterações locais", StatusBadgeSeverity.Warning),
+            GitRepositoryState.NotOnDefaultBranch => ("Fora do branch padrão", StatusBadgeSeverity.Info),
+            GitRepositoryState.DetachedHead => ("HEAD solto", StatusBadgeSeverity.Info),
+            _ => ("Sem remoto para comparar", StatusBadgeSeverity.Info),
+        };
+    }
 
-    public bool CanRemove { get; }
+    internal static string Count(int count, string one, string many) => $"{count} {(count == 1 ? one : many)}";
+
+    private static string Size(long bytes) => bytes >= 1L << 30
+        ? $"{bytes / (double)(1L << 30):0.#} GB"
+        : $"{bytes / (double)(1L << 20):0} MB";
 }
 
-/// <summary>Página Repositórios Git. Atualizar faz só fast-forward; remoções nunca são forçadas.</summary>
+/// <summary>
+/// Página Repositórios Git. Atualizar faz só fast-forward; a limpeza pede confirmação, nunca é forçada
+/// e só toca no que já está no branch padrão (ou cujo remoto foi apagado, no caso de worktrees).
+/// </summary>
 public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBase
 {
+    private const string DownloadIcon = IconRoot + "Symbols/arrow_download_20_regular.svg";
+    private const string BroomIcon = IconRoot + "Symbols/broom_20_regular.svg";
+
     private readonly IGitRepositoriesExtension _git;
     private readonly Func<string, string, Task<bool>> _confirm;
+    private readonly AsyncRelayCommand<ExtensionItemViewModel> _pull;
+    private readonly AsyncRelayCommand<ExtensionItemViewModel> _clean;
+    private readonly ExtensionAction _cleanBranches;
+    private readonly ExtensionAction _updateAll;
+    private readonly ExtensionAction _addFolder;
+    private bool _loaded;
 
     public GitRepositoriesViewModel(IGitRepositoriesExtension git, Func<string, string, Task<bool>> confirm)
     {
@@ -79,71 +106,34 @@ public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBas
         _confirm = confirm ?? throw new ArgumentNullException(nameof(confirm));
         Title = "Repositórios Git";
         SearchPlaceholder = "Pesquisar repositórios";
-        Actions.Add(new("Verificar todos", CheckAllCommand));
-        Actions.Add(new("Atualizar (fast-forward)", UpdateAllCommand));
-        Actions.Add(new("Adicionar pasta", new AsyncRelayCommand(PickAndAddAsync), IsPrimary: true));
-        AddFilters(
-            new("Repositórios", item => item is GitRepositoryRow),
-            new("Worktrees e branches", item => item is GitItemRow));
-        _updateOne = new AsyncRelayCommand<ExtensionItemViewModel>(UpdateOneAsync);
-        _removeOne = new AsyncRelayCommand<ExtensionItemViewModel>(RemoveOneAsync);
-    }
 
-    private readonly AsyncRelayCommand<ExtensionItemViewModel> _updateOne;
-    private readonly AsyncRelayCommand<ExtensionItemViewModel> _removeOne;
+        var pickAndAdd = new AsyncRelayCommand(PickAndAddAsync);
+        _cleanBranches = new("Limpar branches", CleanBranchesCommand, icon: BroomIcon);
+        _updateAll = new("Atualizar todos", UpdateAllCommand, IsPrimary: true, icon: DownloadIcon);
+        _addFolder = new("Adicionar pasta", pickAndAdd, IsPrimary: true);
+        Actions.Add(_cleanBranches);
+        Actions.Add(_updateAll);
+        Actions.Add(_addFolder);
+        MenuActions.Add(new("Adicionar pasta", pickAndAdd));
+        MenuActions.Add(new("Verificar agora", CheckAllCommand));
+
+        AddFilters(
+            new("Todos"),
+            new("Desatualizados", item => ((GitRepositoryRow)item).IsOutdated),
+            new("Limpeza", item => ((GitRepositoryRow)item).NeedsCleanup));
+        _pull = new AsyncRelayCommand<ExtensionItemViewModel>(PullAsync);
+        _clean = new AsyncRelayCommand<ExtensionItemViewModel>(CleanAsync);
+        Publish();
+    }
 
     /// <summary>Seletor de pasta, ligado pela view.</summary>
     public Func<Task<string?>>? PickFolder { get; set; }
 
-    private async Task PickAndAddAsync()
-    {
-        if (PickFolder is not null && await PickFolder() is { } path)
-            await AddFolderAsync(path);
-    }
-
-    private Task UpdateOneAsync(ExtensionItemViewModel? item) => item is GitRepositoryRow row
-        ? RunAsync(async () =>
-        {
-            var result = await _git.UpdateAsync(row.Path);
-            row.Apply(result.Status);
-            StatusMessage = result.Outcome == GitUpdateOutcome.Updated
-                ? $"{row.Name} atualizado."
-                : $"{row.Name} não precisou ou não permite fast-forward.";
-        })
-        : Task.CompletedTask;
-
-    private Task RemoveOneAsync(ExtensionItemViewModel? item)
-    {
-        if (item is not GitItemRow row)
-            return Task.CompletedTask;
-
-        SelectedItem = row;
-        return RemoveItemAsync();
-    }
-
-    protected override void OnCurrentSelected(ExtensionItemViewModel item)
-    {
-        if (item is GitRepositoryRow repository)
-            Selected = repository;
-        else if (item is GitItemRow row)
-            SelectedItem = row;
-    }
-
-    private void Publish() => SetItems(Repositories.Cast<ExtensionItemViewModel>().Concat(Items));
-
     public ObservableCollection<GitRepositoryRow> Repositories { get; } = [];
 
-    public ObservableCollection<GitItemRow> Items { get; } = [];
+    private IEnumerable<GitRepositoryRow> Pending => Repositories.Where(row => row.IsSelected && row.IsOutdated);
 
-    [ObservableProperty]
-    private GitRepositoryRow? _selected;
-
-    [ObservableProperty]
-    private GitItemRow? _selectedItem;
-
-    private bool _loaded;
-
-    /// <summary>Lê a lista e o estado local (sem rede) na primeira abertura.</summary>
+    /// <summary>Mostra a lista com o estado local e depois busca no remoto, só na primeira abertura.</summary>
     public Task EnsureLoadedAsync() => _loaded ? Task.CompletedTask : RunAsync(async () =>
     {
         _loaded = true;
@@ -155,150 +145,240 @@ public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBas
         }
 
         await ReloadAsync();
+        await FetchAsync();
     });
 
     public Task AddFolderAsync(string folder) => RunAsync(async () =>
     {
         var added = await _git.AddFolderAsync(folder);
         await ReloadAsync();
-        StatusMessage = added == 0 ? "Nenhum clone novo nessa pasta." : $"{added} clone(s) adicionado(s).";
+        await FetchAsync();
+        Detail = added == 0 ? "Nenhum clone novo nessa pasta." : $"{added} clone(s) adicionado(s).";
     });
+
+    public Task RemoveFromListAsync(GitRepositoryRow row) => RunAsync(async () =>
+    {
+        _git.Remove(row.Path);
+        await ReloadAsync();
+        Detail = $"{row.Name} saiu da lista. A pasta não foi apagada.";
+    });
+
+    private async Task PickAndAddAsync()
+    {
+        if (PickFolder is not null && await PickFolder() is { } path)
+            await AddFolderAsync(path);
+    }
 
     [RelayCommand]
     private Task CheckAllAsync() => RunAsync(async () =>
     {
-        foreach (var row in Repositories.ToList())
-        {
-            StatusMessage = $"Buscando {row.Name}…";
-            row.Apply(await _git.CheckAsync(row.Path));
-        }
-
-        StatusMessage = $"{Repositories.Count} clone(s) verificado(s).";
+        await ReloadAsync();
+        await FetchAsync();
     });
 
     [RelayCommand]
     private Task UpdateAllAsync() => RunAsync(async () =>
     {
         var updated = 0;
-        foreach (var row in Repositories.ToList())
+        var rows = Pending.ToList();
+        foreach (var row in rows)
         {
-            StatusMessage = $"Atualizando {row.Name}…";
+            Detail = $"Atualizando {row.Name}…";
             var result = await _git.UpdateAsync(row.Path);
             row.Apply(result.Status);
             if (result.Outcome == GitUpdateOutcome.Updated)
                 updated++;
         }
 
-        StatusMessage = $"{updated} clone(s) atualizado(s). Os demais já estavam em dia ou não permitem fast-forward.";
+        Publish();
+        Detail = $"{updated} de {rows.Count} clone(s) atualizado(s).";
     });
 
-    [RelayCommand]
-    private async Task RemoveFromListAsync()
+    private Task PullAsync(ExtensionItemViewModel? item) => item is GitRepositoryRow row
+        ? RunAsync(async () =>
+        {
+            var result = await _git.UpdateAsync(row.Path);
+            row.Apply(result.Status);
+            Publish();
+            Detail = result.Outcome == GitUpdateOutcome.Updated
+                ? $"{row.Name} atualizado."
+                : $"{row.Name} não precisou ou não permite fast-forward.";
+        })
+        : Task.CompletedTask;
+
+    private async Task CleanAsync(ExtensionItemViewModel? item)
     {
-        if (Selected is not { } row)
+        if (item is not GitRepositoryRow { NeedsCleanup: true } row || IsBusy)
             return;
 
-        _git.Remove(row.Path);
-        await RunAsync(ReloadAsync);
-        StatusMessage = $"{row.Name} saiu da lista. A pasta não foi apagada.";
-    }
-
-    [RelayCommand]
-    private async Task RemoveItemAsync()
-    {
-        if (Selected is not { } row || SelectedItem is not { CanRemove: true } item)
-            return;
-
-        var what = item.WorktreePath is not null ? $"a worktree em {item.WorktreePath}" : $"o branch {item.Branch}";
-        if (!await _confirm("Remover", $"Remover {what} de {row.Name}? Alterações locais e commits não enviados são preservados: o git recusa a remoção."))
+        var list = string.Join('\n', row.Orphans.Select(tree => tree.Path));
+        if (!await _confirm("Limpar worktrees",
+            $"Remover de {row.Name} as worktrees abaixo? Os branches são mantidos.\n\n{list}"))
             return;
 
         await RunAsync(async () =>
         {
-            var result = item.WorktreePath is not null
-                ? await _git.RemoveWorktreeAsync(row.Path, item.WorktreePath)
-                : await _git.DeleteBranchAsync(row.Path, item.Branch!);
-            await LoadItemsAsync(row);
-            StatusMessage = result.Success ? "Removido." : result.Output;
+            var removed = 0;
+            var failure = "";
+            foreach (var tree in row.Orphans)
+            {
+                var result = await _git.RemoveWorktreeAsync(row.Path, tree.Path);
+                if (result.Success)
+                    removed++;
+                else
+                    failure = " " + result.Output;
+            }
+
+            await ScanWorktreesAsync(row);
+            Publish();
+            Detail = $"{removed} worktree(s) removida(s).{failure}";
         });
     }
 
-    partial void OnSelectedChanged(GitRepositoryRow? value) => _ = ShowSelectedAsync(value);
-
-    private async Task ShowSelectedAsync(GitRepositoryRow? row)
+    [RelayCommand]
+    private async Task CleanBranchesAsync()
     {
-        try
+        List<(GitRepositoryRow Row, string Branch)> merged = [];
+        await RunAsync(async () =>
         {
-            await LoadItemsAsync(row);
-        }
-        catch (Exception ex)
-        {
-            StatusMessage = ex.Message;
-        }
-    }
+            foreach (var row in Repositories.ToList())
+            {
+                merged.AddRange((await _git.ListBranchesAsync(row.Path))
+                    .Where(branch => !branch.IsDefault && branch.WorktreePath is null && branch.IsMerged)
+                    .Select(branch => (row, branch.Name)));
+            }
 
-    private async Task LoadItemsAsync(GitRepositoryRow? row)
-    {
-        Items.Clear();
-        Publish();
-        if (row is null)
+            if (merged.Count == 0)
+                Detail = "Nenhum branch já incorporado para apagar.";
+        });
+
+        if (merged.Count == 0)
             return;
 
-        var worktrees = await _git.ListWorktreesAsync(row.Path);
-        var branches = await _git.ListBranchesAsync(row.Path);
-        if (Selected != row)
+        var list = string.Join('\n', merged.Select(entry => $"{entry.Row.Name}: {entry.Branch}"));
+        if (!await _confirm("Limpar branches",
+            $"Apagar os branches locais abaixo, que já estão no branch padrão?\n\n{list}"))
             return;
 
-        Items.Clear();
-        var icon = IconRoot + "Symbols/branch_24_regular.svg";
-        foreach (var tree in worktrees.Where(tree => !tree.IsMain))
+        await RunAsync(async () =>
         {
-            var details = tree.IsLocked ? "travada"
-                : tree.HasLocalChanges ? "com alterações locais"
-                : tree.IsMerged ? "já no branch padrão"
-                : "com commits próprios";
-            Items.Add(new GitItemRow("Worktree", tree.Path, details, tree.Path, tree.Branch, !tree.IsLocked && !tree.HasLocalChanges) { Icon = icon });
-        }
+            var removed = 0;
+            var failure = "";
+            foreach (var (row, branch) in merged)
+            {
+                var result = await _git.DeleteBranchAsync(row.Path, branch);
+                if (result.Success)
+                    removed++;
+                else
+                    failure = " " + result.Output;
+            }
 
-        foreach (var branch in branches)
-        {
-            var details = branch.IsDefault ? "branch padrão"
-                : branch.WorktreePath is not null ? "em uso"
-                : branch.IsMerged ? "já no branch padrão"
-                : branch.UpstreamGone ? "remoto apagado"
-                : "com commits próprios";
-            Items.Add(new GitItemRow("Branch", branch.Name, details, null, branch.Name,
-                !branch.IsDefault && branch.WorktreePath is null) { Icon = icon });
-        }
-
-        foreach (var item in Items.Where(item => item.CanRemove))
-        {
-            item.ActionLabel = "Remover";
-            item.ItemActionCommand = _removeOne;
-        }
-
-        Publish();
+            Detail = $"{removed} branch(es) apagado(s).{failure}";
+        });
     }
 
     private async Task ReloadAsync()
     {
-        Selected = null;
         Repositories.Clear();
+        Detail = "";
         foreach (var path in _git.LoadRepositories())
         {
-            var row = new GitRepositoryRow(path)
+            var row = new GitRepositoryRow(path) { Icon = IconRoot + "Symbols/branch_24_regular.svg" };
+            row.PropertyChanged += (_, e) =>
             {
-                Icon = IconRoot + "Symbols/branch_24_regular.svg",
-                ActionLabel = "Atualizar",
-                ItemActionCommand = _updateOne,
+                if (e.PropertyName == nameof(ExtensionItemViewModel.IsSelected))
+                    RefreshHeader();
             };
             Repositories.Add(row);
-            Publish();
             row.Apply(await _git.InspectAsync(path));
+            await ScanWorktreesAsync(row);
+            Publish();
         }
 
         Publish();
-        StatusMessage = Repositories.Count == 0 ? "Adicione uma pasta com clones git." : $"{Repositories.Count} clone(s).";
+    }
+
+    /// <summary>Busca no remoto; sem rede, fica o estado local.</summary>
+    private async Task FetchAsync()
+    {
+        var failed = 0;
+        foreach (var row in Repositories.ToList())
+        {
+            Detail = $"Buscando {row.Name}…";
+            var status = await _git.CheckAsync(row.Path);
+            if (status.RemoteRefreshFailed)
+                failed++;
+            else
+                row.Apply(status);
+        }
+
+        Publish();
+        Detail = failed == 0 ? "" : $"Não foi possível consultar o remoto de {failed} clone(s); mostrando o estado local.";
+    }
+
+    private async Task ScanWorktreesAsync(GitRepositoryRow row)
+    {
+        if (row.Status?.State == GitRepositoryState.Error)
+            return;
+
+        var orphans = (await _git.ListWorktreesAsync(row.Path))
+            .Where(tree => !tree.IsMain && !tree.IsLocked && !tree.HasLocalChanges
+                && (tree.IsPrunable || tree.IsMerged || (tree.UpstreamGone && tree.Branch is not null)))
+            .ToList();
+        var bytes = await Task.Run(() => orphans.Sum(tree => FolderSize(tree.Path)));
+        row.SetOrphans(orphans, bytes);
+    }
+
+    private static long FolderSize(string path)
+    {
+        if (!Directory.Exists(path))
+            return 0;
+
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            IgnoreInaccessible = true,
+            AttributesToSkip = FileAttributes.ReparsePoint,
+        };
+        try
+        {
+            return new DirectoryInfo(path).EnumerateFiles("*", options).Sum(file => file.Length);
+        }
+        catch (IOException)
+        {
+            return 0;
+        }
+    }
+
+    private void Publish()
+    {
+        foreach (var row in Repositories)
+        {
+            (row.ActionLabel, row.ActionIcon, row.ItemActionCommand) = row switch
+            {
+                { IsOutdated: true } => ("Pull", DownloadIcon, _pull),
+                { NeedsCleanup: true } => ("Limpar", BroomIcon, _clean),
+                _ => ("", "", null),
+            };
+        }
+
+        SetItems(Repositories);
+        StatusMessage = Repositories.Count == 0
+            ? "Adicione uma pasta com clones git."
+            : string.Join("  •  ",
+                GitRepositoryRow.Count(Repositories.Count, "repositório", "repositórios"),
+                GitRepositoryRow.Count(Repositories.Count(row => row.IsOutdated), "desatualizado", "desatualizados"),
+                GitRepositoryRow.Count(Repositories.Sum(row => row.Orphans.Count), "worktree órfão", "worktrees órfãos"));
+        RefreshHeader();
+    }
+
+    private void RefreshHeader()
+    {
+        var pending = Pending.Count();
+        _updateAll.Label = $"Atualizar todos ({pending})";
+        _updateAll.IsVisible = pending > 0;
+        _cleanBranches.IsVisible = Repositories.Count > 0;
+        _addFolder.IsVisible = Repositories.Count == 0;
     }
 
     private async Task RunAsync(Func<Task> work)
@@ -314,7 +394,7 @@ public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBas
         catch (Exception ex)
         {
             // GitException, pasta apagada, sem permissão: vira mensagem, nunca derruba a janela.
-            StatusMessage = ex.Message;
+            Detail = ex.Message;
         }
         finally
         {

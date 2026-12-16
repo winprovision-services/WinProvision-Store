@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 
 namespace WinProvision.Gui.Shared.Controls;
 
@@ -12,6 +13,25 @@ public partial class ExtensionPageShell : UserControl
     public ExtensionPageShell()
     {
         InitializeComponent();
+    }
+
+    /// <summary>Com itens próprios, a engrenagem abre um menu; sem eles, vai direto às configurações.</summary>
+    private void OnGearClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ExtensionPageViewModelBase model || sender is not Control gear)
+            return;
+
+        if (model.MenuActions.Count == 0)
+        {
+            model.SettingsCommand.Execute(null);
+            return;
+        }
+
+        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+        foreach (var action in model.MenuActions)
+            menu.Items.Add(new MenuItem { Header = action.Label, Command = action.Command });
+        menu.Items.Add(new MenuItem { Header = "Configurações de extensões", Command = model.SettingsCommand });
+        menu.ShowAt(gear);
     }
 
     public object? ExtraContent

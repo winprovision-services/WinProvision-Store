@@ -20,6 +20,7 @@ public partial class ExtensionItemViewModel : ObservableObject
     [ObservableProperty] private double _progressValue;
     [ObservableProperty] private string _actionLabel = "";
     [ObservableProperty] private ICommand? _itemActionCommand;
+    [ObservableProperty] private string _actionIcon = "";
 
     /// <summary>Caminho avares:// do ícone Fluent.</summary>
     public string Icon { get; init; } = "";
@@ -31,13 +32,29 @@ public partial class ExtensionItemViewModel : ObservableObject
 
     public bool HasAction => ActionLabel.Length > 0;
 
+    public bool HasActionIcon => ActionIcon.Length > 0;
+
+    partial void OnActionIconChanged(string value) => OnPropertyChanged(nameof(HasActionIcon));
+
     partial void OnStatusTextChanged(string value) => OnPropertyChanged(nameof(HasStatus));
 
     partial void OnActionLabelChanged(string value) => OnPropertyChanged(nameof(HasAction));
 }
 
-/// <summary>Botão do cabeçalho.</summary>
-public sealed record ExtensionAction(string Label, ICommand Command, bool IsPrimary = false);
+/// <summary>Botão do cabeçalho ou item do menu da engrenagem.</summary>
+public sealed partial class ExtensionAction(string label, ICommand command, bool IsPrimary = false, string icon = "") : ObservableObject
+{
+    [ObservableProperty] private string _label = label;
+    [ObservableProperty] private bool _isVisible = true;
+
+    public ICommand Command { get; } = command;
+
+    public bool IsPrimary { get; } = IsPrimary;
+
+    public string Icon { get; } = icon;
+
+    public bool HasIcon => Icon.Length > 0;
+}
 
 /// <summary>Pill de filtro; sem predicado, mostra tudo.</summary>
 public sealed partial class ExtensionFilterTab(string label, Func<ExtensionItemViewModel, bool>? predicate = null) : ObservableObject
@@ -75,6 +92,9 @@ public abstract partial class ExtensionPageViewModelBase : ObservableObject
     public ObservableCollection<ExtensionFilterTab> Filters { get; } = [];
 
     public ObservableCollection<ExtensionAction> Actions { get; } = [];
+
+    /// <summary>Itens do menu da engrenagem; vazio faz a engrenagem abrir direto as configurações.</summary>
+    public List<ExtensionAction> MenuActions { get; } = [];
 
     public IRelayCommand BackCommand { get; }
 

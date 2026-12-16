@@ -27,6 +27,10 @@ public sealed class StatusBadge : Border
     public static readonly StyledProperty<StatusBadgeSeverity> SeverityProperty =
         AvaloniaProperty.Register<StatusBadge, StatusBadgeSeverity>(nameof(Severity));
 
+    public static readonly StyledProperty<bool> ShowGlyphProperty =
+        AvaloniaProperty.Register<StatusBadge, bool>(nameof(ShowGlyph), true);
+
+    private readonly Grid _iconHost;
     private readonly TextBlock _text;
     private readonly AvaloniaPath _glyph;
 
@@ -40,6 +44,12 @@ public sealed class StatusBadge : Border
     {
         get => GetValue(SeverityProperty);
         set => SetValue(SeverityProperty, value);
+    }
+
+    public bool ShowGlyph
+    {
+        get => GetValue(ShowGlyphProperty);
+        set => SetValue(ShowGlyphProperty, value);
     }
 
     public StatusBadge()
@@ -64,7 +74,7 @@ public sealed class StatusBadge : Border
         };
         _glyph.Classes.Add("status-badge-glyph");
 
-        var iconHost = new Grid
+        var iconHost = _iconHost = new Grid
         {
             Width = 12,
             Height = 12,
@@ -96,6 +106,8 @@ public sealed class StatusBadge : Border
         base.OnPropertyChanged(change);
         if (change.Property == TextProperty || change.Property == SeverityProperty)
             UpdateAppearance();
+        else if (change.Property == ShowGlyphProperty && _iconHost is not null)
+            _iconHost.IsVisible = ShowGlyph;
     }
 
     private void UpdateAppearance()
