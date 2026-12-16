@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using WinProvision.Gui.Shared.Dialogs;
 using WinProvision.Gui.Shared.Models;
 
 namespace WinProvision.Gui.Shared;
@@ -23,11 +24,7 @@ public abstract partial class AbstractPackagesPage : IDetailsPaneHost
     private bool _isDetailsPaneShown;
     private bool _syncingDetailsToggle;
 
-    /// <summary>Páginas que têm painel de detalhes sobrescrevem isto (ex.: BLOCO-34).</summary>
-    protected virtual bool SupportsDetailsPane => false;
-
-    /// <summary>Cria a visão de detalhes do pacote. Nulo = sem detalhes para este pacote.</summary>
-    protected virtual Control? CreateDetailsPaneView(PackageRow package) => null;
+    private bool SupportsDetailsPane => _recipe.HasDetailsPane;
 
     public bool CanToggleDetailsPane => SupportsDetailsPane;
 
@@ -176,14 +173,14 @@ public abstract partial class AbstractPackagesPage : IDetailsPaneHost
             return;
         }
 
-        var view = CreateDetailsPaneView(package);
-        if (view is null)
+        var actions = _recipe.Details(package);
+        if (actions is null)
         {
             ClearDetailsPaneContent();
             return;
         }
 
-        DetailsPaneHost.Content = view;
+        DetailsPaneHost.Content = new PackageDetailsView(package, actions, embedded: true);
         DetailsPanePlaceholder.IsVisible = false;
     }
 

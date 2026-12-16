@@ -6,15 +6,12 @@
 using WinProvision.Contracts.Packages;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Input.Platform;
-using Avalonia.Platform.Storage;
 using WinProvision.Gui.Features.Manual;
 using WinProvision.Engine.Base.Bundles;
 using WinProvision.Gui.Features.Bundles;
 using WinProvision.Gui.Shared;
 using WinProvision.Gui.Shared.Dialogs;
 using WinProvision.Gui.Shared.Models;
-using WinProvision.Gui.Shared.ViewModels;
 
 namespace WinProvision.Gui.Features.Discover;
 
@@ -31,9 +28,6 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
 
     /// <summary>Disparado depois de cada instalação, para o shell atualizar a barra de operações.</summary>
     public event Action? OperationFinished;
-
-    /// <summary>A página Descobrir tem painel de detalhes lateral (botão no canto inferior direito).</summary>
-    protected override bool SupportsDetailsPane => true;
 
     private static PackagesPageData CreateData(DiscoverPackagesService service) => new()
     {
@@ -57,56 +51,71 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
         ViewModel.SubmitSearch();
     }
 
-    protected override void GenerateToolBar(PackagesPageViewModel vm)
+    protected override PageRecipe CreateRecipe() => new()
     {
-        // ── Botão principal: instalar a seleção, com o menu de variantes (▾) como no UniGetUI ──
-        SetMainButtonState(enabled: true, showDropdown: true);
-        SetMainButton(Symbols + "arrow_download_20_regular.svg", "Instalar seleção", () => _ = InstallSelectionAsync());
-        EnableMainButtonWhenPackagesChecked();
-        SetMainButtonDropdown(BuildInstallSelectionMenu());
-
-        // ── "Todas as origens" fica antes de "Recarregar" (ordem do UniGetUI) e abre o menu de origens ─
-        Button? sourcesButton = null;
-        sourcesButton = vm.AddToolbarButton(Symbols + "library_20_regular.svg", "Todas as origens",
-            () => ShowSourcesMenu(vm, sourcesButton!));
-        if (sourcesButton.Content is StackPanel sourcesContent)
-            sourcesContent.Children.Add(new Shared.Controls.SvgIcon { Path = Symbols + "chevron_down_16_regular.svg", Width = 12, Height = 12 });
-        var sourcesEntry = vm.ToolbarEntries[^1];
-        vm.ToolbarEntries.RemoveAt(vm.ToolbarEntries.Count - 1);
-        vm.AddToolbarEntry(sourcesEntry, index: 0);
-        vm.AddToolbarSeparator(index: 1);
-
-        // ── Opções de instalação, instalação manual, detalhes e coleção ───────
-        vm.AddToolbarSeparator();
-        EnableWhen(vm.AddToolbarButton(Symbols + "options_20_regular.svg", "Opções de instalação",
-            () => _ = ShowInstallationOptionsForPackage(SelectedItem)), () => HasSelectedItem);
-        vm.AddToolbarSeparator();
-        EnableWhen(vm.AddToolbarButton(Symbols + "window_console_20_regular.svg", "Instalação manual",
-            () => _ = ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Install)), () => HasSelectedItem);
-        vm.AddToolbarSeparator();
-        EnableWhen(vm.AddToolbarButton(Symbols + "info_20_regular.svg", "Detalhes do pacote",
-            () => _ = ShowDetailsForPackage(SelectedItem), showLabel: false), () => HasSelectedItem);
-        vm.AddToolbarSeparator();
-        EnableWhen(vm.AddToolbarButton("collections_add_20_regular.svg", "Adicionar seleção à coleção",
-            () => AddToBundleRequested?.Invoke(
-                vm.FilteredPackages.GetCheckedPackages().Select(wrapper => wrapper.Package).ToList())),
-            () => HasCheckedPackages);
-    }
+        MainButton = new(Symbols + "arrow_download_20_regular.svg", "Instalar seleção", () => InstallSelectionAsync())
+        {
+            // Mesmos itens e ordem do UniGetUI.
+            Menu =
+            [
+                new("Instalar como administrador", () => InstallSelectionAsync(o => o with { RunElevated = true })),
+                new("Ignorar verificações de integridade", () => InstallSelectionAsync(o => o with { SkipHashCheck = true })),
+                new("Instalação interativa", () => InstallSelectionAsync(o => o with { Silent = false })),
+                MainMenuItem.Separator,
+                new("Baixar instaladores selecionados", () => DownloadInstallersAsync(CheckedRows())),
+            ],
+        },
+        // "Todas as origens" fica antes de "Recarregar" (ordem do UniGetUI).
+        LeadingToolbar =
+        [
+            new(Symbols + "library_20_regular.svg", "Todas as origens") { OpenMenu = ShowSourcesMenu },
+            ToolbarItem.Separator,
+        ],
+        Toolbar =
+        [
+            ToolbarItem.Separator,
+            new(Symbols + "options_20_regular.svg", "Opções de instalação")
+                { Run = () => _ = ShowOptionsAsync(SelectedItem), CanExecute = () => HasSelectedItem },
+            ToolbarItem.Separator,
+            new(Symbols + "window_console_20_regular.svg", "Instalação manual")
+                { Run = () => _ = ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Install), CanExecute = () => HasSelectedItem },
+            ToolbarItem.Separator,
+            new(Symbols + "info_20_regular.svg", "Detalhes do pacote")
+                { Run = () => _ = ShowDetailsAsync(), CanExecute = () => HasSelectedItem, ShowLabel = false },
+            ToolbarItem.Separator,
+            new("collections_add_20_regular.svg", "Adicionar seleção à coleção")
+                { Run = () => AddToBundleRequested?.Invoke(CheckedRows()), CanExecute = () => HasCheckedPackages },
+        ],
+        // Mesmos itens e ordem do UniGetUI.
+        RowMenu =
+        [
+            new("Instalar", Symbols + "arrow_download_20_regular.svg", () => InstallAsync(Focused())),
+            RowMenuItem.Separator,
+            new("Opções de instalação", Symbols + "options_20_regular.svg", () => ShowOptionsAsync(SelectedItem)),
+            new("Instalação manual", Symbols + "window_console_20_regular.svg",
+                () => ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Install)),
+            RowMenuItem.Separator,
+            new("Instalar como administrador", Symbols + "shield_20_regular.svg", () => InstallFocusedAsync(o => o with { RunElevated = true })),
+            new("Instalação interativa", Symbols + "cursor_click_20_regular.svg", () => InstallFocusedAsync(o => o with { Silent = false })),
+            new("Ignorar verificação de hash", Symbols + "shield_error_20_regular.svg", () => InstallFocusedAsync(o => o with { SkipHashCheck = true })),
+            new("Baixar instalador", Symbols + "arrow_download_20_regular.svg", () => DownloadInstallersAsync(Focused())),
+            RowMenuItem.Separator,
+            new("Detalhes do pacote", Symbols + "info_20_regular.svg", ShowDetailsAsync),
+            new("Copiar link", Symbols + "share_20_regular.svg")
+                { UnavailableReason = "Indisponível: o motor WinProvision ainda não oferece esta opção." },
+        ],
+        RowAction = package => InstallAsync([package]),
+        HasDetailsPane = true,
+        Details = DetailsActions,
+        Options = ShowOptionsAsync,
+    };
 
     /// <summary>"Adicionar seleção à coleção".</summary>
     public event Action<IReadOnlyList<PackageRow>>? AddToBundleRequested;
 
-    protected override void PerformMainPackageAction(PackageRow? package)
-    {
-        if (package is not null)
-            _ = InstallAsync([package]);
-    }
-
-    protected override Avalonia.Controls.Control? CreateDetailsPaneView(PackageRow package) =>
-        new PackageDetailsView(package, DetailsActions(package), embedded: true);
-
-    protected override Task ShowDetailsForPackage(PackageRow? package) =>
-        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package, DetailsActions(package));
+    private Task ShowDetailsAsync() => SelectedItem is { } package
+        ? PackageDetailsDialog.ShowAsync(this, package, DetailsActions(package))
+        : Task.CompletedTask;
 
     private PackageDetailsActions DetailsActions(PackageRow package) => new(
         PackageDetailsRole.Install,
@@ -117,7 +126,7 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
         DownloadInstaller = _service.DownloadInstallerAsync,
     };
 
-    protected override async Task ShowInstallationOptionsForPackage(PackageRow? package)
+    private async Task ShowOptionsAsync(PackageRow? package)
     {
         if (package is null)
             return;
@@ -160,96 +169,20 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
 
     private Task InstallSelectionAsync(Func<InstallOptions, InstallOptions>? change = null)
     {
-        var packages = ViewModel.FilteredPackages.GetCheckedPackages().Select(wrapper => wrapper.Package).ToList();
+        var packages = CheckedRows();
         return change is null ? InstallAsync(packages) : InstallPackagesWithOptionsAsync(packages, change);
     }
 
-    /// <summary>
-    /// Menu ▾ de "Instalar seleção", com os mesmos itens e a mesma ordem do UniGetUI.
-    /// </summary>
-    private MenuFlyout BuildInstallSelectionMenu()
-    {
-        var interactive = new MenuItem { Header = "Instalação interativa" };
-        interactive.Click += (_, _) => _ = InstallSelectionAsync(o => o with { Silent = false });
-
-        var asAdmin = new MenuItem { Header = "Instalar como administrador" };
-        asAdmin.Click += (_, _) => _ = InstallSelectionAsync(o => o with { RunElevated = true });
-
-        var skipHash = new MenuItem { Header = "Ignorar verificações de integridade" };
-        skipHash.Click += (_, _) => _ = InstallSelectionAsync(o => o with { SkipHashCheck = true });
-
-        var downloadInstallers = new MenuItem { Header = "Baixar instaladores selecionados" };
-        downloadInstallers.Click += (_, _) => _ = DownloadInstallersAsync(
-            ViewModel.FilteredPackages.GetCheckedPackages().Select(wrapper => wrapper.Package).ToList());
-
-        return new MenuFlyout
-        {
-            Items =
-            {
-                asAdmin,
-                skipHash,
-                interactive,
-                new Separator(),
-                downloadInstallers,
-            },
-        };
-    }
+    private Task InstallFocusedAsync(Func<InstallOptions, InstallOptions> change) =>
+        SelectedItem is { } package ? InstallWithOptionsAsync(package, change(InstallOptionsStore.Load(package))) : Task.CompletedTask;
 
     private Task DownloadInstallersAsync(List<PackageRow> packages) =>
         PackageFileActions.DownloadInstallersAsync(this, packages, _service.DownloadInstallerAsync);
 
-    // ─── Menu de contexto (mesmos itens e ordem do UniGetUI) ──────────────
-    protected override ContextMenu? GenerateContextMenu()
-    {
-        MenuItem Item(string header, string icon, Func<Task> action)
-        {
-            var item = new MenuItem { Header = header, Icon = LoadMenuIcon(Symbols + icon + ".svg") };
-            item.Click += (_, _) => _ = action();
-            return item;
-        }
-
-        Task Install(Func<InstallOptions, InstallOptions> change) =>
-            SelectedItem is { } package ? InstallWithOptionsAsync(package, change(InstallOptionsStore.Load(package))) : Task.CompletedTask;
-
-        var copyLink = UnavailableMenuItem("Copiar link");
-        copyLink.Icon = LoadMenuIcon(Symbols + "share_20_regular.svg");
-
-        return new ContextMenu
-        {
-            Items =
-            {
-                Item("Instalar", "arrow_download_20_regular",
-                    () => SelectedItem is { } package ? InstallAsync([package]) : Task.CompletedTask),
-                new Separator(),
-                Item("Opções de instalação", "options_20_regular", () => ShowInstallationOptionsForPackage(SelectedItem)),
-                Item("Instalação manual", "window_console_20_regular", () => ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Install)),
-                new Separator(),
-                Item("Instalar como administrador", "shield_20_regular",
-                    () => Install(o => o with { RunElevated = true })),
-                Item("Instalação interativa", "cursor_click_20_regular",
-                    () => Install(o => o with { Silent = false })),
-                Item("Ignorar verificação de hash", "shield_error_20_regular",
-                    () => Install(o => o with { SkipHashCheck = true })),
-                Item("Baixar instalador", "arrow_download_20_regular",
-                    () => SelectedItem is { } package ? DownloadInstallersAsync([package]) : Task.CompletedTask),
-                new Separator(),
-                Item("Detalhes do pacote", "info_20_regular", () => ShowDetailsForPackage(SelectedItem)),
-                copyLink,
-            },
-        };
-    }
-
-    private static MenuItem UnavailableMenuItem(string header)
-    {
-        var item = new MenuItem { Header = header, IsEnabled = false };
-        ToolTip.SetTip(item, "Indisponível: o motor WinProvision ainda não oferece esta opção.");
-        ToolTip.SetShowOnDisabled(item, true);
-        return item;
-    }
-
     /// <summary>Menu de origens ("Todas as origens"): marcar ou desmarcar cada gerenciador, como no UniGetUI.</summary>
-    private static void ShowSourcesMenu(PackagesPageViewModel vm, Button anchor)
+    private void ShowSourcesMenu(Control anchor)
     {
+        var vm = ViewModel;
         var selectAll = new MenuItem { Header = "Selecionar tudo" };
         selectAll.Click += (_, _) => vm.SelectAllSources();
         var clear = new MenuItem { Header = "Limpar seleção" };
@@ -296,5 +229,4 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
             OperationFinished?.Invoke();
         }
     }
-
 }

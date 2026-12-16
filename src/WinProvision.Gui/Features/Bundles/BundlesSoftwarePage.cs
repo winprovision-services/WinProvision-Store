@@ -8,7 +8,6 @@ using Avalonia.Platform.Storage;
 using WinProvision.Gui.Shared;
 using WinProvision.Gui.Shared.Dialogs;
 using WinProvision.Gui.Shared.Models;
-using WinProvision.Gui.Shared.ViewModels;
 
 namespace WinProvision.Gui.Features.Bundles;
 
@@ -18,15 +17,6 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
     private const string Title = "Coleção de Pacotes";
 
     private readonly BundlesService _service;
-
-    // Itens do menu de contexto cujo estado depende do pacote focado. O menu é criado no construtor da base.
-    private MenuItem? _menuInstall;
-    private MenuItem? _menuOptions;
-    private MenuItem? _menuAsAdmin;
-    private MenuItem? _menuInteractive;
-    private MenuItem? _menuSkipHash;
-    private MenuItem? _menuDownload;
-    private MenuItem? _menuDetails;
 
     public BundlesSoftwarePage(BundlesService service) : base(CreateData(service))
     {
@@ -49,108 +39,83 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
         NoMatches_BackgroundText = "Nenhum resultado corresponde aos critérios",
     };
 
-    protected override void GenerateToolBar(PackagesPageViewModel vm)
+    protected override PageRecipe CreateRecipe() => new()
     {
-        SetMainButtonState(enabled: true, showDropdown: true);
-        SetMainButton("arrow_import_20_regular.svg", "Instalar seleção", () => _ = InstallAsync(CheckedRows()));
-        EnableMainButtonWhenPackagesChecked();
-        SetMainButtonDropdown(new MenuFlyout
+        MainButton = new("arrow_import_20_regular.svg", "Instalar seleção", () => InstallAsync(CheckedRows()))
         {
-            Items =
+            Menu =
+            [
+                new("Instalar como administrador", () => InstallAsync(CheckedRows(), elevated: true)),
+                new("Instalação interativa", () => InstallAsync(CheckedRows(), interactive: true)),
+                new("Pular verificações de integridade", () => InstallAsync(CheckedRows(), skipHash: true)),
+                MainMenuItem.Separator,
+                new("Baixar instaladores selecionados", () => DownloadAsync(CheckedRows().Where(CanDownload).ToList())),
+            ],
+        },
+        Toolbar =
+        [
+            ToolbarItem.Separator,
+            new("collections_add_20_regular.svg", "Novo") { Run = () => _ = NewAsync() },
+            new("folder_open_16_regular.svg", "Abrir") { Run = () => _ = AskOpenAsync() },
+            // Diferente do UniGetUI: coleção vazia não tem o que exportar. Vale a coleção inteira, não o filtro da busca.
+            new(Symbols + "arrow_download_20_regular.svg", "Salvar como")
+                { Run = () => _ = SaveAsync(), CanExecute = () => _service.Rows.Count > 0 },
+            new("code_20_regular.svg", "Criar script .ps1")
+                { Run = () => _ = CreateScriptAsync(), CanExecute = () => _service.Rows.Count > 0 },
+            ToolbarItem.Separator,
+            new("dismiss_16_regular.svg", "Remover seleção da coleção")
+                { Run = () => Remove(CheckedRows()), CanExecute = () => HasCheckedPackages },
+            ToolbarItem.Separator,
+            new(Symbols + "info_20_regular.svg", "Detalhes do pacote")
+                { Run = () => _ = ShowDetailsAsync(), CanExecute = () => HasSelectedItem, ShowLabel = false },
+        ],
+        // Mesmos itens e ordem do UniGetUI.
+        RowMenu =
+        [
+            new("Instalar", "arrow_import_20_regular.svg", () => InstallAsync(Focused())) { Shortcut = MainActionShortcut, IsEnabled = IsValid },
+            RowMenuItem.Separator,
+            new("Opções de instalação", Symbols + "options_20_regular.svg", () => ShowOptionsAsync(SelectedItem))
+                { Shortcut = OptionsShortcut, IsEnabled = IsValid },
+            RowMenuItem.Separator,
+            new("Instalar como administrador", Symbols + "shield_20_regular.svg", () => InstallAsync(Focused(), elevated: true))
+                { IsEnabled = SupportsAdmin },
+            new("Instalação interativa", Symbols + "cursor_click_20_regular.svg", () => InstallAsync(Focused(), interactive: true))
+                { IsEnabled = SupportsAdmin },
+            new("Pular verificação de hash", Symbols + "shield_error_20_regular.svg", () => InstallAsync(Focused(), skipHash: true))
+                { IsEnabled = package => IsValid(package) && package.Identity.ProviderId == "winget" },
+            new("Baixar instalador", Symbols + "arrow_download_20_regular.svg", () => DownloadAsync(Focused()))
+                { IsEnabled = CanDownload },
+            RowMenuItem.Separator,
+            new("Remover da lista", "dismiss_16_regular.svg", () =>
             {
-                Item("Instalar como administrador", null, () => InstallAsync(CheckedRows(), elevated: true)),
-                Item("Instalação interativa", null, () => InstallAsync(CheckedRows(), interactive: true)),
-                Item("Pular verificações de integridade", null, () => InstallAsync(CheckedRows(), skipHash: true)),
-                new Separator(),
-                Item("Baixar instaladores selecionados", null, () => DownloadAsync(CheckedRows().Where(CanDownload).ToList())),
-            },
-        });
+                Remove(Focused());
+                return Task.CompletedTask;
+            }),
+            RowMenuItem.Separator,
+            new("Detalhes do pacote", Symbols + "info_20_regular.svg", ShowDetailsAsync)
+                { Shortcut = DetailsShortcut, IsEnabled = IsValid },
+        ],
+        RowAction = package => InstallAsync([package]),
+        Details = DetailsActions,
+        Options = ShowOptionsAsync,
+    };
 
-        vm.AddToolbarSeparator();
-        vm.AddToolbarButton("collections_add_20_regular.svg", "Novo", () => _ = NewAsync());
-        vm.AddToolbarButton("folder_open_16_regular.svg", "Abrir", () => _ = AskOpenAsync());
-        // Diferente do UniGetUI: coleção vazia não tem o que exportar. Vale a coleção inteira, não o filtro da busca.
-        EnableWhen(vm.AddToolbarButton(Symbols + "arrow_download_20_regular.svg", "Salvar como",
-            () => _ = SaveAsync()), () => _service.Rows.Count > 0);
-        EnableWhen(vm.AddToolbarButton("code_20_regular.svg", "Criar script .ps1",
-            () => _ = CreateScriptAsync()), () => _service.Rows.Count > 0);
-        vm.AddToolbarSeparator();
-        EnableWhen(vm.AddToolbarButton("dismiss_16_regular.svg", "Remover seleção da coleção",
-            () => Remove(CheckedRows())), () => HasCheckedPackages);
-        vm.AddToolbarSeparator();
-        EnableWhen(vm.AddToolbarButton(Symbols + "info_20_regular.svg", "Detalhes do pacote",
-            () => _ = ShowDetailsForPackage(SelectedItem), showLabel: false), () => HasSelectedItem);
-    }
+    private static bool SupportsAdmin(PackageRow package) =>
+        IsValid(package) && package.Identity.ProviderId is "winget" or "chocolatey";
 
-    // ─── Menu de contexto (mesmos itens e ordem do UniGetUI) ────────────────
-    protected override ContextMenu? GenerateContextMenu()
-    {
-        _menuInstall = Item("", "arrow_import_20_regular.svg", () => InstallAsync(Focused()));
-        _menuInstall.Header = ShortcutHeader("Instalar", MainActionShortcut);
-        _menuOptions = Item("", Symbols + "options_20_regular.svg", () => ShowInstallationOptionsForPackage(SelectedItem));
-        _menuOptions.Header = ShortcutHeader("Opções de instalação", OptionsShortcut);
-        _menuAsAdmin = Item("Instalar como administrador", Symbols + "shield_20_regular.svg", () => InstallAsync(Focused(), elevated: true));
-        _menuInteractive = Item("Instalação interativa", Symbols + "cursor_click_20_regular.svg", () => InstallAsync(Focused(), interactive: true));
-        _menuSkipHash = Item("Pular verificação de hash", Symbols + "shield_error_20_regular.svg", () => InstallAsync(Focused(), skipHash: true));
-        _menuDownload = Item("Baixar instalador", Symbols + "arrow_download_20_regular.svg", () => DownloadAsync(Focused()));
-        var remove = Item("Remover da lista", "dismiss_16_regular.svg", () =>
-        {
-            Remove(Focused());
-            return Task.CompletedTask;
-        });
-        _menuDetails = Item("", Symbols + "info_20_regular.svg", () => ShowDetailsForPackage(SelectedItem));
-        _menuDetails.Header = ShortcutHeader("Detalhes do pacote", DetailsShortcut);
+    private PackageDetailsActions? DetailsActions(PackageRow package) => IsValid(package)
+        ? new PackageDetailsActions(
+            PackageDetailsRole.Install,
+            ShowInstallOptions: false,
+            RunMainAction: _ => InstallAsync([package]),
+            LoadDetails: _service.GetDetailsAsync)
+        : null;
 
-        return new ContextMenu
-        {
-            Items =
-            {
-                _menuInstall,
-                new Separator(),
-                _menuOptions,
-                new Separator(),
-                _menuAsAdmin,
-                _menuInteractive,
-                _menuSkipHash,
-                _menuDownload,
-                new Separator(),
-                remove,
-                new Separator(),
-                _menuDetails,
-            },
-        };
-    }
+    private Task ShowDetailsAsync() => SelectedItem is { } package && DetailsActions(package) is { } actions
+        ? PackageDetailsDialog.ShowAsync(this, package, actions)
+        : Task.CompletedTask;
 
-    protected override void WhenShowingContextMenu(PackageRow package)
-    {
-        if (_menuInstall is null || _menuOptions is null || _menuAsAdmin is null || _menuInteractive is null
-            || _menuSkipHash is null || _menuDownload is null || _menuDetails is null)
-            return;
-
-        var valid = IsValid(package);
-        _menuInstall.IsEnabled = _menuOptions.IsEnabled = _menuDetails.IsEnabled = valid;
-        _menuAsAdmin.IsEnabled = _menuInteractive.IsEnabled = valid && package.Identity.ProviderId is "winget" or "chocolatey";
-        _menuSkipHash.IsEnabled = valid && package.Identity.ProviderId == "winget";
-        _menuDownload.IsEnabled = CanDownload(package);
-    }
-
-    // ─── Ações da base ──────────────────────────────────────────────────────
-    protected override void PerformMainPackageAction(PackageRow? package)
-    {
-        if (package is not null)
-            _ = InstallAsync([package]);
-    }
-
-    protected override Task ShowDetailsForPackage(PackageRow? package) =>
-        package is null || !IsValid(package)
-            ? Task.CompletedTask
-            : PackageDetailsDialog.ShowAsync(this, package, new PackageDetailsActions(
-                PackageDetailsRole.Install,
-                ShowInstallOptions: false,
-                RunMainAction: _ => InstallAsync([package]),
-                LoadDetails: _service.GetDetailsAsync));
-
-    protected override async Task ShowInstallationOptionsForPackage(PackageRow? package)
+    private async Task ShowOptionsAsync(PackageRow? package)
     {
         if (package is null || !IsValid(package))
             return;
@@ -330,18 +295,4 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
     private static bool IsValid(PackageRow row) => row.State != PackageRowState.Incompatible;
 
     private static bool CanDownload(PackageRow row) => IsValid(row) && row.Identity.ProviderId == "winget";
-
-    private List<PackageRow> CheckedRows() =>
-        ViewModel.FilteredPackages.GetCheckedPackages().Select(wrapper => wrapper.Package).ToList();
-
-    private List<PackageRow> Focused() => SelectedItem is { } package ? [package] : [];
-
-    private static MenuItem Item(string header, string? icon, Func<Task> action)
-    {
-        var item = new MenuItem { Header = header };
-        if (icon is not null)
-            item.Icon = LoadMenuIcon(icon);
-        item.Click += (_, _) => _ = action();
-        return item;
-    }
 }

@@ -33,6 +33,7 @@ public abstract partial class AbstractPackagesPage : UserControl,
     public PackagesPageViewModel ViewModel => (PackagesPageViewModel)DataContext!;
 
     private readonly ContextMenu? _contextMenu;
+    private readonly PageRecipe _recipe;
     private readonly MenuFlyout _toolbarOverflowFlyout = new();
     private readonly SplineEasing _fluentEntranceEasing = new(0.1, 0.9, 0.2, 1.0);
     private static readonly TimeSpan FilterAnimationDuration = TimeSpan.FromMilliseconds(300);
@@ -43,7 +44,7 @@ public abstract partial class AbstractPackagesPage : UserControl,
     private CancellationTokenSource? _overlayFilterPaneAnimCts;
     private double? _overlayRestingOffsetX;
 
-    protected AbstractPackagesPage(PackagesPageData data, Action<PackagesPageViewModel>? configureToolbar = null)
+    protected AbstractPackagesPage(PackagesPageData data)
     {
         // InitializeComponent antes do DataContext: o binding do SvgIcon não deve carregar SVG
         // de forma síncrona durante a inicialização do XAML.
@@ -69,6 +70,10 @@ public abstract partial class AbstractPackagesPage : UserControl,
         SyncFiltersButtonName();
         SyncOrderByButtonName();
 
+        _recipe = CreateRecipe();
+        BuildMainButton(_recipe.MainButton);
+        BuildToolbar(_recipe.LeadingToolbar);
+
         // Botão Recarregar vem antes dos itens específicos de cada página
         if (!ViewModel.DisableReload)
         {
@@ -77,8 +82,7 @@ public abstract partial class AbstractPackagesPage : UserControl,
             UpdateReloadButtonTooltip(reloadBtn);
         }
 
-        GenerateToolBar(ViewModel);
-        configureToolbar?.Invoke(ViewModel);
+        BuildToolbar(_recipe.Toolbar);
         InitializeToolbarOverflow();
 
         ViewModel.FilteredPackages.SelectionStateChanged += (_, _) => ScheduleSelectionGatesRefresh();
@@ -167,13 +171,13 @@ public abstract partial class AbstractPackagesPage : UserControl,
 
         PackageList.AddHandler(ContextRequestedEvent, PackageList_ContextRequested, RoutingStrategies.Tunnel);
 
-        _contextMenu = GenerateContextMenu();
+        _contextMenu = BuildRowMenu(_recipe.RowMenu);
         if (_contextMenu is not null)
         {
             PackageList.ContextMenu = _contextMenu;
             _contextMenu.Opening += (_, _) =>
             {
-                if (SelectedItem is { } pkg) WhenShowingContextMenu(pkg);
+                if (SelectedItem is { } pkg) RefreshRowMenu(pkg);
             };
         }
 
@@ -247,23 +251,6 @@ public abstract partial class AbstractPackagesPage : UserControl,
     protected static string FluentIcon(string fileName) =>
         fileName.StartsWith("avares:", StringComparison.Ordinal) ? fileName : IconFolder + fileName;
 
-    // ─── Abstratos: o WinProvision define a página concreta ───────────────────
-
-    protected abstract void GenerateToolBar(PackagesPageViewModel vm);
-
-    /// <summary>Executa a ação principal (instalar, desinstalar, atualizar) no pacote.</summary>
-    protected abstract void PerformMainPackageAction(PackageRow? package);
-
-    /// <summary>Abre os detalhes do pacote.</summary>
-    protected abstract Task ShowDetailsForPackage(PackageRow? package);
-
-    /// <summary>Abre as opções de instalação do pacote.</summary>
-    protected abstract Task ShowInstallationOptionsForPackage(PackageRow? package);
-
-    protected virtual ContextMenu? GenerateContextMenu() => null;
-
-    protected virtual void WhenShowingContextMenu(PackageRow package) { }
-
     // ─── Ícones de menu ───────────────────────────────────────────────────────
 
     protected static SvgIcon LoadMenuIcon(string fileName) => new()
@@ -273,27 +260,7 @@ public abstract partial class AbstractPackagesPage : UserControl,
         Height = 16,
     };
 
-    /// <summary>Define o ícone e o texto do botão principal.</summary>
-    protected void SetMainButton(string fileName, string label, Action onClick)
-    {
-        Toolbar.MainToolbarButtonIcon.Path = FluentIcon(fileName);
-        Toolbar.MainToolbarButtonText.Text = label;
-        AutomationProperties.SetName(Toolbar.MainToolbarButton, label);
-        Toolbar.MainToolbarButton.Click += (_, _) => onClick();
-    }
-
-    protected void SetMainButtonDropdown(MenuFlyout flyout) => Toolbar.MainToolbarButtonDropdown.Flyout = flyout;
-
     protected void SetPageOptions(Control control) => PageOptions.Content = control;
-
-    protected void SetMainButtonState(bool enabled, bool showDropdown = true)
-    {
-        Toolbar.MainToolbarButton.IsEnabled = enabled;
-        Toolbar.MainToolbarButtonDropdown.IsVisible = showDropdown;
-        // Sem a metade do dropdown, o botão principal arredonda também os cantos da direita
-        Toolbar.MainToolbarButton.CornerRadius = showDropdown ? new CornerRadius(4, 0, 0, 4) : new CornerRadius(4);
-        Toolbar.MainToolbarButton.Classes.Set("standalone", !showDropdown);
-    }
 
     // ─── Barra de ferramentas e overflow ──────────────────────────────────────
 
@@ -396,13 +363,6 @@ public abstract partial class AbstractPackagesPage : UserControl,
     {
         _selectionGates.Add((control, canExecute));
         return control;
-    }
-
-    /// <summary>Habilita o botão principal e seu dropdown só com pelo menos um pacote marcado.</summary>
-    protected void EnableMainButtonWhenPackagesChecked()
-    {
-        EnableWhen(Toolbar.MainToolbarButton, () => HasCheckedPackages);
-        EnableWhen(Toolbar.MainToolbarButtonDropdown, () => HasCheckedPackages);
     }
 
     protected void RefreshSelectionGates()
@@ -966,7 +926,7 @@ public abstract partial class AbstractPackagesPage : UserControl,
         if (sender is not Button { DataContext: PackageWrapper wrapper } button) return;
         PackageList.SelectedItem = wrapper;
         if (_contextMenu is null) return;
-        WhenShowingContextMenu(wrapper.Package);
+        RefreshRowMenu(wrapper.Package);
         _contextMenu.PlacementTarget = button;
         _contextMenu.Open();
         e.Handled = true;

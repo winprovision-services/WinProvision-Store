@@ -10,7 +10,6 @@ using WinProvision.Gui.Features.Updates;
 using WinProvision.Gui.Shared;
 using WinProvision.Gui.Shared.Dialogs;
 using WinProvision.Gui.Shared.Models;
-using WinProvision.Gui.Shared.ViewModels;
 using IgnoredUpdatesStore = WinProvision.Core.Storage.IgnoredUpdatesStore;
 
 namespace WinProvision.Gui.Features.Installed;
@@ -23,22 +22,6 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
     private readonly InstalledPackagesService _service;
     private readonly UpdatesPackagesService _updates;
 
-    // Itens do menu de contexto cujo estado depende do pacote focado. O menu é criado no construtor da base.
-    private MenuItem? _menuOptions;
-    private MenuItem? _menuManual;
-    private MenuItem? _menuOpenLocation;
-    private MenuItem? _menuAsAdmin;
-    private MenuItem? _menuInteractive;
-    private MenuItem? _menuRemoveData;
-    private MenuItem? _menuUpdate;
-    private MenuItem? _menuUpdateAsAdmin;
-    private MenuItem? _menuDownload;
-    private MenuItem? _menuReinstall;
-    private MenuItem? _menuUninstallThenReinstall;
-    private MenuItem? _menuIgnoreUpdates;
-    private MenuItem? _menuDetails;
-    private MenuItem? _menuCopyLink;
-    private PackageRow? _menuPackage;
     private string? _copyLink;
 
     public InstalledSoftwarePage(InstalledPackagesService service, UpdatesPackagesService updates) : base(CreateData(service))
@@ -71,153 +54,113 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
         NoMatches_BackgroundText = "Nenhum resultado corresponde aos critérios",
     };
 
-    protected override void GenerateToolBar(PackagesPageViewModel vm)
+    protected override PageRecipe CreateRecipe() => new()
     {
-        // ── Botão principal e variantes de desinstalação ────────────────────
-        SetMainButtonState(enabled: true, showDropdown: true);
-        SetMainButton("dismiss_16_regular.svg", "Desinstalar seleção", () => _ = UninstallAsync(CheckedRows()));
-        EnableMainButtonWhenPackagesChecked();
-        SetMainButtonDropdown(new MenuFlyout
+        MainButton = new("dismiss_16_regular.svg", "Desinstalar seleção", () => UninstallAsync(CheckedRows()))
         {
-            Items =
+            Menu =
+            [
+                new("Desinstalar como administrador", () => UninstallAsync(CheckedRows(), AsAdmin)),
+                new("Desinstalação interativa", () => UninstallAsync(CheckedRows(), Interactive)),
+                MainMenuItem.Separator,
+                new("Baixar instaladores selecionados", () => DownloadAsync(CheckedRows().Where(CanDownload).ToList())),
+            ],
+        },
+        Toolbar =
+        [
+            ToolbarItem.Separator,
+            new(Symbols + "options_20_regular.svg", "Opções de desinstalação")
+                { Run = () => _ = ShowOptionsAsync(SelectedItem), CanExecute = () => SelectedItem is { } package && !IsLocal(package), ShowLabel = false },
+            ToolbarItem.Separator,
+            new(Symbols + "window_console_20_regular.svg", "Desinstalação manual")
             {
-                Item("Desinstalar como administrador", null, () => UninstallAsync(CheckedRows(), AsAdmin)),
-                Item("Desinstalação interativa", null, () => UninstallAsync(CheckedRows(), Interactive)),
-                new Separator(),
-                Item("Baixar instaladores selecionados", null,
-                    () => DownloadAsync(CheckedRows().Where(CanDownload).ToList())),
+                Run = () => _ = ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Uninstall),
+                CanExecute = () => SelectedItem is { } package && !IsLocal(package),
             },
-        });
-
-        // ── Botões da barra ────────────────────────────────────────────────
-        vm.AddToolbarSeparator();
-        EnableWhen(vm.AddToolbarButton(Symbols + "options_20_regular.svg", "Opções de desinstalação",
-            () => _ = ShowInstallationOptionsForPackage(SelectedItem), showLabel: false),
-            () => SelectedItem is { } package && !IsLocal(package));
-        vm.AddToolbarSeparator();
-        EnableWhen(vm.AddToolbarButton(Symbols + "window_console_20_regular.svg", "Desinstalação manual",
-            () => _ = ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Uninstall)), () => SelectedItem is { } package && !IsLocal(package));
-        vm.AddToolbarSeparator();
-        EnableWhen(vm.AddToolbarButton(Symbols + "info_20_regular.svg", "Detalhes do pacote",
-            () => _ = ShowDetailsForPackage(SelectedItem), showLabel: false), () => HasSelectedItem);
-        vm.AddToolbarSeparator();
-        EnableWhen(vm.AddToolbarButton("prohibited_20_regular.svg", "Ignorar pacotes selecionados",
-            () => _ = IgnoreSelectionAsync()), () => HasCheckedPackages);
-        vm.AddToolbarButton("list_20_regular.svg", "Gerenciar atualizações ignoradas", () => _ = ManageIgnoredAsync());
-        vm.AddToolbarSeparator();
-        EnableWhen(vm.AddToolbarButton("collections_add_20_regular.svg", "Adicionar seleção à coleção",
-            () => AddToBundleRequested?.Invoke(CheckedRows())), () => HasCheckedPackages);
-        vm.AddToolbarButton("document_20_regular.svg", "Exportar para CSV", () => _ = PackageFileActions.ExportCsvAsync(
-            this, ViewModel.FilteredPackages.Select(wrapper => wrapper.Package).ToList(), "pacotes-instalados.csv"));
-    }
-
-    // ─── Menu de contexto (mesmos itens e ordem do UniGetUI) ────────────────
-    protected override ContextMenu? GenerateContextMenu()
-    {
-        var uninstall = Item("", "dismiss_16_regular.svg", () => UninstallAsync(Focused()));
-        uninstall.Header = ShortcutHeader("Desinstalar", MainActionShortcut);
-        _menuOptions = Item("", Symbols + "options_20_regular.svg", () => ShowInstallationOptionsForPackage(SelectedItem));
-        _menuOptions.Header = ShortcutHeader("Opções de desinstalação", OptionsShortcut);
-        _menuManual = Item("Desinstalação manual", Symbols + "window_console_20_regular.svg", () => ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Uninstall));
-        _menuOpenLocation = Item("Abrir local de instalação", "folder_open_16_regular.svg", () => OpenInstallLocationAsync(SelectedItem));
-        _menuAsAdmin = Item("Desinstalar como administrador", Symbols + "shield_20_regular.svg", () => UninstallAsync(Focused(), AsAdmin));
-        _menuInteractive = Item("Desinstalação interativa", Symbols + "cursor_click_20_regular.svg", () => UninstallAsync(Focused(), Interactive));
-        _menuRemoveData = Item("Desinstalar e remover os dados", "dismiss_16_regular.svg",
-            () => UninstallAsync(Focused(), options => options with { RemoveData = true }));
-        _menuUpdate = Item("Atualizar", "arrow_sync_20_regular.svg", () => UpdateAsync(SelectedItem, elevated: false));
-        _menuUpdateAsAdmin = Item("Atualizar como administrador", Symbols + "shield_20_regular.svg", () => UpdateAsync(SelectedItem, elevated: true));
-        _menuDownload = Item("Baixar instalador", Symbols + "arrow_download_20_regular.svg", () => DownloadAsync(Focused()));
-        _menuReinstall = Item("Reinstalar pacote", "arrow_repeat_all_16_regular.svg", () => ReinstallAsync(SelectedItem));
-        _menuUninstallThenReinstall = Item("Desinstalar o pacote e depois reinstalar", "arrow_undo_16_regular.svg",
-            () => UninstallThenReinstallAsync(SelectedItem));
-        _menuIgnoreUpdates = Item("Ignorar atualizações deste pacote", "prohibited_20_regular.svg", () => ToggleIgnoreAsync(SelectedItem));
-        _menuDetails = Item("", Symbols + "info_20_regular.svg", () => ShowDetailsForPackage(SelectedItem));
-        _menuDetails.Header = ShortcutHeader("Detalhes do pacote", DetailsShortcut);
-        _menuCopyLink = Item("Copiar link", "link_20_regular.svg", CopyLinkAsync);
-
-        return new ContextMenu
-        {
-            Items =
+            ToolbarItem.Separator,
+            new(Symbols + "info_20_regular.svg", "Detalhes do pacote")
+                { Run = () => _ = ShowDetailsAsync(), CanExecute = () => HasSelectedItem, ShowLabel = false },
+            ToolbarItem.Separator,
+            new("prohibited_20_regular.svg", "Ignorar pacotes selecionados")
+                { Run = () => _ = IgnoreSelectionAsync(), CanExecute = () => HasCheckedPackages },
+            new("list_20_regular.svg", "Gerenciar atualizações ignoradas") { Run = () => _ = ManageIgnoredAsync() },
+            ToolbarItem.Separator,
+            new("collections_add_20_regular.svg", "Adicionar seleção à coleção")
+                { Run = () => AddToBundleRequested?.Invoke(CheckedRows()), CanExecute = () => HasCheckedPackages },
+            new("document_20_regular.svg", "Exportar para CSV")
+                { Run = () => _ = PackageFileActions.ExportCsvAsync(this, VisibleRows(), "pacotes-instalados.csv") },
+        ],
+        // Mesmos itens e ordem do UniGetUI. Programas sem fonte (só no registro do Windows) não podem ser
+        // baixados nem reinstalados.
+        RowMenu =
+        [
+            new("Desinstalar", "dismiss_16_regular.svg", () => UninstallAsync(Focused())) { Shortcut = MainActionShortcut },
+            RowMenuItem.Separator,
+            new("Opções de desinstalação", Symbols + "options_20_regular.svg", () => ShowOptionsAsync(SelectedItem))
+                { Shortcut = OptionsShortcut, IsEnabled = IsRemote },
+            new("Desinstalação manual", Symbols + "window_console_20_regular.svg",
+                () => ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Uninstall)) { IsEnabled = IsRemote },
+            new("Abrir local de instalação", "folder_open_16_regular.svg", () => OpenInstallLocationAsync(SelectedItem))
+                { IsEnabledAsync = async package => await _service.GetInstallLocationAsync(package) is not null },
+            RowMenuItem.Separator,
+            new("Desinstalar como administrador", Symbols + "shield_20_regular.svg", () => UninstallAsync(Focused(), AsAdmin))
+                { IsEnabled = SupportsAdmin },
+            new("Desinstalação interativa", Symbols + "cursor_click_20_regular.svg", () => UninstallAsync(Focused(), Interactive))
+                { IsEnabled = SupportsAdmin },
+            new("Desinstalar e remover os dados", "dismiss_16_regular.svg",
+                () => UninstallAsync(Focused(), options => options with { RemoveData = true }))
+                { IsEnabled = package => package.Identity.ProviderId == "winget" },
+            RowMenuItem.Separator,
+            new("Atualizar", "arrow_sync_20_regular.svg", () => UpdateAsync(SelectedItem, elevated: false))
             {
-                uninstall,
-                new Separator(),
-                _menuOptions,
-                _menuManual,
-                _menuOpenLocation,
-                new Separator(),
-                _menuAsAdmin,
-                _menuInteractive,
-                _menuRemoveData,
-                new Separator(),
-                _menuUpdate,
-                _menuUpdateAsAdmin,
-                new Separator(),
-                _menuDownload,
-                new Separator(),
-                _menuReinstall,
-                _menuUninstallThenReinstall,
-                new Separator(),
-                _menuIgnoreUpdates,
-                new Separator(),
-                _menuDetails,
-                _menuCopyLink,
+                IsEnabled = package => Upgradable(package) is not null,
+                LabelFor = package => Upgradable(package)?.NewVersion is { } version and not "Unknown"
+                    ? $"Atualizar para a versão {version}"
+                    : "Atualizar",
             },
-        };
-    }
-
-    protected override void WhenShowingContextMenu(PackageRow package)
-    {
-        if (_menuOptions is null || _menuManual is null || _menuOpenLocation is null || _menuAsAdmin is null
-            || _menuInteractive is null || _menuRemoveData is null || _menuUpdate is null || _menuUpdateAsAdmin is null
-            || _menuDownload is null || _menuReinstall is null || _menuUninstallThenReinstall is null
-            || _menuIgnoreUpdates is null || _menuDetails is null || _menuCopyLink is null)
-            return;
-
-        // Programas sem fonte (só no registro do Windows) não podem ser baixados nem reinstalados.
-        var remote = !IsLocal(package);
-        _menuOptions.IsEnabled = _menuManual.IsEnabled = _menuReinstall.IsEnabled =
-            _menuUninstallThenReinstall.IsEnabled = _menuDetails.IsEnabled = _menuIgnoreUpdates.IsEnabled = remote;
-        _menuAsAdmin.IsEnabled = _menuInteractive.IsEnabled = SupportsAdmin(package);
-        _menuRemoveData.IsEnabled = package.Identity.ProviderId == "winget";
-        _menuDownload.IsEnabled = CanDownload(package);
-
-        var upgrade = Upgradable(package);
-        _menuUpdate.IsEnabled = upgrade is not null;
-        _menuUpdate.Header = upgrade?.NewVersion is null or "Unknown" ? "Atualizar" : $"Atualizar para a versão {upgrade.NewVersion}";
-        _menuUpdateAsAdmin.IsEnabled = upgrade is not null && SupportsAdmin(package);
-
-        _menuIgnoreUpdates.Header = IsIgnored(package)
-            ? "Não ignorar mais as atualizações deste pacote"
-            : "Ignorar atualizações deste pacote";
-
-        _menuPackage = package;
-        _copyLink = null;
-        _menuCopyLink.IsEnabled = false;
-        _menuOpenLocation.IsEnabled = false;
-        _ = UpdateInstallLocationAsync(package);
-        if (remote)
-            _ = UpdateCopyLinkAsync(package);
-    }
-
-    private async Task UpdateInstallLocationAsync(PackageRow package)
-    {
-        var location = await _service.GetInstallLocationAsync(package);
-        if (_menuOpenLocation is not null && ReferenceEquals(_menuPackage, package))
-            _menuOpenLocation.IsEnabled = location is not null;
-    }
+            new("Atualizar como administrador", Symbols + "shield_20_regular.svg", () => UpdateAsync(SelectedItem, elevated: true))
+                { IsEnabled = package => Upgradable(package) is not null && SupportsAdmin(package) },
+            RowMenuItem.Separator,
+            new("Baixar instalador", Symbols + "arrow_download_20_regular.svg", () => DownloadAsync(Focused()))
+                { IsEnabled = CanDownload },
+            RowMenuItem.Separator,
+            new("Reinstalar pacote", "arrow_repeat_all_16_regular.svg", () => ReinstallAsync(SelectedItem)) { IsEnabled = IsRemote },
+            new("Desinstalar o pacote e depois reinstalar", "arrow_undo_16_regular.svg", () => UninstallThenReinstallAsync(SelectedItem))
+                { IsEnabled = IsRemote },
+            RowMenuItem.Separator,
+            new("Ignorar atualizações deste pacote", "prohibited_20_regular.svg", () => ToggleIgnoreAsync(SelectedItem))
+            {
+                IsEnabled = IsRemote,
+                LabelFor = package => IsIgnored(package)
+                    ? "Não ignorar mais as atualizações deste pacote"
+                    : "Ignorar atualizações deste pacote",
+            },
+            RowMenuItem.Separator,
+            new("Detalhes do pacote", Symbols + "info_20_regular.svg", ShowDetailsAsync) { Shortcut = DetailsShortcut, IsEnabled = IsRemote },
+            new("Copiar link", "link_20_regular.svg", CopyLinkAsync) { IsEnabledAsync = LoadCopyLinkAsync },
+        ],
+        RowAction = package => UninstallAsync([package]),
+        HasDetailsPane = true,
+        Details = DetailsActions,
+        Options = ShowOptionsAsync,
+    };
 
     // O link copiado é a página oficial do pacote informada pelo gerenciador.
-    private async Task UpdateCopyLinkAsync(PackageRow package)
+    private async Task<bool> LoadCopyLinkAsync(PackageRow package)
     {
-        var details = await _service.GetDetailsAsync(package.Identity, CancellationToken.None);
-        if (_menuCopyLink is null || !ReferenceEquals(_menuPackage, package))
-            return;
+        _copyLink = null;
+        if (IsLocal(package))
+            return false;
 
-        _copyLink = Uri.TryCreate(details.Value?.Homepage, UriKind.Absolute, out var url)
+        var details = await _service.GetDetailsAsync(package.Identity, CancellationToken.None);
+        var link = Uri.TryCreate(details.Value?.Homepage, UriKind.Absolute, out var url)
             && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp)
                 ? url.AbsoluteUri
                 : null;
-        _menuCopyLink.IsEnabled = _copyLink is not null;
+        // Uma resposta atrasada de outro pacote não pode trocar o link do menu aberto.
+        if (SelectedItem is { } selected && ReferenceEquals(selected, package))
+            _copyLink = link;
+        return link is not null;
     }
 
     private async Task CopyLinkAsync()
@@ -232,20 +175,9 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
             Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
     }
 
-    // ─── Ações da base ──────────────────────────────────────────────────────
-    protected override void PerformMainPackageAction(PackageRow? package)
-    {
-        if (package is not null)
-            _ = UninstallAsync([package]);
-    }
-
-    protected override bool SupportsDetailsPane => true;
-
-    protected override Control? CreateDetailsPaneView(PackageRow package) =>
-        new PackageDetailsView(package, DetailsActions(package), embedded: true);
-
-    protected override Task ShowDetailsForPackage(PackageRow? package) =>
-        package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package, DetailsActions(package));
+    private Task ShowDetailsAsync() => SelectedItem is { } package
+        ? PackageDetailsDialog.ShowAsync(this, package, DetailsActions(package))
+        : Task.CompletedTask;
 
     private PackageDetailsActions DetailsActions(PackageRow package) => new(
         PackageDetailsRole.Uninstall,
@@ -258,7 +190,7 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
         Confirm = anchor => ConfirmUninstallAsync([package], anchor),
     };
 
-    protected override async Task ShowInstallationOptionsForPackage(PackageRow? package)
+    private async Task ShowOptionsAsync(PackageRow? package)
     {
         if (package is null || IsLocal(package))
             return;
@@ -276,6 +208,8 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
 
     private static bool IsLocal(PackageRow row) => row.Identity.ProviderId == "winget" && row.Identity.Source is null;
 
+    private static bool IsRemote(PackageRow row) => !IsLocal(row);
+
     private static bool SupportsAdmin(PackageRow row) => row.Identity.ProviderId is "winget" or "chocolatey";
 
     private static bool CanDownload(PackageRow row) => row.Identity.ProviderId == "winget" && !IsLocal(row);
@@ -285,11 +219,6 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
 
     private bool IsIgnored(PackageRow row) =>
         _updates.Ignored.Entries.Any(entry => entry.Key == row.RowKey);
-
-    private List<PackageRow> CheckedRows() =>
-        ViewModel.FilteredPackages.GetCheckedPackages().Select(wrapper => wrapper.Package).ToList();
-
-    private List<PackageRow> Focused() => SelectedItem is { } package ? [package] : [];
 
     private Task DownloadAsync(List<PackageRow> rows) =>
         PackageFileActions.DownloadInstallersAsync(this, rows, _service.DownloadInstallerAsync);
@@ -407,12 +336,5 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
     {
         if (await ManageIgnoredUpdatesDialog.ShowAsync(this, _updates.Ignored))
             UpdatesChanged?.Invoke();
-    }
-
-    private static MenuItem Item(string header, string? icon, Func<Task> action)
-    {
-        var item = new MenuItem { Header = header, Icon = icon is null ? null : LoadMenuIcon(icon) };
-        item.Click += (_, _) => _ = action();
-        return item;
     }
 }

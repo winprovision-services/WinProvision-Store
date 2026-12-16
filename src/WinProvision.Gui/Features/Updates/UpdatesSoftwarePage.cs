@@ -5,12 +5,9 @@ using WinProvision.Contracts.Packages;
 using WinProvision.Gui.Features.Manual;
 using WinProvision.Core.Storage;
 using System.Diagnostics;
-using Avalonia.Controls;
-using Avalonia.Input.Platform;
 using WinProvision.Gui.Shared;
 using WinProvision.Gui.Shared.Dialogs;
 using WinProvision.Gui.Shared.Models;
-using WinProvision.Gui.Shared.ViewModels;
 
 namespace WinProvision.Gui.Features.Updates;
 
@@ -20,15 +17,6 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
     private const string Title = "Atualizações de Software";
 
     private readonly UpdatesPackagesService _service;
-
-    // Item do menu de contexto cujo estado depende do pacote focado. O menu é criado no construtor da base.
-    private MenuItem? _menuReleaseNotes;
-    private MenuItem? _menuAsAdmin;
-    private MenuItem? _menuInteractive;
-    private MenuItem? _menuSkipHash;
-    private MenuItem? _menuDownload;
-    private MenuItem? _menuOpenLocation;
-    private PackageRow? _releaseNotesPackage;
 
     public UpdatesSoftwarePage(UpdatesPackagesService service) : base(CreateData(service))
     {
@@ -67,131 +55,96 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
     /// <summary>Usado pela atualização automática: entra na fila atrás dos pedidos do usuário.</summary>
     public Task UpdatePackagesAsync(List<PackageRow> rows) => RunUpgradeAsync(rows, background: true);
 
-    protected override void GenerateToolBar(PackagesPageViewModel vm)
+    protected override PageRecipe CreateRecipe() => new()
     {
-        // ── Botão principal e variantes de atualização ──────────────────────
-        SetMainButtonState(enabled: true, showDropdown: true);
-        SetMainButton(Symbols + "arrow_sync_20_regular.svg", "Atualizar seleção", () => _ = RunUpgradeAsync(CheckedRows()));
-        EnableMainButtonWhenPackagesChecked();
-        SetMainButtonDropdown(new MenuFlyout
+        MainButton = new(Symbols + "arrow_sync_20_regular.svg", "Atualizar seleção", () => RunUpgradeAsync(CheckedRows()))
         {
-            Items =
+            Menu =
+            [
+                new("Atualizar como administrador", () => RunUpgradeAsync(CheckedRows(), AsAdmin)),
+                new("Ignorar verificações de integridade", () => RunUpgradeAsync(CheckedRows(), SkipHash)),
+                new("Atualização interativa", () => RunUpgradeAsync(CheckedRows(), Interactive)),
+                MainMenuItem.Separator,
+                new("Baixar instaladores selecionados", () => DownloadAsync(CheckedRows())),
+                MainMenuItem.Separator,
+                new("Desinstalar pacotes selecionados", () => UninstallAsync(CheckedRows())),
+            ],
+        },
+        Toolbar =
+        [
+            ToolbarItem.Separator,
+            new(Symbols + "options_20_regular.svg", "Opções de atualização")
+                { Run = () => _ = ShowOptionsAsync(SelectedItem), CanExecute = () => HasSelectedItem, ShowLabel = false },
+            ToolbarItem.Separator,
+            new(Symbols + "window_console_20_regular.svg", "Atualização manual")
+                { Run = () => _ = ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Update), CanExecute = () => HasSelectedItem },
+            ToolbarItem.Separator,
+            new(Symbols + "info_20_regular.svg", "Detalhes do pacote")
+                { Run = () => _ = ShowDetailsAsync(SelectedItem), CanExecute = () => HasSelectedItem, ShowLabel = false },
+            ToolbarItem.Separator,
+            new("prohibited_20_regular.svg", "Ignorar pacotes selecionados")
+                { Run = () => _ = IgnoreSelectionAsync(), CanExecute = () => HasCheckedPackages },
+            new("list_20_regular.svg", "Gerenciar atualizações ignoradas") { Run = () => _ = ManageIgnoredAsync() },
+            ToolbarItem.Separator,
+            new("document_20_regular.svg", "Exportar para CSV")
+                { Run = () => _ = PackageFileActions.ExportCsvAsync(this, VisibleRows(), "atualizacoes.csv") },
+        ],
+        // Mesmos itens e ordem do UniGetUI. O que cada gerenciador suporta: a Microsoft Store não tem elevação,
+        // modo interativo nem hash; só o WinGet baixa.
+        RowMenu =
+        [
+            new("Atualizar", "arrow_sync_20_regular.svg", () => RunUpgradeAsync(Focused())) { Shortcut = MainActionShortcut },
+            RowMenuItem.Separator,
+            new("Opções de atualização", Symbols + "options_20_regular.svg", () => ShowOptionsAsync(SelectedItem)) { Shortcut = OptionsShortcut },
+            new("Atualização manual", Symbols + "window_console_20_regular.svg",
+                () => ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Update)),
+            new("Abrir local de instalação", "folder_open_16_regular.svg", () => OpenInstallLocationAsync(SelectedItem))
+                { IsEnabledAsync = async package => await _service.GetInstallLocationAsync(package) is not null },
+            RowMenuItem.Separator,
+            new("Atualizar como administrador", Symbols + "shield_20_regular.svg", () => RunUpgradeAsync(Focused(), AsAdmin))
+                { IsEnabled = SupportsAdmin },
+            new("Atualização interativa", Symbols + "cursor_click_20_regular.svg", () => RunUpgradeAsync(Focused(), Interactive))
+                { IsEnabled = SupportsAdmin },
+            new("Ignorar verificação de hash", Symbols + "shield_error_20_regular.svg", () => RunUpgradeAsync(Focused(), SkipHash))
+                { IsEnabled = SupportsAdmin },
+            new("Baixar instalador", Symbols + "arrow_download_20_regular.svg", () => DownloadAsync(Focused()))
+                { IsEnabled = package => package.Identity.ProviderId == "winget" },
+            RowMenuItem.Separator,
+            new("Desinstalar o pacote e depois atualizar", "arrow_undo_16_regular.svg", () => UninstallThenUpdateAsync(SelectedItem)),
+            new("Desinstalar pacote", "dismiss_16_regular.svg", () => UninstallAsync(Focused())),
+            RowMenuItem.Separator,
+            new("Ignorar atualizações deste pacote", "prohibited_20_regular.svg", () => ChangeRulesAsync(store => store.Ignore(Focused()))),
+            new("Pular esta versão", "eye_off_20_regular.svg", () => ChangeRulesAsync(store =>
             {
-                Item("Atualizar como administrador", null, () => RunUpgradeAsync(CheckedRows(), AsAdmin)),
-                Item("Ignorar verificações de integridade", null, () => RunUpgradeAsync(CheckedRows(), SkipHash)),
-                Item("Atualização interativa", null, () => RunUpgradeAsync(CheckedRows(), Interactive)),
-                new Separator(),
-                Item("Baixar instaladores selecionados", null, () => DownloadAsync(CheckedRows())),
-                new Separator(),
-                Item("Desinstalar pacotes selecionados", null, () => UninstallAsync(CheckedRows())),
-            },
-        });
+                if (SelectedItem is { } package)
+                    store.SkipVersion(package);
+            })),
+            new("Pausar atualizações por", "clock_20_regular.svg") { Children = PauseItems() },
+            RowMenuItem.Separator,
+            new("Notas da versão", "info_20_regular.svg", () => ShowReleaseNotesAsync(SelectedItem))
+                { IsEnabledAsync = HasReleaseNotesAsync },
+            new("Detalhes do pacote", Symbols + "info_20_regular.svg", () => ShowDetailsAsync(SelectedItem)) { Shortcut = DetailsShortcut },
+        ],
+        RowAction = package => RunUpgradeAsync([package]),
+        HasDetailsPane = true,
+        Details = DetailsActions,
+        Options = ShowOptionsAsync,
+    };
 
-        // ── Botões da barra ────────────────────────────────────────────────
-        vm.AddToolbarSeparator();
-        EnableWhen(vm.AddToolbarButton(Symbols + "options_20_regular.svg", "Opções de atualização",
-            () => _ = ShowInstallationOptionsForPackage(SelectedItem), showLabel: false), () => HasSelectedItem);
-        vm.AddToolbarSeparator();
-        EnableWhen(vm.AddToolbarButton(Symbols + "window_console_20_regular.svg", "Atualização manual",
-            () => _ = ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Update)), () => HasSelectedItem);
-        vm.AddToolbarSeparator();
-        EnableWhen(vm.AddToolbarButton(Symbols + "info_20_regular.svg", "Detalhes do pacote",
-            () => _ = ShowDetailsForPackage(SelectedItem), showLabel: false), () => HasSelectedItem);
-        vm.AddToolbarSeparator();
-        EnableWhen(vm.AddToolbarButton("prohibited_20_regular.svg", "Ignorar pacotes selecionados",
-            () => _ = IgnoreSelectionAsync()), () => HasCheckedPackages);
-        vm.AddToolbarButton("list_20_regular.svg", "Gerenciar atualizações ignoradas", () => _ = ManageIgnoredAsync());
-        vm.AddToolbarSeparator();
-        vm.AddToolbarButton("document_20_regular.svg", "Exportar para CSV", () => _ = PackageFileActions.ExportCsvAsync(
-            this, ViewModel.FilteredPackages.Select(wrapper => wrapper.Package).ToList(), "atualizacoes.csv"));
-    }
-
-    // ─── Menu de contexto (mesmos itens e ordem do UniGetUI) ────────────────
-    protected override ContextMenu? GenerateContextMenu()
-    {
-        _menuReleaseNotes = Item("Notas da versão", "info_20_regular.svg", () => ShowReleaseNotesAsync(SelectedItem));
-
-        _menuOpenLocation = Item("Abrir local de instalação", "folder_open_16_regular.svg", () => OpenInstallLocationAsync(SelectedItem));
-        _menuAsAdmin = Item("Atualizar como administrador", Symbols + "shield_20_regular.svg", () => RunUpgradeAsync(Focused(), AsAdmin));
-        _menuInteractive = Item("Atualização interativa", Symbols + "cursor_click_20_regular.svg", () => RunUpgradeAsync(Focused(), Interactive));
-        _menuSkipHash = Item("Ignorar verificação de hash", Symbols + "shield_error_20_regular.svg", () => RunUpgradeAsync(Focused(), SkipHash));
-        _menuDownload = Item("Baixar instalador", Symbols + "arrow_download_20_regular.svg", () => DownloadAsync(Focused()));
-
-        var pause = new MenuItem { Header = "Pausar atualizações por", Icon = LoadMenuIcon("clock_20_regular.svg") };
-        foreach (var (label, days) in new[]
+    private RowMenuItem[] PauseItems() =>
+    [
+        .. new[]
         {
             ("1 dia", 1), ("3 dias", 3), ("1 semana", 7), ("2 semanas", 14),
             ("4 semanas", 28), ("3 meses", 84), ("6 meses", 168), ("1 ano", 336),
-        })
-            pause.Items.Add(Item(label, null, () => ChangeRulesAsync(store =>
-            {
-                if (SelectedItem is { } package)
-                    store.Pause(package, days);
-            })));
-
-        var update = Item("", "arrow_sync_20_regular.svg", () => RunUpgradeAsync(Focused()));
-        update.Header = ShortcutHeader("Atualizar", MainActionShortcut);
-        var options = Item("", Symbols + "options_20_regular.svg", () => ShowInstallationOptionsForPackage(SelectedItem));
-        options.Header = ShortcutHeader("Opções de atualização", OptionsShortcut);
-        var details = Item("", Symbols + "info_20_regular.svg", () => ShowDetailsForPackage(SelectedItem));
-        details.Header = ShortcutHeader("Detalhes do pacote", DetailsShortcut);
-
-        return new ContextMenu
+        }.Select(option => new RowMenuItem(option.Item1, null, () => ChangeRulesAsync(store =>
         {
-            Items =
-            {
-                update,
-                new Separator(),
-                options,
-                Item("Atualização manual", Symbols + "window_console_20_regular.svg", () => ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Update)),
-                _menuOpenLocation,
-                new Separator(),
-                _menuAsAdmin,
-                _menuInteractive,
-                _menuSkipHash,
-                _menuDownload,
-                new Separator(),
-                Item("Desinstalar o pacote e depois atualizar", "arrow_undo_16_regular.svg", () => UninstallThenUpdateAsync(SelectedItem)),
-                Item("Desinstalar pacote", "dismiss_16_regular.svg", () => UninstallAsync(Focused())),
-                new Separator(),
-                Item("Ignorar atualizações deste pacote", "prohibited_20_regular.svg", () => ChangeRulesAsync(store => store.Ignore(Focused()))),
-                Item("Pular esta versão", "eye_off_20_regular.svg", () => ChangeRulesAsync(store =>
-                {
-                    if (SelectedItem is { } package)
-                        store.SkipVersion(package);
-                })),
-                pause,
-                new Separator(),
-                _menuReleaseNotes,
-                details,
-            },
-        };
-    }
+            if (SelectedItem is { } package)
+                store.Pause(package, option.Item2);
+        }))),
+    ];
 
-    protected override void WhenShowingContextMenu(PackageRow package)
-    {
-        if (_menuReleaseNotes is null || _menuAsAdmin is null || _menuInteractive is null
-            || _menuSkipHash is null || _menuDownload is null || _menuOpenLocation is null)
-            return;
-
-        // O que cada gerenciador suporta: a Microsoft Store não tem elevação, modo interativo nem hash; só o WinGet baixa.
-        var provider = package.Identity.ProviderId;
-        _menuAsAdmin.IsEnabled = _menuInteractive.IsEnabled = _menuSkipHash.IsEnabled = provider is "winget" or "chocolatey";
-        _menuDownload.IsEnabled = provider == "winget";
-        _menuOpenLocation.IsEnabled = false;
-        _ = UpdateInstallLocationAvailabilityAsync(package);
-
-        _releaseNotesPackage = package;
-        _menuReleaseNotes.IsEnabled = false;
-        _ = UpdateReleaseNotesAvailabilityAsync(package);
-    }
-
-    private async Task UpdateInstallLocationAvailabilityAsync(PackageRow package)
-    {
-        var location = await _service.GetInstallLocationAsync(package);
-        if (_menuOpenLocation is not null && ReferenceEquals(_releaseNotesPackage, package))
-            _menuOpenLocation.IsEnabled = location is not null;
-    }
+    private static bool SupportsAdmin(PackageRow package) => package.Identity.ProviderId is "winget" or "chocolatey";
 
     private async Task OpenInstallLocationAsync(PackageRow? package)
     {
@@ -199,12 +152,11 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
             Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
     }
 
-    private async Task UpdateReleaseNotesAvailabilityAsync(PackageRow package)
+    private async Task<bool> HasReleaseNotesAsync(PackageRow package)
     {
         var details = await _service.GetDetailsAsync(package.Identity, CancellationToken.None);
-        if (_menuReleaseNotes is not null && ReferenceEquals(_releaseNotesPackage, package))
-            _menuReleaseNotes.IsEnabled = details.Value is { } value
-                && (ReleaseNotesUrl(value.ReleaseNotesUrl) is not null || !string.IsNullOrWhiteSpace(value.ReleaseNotes));
+        return details.Value is { } value
+            && (ReleaseNotesUrl(value.ReleaseNotesUrl) is not null || !string.IsNullOrWhiteSpace(value.ReleaseNotes));
     }
 
     private static Uri? ReleaseNotesUrl(string? text) =>
@@ -221,22 +173,10 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
         if (ReleaseNotesUrl(details.Value?.ReleaseNotesUrl) is { } url)
             Process.Start(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true });
         else
-            await ShowDetailsForPackage(package);
+            await ShowDetailsAsync(package);
     }
 
-    // ─── Ações da base ──────────────────────────────────────────────────────
-    protected override void PerformMainPackageAction(PackageRow? package)
-    {
-        if (package is not null)
-            _ = RunUpgradeAsync([package]);
-    }
-
-    protected override bool SupportsDetailsPane => true;
-
-    protected override Avalonia.Controls.Control? CreateDetailsPaneView(PackageRow package) =>
-        new PackageDetailsView(package, DetailsActions(package), embedded: true);
-
-    protected override Task ShowDetailsForPackage(PackageRow? package) =>
+    private Task ShowDetailsAsync(PackageRow? package) =>
         package is null ? Task.CompletedTask : PackageDetailsDialog.ShowAsync(this, package, DetailsActions(package));
 
     private PackageDetailsActions DetailsActions(PackageRow package) => new(
@@ -248,7 +188,7 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
         DownloadInstaller = _service.DownloadInstallerAsync,
     };
 
-    protected override async Task ShowInstallationOptionsForPackage(PackageRow? package)
+    private async Task ShowOptionsAsync(PackageRow? package)
     {
         if (package is null)
             return;
@@ -268,18 +208,6 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
 
     private static InstallOptions SkipHash(PackageRow row, InstallOptions options) =>
         options with { SkipHashCheck = true };
-
-    private static MenuItem Item(string header, string? icon, Func<Task> action)
-    {
-        var item = new MenuItem { Header = header, Icon = icon is null ? null : LoadMenuIcon(icon) };
-        item.Click += (_, _) => _ = action();
-        return item;
-    }
-
-    private List<PackageRow> CheckedRows() =>
-        ViewModel.FilteredPackages.GetCheckedPackages().Select(wrapper => wrapper.Package).ToList();
-
-    private List<PackageRow> Focused() => SelectedItem is { } package ? [package] : [];
 
     private Task DownloadAsync(List<PackageRow> rows) =>
         PackageFileActions.DownloadInstallersAsync(this, rows, _service.DownloadInstallerAsync);
