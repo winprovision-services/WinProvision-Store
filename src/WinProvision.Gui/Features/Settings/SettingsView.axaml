@@ -1,179 +1,26 @@
-<!-- Porte adaptado de UniGetUI.Avalonia.Views.Pages.SettingsPages — Copyright (c) 2025 Martí Climent — MIT License.
-     Seções em cartões (SettingsCardBackground do Styles.Common), uma página com rolagem em vez da pilha de navegação do
-     UniGetUI, que depende de serviços do UniGetUI.Core. Ver THIRD-PARTY-NOTICES.md (BLOCO-36). -->
+<!-- Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License. Cabeçalho com voltar, aviso de reinício e navegação entre as
+     páginas de Configurações (SettingsBasePage). Ver THIRD-PARTY-NOTICES.md (BLOCO-44). -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WinProvision.Gui.Features.Settings"
+             xmlns:c="using:WinProvision.Gui.Shared.Controls"
              x:Class="WinProvision.Gui.Features.Settings.SettingsView"
              x:DataType="vm:SettingsViewModel">
-
-  <ScrollViewer Margin="24,16,24,8">
-    <StackPanel Spacing="16" MaxWidth="860" HorizontalAlignment="Left">
-      <TextBlock Text="Configurações" FontSize="22" FontWeight="SemiBold"/>
-      <TextBlock Text="{Binding StatusMessage}" Opacity="0.7" TextWrapping="Wrap"/>
-
-      <!-- Pacotes: fonte e escopo padrão de install/upgrade, e a lista de ignorados. -->
-      <Border Background="{DynamicResource SettingsCardBackground}" BorderBrush="{DynamicResource SettingsCardBorderBrush}"
-              BorderThickness="1" CornerRadius="8" Padding="16">
-        <StackPanel Spacing="10">
-          <TextBlock Text="Pacotes" FontWeight="SemiBold" FontSize="15"/>
-          <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="12">
-            <TextBlock Grid.Row="0" Text="Fonte padrão" VerticalAlignment="Center"/>
-            <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding SourceOptions}" SelectedItem="{Binding SelectedSource}" HorizontalAlignment="Stretch">
-              <ComboBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:SettingsChoice">
-                  <TextBlock Text="{Binding Label}"/>
-                </DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
-
-            <TextBlock Grid.Row="1" Text="Escopo padrão" VerticalAlignment="Center"/>
-            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding ScopeOptions}" SelectedItem="{Binding SelectedScope}" HorizontalAlignment="Stretch">
-              <ComboBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:SettingsChoice">
-                  <TextBlock Text="{Binding Label}"/>
-                </DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
-
-            <TextBlock Grid.Row="2" Text="Ignorados nas atualizações" VerticalAlignment="Center"/>
-            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding IgnoredPackagesText}" PlaceholderText="Ex.: Git.Git, Microsoft.PowerToys"/>
-          </Grid>
-        </StackPanel>
-      </Border>
-
-      <!-- Notificações e logs. -->
-      <Border Background="{DynamicResource SettingsCardBackground}" BorderBrush="{DynamicResource SettingsCardBorderBrush}"
-              BorderThickness="1" CornerRadius="8" Padding="16">
-        <StackPanel Spacing="10">
-          <TextBlock Text="Notificações e logs" FontWeight="SemiBold" FontSize="15"/>
-          <CheckBox Content="Mostrar notificações do Windows" IsChecked="{Binding NotificationsEnabled}"/>
-          <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="12">
-            <TextBlock Grid.Row="0" Text="Notificar" VerticalAlignment="Center"/>
-            <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding LevelOptions}" SelectedItem="{Binding SelectedLevel}" HorizontalAlignment="Stretch">
-              <ComboBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:SettingsChoice">
-                  <TextBlock Text="{Binding Label}"/>
-                </DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
-
-            <TextBlock Grid.Row="1" Text="Tamanho máximo do log (MB)" VerticalAlignment="Center"/>
-            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding LogMaxMegabytesText}" PlaceholderText="De 1 a 100"/>
-
-            <TextBlock Grid.Row="2" Text="Logs rotacionados mantidos" VerticalAlignment="Center"/>
-            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding LogBackupCountText}" PlaceholderText="De 0 a 10"/>
-          </Grid>
-        </StackPanel>
-      </Border>
-
-      <!-- Operações: mesma preferência do UniGetUI. -->
-      <Border Background="{DynamicResource SettingsCardBackground}" BorderBrush="{DynamicResource SettingsCardBorderBrush}"
-              BorderThickness="1" CornerRadius="8" Padding="16">
-        <StackPanel Spacing="10">
-          <TextBlock Text="Operações" FontWeight="SemiBold" FontSize="15"/>
-          <CheckBox Content="Limpar as operações bem-sucedidas da lista após um atraso de 5 segundos" IsChecked="{Binding ClearSuccessfulOperations}"/>
-        </StackPanel>
-      </Border>
-
-      <!-- Rede local: cache LAN antes da internet. -->
-      <Border Background="{DynamicResource SettingsCardBackground}" BorderBrush="{DynamicResource SettingsCardBorderBrush}"
-              BorderThickness="1" CornerRadius="8" Padding="16">
-        <StackPanel Spacing="10">
-          <TextBlock Text="Rede local (LAN)" FontWeight="SemiBold" FontSize="15"/>
-          <CheckBox Content="Buscar instaladores na LAN antes da internet (SHA-256 obrigatório)" IsChecked="{Binding LanEnabled}"/>
-        </StackPanel>
-      </Border>
-
-      <!-- Atualizações automáticas e do aplicativo. -->
-      <Border Background="{DynamicResource SettingsCardBackground}" BorderBrush="{DynamicResource SettingsCardBorderBrush}"
-              BorderThickness="1" CornerRadius="8" Padding="16">
-        <StackPanel Spacing="10">
-          <TextBlock Text="Atualizações" FontWeight="SemiBold" FontSize="15"/>
-          <CheckBox Content="Atualizações automáticas ativas" IsChecked="{Binding AutoUpdateEnabled}"/>
-          <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto" RowSpacing="10" ColumnSpacing="12">
-            <TextBlock Grid.Row="0" Text="Intervalo (horas)" VerticalAlignment="Center"/>
-            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding AutoUpdateIntervalText}" PlaceholderText="De 1 a 720"/>
-
-            <TextBlock Grid.Row="1" Text="Releases do aplicativo (HTTPS)" VerticalAlignment="Center"/>
-            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ReleaseApiUrlText}"
-                     PlaceholderText="https://api.github.com/repos/.../releases/latest (vazio desabilita)"/>
-          </Grid>
-        </StackPanel>
-      </Border>
-
-      <Button Content="Salvar configurações" Command="{Binding SaveCommand}" Classes="accent" HorizontalAlignment="Right"/>
-
-      <TextBlock IsVisible="{Binding RestartRequired}" Foreground="OrangeRed" TextWrapping="Wrap"
-                 Text="Reinicie o WinProvision Store para usar o novo Client ID do GitHub."/>
-
-      <!-- Agendador: tarefas de manutenção registradas no Agendador de Tarefas do Windows. -->
-      <Border Background="{DynamicResource SettingsCardBackground}" BorderBrush="{DynamicResource SettingsCardBorderBrush}"
-              BorderThickness="1" CornerRadius="8" Padding="16">
-        <StackPanel Spacing="12">
-          <TextBlock Text="Agendamento em segundo plano" FontWeight="SemiBold" FontSize="15"/>
-          <TextBlock Text="As tarefas usam o Agendador de Tarefas do Windows e não mantêm processo residente. Em bateria, tarefas pesadas são adiadas."
-                     Opacity="0.7" TextWrapping="Wrap"/>
-          <ItemsControl ItemsSource="{Binding Schedules}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:ScheduleRow">
-                <Grid ColumnDefinitions="*,110,Auto" ColumnSpacing="12" Margin="0,6">
-                  <StackPanel Grid.Column="0" Spacing="2">
-                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
-                    <TextBlock Text="{Binding Description}" Opacity="0.7" TextWrapping="Wrap"/>
-                    <TextBlock Text="{Binding StatusText}" Opacity="0.6" FontSize="12"/>
-                  </StackPanel>
-                  <TextBox Grid.Column="1" Text="{Binding IntervalText}" PlaceholderText="horas" IsEnabled="{Binding !Enabled}"
-                           VerticalAlignment="Center"/>
-                  <Button Grid.Column="2" Content="{Binding ActionText}" Command="{Binding ToggleCommand}" VerticalAlignment="Center"/>
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
-
-      <!-- Backup em nuvem (GitHub Gist privado) e backup local. -->
-      <Border Background="{DynamicResource SettingsCardBackground}" BorderBrush="{DynamicResource SettingsCardBorderBrush}"
-              BorderThickness="1" CornerRadius="8" Padding="16">
-        <StackPanel Spacing="12">
-          <TextBlock Text="Backup em nuvem" FontWeight="SemiBold" FontSize="15"/>
-          <TextBlock Text="{Binding CloudStatusText}" Opacity="0.8"/>
-          <TextBlock Text="{Binding GistIdText}" Opacity="0.6" FontSize="12" TextWrapping="Wrap"/>
-
-          <Grid ColumnDefinitions="200,*" RowDefinitions="Auto" ColumnSpacing="12">
-            <TextBlock Text="Client ID do OAuth App" VerticalAlignment="Center"/>
-            <TextBox Grid.Column="1" Text="{Binding GitHubClientIdText}" PlaceholderText="Público; necessário para o login por código"/>
-          </Grid>
-
-          <StackPanel Spacing="8" IsVisible="{Binding !IsLoggedIn}">
-            <TextBlock Text="Entrar com token pessoal (PAT, escopo gist)" FontSize="12" Opacity="0.7"/>
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-              <TextBox Grid.Column="0" Text="{Binding PersonalTokenInput}" PasswordChar="•" PlaceholderText="Token do GitHub"/>
-              <Button Grid.Column="1" Content="Entrar" Command="{Binding LoginWithTokenCommand}"/>
-            </Grid>
-            <Button Content="Entrar por código no GitHub" Command="{Binding LoginWithDeviceCommand}" HorizontalAlignment="Left"/>
-            <StackPanel IsVisible="{Binding HasDeviceCode}" Spacing="2">
-              <TextBlock Text="{Binding DeviceUserCode}" FontSize="18" FontWeight="SemiBold"/>
-              <TextBlock Text="{Binding DeviceVerificationUri}" Opacity="0.7"/>
-            </StackPanel>
-          </StackPanel>
-
-          <StackPanel Spacing="8" IsVisible="{Binding IsLoggedIn}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Content="Enviar backup ao Gist" Command="{Binding PushGistCommand}"/>
-              <Button Content="Restaurar do Gist" Command="{Binding PullGistCommand}"/>
-              <Button Content="Sair deste computador" Command="{Binding LogoutCommand}"/>
-            </StackPanel>
-          </StackPanel>
-
-          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-            <TextBox Grid.Column="0" Text="{Binding LocalBackupPath}" PlaceholderText="Arquivo de backup local"/>
-            <Button Grid.Column="1" Content="Gravar local" Command="{Binding LocalPushCommand}"/>
-            <Button Grid.Column="2" Content="Restaurar local" Command="{Binding LocalPullCommand}"/>
-          </Grid>
-        </StackPanel>
-      </Border>
-    </StackPanel>
-  </ScrollViewer>
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <Grid Margin="0,12,16,8">
+      <Button x:Name="BackButton" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0" Padding="4"
+              Background="Transparent" BorderThickness="0" AutomationProperties.Name="Voltar">
+        <c:SvgIcon Width="24" Height="24" Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/chevron_left_16_regular.svg"/>
+      </Button>
+      <TextBlock x:Name="TitleText" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" Margin="40,0,0,0"/>
+    </Grid>
+    <Border Grid.Row="1" Classes="warning-banner" CornerRadius="8" Margin="16,0,16,8" Padding="4" IsVisible="{Binding RestartRequired}">
+      <Grid ColumnDefinitions="*,Auto" Margin="8,6">
+        <TextBlock Text="Reinicie o WinProvision Store para aplicar as alterações" VerticalAlignment="Center" Margin="0,0,16,0"/>
+        <Button x:Name="RestartButton" Grid.Column="1" Content="Reiniciar o WinProvision Store"/>
+      </Grid>
+    </Border>
+    <TransitioningContentControl x:Name="Frame" Grid.Row="2" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" ClipToBounds="True"/>
+    <TextBlock Grid.Row="3" Text="{Binding StatusMessage}" Opacity="0.7" TextWrapping="Wrap" Margin="40,4,40,8"/>
+  </Grid>
 </UserControl>

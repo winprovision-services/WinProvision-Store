@@ -108,6 +108,9 @@ public partial class App : Application
                 message => MessageDialog.ShowAsync(settingsView, "Restaurar backup", message, "Restaurar"),
                 action => Dispatcher.UIThread.Post(action));
             settingsView.DataContext = settingsModel;
+            settingsView.ManagersRequested += () =>
+                viewModel.SelectedNav = viewModel.NavItems.Concat(viewModel.MoreNavItems).First(item => item.Key == "Managers");
+            settingsView.BackRequested += () => viewModel.NavigateBackCommand.Execute(null);
 
             var window = new MainWindow(
                 discover,
@@ -147,6 +150,7 @@ public partial class App : Application
                         _ = logsModel.EnsureLoadedAsync();
                         break;
                     case "Settings":
+                        settingsView.Reset();
                         _ = settingsModel.LoadAsync();
                         break;
                 }

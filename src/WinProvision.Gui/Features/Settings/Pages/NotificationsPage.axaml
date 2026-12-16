@@ -1,0 +1,21 @@
+<!-- Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-44). -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Settings"
+             xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             x:Class="WinProvision.Gui.Features.Settings.Pages.NotificationsPage"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="0,0,0,24">
+      <TextBlock Text="Preferências de notificações" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
+      <s:ToggleCard CornerRadius="8,8,0,0" Text="Ativar as notificações do WinProvision Store" IsChecked="{Binding NotificationsEnabled}"/>
+      <s:ToggleCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Mostrar um resumo no aplicativo quando um lote de operações terminar" Unavailable="True"/>
+      <TextBlock Text="Tipos de notificação" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
+      <s:ComboCard CornerRadius="8,8,0,0" Text="Notificar" ItemsSource="{Binding LevelOptions}" SelectedItem="{Binding SelectedLevel}" IsEnabled="{Binding NotificationsEnabled}"/>
+      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Mostrar uma notificação quando houver atualizações disponíveis" Unavailable="True"/>
+      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Mostrar uma notificação silenciosa enquanto uma operação estiver em andamento" Unavailable="True"/>
+      <s:ToggleCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Manter as notificações de atualização na tela até serem dispensadas" Unavailable="True"/>
+
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

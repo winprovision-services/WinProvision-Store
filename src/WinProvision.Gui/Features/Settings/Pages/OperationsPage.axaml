@@ -1,0 +1,32 @@
+<!-- Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-44). -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Settings"
+             xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             x:Class="WinProvision.Gui.Features.Settings.Pages.OperationsPage"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="0,0,0,24">
+      <TextBlock Text="Padrões de instalação" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
+      <s:ComboCard CornerRadius="8,8,0,0" Text="Fonte padrão" ItemsSource="{Binding SourceOptions}" SelectedItem="{Binding SelectedSource}" />
+      <s:ComboCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Escopo padrão" ItemsSource="{Binding ScopeOptions}" SelectedItem="{Binding SelectedScope}" />
+      <TextBlock Text="Simultaneidade e execução" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
+      <s:ComboCard CornerRadius="8,8,0,0" Text="Quantas operações executar em paralelo" UnavailableValue="1"/>
+      <s:ToggleCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Limpar as operações bem-sucedidas da lista após um atraso de 5 segundos" IsChecked="{Binding ClearSuccessfulOperations}"/>
+      <Border Height="16"/>
+      <s:ToggleCard CornerRadius="8" Text="Tentar encerrar os processos que se recusam a fechar" Unavailable="True"/>
+      <TextBlock Text="Download de instaladores" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
+      <s:ButtonCard CornerRadius="8,8,0,0" Text="Local padrão para os instaladores baixados" ButtonText="Selecionar" Unavailable="True"/>
+      <s:ComboCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Nome dos arquivos de instalação baixados" UnavailableValue="Padrão"/>
+      <TextBlock Text="Variáveis de ambiente nas opções de instalação" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
+      <s:ToggleCard CornerRadius="8" Text="Usar a sintaxe %VARIÁVEL% nos argumentos e locais personalizados" Unavailable="True"/>
+      <TextBlock Text="Gerenciamento de atalhos" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
+      <s:ToggleCard CornerRadius="8,8,0,0" Text="Perguntar se devem ser excluídos os atalhos criados na área de trabalho" Unavailable="True"/>
+      <s:ToggleCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Perguntar sobre os atalhos criados no Menu Iniciar" Unavailable="True"/>
+      <TextBlock Text="Configurações relacionadas" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
+      <s:SettingsPageButton CornerRadius="8,8,0,0" Page="Updates" Icon="arrow_sync_20_regular" Text="Preferências de atualização de pacotes" UnderText="Frequência de verificação, instalação automática de atualizações etc."/>
+      <s:SettingsPageButton CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Page="Administrator" Icon="shield_20_regular" Text="Direitos de administrador e outras configurações perigosas" UnderText="Reduza os avisos do UAC, eleve instalações por padrão, libere recursos perigosos etc."/>
+
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

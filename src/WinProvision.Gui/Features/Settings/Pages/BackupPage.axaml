@@ -1,0 +1,57 @@
+<!-- Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-44). -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Settings"
+             xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             x:Class="WinProvision.Gui.Features.Settings.Pages.BackupPage"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="0,0,0,24">
+      <TextBlock Text="Backup de pacotes" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
+      <s:SettingsCard CornerRadius="8" Description="O backup guarda as configurações, os perfis e a lista de pacotes instalados. Tokens e senhas nunca entram no arquivo."/>
+      <TextBlock Text="Backup de pacotes na nuvem" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
+      <s:SettingsCard CornerRadius="8,8,0,0" Header="{Binding CloudStatusText}" Description="{Binding GistIdText}">
+        <s:SettingsCard.Content>
+          <Panel>
+            <Button Classes="accent" Content="Entrar com o GitHub" Command="{Binding LoginWithDeviceCommand}" IsVisible="{Binding !IsLoggedIn}"/>
+            <Button Content="Sair do GitHub" Command="{Binding LogoutCommand}" IsVisible="{Binding IsLoggedIn}"/>
+          </Panel>
+        </s:SettingsCard.Content>
+      </s:SettingsCard>
+      <s:SettingsCard CornerRadius="0" BorderThickness="1,0,1,1" IsVisible="{Binding HasDeviceCode}"
+                      Header="{Binding DeviceUserCode}" Description="{Binding DeviceVerificationUri}"/>
+      <s:SettingsCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Header="Fazer backup na nuvem periodicamente" Description="{Binding BackupTask.StatusText}">
+        <s:SettingsCard.Content>
+          <ToggleSwitch IsChecked="{Binding BackupTask.Enabled, Mode=OneWay}" Command="{Binding BackupTask.ToggleCommand}" OnContent="Ativado" OffContent="Desativado"/>
+        </s:SettingsCard.Content>
+      </s:SettingsCard>
+      <StackPanel IsVisible="{Binding !IsLoggedIn}" Margin="0,16,0,0">
+        <s:TextCard CornerRadius="8,8,0,0" Text="Client ID do OAuth App" Placeholder="Público; necessário para o login por código" Value="{Binding GitHubClientIdText}"/>
+        <s:SettingsCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Header="Entrar com token pessoal (PAT, escopo gist)">
+          <s:SettingsCard.Content>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBox Width="220" PasswordChar="•" Text="{Binding PersonalTokenInput}" PlaceholderText="Token do GitHub"/>
+              <Button Content="Entrar" Command="{Binding LoginWithTokenCommand}"/>
+            </StackPanel>
+          </s:SettingsCard.Content>
+        </s:SettingsCard>
+      </StackPanel>
+      <Border Height="16"/>
+      <s:ButtonCard CornerRadius="8,8,0,0" Text="Fazer um backup na nuvem agora" ButtonText="Fazer backup" Command="{Binding PushGistCommand}" IsEnabled="{Binding IsLoggedIn}"/>
+      <s:ButtonCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Restaurar um backup da nuvem" ButtonText="Restaurar" Command="{Binding PullGistCommand}" IsEnabled="{Binding IsLoggedIn}"/>
+      <TextBlock Text="Backup local de pacotes" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
+      <s:ToggleCard CornerRadius="8,8,0,0" Text="Fazer backup local periodicamente" Unavailable="True"/>
+      <s:ButtonCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Fazer um backup local agora" ButtonText="Fazer backup" Command="{Binding LocalPushCommand}"/>
+      <s:ButtonCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Restaurar um backup local" ButtonText="Restaurar" Command="{Binding LocalPullCommand}"/>
+      <Border Height="16"/>
+      <s:TextCard CornerRadius="8" Text="Arquivo de backup" Placeholder="Caminho do arquivo" Value="{Binding LocalBackupPath}"/>
+      <TextBlock Text="Opções avançadas do backup local" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
+      <s:TextCard CornerRadius="8,8,0,0" Text="Nome personalizado para o arquivo de backup"  Unavailable="True"/>
+      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Manter um arquivo separado para cada backup" Unavailable="True"/>
+      <s:ComboCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Número máximo de backups locais mantidos" UnavailableValue="Sem limite"/>
+      <TextBlock Text="Configurações relacionadas" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
+      <s:SettingsPageButton CornerRadius="8" Page="Scheduler" Icon="clock_20_regular" Text="Manutenção agendada" UnderText="Escolha quando as atualizações são verificadas e instaladas e quando os backups são feitos"/>
+
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

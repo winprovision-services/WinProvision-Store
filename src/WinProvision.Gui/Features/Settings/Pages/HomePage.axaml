@@ -1,0 +1,33 @@
+<!-- Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-44). -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Settings"
+             xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             x:Class="WinProvision.Gui.Features.Settings.Pages.HomePage"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="0,0,0,24">
+      <Border Height="8"/>
+      <s:SettingsPageButton CornerRadius="8" Page="General" Icon="settings_20_regular" Text="Preferências gerais" UnderText="Idioma, atualização do aplicativo e outras preferências"/>
+      <Border Height="16"/>
+      <s:SettingsPageButton CornerRadius="8,8,0,0" Page="Interface" Icon="paint_brush_20_regular" Text="Preferências da interface" UnderText="Tema do aplicativo, página inicial, ícones dos pacotes, limpeza automática de instalações"/>
+      <s:SettingsPageButton CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Page="Notifications" Icon="service_bell_20_regular" Text="Preferências de notificações" UnderText="Mostrar notificações em diferentes eventos"/>
+      <Border Height="16"/>
+      <s:SettingsPageButton CornerRadius="8" Page="Administrator" Icon="shield_20_regular" Text="Direitos de administrador e outras configurações perigosas" UnderText="Reduza os avisos do UAC, eleve instalações por padrão, libere recursos perigosos etc."/>
+      <Border Height="16"/>
+      <s:SettingsPageButton CornerRadius="8,8,0,0" Page="Operations" Icon="archive_20_regular" Text="Preferências de operações de pacotes" UnderText="Como o WinProvision Store instala, atualiza e desinstala pacotes"/>
+      <s:SettingsPageButton CornerRadius="0" BorderThickness="1,0,1,1" Page="Updates" Icon="arrow_sync_20_regular" Text="Preferências de atualização de pacotes" UnderText="Frequência de verificação, instalação automática de atualizações etc."/>
+      <s:SettingsPageButton CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Page="Scheduler" Icon="clock_20_regular" Text="Manutenção agendada" UnderText="Escolha quando as atualizações são verificadas e instaladas e quando os backups são feitos"/>
+      <Border Height="16"/>
+      <s:SettingsPageButton CornerRadius="8" Page="Backup" Icon="cloud_20_regular" Text="Backup de pacotes" UnderText="Salve a lista dos pacotes instalados para restaurá-los facilmente"/>
+      <Border Height="16"/>
+      <s:SettingsPageButton CornerRadius="8" Page="Managers" Icon="list_20_regular" Text="Preferências dos gerenciadores de pacotes" UnderText="Saúde, fontes e reparo do WinGet, Microsoft Store e Chocolatey"/>
+      <Border Height="16"/>
+      <s:SettingsPageButton CornerRadius="8" Icon="apps_20_regular" Text="Extensões" UnderText="Ainda não disponível" IsEnabled="False"/>
+      <Border Height="16"/>
+      <s:SettingsPageButton CornerRadius="8,8,0,0" Page="Internet" Icon="globe_20_regular" Text="Configurações de conexão com a Internet" UnderText="Proxy, rede local etc."/>
+      <s:SettingsPageButton CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Page="Experimental" Icon="code_20_regular" Text="Configurações experimentais e opções de desenvolvedor" UnderText="Recursos beta e opções que não deveriam ser alteradas"/>
+
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

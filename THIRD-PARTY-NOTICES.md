@@ -155,3 +155,10 @@ Cada utilitário de terceiro reside exclusivamente em `Tools/<NomeDaFerramenta>/
       - `BundleImportFilter.cs` ← `BundleImportFilter.cs`; `BundleSecurityReportDialog.cs` ← `BundleSecurityReportDialog`; `BundleInstallScript.cs` ← `BundleInstallScript.cs` e o modelo de script da página.
       - `src/WinProvision.Engine.Base/Bundles/` preserva `InstallationOptions`, `Updates` e `incompatible_packages` do formato .ubundle.
       - Ícones: Microsoft Fluent UI System Icons (MIT), já listados.
+
+## BLOCO-44 — Configurações do UniGetUI
+
+Portado de `UniGetUI.Avalonia` (MIT, Copyright (c) 2025 Martí Climent): a estrutura de `Views/Pages/SettingsPages/`
+(página inicial, subpáginas, cabeçalho com voltar e aviso de reinício) e os cartões de `Views/Controls/Settings/`,
+em `src/WinProvision.Gui/Features/Settings/` e `src/WinProvision.Gui/Shared/Controls/Settings/SettingsCards.cs`.
+Ícones: Microsoft Fluent UI System Icons (MIT).

@@ -1,0 +1,26 @@
+<!-- Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-44). -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Settings"
+             xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             x:Class="WinProvision.Gui.Features.Settings.Pages.ExperimentalPage"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="0,0,0,24">
+      <Border Height="32"/>
+      <s:ToggleCard CornerRadius="8" Text="Mostrar o número da versão na barra de título" Unavailable="True"/>
+      <Border Height="16"/>
+      <s:ToggleCard CornerRadius="8,8,0,0" Text="Ativar a API em segundo plano (widgets e compartilhamento)" Unavailable="True"/>
+      <s:ToggleCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Desativar o limite de 1 minuto para operações de pacotes" Unavailable="True"/>
+      <Border Height="16"/>
+      <s:TextCard CornerRadius="8" Text="Endereço personalizado do banco de ícones e capturas de tela"  Unavailable="True"/>
+      <Border Height="16"/>
+      <s:ToggleCard CornerRadius="8" Text="Otimizar o uso de CPU em segundo plano" Unavailable="True"/>
+      <Border Height="16"/>
+      <s:ToggleCard CornerRadius="8" Text="Verificar a integridade ao iniciar" Unavailable="True"/>
+      <Border Height="16"/>
+      <s:ToggleCard CornerRadius="8" Text="Ao instalar uma coleção em lote, instalar também os pacotes já instalados" Unavailable="True"/>
+
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

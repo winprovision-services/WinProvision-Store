@@ -49,6 +49,9 @@ public sealed partial class ScheduleRow : ObservableObject
     private string _statusText = "Sem verificação no Agendador";
 
     public string ActionText => Enabled ? "Desativar" : "Ativar";
+
+    /// <summary>Reenvia o estado à tela: a chave muda ao clique mesmo quando o agendador recusa.</summary>
+    public void SyncEnabled() => OnPropertyChanged(nameof(Enabled));
 }
 
 /// <summary>
@@ -56,6 +59,7 @@ public sealed partial class ScheduleRow : ObservableObject
 /// Lê e grava <see cref="AppSettings"/> por <see cref="ISettingsStore"/>, que valida antes de gravar. Nenhum segredo
 /// passa por aqui: o token do GitHub fica no DPAPI, dentro de <see cref="ICloudBackupService"/>.
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "SemaphoreSlim sem AvailableWaitHandle não aloca recurso nativo.")]
 public sealed partial class SettingsViewModel : ObservableObject
 {
     private static readonly SettingsChoice[] SourceChoices =
@@ -85,6 +89,16 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly Func<string, Task<bool>> _confirm;
     private readonly Action<Action> _onUiThread;
     private string? _loadedClientId;
+    private readonly SemaphoreSlim _saveGate = new(1, 1);
+    private bool _autoSave;
+
+    private static readonly HashSet<string> PersistedProperties =
+    [
+        nameof(SelectedSource), nameof(SelectedScope), nameof(IgnoredPackagesText), nameof(NotificationsEnabled),
+        nameof(SelectedLevel), nameof(LogMaxMegabytesText), nameof(LogBackupCountText), nameof(LanEnabled),
+        nameof(ClearSuccessfulOperations), nameof(AutoUpdateEnabled), nameof(AutoUpdateIntervalText),
+        nameof(ReleaseApiUrlText), nameof(GitHubClientIdText),
+    ];
 
     /// <param name="settings">Preferências gerais (validadas na gravação).</param>
     /// <param name="cloud">Backup em nuvem e local.</param>
@@ -145,6 +159,21 @@ public sealed partial class SettingsViewModel : ObservableObject
     public IReadOnlyList<SettingsChoice> LevelOptions { get; }
 
     public ObservableCollection<ScheduleRow> Schedules { get; }
+
+    public ScheduleRow SelfUpdateTask => Schedules.First(row => row.Kind == MaintenanceTaskKind.SelfUpdate);
+
+    public ScheduleRow BackupTask => Schedules.First(row => row.Kind == MaintenanceTaskKind.CloudBackup);
+
+    /// <summary>A última gravação disparada pela mudança de um campo.</summary>
+    public Task PendingSave { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Como no UniGetUI, cada mudança é gravada na hora (depois que as preferências foram carregadas).</summary>
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (_autoSave && e.PropertyName is { } name && PersistedProperties.Contains(name))
+            PendingSave = SaveCoreAsync(CancellationToken.None);
+    }
 
     // ── Comandos ──────────────────────────────────────────────────────────
 
@@ -282,6 +311,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             }
 
             ApplyToFields(loaded.Value);
+            _autoSave = true;
             RestartRequired = false;
             await RefreshCloudStatusAsync(cancellationToken);
             await RefreshSchedulesAsync(cancellationToken);
@@ -295,6 +325,9 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private void ApplyToFields(AppSettings settings)
     {
+        // Preencher os campos a partir do arquivo não deve regravá-lo.
+        var autoSave = _autoSave;
+        _autoSave = false;
         SelectedSource = SourceOptions.First(option => option.Value == settings.Packages.DefaultSource);
         SelectedScope = ScopeOptions.First(option => option.Value == settings.Packages.DefaultScope);
         IgnoredPackagesText = string.Join(", ", settings.Packages.IgnoredPackages);
@@ -315,6 +348,45 @@ public sealed partial class SettingsViewModel : ObservableObject
         GitHubClientIdText = settings.CloudBackup.GitHubClientId ?? string.Empty;
         _loadedClientId = settings.CloudBackup.GitHubClientId;
         GistIdText = settings.CloudBackup.GistId ?? "Nenhum Gist criado ainda";
+        _autoSave = autoSave;
+    }
+
+    // ── Importar, exportar e redefinir ────────────────────────────────────
+
+    public async Task ExportSettingsAsync(string path, CancellationToken cancellationToken = default)
+    {
+        var result = await _settings.ExportAsync(path, cancellationToken);
+        StatusMessage = result.IsSuccess ? "Configurações exportadas." : result.Message ?? "Falha ao exportar.";
+    }
+
+    public async Task ImportSettingsAsync(string path, CancellationToken cancellationToken = default)
+    {
+        var result = await _settings.ImportAsync(path, cancellationToken);
+        if (!result.IsSuccess || result.Value is null)
+        {
+            StatusMessage = result.Message ?? "Falha ao importar.";
+            return;
+        }
+
+        ApplyToFields(result.Value);
+        StatusMessage = "Configurações importadas.";
+    }
+
+    public async Task ResetSettingsAsync(CancellationToken cancellationToken = default)
+    {
+        if (!await _confirm("Redefinir todas as configurações do WinProvision Store para o padrão?"))
+            return;
+
+        var defaults = new AppSettings();
+        var result = await _settings.SaveAsync(defaults, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            StatusMessage = result.Message ?? "Falha ao redefinir.";
+            return;
+        }
+
+        ApplyToFields(defaults);
+        StatusMessage = "Configurações redefinidas.";
     }
 
     // ── Gravação ──────────────────────────────────────────────────────────
@@ -325,6 +397,19 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// </summary>
     public async Task<OperationResult> SaveAsync(CancellationToken cancellationToken = default)
     {
+        IsBusy = true;
+        try
+        {
+            return await SaveCoreAsync(cancellationToken);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task<OperationResult> SaveCoreAsync(CancellationToken cancellationToken)
+    {
         if (!TryParseInt(LogMaxMegabytesText, out var maxMegabytes) ||
             !TryParseInt(LogBackupCountText, out var backupCount) ||
             !TryParseInt(AutoUpdateIntervalText, out var intervalHours))
@@ -333,7 +418,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             return OperationResult.Fail(OperationErrorCode.InvalidArgument, StatusMessage);
         }
 
-        IsBusy = true;
+        await _saveGate.WaitAsync(cancellationToken);
         try
         {
             var current = await _settings.LoadAsync(cancellationToken);
@@ -388,7 +473,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
         finally
         {
-            IsBusy = false;
+            _saveGate.Release();
         }
     }
 
@@ -583,6 +668,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (!row.Enabled && (!TryParseInt(row.IntervalText, out intervalHours) || intervalHours is < 1 or > 720))
         {
             StatusMessage = $"{row.Title}: use um intervalo inteiro entre 1 e 720 horas.";
+            row.SyncEnabled();
             return;
         }
 
@@ -598,6 +684,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                 : result.Message ?? $"{row.Title}: falha ao alterar o agendamento.";
 
             await RefreshSchedulesAsync();
+            row.SyncEnabled();
         }
         finally
         {

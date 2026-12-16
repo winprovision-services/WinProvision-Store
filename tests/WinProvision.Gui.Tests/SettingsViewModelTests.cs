@@ -77,6 +77,18 @@ public sealed class SettingsViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task ChangingAFieldAfterLoadSavesImmediately()
+    {
+        var vm = NewViewModel();
+        await vm.LoadAsync();
+
+        vm.LanEnabled = true;
+        await vm.PendingSave;
+
+        Assert.True((await _store.LoadAsync()).Value!.Lan.Enabled);
+    }
+
+    [Fact]
     public async Task SaveWritesEditedValuesAndKeepsTheGistCreatedByBackup()
     {
         await _store.SaveAsync(new AppSettings { CloudBackup = new CloudBackupSettings { GistId = "deadbeef" } });
