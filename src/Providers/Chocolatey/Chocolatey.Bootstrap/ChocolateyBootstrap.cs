@@ -25,6 +25,15 @@ public sealed class ChocolateyPackageSource
         ExpectedSha256 = expectedSha256;
     }
 
+    /// <summary>
+    /// Pacote oficial fixado. O SHA-256 foi calculado de um <c>chocolatey.nupkg</c> cujo SHA-512 conferia com o
+    /// <c>PackageHash</c> publicado pelo feed da comunidade. Para atualizar, troque os três valores juntos.
+    /// </summary>
+    public static ChocolateyPackageSource Official { get; } = new(
+        "2.8.0",
+        new Uri("https://community.chocolatey.org/api/v2/package/chocolatey/2.8.0"),
+        "ee434a25ee80583a667647f117bd9d18dfce4aefbb3b17bf05f5a54a63641a93");
+
     public string Version { get; }
 
     public Uri Source { get; }

@@ -170,6 +170,43 @@ public sealed class WinGetBootstrapTests
     }
 
     [Fact]
+    public async Task ScriptErrorIsIgnoredWhenTheNewProbeIsHealthy()
+    {
+        var files = new FakeWinGetFiles();
+        files.ExistingFiles.Add(files.WinGetAlias);
+        var repaired = false;
+        var h = Build(PrivilegeLevel.StandardUser, files, options =>
+        {
+            if (IsPowerShell(options))
+            {
+                repaired = true;
+                return Exit(1);
+            }
+            return repaired ? Ok() : Exit(1);
+        });
+
+        var result = await h.Bootstrap.EnsureReadyAsync();
+
+        Assert.True(result.IsSuccess);
+    }
+
+    [Fact]
+    public async Task RepairScriptIsPinnedToTheOfficialRelease()
+    {
+        var files = new FakeWinGetFiles();
+        var h = Build(PrivilegeLevel.StandardUser, files, _ => Ok());
+
+        await h.Bootstrap.EnsureReadyAsync();
+
+        var encoded = h.Runner.Calls.Single(IsPowerShell).Arguments[^1];
+        var script = System.Text.Encoding.Unicode.GetString(Convert.FromBase64String(encoded));
+        var version = WinGetReleasePins.Official.ReleaseTag.TrimStart('v');
+        Assert.Contains($"$version = '{version}'", script);
+        Assert.Contains("-RequiredVersion $version", script);
+        Assert.DoesNotContain("-Latest", script);
+    }
+
+    [Fact]
     public async Task RepairSucceedsButStillBrokenFails()
     {
         var files = new FakeWinGetFiles();

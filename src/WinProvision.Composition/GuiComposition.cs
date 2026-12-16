@@ -125,7 +125,7 @@ public static class GuiComposition
         var chocoFiles = new SystemChocolateyFileProbe();
         var chocoClient = new ChocolateyClient(processRunner, chocoFiles);
         var chocolatey = new Lazy<ChocolateyOrchestrator>(() => new ChocolateyOrchestrator(
-            new ChocolateyBootstrap(chocoClient, chocoFiles, environment, downloads),
+            new ChocolateyBootstrap(chocoClient, chocoFiles, environment, downloads, ChocolateyPackageSource.Official),
             new ChocolateyCatalog(chocoClient, new NuGetLiteClient(new HttpClient())),
             new ChocolateyInventory(chocoClient),
             new ChocolateyInstaller(chocoClient, elevation)));

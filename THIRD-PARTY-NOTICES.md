@@ -18,7 +18,7 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
     - `src/WinProvision.Engine.Base/Parsing/ProgressLineCollapser.cs` ← `UniGetUI.PackageOperations/ProgressLineCollapser.cs` (lógica de dobragem de linhas de progresso; tipo de linha próprio).
 
   - **Arquivos portados (BLOCO-04)**, com cabeçalho de atribuição no topo de cada arquivo:
-    - `src/Providers/WinGet/WinGet.Bootstrap/WinGetBootstrap.cs` ← `UniGetUI.PackageEngine.Managers.WinGet/WinGetRepair.cs` (sequência de reparo: reset de sources, reinstalação via `Microsoft.WinGet.Client` / `Repair-WinGetPackageManager` e `Reset-AppxPackage`; adaptada para `-EncodedCommand` com re-verificação).
+    - `src/Providers/WinGet/WinGet.Bootstrap/WinGetBootstrap.cs` ← `UniGetUI.PackageEngine.Managers.WinGet/WinGetRepair.cs` (sequência de reparo: atualização de sources com reset condicional, reinstalação via `Microsoft.WinGet.Client` / `Repair-WinGetPackageManager` e `Reset-AppxPackage`; adaptada para `-EncodedCommand` com re-verificação).
 
   - **Arquivos portados (BLOCO-07)**, com cabeçalho de atribuição no topo de cada arquivo:
     - `src/WinProvision.Engine.Base/Parsing/BoxDrawingTableParser.cs` ← `UniGetUI.PackageEngine.Managers.MicrosoftStore/MicrosoftStoreOutput.cs` (`ParseBoxTable` e helpers de tabela com caixa, fusão de células quebradas).

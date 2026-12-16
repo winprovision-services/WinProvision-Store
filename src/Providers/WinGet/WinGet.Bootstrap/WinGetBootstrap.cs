@@ -17,17 +17,24 @@ namespace WinProvision.Providers.WinGet.Bootstrap;
 public sealed class WinGetBootstrap : IEngineBootstrap
 {
     private const string ProgressStage = "winget.bootstrap";
-    private const string RepairScript = """
+    // Módulo e App Installer presos à mesma release do caminho direto: nada de "a versão mais nova que houver".
+    // As fontes só são resetadas se continuarem quebradas, porque o reset apaga as fontes adicionadas pelo usuário.
+    private static readonly string RepairScript = $$"""
         $ErrorActionPreference = 'Continue'
         $errors = @()
-        & "$env:LOCALAPPDATA\Microsoft\WindowsApps\winget.exe" source reset --force --disable-interactivity
-        $sourceResetFailed = $LASTEXITCODE -ne 0
+        $version = '{{WinGetReleasePins.Official.ReleaseTag.TrimStart('v')}}'
         Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -ErrorVariable +errors | Out-Null
-        Install-Module Microsoft.WinGet.Client -Force -AllowClobber -ErrorVariable +errors
-        Import-Module Microsoft.WinGet.Client -ErrorVariable +errors
-        Repair-WinGetPackageManager -Force -Latest -ErrorVariable +errors
+        Install-Module Microsoft.WinGet.Client -RequiredVersion $version -Force -AllowClobber -ErrorVariable +errors
+        Import-Module Microsoft.WinGet.Client -RequiredVersion $version -ErrorVariable +errors
+        Repair-WinGetPackageManager -Force -Version "v$version" -ErrorVariable +errors
         Get-AppxPackage -Name 'Microsoft.DesktopAppInstaller' | Reset-AppxPackage -ErrorVariable +errors
-        if ($sourceResetFailed -or $errors.Count -gt 0) { exit 1 }
+        $winget = "$env:LOCALAPPDATA\Microsoft\WindowsApps\winget.exe"
+        if (Test-Path -LiteralPath $winget) {
+            & $winget source update --disable-interactivity
+            & $winget source list --disable-interactivity | Out-Null
+            if ($LASTEXITCODE -ne 0) { & $winget source reset --force --disable-interactivity }
+        }
+        if ($errors.Count -gt 0) { exit 1 }
         exit 0
         """;
 
@@ -86,7 +93,7 @@ public sealed class WinGetBootstrap : IEngineBootstrap
 
     /// <summary>
     /// Makes WinGet usable in the current context. Healthy → no-op. SYSTEM → only validates <c>pinget.exe</c> (never repairs MSIX).
-    /// MissingInUser / BrokenSources → clears the WinGet cache, resets sources and reinstalls via the official repair path, then re-probes.
+    /// MissingInUser / BrokenSources → clears the WinGet cache and reinstalls the pinned release via the official repair path, then re-probes.
     /// </summary>
     public async Task<OperationResult> EnsureReadyAsync(
         IProgress<OperationProgress>? progress = null,
@@ -133,6 +140,11 @@ public sealed class WinGetBootstrap : IEngineBootstrap
         if (run.Value is null)
             return OperationResult.Fail(run.ErrorCode, run.Message ?? "Falha ao executar o reparo do WinGet.");
 
+        // Passos acessórios podem falhar sem impedir o conserto: quem decide é a nova sondagem.
+        var after = await ProbeAsync(cancellationToken).ConfigureAwait(false);
+        if (after.Value is { IsUsable: true } ready)
+            return OperationResult.Ok($"WinGet reparado ({ready.Health}).");
+
         if (!run.Value.Succeeded)
         {
             var name = run.Value.KnownCodeName is { } known ? $" ({known})" : string.Empty;
@@ -141,10 +153,6 @@ public sealed class WinGetBootstrap : IEngineBootstrap
                 $"Reparo do WinGet terminou com código {run.Value.ExitCode}{name}.",
                 run.Value.ExitCode);
         }
-
-        var after = await ProbeAsync(cancellationToken).ConfigureAwait(false);
-        if (after.Value is { IsUsable: true } ready)
-            return OperationResult.Ok($"WinGet reparado ({ready.Health}).");
 
         return OperationResult.Fail(
             OperationErrorCode.ProviderUnavailable,

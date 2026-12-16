@@ -217,6 +217,17 @@ public sealed class ProvisioningTests
 
     // ---------- Orchestrator ----------
 
+    [Theory]
+    [InlineData("choco", "--ignore-checksums")]
+    [InlineData("winget", "/x --IGNORE-SECURITY-HASH")]
+    public void ProfileCannotDisableIntegrityChecks(string provider, string arguments)
+    {
+        var profile = new ProvisioningProfile(1, null, null, null,
+            [new ProfilePackage(provider, "git", CustomArguments: arguments)]);
+
+        Assert.Equal(OperationErrorCode.InvalidArgument, ProvisioningProfileCodec.Validate(profile).ErrorCode);
+    }
+
     [Fact]
     public void ProfileParsesCamelCaseAndRoundTrips()
     {
