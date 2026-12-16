@@ -147,6 +147,19 @@ public sealed class PackagesPageViewModelTests
         Assert.Equal(expected, ProviderDisplayNames.For(providerId));
 
     [Fact]
+    public void GroupedSourcesStartCollapsedAndKeepExpansionAcrossReloads()
+    {
+        var vm = LoadedVm();
+        var group = vm.SourceNodes.Single(n => n.SelectionKey == "provider:chocolatey");
+        Assert.False(group.IsExpanded);
+
+        group.IsExpanded = true;
+        vm.ReplaceRows(Catalog);
+
+        Assert.True(vm.SourceNodes.Single(n => n.SelectionKey == "provider:chocolatey").IsExpanded);
+    }
+
+    [Fact]
     public void SourceSelectionSurvivesReplacingRows()
     {
         var vm = LoadedVm();

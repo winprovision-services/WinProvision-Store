@@ -42,6 +42,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     private readonly List<PackageWrapper> _wrappedPackages = new();
     private readonly List<TextBlock> _collapsibleToolbarLabels = new();
     private readonly Dictionary<string, bool> _rememberedSourceSelection = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _expandedProviders = new(StringComparer.Ordinal);
     private readonly HashSet<string> _hiddenColumns = new(StringComparer.Ordinal);
     private readonly string _stillLoadingSubtitle;
     private readonly string _noPackagesSubtitleBase;
@@ -634,6 +635,11 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
         foreach (var provider in SourceNodes)
         {
             provider.PropertyChanged -= OnSourceNodeChanged;
+            if (provider.HasChildren && provider.SelectionKey is { } providerKey)
+            {
+                if (provider.IsExpanded) _expandedProviders.Add(providerKey);
+                else _expandedProviders.Remove(providerKey);
+            }
             foreach (var source in provider.Children)
             {
                 source.PropertyChanged -= OnSourceNodeChanged;
@@ -672,7 +678,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
             {
                 PackageName = ProviderDisplayNames.For(group.Key),
                 SelectionKey = "provider:" + group.Key,
-                IsExpanded = true,
+                IsExpanded = _expandedProviders.Contains("provider:" + group.Key),
             };
             foreach (var sourceName in sourceNames)
             {

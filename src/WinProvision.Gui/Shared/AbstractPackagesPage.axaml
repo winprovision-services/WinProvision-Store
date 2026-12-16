@@ -79,26 +79,6 @@
       <Style Selector="DataGrid#PackageList DataGridColumnHeader:pressed /template/ Grid#PART_ColumnHeaderRoot">
          <Setter Property="Background" Value="Transparent"/>
       </Style>
-      <Style Selector="Expander /template/ ToggleButton#ExpanderHeader">
-         <Setter Property="Background" Value="{DynamicResource SettingsCardBackground}"/>
-      </Style>
-      <!-- All package-page filter cards share this class. Override Fluent's flyout-derived
-           minimum width so the cards can contract to any saved pane width without overflowing. -->
-      <Style Selector="Expander.filter-pane-expander">
-         <Setter Property="MinWidth" Value="0"/>
-         <Setter Property="HorizontalAlignment" Value="Stretch"/>
-         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-      </Style>
-      <!-- Search-mode options must shrink with the filter pane just like the checkbox rows.
-           A fixed RadioButton height makes wrapped labels prefer extra width and then clip. -->
-      <Style Selector="RadioButton.filter-radio">
-         <Setter Property="HorizontalAlignment" Value="Stretch"/>
-         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-         <Setter Property="MinHeight" Value="30"/>
-      </Style>
-      <Style Selector="RadioButton.filter-radio /template/ ContentPresenter#PART_ContentPresenter">
-         <Setter Property="TextWrapping" Value="Wrap"/>
-      </Style>
       <!-- Toolbar buttons: flat, no background/border in normal state (WinUI AppBarButton style) -->
       <Style Selector="#ToolbarRow Button">
          <Setter Property="Background" Value="Transparent"/>
@@ -195,47 +175,14 @@
 
    <UserControl.Resources>
        <ResourceDictionary>
-          <!-- Match WinUI Expander interaction states inside the filter pane.
-               The card/header stays visually stable; only the chevron button reacts. -->
-          <SolidColorBrush x:Key="ExpanderChevronBackground" Color="Transparent"/>
-          <SolidColorBrush x:Key="ExpanderChevronBackgroundDisabled" Color="Transparent"/>
-          <SolidColorBrush x:Key="ExpanderChevronBorderBrush" Color="Transparent"/>
-          <SolidColorBrush x:Key="ExpanderChevronBorderBrushPointerOver" Color="Transparent"/>
-          <SolidColorBrush x:Key="ExpanderChevronBorderBrushPressed" Color="Transparent"/>
-          <SolidColorBrush x:Key="ExpanderChevronBorderBrushDisabled" Color="Transparent"/>
-
           <!-- The slide-in pane shell keeps its original outline; these are only the
                equivalent controls hosted inside the pane. -->
           <ResourceDictionary.ThemeDictionaries>
              <ResourceDictionary x:Key="Light">
                 <SolidColorBrush x:Key="FilterPaneOutlineBrush" Color="#ECECEC"/>
-                <SolidColorBrush x:Key="FilterExpanderContentBackground" Color="#06000000"/>
-                <!-- CardBackgroundFillColorDefaultBrush / CardStrokeColorDefaultBrush -->
-                <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#B3FFFFFF"/>
-                <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="#B3FFFFFF"/>
-                <SolidColorBrush x:Key="ExpanderHeaderBackgroundDisabled" Color="#B3FFFFFF"/>
-                <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#0F000000"/>
-                <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="#0F000000"/>
-                <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPressed" Color="#0F000000"/>
-                <SolidColorBrush x:Key="ExpanderHeaderBorderBrushDisabled" Color="#0F000000"/>
-                <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#0F000000"/>
-                <!-- SubtleFillColorSecondaryBrush / SubtleFillColorTertiaryBrush -->
-                <SolidColorBrush x:Key="ExpanderChevronBackgroundPointerOver" Color="#09000000"/>
-                <SolidColorBrush x:Key="ExpanderChevronBackgroundPressed" Color="#06000000"/>
              </ResourceDictionary>
              <ResourceDictionary x:Key="Dark">
                 <SolidColorBrush x:Key="FilterPaneOutlineBrush" Color="#393939"/>
-                <SolidColorBrush x:Key="FilterExpanderContentBackground" Color="#08FFFFFF"/>
-                <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#0DFFFFFF"/>
-                <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="#0DFFFFFF"/>
-                <SolidColorBrush x:Key="ExpanderHeaderBackgroundDisabled" Color="#0DFFFFFF"/>
-                <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#19000000"/>
-                <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="#19000000"/>
-                <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPressed" Color="#19000000"/>
-                <SolidColorBrush x:Key="ExpanderHeaderBorderBrushDisabled" Color="#19000000"/>
-                <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#19000000"/>
-                <SolidColorBrush x:Key="ExpanderChevronBackgroundPointerOver" Color="#0FFFFFFF"/>
-                <SolidColorBrush x:Key="ExpanderChevronBackgroundPressed" Color="#0AFFFFFF"/>
              </ResourceDictionary>
           </ResourceDictionary.ThemeDictionaries>
          <conv:ScaleClampConverter x:Key="ScaleClampConverter"/>
@@ -387,235 +334,6 @@
               ClipToBounds="True"
               ColumnDefinitions="220,12,*,0,0">
 
-            <!-- Both presentations use this single content definition. Their containers remain
-                 isolated so compact compositor state cannot leak into the inline pane. -->
-            <Grid.Resources>
-                <DataTemplate x:Key="FilterPaneContentTemplate"
-                              x:DataType="vm:PackagesPageViewModel">
-                    <ScrollViewer x:Name="FilterPaneScrollViewer"
-                                  HorizontalScrollBarVisibility="Disabled"
-                                  VerticalScrollBarVisibility="Auto"
-                                  HorizontalContentAlignment="Left"
-                                  VerticalContentAlignment="Top"
-                                  HorizontalAlignment="Stretch"
-                                  VerticalAlignment="Stretch"
-                                  Padding="0"
-                                  automation:AutomationProperties.AccessibilityView="Control"
-                                  automation:AutomationProperties.Name="{t:Translate Filters}"
-                                  automation:AutomationProperties.LandmarkType="{x:Static peers:AutomationLandmarkType.Search}"
-                                  Background="{DynamicResource MicaPageBackground}">
-                       <Border Width="{Binding #FilterPaneScrollViewer.Viewport.Width}"
-                               Padding="4,3,4,4"
-                               HorizontalAlignment="Left"
-                               VerticalAlignment="Top">
-                          <StackPanel x:Name="SidePanelGrid"
-                                      Spacing="8"
-                                      HorizontalAlignment="Stretch"
-                                      VerticalAlignment="Top">
-
-                        <!-- Sources expander -->
-                        <Expander Classes="filter-pane-expander"
-                                  IsExpanded="True"
-                                  CornerRadius="8"
-                                  Padding="16,8,16,8"
-                                  Background="{DynamicResource FilterExpanderContentBackground}"
-                                  automation:AutomationProperties.Name="{t:Translate Sources}">
-                            <Expander.Header>
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                    <controls:SvgIcon Grid.Column="0"
-                                                      Path="avares://WinProvision.Gui/Assets/Symbols/library_20_regular.svg"
-                                                      Width="16" Height="16"
-                                                      VerticalAlignment="Center"/>
-                                    <TextBlock Grid.Column="1"
-                                               Text="{t:Translate Sources}"
-                                               FontSize="14"
-                                               FontWeight="SemiBold"
-                                               VerticalAlignment="Center"
-                                               TextWrapping="Wrap"/>
-                                </Grid>
-                            </Expander.Header>
-                            <StackPanel Orientation="Vertical">
-                                <TextBlock x:Name="SourcesPlaceholderText"
-                                           Text="{t:Translate Search for packages to start}"
-                                           MinHeight="60"
-                                           HorizontalAlignment="Center"
-                                           VerticalAlignment="Center"
-                                           FontSize="15"
-                                           FontWeight="Bold"
-                                           Opacity="0.5"
-                                           TextWrapping="Wrap"
-                                           IsVisible="{Binding SourcesPlaceholderVisible}"/>
-                                <Grid x:Name="SourcesTreeViewGrid"
-                                      IsVisible="{Binding SourcesTreeVisible}"
-                                      ColumnDefinitions="*,*"
-                                      RowDefinitions="Auto,Auto"
-                                      RowSpacing="4"
-                                      ColumnSpacing="4">
-                                    <Button x:Name="SelectAllSourcesButton"
-                                            Classes="filter-hyperlink"
-                                            Grid.Column="0"
-                                            HorizontalAlignment="Stretch"
-                                            HorizontalContentAlignment="Center"
-                                            Command="{Binding SelectAllSources_CmdCommand}"
-                                            automation:AutomationProperties.Name="{t:Translate Select all}"
-                                            Padding="2">
-                                        <TextBlock Text="{t:Translate Select all}" FontSize="12" FontWeight="SemiBold"
-                                                   TextWrapping="Wrap" TextAlignment="Center"/>
-                                    </Button>
-                                    <Button x:Name="ClearSourceSelectionButton"
-                                            Classes="filter-hyperlink"
-                                            Grid.Column="1"
-                                            HorizontalAlignment="Stretch"
-                                            HorizontalContentAlignment="Center"
-                                            Command="{Binding ClearSourceSelection_CmdCommand}"
-                                            automation:AutomationProperties.Name="{t:Translate Clear selection}"
-                                            Padding="2">
-                                        <TextBlock Text="{t:Translate Clear selection}" FontSize="12" FontWeight="SemiBold"
-                                                   TextWrapping="Wrap" TextAlignment="Center"/>
-                                    </Button>
-                                    <ItemsControl x:Name="SourcesTreeView"
-                                              Grid.Row="1"
-                                              Grid.Column="0"
-                                              Grid.ColumnSpan="2"
-                                              HorizontalAlignment="Stretch"
-                                              ItemsSource="{Binding SourceNodes}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="pkg:SourceTreeNode">
-                                                <StackPanel>
-                                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                                              VerticalAlignment="Center"
-                                                              automation:AutomationProperties.Name="{Binding PackageName}">
-                                                        <CheckBox.Content>
-                                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
-                                                        <ToggleButton Grid.Column="0" IsChecked="{Binding IsExpanded, Mode=TwoWay}"
-                                                                      IsVisible="{Binding HasChildren}"
-                                                                      Classes="tree-chevron"
-                                                                      BorderThickness="0"
-                                                                      Width="20" Height="20"
-                                                                      Padding="0"
-                                                                      Opacity="0.55"
-                                                                      VerticalAlignment="Center"
-                                                                      automation:AutomationProperties.Name="{t:Translate Expand}">
-                                                            <Grid>
-                                                                <!-- Collapsed: chevron points right (>) -->
-                                                                <Path Data="M 0,0 L 4,4 L 0,8"
-                                                                      Stroke="{DynamicResource TextFillColorPrimaryBrush}"
-                                                                      StrokeThickness="1.5"
-                                                                      StrokeJoin="Miter"
-                                                                      Fill="Transparent"
-                                                                      HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                                      IsVisible="{Binding !IsExpanded}"/>
-                                                                <!-- Expanded: chevron points down (v) -->
-                                                                <Path Data="M 0,0 L 4,4 L 8,0"
-                                                                      Stroke="{DynamicResource TextFillColorPrimaryBrush}"
-                                                                      StrokeThickness="1.5"
-                                                                      StrokeJoin="Miter"
-                                                                      Fill="Transparent"
-                                                                      HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                                      IsVisible="{Binding IsExpanded}"/>
-                                                            </Grid>
-                                                        </ToggleButton>
-                                                                <TextBlock Grid.Column="1"
-                                                                           Text="{Binding PackageName}"
-                                                                           VerticalAlignment="Center"
-                                                                           TextWrapping="Wrap"/>
-                                                            </Grid>
-                                                        </CheckBox.Content>
-                                                    </CheckBox>
-                                                    <!-- Child sources, indented, only shown when parent is expanded -->
-                                                    <ItemsControl ItemsSource="{Binding Children}"
-                                                                  IsVisible="{Binding IsExpanded}"
-                                                                  Margin="24,0,0,0">
-                                                        <ItemsControl.ItemTemplate>
-                                                            <DataTemplate x:DataType="pkg:SourceTreeNode">
-                                                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                                                          Content="{Binding PackageName}"
-                                                                          FontSize="12"/>
-                                                            </DataTemplate>
-                                                        </ItemsControl.ItemTemplate>
-                                                    </ItemsControl>
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </Grid>
-                            </StackPanel>
-                        </Expander>
-
-                        <!-- Search options: how the title-bar search matches, folded so the pane leads with real filters -->
-                        <Expander Classes="filter-pane-expander"
-                                  IsExpanded="False"
-                                  CornerRadius="8"
-                                  Padding="16,8,16,8"
-                                  Background="{DynamicResource FilterExpanderContentBackground}"
-                                  automation:AutomationProperties.Name="{t:Translate Search options}">
-                            <Expander.Header>
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                    <controls:SvgIcon Grid.Column="0"
-                                                      Path="avares://WinProvision.Gui/Assets/Symbols/search_20_filled.svg"
-                                                      Width="16" Height="16"
-                                                      VerticalAlignment="Center"/>
-                                    <TextBlock Grid.Column="1"
-                                               Text="{t:Translate Search options}"
-                                               FontSize="14"
-                                               FontWeight="SemiBold"
-                                               VerticalAlignment="Center"
-                                               TextWrapping="Wrap"/>
-                                </Grid>
-                            </Expander.Header>
-                            <StackPanel HorizontalAlignment="Stretch" Orientation="Vertical" Spacing="0">
-                                <TextBlock Text="{t:Translate Search mode}"
-                                           FontSize="12"
-                                           FontWeight="SemiBold"
-                                           Opacity="0.7"
-                                           Margin="0,0,0,2"
-                                           TextWrapping="Wrap"/>
-                                <RadioButton Classes="filter-radio"
-                                             IsChecked="{Binding SearchMode_Name, Mode=TwoWay}"
-                                             Content="{t:Translate Package Name}"
-                                             automation:AutomationProperties.Name="{t:Translate Package Name}"/>
-                                <RadioButton Classes="filter-radio"
-                                             IsChecked="{Binding SearchMode_Id, Mode=TwoWay}"
-                                             Content="{t:Translate Package ID}"
-                                             automation:AutomationProperties.Name="{t:Translate Package ID}"/>
-                                <RadioButton Classes="filter-radio"
-                                             IsChecked="{Binding SearchMode_Both, Mode=TwoWay}"
-                                             Content="{t:Translate Both}"
-                                             automation:AutomationProperties.Name="{t:Translate Both}"/>
-                                <RadioButton Classes="filter-radio"
-                                             IsChecked="{Binding SearchMode_Exact, Mode=TwoWay}"
-                                             Content="{t:Translate Exact match}"
-                                             automation:AutomationProperties.Name="{t:Translate Exact match}"/>
-                                <RadioButton Classes="filter-radio"
-                                             IsChecked="{Binding SearchMode_Similar, Mode=TwoWay}"
-                                             IsEnabled="{Binding SimilarSearchEnabled}"
-                                             Content="{t:Translate Show similar packages}"
-                                             automation:AutomationProperties.Name="{t:Translate Show similar packages}"/>
-                                <Separator Margin="0,8" Background="{DynamicResource MenuDividerBrush}"/>
-                                <CheckBox x:Name="InstantSearchCheckbox"
-                                          IsChecked="{Binding InstantSearch, Mode=TwoWay}"
-                                          automation:AutomationProperties.Name="{t:Translate Instant search}">
-                                    <TextBlock Text="{t:Translate Instant search}" TextWrapping="Wrap"/>
-                                </CheckBox>
-                                <CheckBox x:Name="UpperLowerCaseCheckbox"
-                                          IsChecked="{Binding UpperLowerCase, Mode=TwoWay}"
-                                          automation:AutomationProperties.Name="{t:Translate Case sensitive}">
-                                    <TextBlock Text="{t:Translate Case sensitive}" TextWrapping="Wrap"/>
-                                </CheckBox>
-                                <CheckBox x:Name="IgnoreSpecialCharsCheckbox"
-                                          IsChecked="{Binding IgnoreSpecialChars, Mode=TwoWay}"
-                                          automation:AutomationProperties.Name="{t:Translate Ignore special characters}">
-                                    <TextBlock Text="{t:Translate Ignore special characters}" TextWrapping="Wrap"/>
-                                </CheckBox>
-                            </StackPanel>
-                        </Expander>
-
-                          </StackPanel>
-                       </Border>
-                    </ScrollViewer>
-                </DataTemplate>
-            </Grid.Resources>
-
             <!-- ===== INLINE FILTER PANE ===== -->
             <Border x:Name="InlineSidePanel"
                     Grid.Column="0"
@@ -625,10 +343,7 @@
                 <Border.CacheMode>
                     <BitmapCache RenderAtScale="1"/>
                 </Border.CacheMode>
-                <ContentControl Content="{Binding}"
-                                HorizontalContentAlignment="Stretch"
-                                VerticalContentAlignment="Stretch"
-                                ContentTemplate="{StaticResource FilterPaneContentTemplate}"/>
+                <controls:FilterPane/>
             </Border>
             <!-- ===== DRAG SPLITTER ===== -->
             <GridSplitter x:Name="FilterSplitter"
@@ -665,10 +380,7 @@
                 <Border.CacheMode>
                     <BitmapCache RenderAtScale="1"/>
                 </Border.CacheMode>
-                <ContentControl Content="{Binding}"
-                                HorizontalContentAlignment="Stretch"
-                                VerticalContentAlignment="Stretch"
-                                ContentTemplate="{StaticResource FilterPaneContentTemplate}"/>
+                <controls:FilterPane/>
             </Border>
 
             <!-- ===== PACKAGE LIST ===== -->
