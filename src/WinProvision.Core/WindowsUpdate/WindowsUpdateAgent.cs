@@ -85,6 +85,7 @@ public sealed class WindowsUpdateAgent(
                 supportUrl = [string]$update.SupportUrl
                 eulaAccepted = [bool]$update.EulaAccepted
                 optional = [bool]$update.BrowseOnly
+                categories = @($update.Categories | ForEach-Object { [string]$_.CategoryID })
             }
             Add-Details $update $item
             $updates += $item

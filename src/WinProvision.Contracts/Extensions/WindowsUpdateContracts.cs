@@ -24,6 +24,8 @@ public sealed record WindowsUpdateItem
     public bool EulaAccepted { get; init; } = true;
     /// <summary>Atualização opcional (<c>IUpdate3::BrowseOnly</c>): não entra marcada.</summary>
     public bool Optional { get; init; }
+    /// <summary>GUIDs das categorias do WUA (<c>IUpdate::Categories</c>).</summary>
+    public IReadOnlyList<string>? Categories { get; init; }
 
     // Somente drivers.
     public string DriverClass { get; init; } = "";

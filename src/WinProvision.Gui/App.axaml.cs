@@ -240,8 +240,7 @@ public partial class App : Application
             };
 
             // Extensões (BLOCO-63): sem consulta nenhuma até a página ser usada.
-            var windowsUpdateModel = new WindowsUpdatesViewModel(services.SystemUpdates, "Windows Update",
-                "Atualizações do sistema e de software oferecidas pela Microsoft. Opcionais não vêm marcadas.");
+            var windowsUpdateModel = new WindowsUpdatesViewModel(services.SystemUpdates);
             var driversView = new DriversView();
             var driversModel = new DriversViewModel(services.Drivers,
                 (title, message, button) => MessageDialog.ShowAsync(driversView, title, message, button));
@@ -297,7 +296,7 @@ public partial class App : Application
                         new OperationActions(orchestrator),
                         action => Dispatcher.UIThread.Post(action)),
                 },
-            new ExtensionPageShell { DataContext = windowsUpdateModel },
+            new WindowsUpdatesView { DataContext = windowsUpdateModel },
             driversView,
             gitView,
                     skillsView,

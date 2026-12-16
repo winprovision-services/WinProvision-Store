@@ -52,7 +52,7 @@ public partial class MainWindow : Window
         LogsView logsPage,
         SettingsView settingsPage,
         HistoryView historyPage,
-        ExtensionPageShell windowsUpdatePage,
+        WindowsUpdatesView windowsUpdatePage,
         DriversView driversPage,
         GitRepositoriesView gitRepositoriesPage,
         AgentSkillsView agentSkillsPage,
