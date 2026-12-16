@@ -62,7 +62,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             new NavItem(NavKeys.Lan, "LAN", Icon("globe_20_regular.svg"), "BLOCO-35"),
             new NavItem(NavKeys.Logs, "Logs", Icon("document_search_20_regular.svg"), "BLOCO-35"),
         ]);
-        // Extensões: fora da barra até serem ativadas em Configurações > Extensões (BLOCO-65).
+        // Extensões: fora do menu até serem ativadas em Configurações > Extensões (BLOCO-65).
         _extensionItems =
         [
             new NavItem(NavKeys.WindowsUpdate, "Windows Update", Symbol("arrow_sync_circle_24_regular.svg"), "BLOCO-63"),
@@ -79,35 +79,83 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private readonly NavItem[] _extensionItems;
 
-    /// <summary>Mostra na barra lateral só as extensões ativadas, depois das seções principais.</summary>
+    private ExtensionSettings _enabledExtensions = new();
+    private readonly HashSet<string> _pinned = [];
+
+    /// <summary>As extensões fixadas mudaram: quem hospeda grava o texto nas preferências.</summary>
+    public event Action<string>? PinnedExtensionsChanged;
+
+    /// <summary>Como no UniGetUI, uma extensão ativada entra no menu "Mais"; fixada, vai para a barra lateral.</summary>
     public void SetExtensions(ExtensionSettings enabled)
     {
         ArgumentNullException.ThrowIfNull(enabled);
-        var position = NavItems.Count(item => !_extensionItems.Contains(item));
+        _enabledExtensions = enabled;
+        ArrangeExtensions();
+    }
+
+    /// <summary>Restaura as extensões fixadas gravadas nas preferências.</summary>
+    public void RestorePinnedExtensions(string pinned)
+    {
+        ArgumentNullException.ThrowIfNull(pinned);
+        _pinned.Clear();
+        _pinned.UnionWith(pinned.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        ArrangeExtensions();
+    }
+
+    /// <summary>Extensões ativadas, na ordem padrão, estejam na barra lateral ou em "Mais".</summary>
+    public IEnumerable<NavItem> EnabledExtensionItems => _extensionItems.Where(IsEnabled);
+
+    public bool IsPinned(NavItem item) => NavItems.Contains(item);
+
+    public void SetPinned(NavItem item, bool pinned)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (!_extensionItems.Contains(item) || !(pinned ? _pinned.Add(item.Key) : _pinned.Remove(item.Key)))
+            return;
+
+        ArrangeExtensions();
+        PinnedExtensionsChanged?.Invoke(string.Join(',', _pinned.Order(StringComparer.Ordinal)));
+    }
+
+    private bool IsEnabled(NavItem item) => item.Key switch
+    {
+        NavKeys.WindowsUpdate => _enabledExtensions.WindowsUpdate,
+        NavKeys.Drivers => _enabledExtensions.Drivers,
+        NavKeys.AgentSkills => _enabledExtensions.AgentSkills,
+        NavKeys.GitRepositories => _enabledExtensions.GitRepositories,
+        _ => false,
+    };
+
+    private void ArrangeExtensions()
+    {
+        var sidebar = NavItems.Count(item => !_extensionItems.Contains(item));
+        var more = 0;
         foreach (var item in _extensionItems)
         {
-            var on = item.Key switch
+            var enabled = IsEnabled(item);
+            var pinned = enabled && _pinned.Contains(item.Key);
+            Place(NavItems, item, pinned, ref sidebar);
+            Place(MoreNavItems, item, enabled && !pinned, ref more);
+        }
+
+        static void Place(ObservableCollection<NavItem> list, NavItem item, bool belongs, ref int position)
+        {
+            if (!belongs)
             {
-                NavKeys.WindowsUpdate => enabled.WindowsUpdate,
-                NavKeys.Drivers => enabled.Drivers,
-                NavKeys.AgentSkills => enabled.AgentSkills,
-                _ => enabled.GitRepositories,
-            };
+                list.Remove(item);
+                return;
+            }
 
-            if (!on)
-                NavItems.Remove(item);
-            else if (!NavItems.Contains(item))
-                NavItems.Insert(position, item);
-
-            if (on)
-                position++;
+            if (!list.Contains(item))
+                list.Insert(position, item);
+            position++;
         }
     }
 
     /// <summary>Itens fixos no rodapé da barra lateral (Gerenciadores, Configurações).</summary>
     public ObservableCollection<NavItem> FooterNavItems { get; }
 
-    /// <summary>Itens do menu "Mais" (LAN, Logs).</summary>
+    /// <summary>Itens do menu "Mais": extensões ativadas e não fixadas, histórico, LAN e Logs.</summary>
     public ObservableCollection<NavItem> MoreNavItems { get; }
 
     public ObservableCollection<OperationItemViewModel> Operations { get; }
@@ -145,7 +193,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             if (!_history.TryPop(out previous))
                 return;
         }
-        while (_extensionItems.Contains(previous) && !NavItems.Contains(previous));
+        while (_extensionItems.Contains(previous) && !IsEnabled(previous));
 
         _navigatingBack = true;
         SelectedNav = previous;

@@ -32,16 +32,25 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
-    public void ExtensionsAreHiddenUntilEnabledAndKeepTheirOrder()
+    public void EnabledExtensionsGoToMoreUntilPinned()
     {
         using var orchestrator = NewOrchestrator();
         var vm = new MainWindowViewModel(orchestrator);
         var main = vm.NavItems.Select(item => item.Key).ToArray();
+        var more = vm.MoreNavItems.Select(item => item.Key).ToArray();
+        var saved = "";
+        vm.PinnedExtensionsChanged += value => saved = value;
 
-        vm.SetExtensions(new() { GitRepositories = true });
         vm.SetExtensions(new() { GitRepositories = true, WindowsUpdate = true });
 
-        Assert.Equal([.. main, "WindowsUpdate", "GitRepositories"], vm.NavItems.Select(item => item.Key).ToArray());
+        Assert.Equal(main, vm.NavItems.Select(item => item.Key).ToArray());
+        Assert.Equal(["WindowsUpdate", "GitRepositories", .. more], vm.MoreNavItems.Select(item => item.Key).ToArray());
+
+        vm.SetPinned(vm.Item("GitRepositories"), true);
+
+        Assert.Equal("GitRepositories", saved);
+        Assert.Equal([.. main, "GitRepositories"], vm.NavItems.Select(item => item.Key).ToArray());
+        Assert.Equal(["WindowsUpdate", .. more], vm.MoreNavItems.Select(item => item.Key).ToArray());
 
         vm.Navigate("WindowsUpdate");
         vm.Navigate("Settings");
@@ -49,6 +58,7 @@ public sealed class MainWindowViewModelTests
         vm.NavigateBackCommand.Execute(null);
 
         Assert.Equal(main, vm.NavItems.Select(item => item.Key).ToArray());
+        Assert.Equal(more, vm.MoreNavItems.Select(item => item.Key).ToArray());
         Assert.Equal("Discover", vm.SelectedNav.Key);
     }
 

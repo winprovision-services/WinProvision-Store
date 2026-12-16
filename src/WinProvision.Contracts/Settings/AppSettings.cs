@@ -36,7 +36,7 @@ public sealed record AppSettings
     public bool KeepSuccessfulOperations { get; set; }
 }
 
-/// <summary>Extensões opcionais. Todas desligadas por padrão, como no UniGetUI; ligada, aparece na barra lateral.</summary>
+/// <summary>Extensões opcionais. Todas desligadas por padrão, como no UniGetUI; ligada, aparece no menu "Mais".</summary>
 public sealed record ExtensionSettings
 {
     public bool WindowsUpdate { get; set; }
@@ -46,6 +46,9 @@ public sealed record ExtensionSettings
     public bool AgentSkills { get; set; }
 
     public bool GitRepositories { get; set; }
+
+    /// <summary>Chaves das extensões fixadas na barra lateral, separadas por vírgula. As demais ficam em "Mais".</summary>
+    public string Pinned { get; set; } = "";
 }
 
 /// <summary>O que das opções de instalação pode chegar à linha de comando. Desligado por padrão, como no UniGetUI.</summary>

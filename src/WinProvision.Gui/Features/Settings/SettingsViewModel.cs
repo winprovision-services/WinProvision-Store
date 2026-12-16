@@ -590,7 +590,13 @@ public sealed partial class SettingsViewModel : ObservableObject
                     AllowCustomArguments = AllowCustomArguments,
                     AllowPrePostCommands = AllowPrePostCommands,
                 },
-                Extensions = CurrentExtensions,
+                Extensions = baseline.Extensions with
+                {
+                    WindowsUpdate = WindowsUpdateEnabled,
+                    Drivers = DriversEnabled,
+                    AgentSkills = AgentSkillsEnabled,
+                    GitRepositories = GitRepositoriesEnabled,
+                },
                 AutoUpdate = baseline.AutoUpdate with
                 {
                     Enabled = AutoUpdateEnabled,

@@ -7,7 +7,7 @@
              x:DataType="vm:SettingsViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="0,0,0,24">
-      <TextBlock Text="Cada extensão ativada aparece na barra lateral." TextWrapping="Wrap" Opacity="0.7" Margin="44,24,4,12"/>
+      <TextBlock Text="Cada extensão ativada aparece no menu Mais. Clique com o botão direito na barra lateral para fixá-la nela." TextWrapping="Wrap" Opacity="0.7" Margin="44,24,4,12"/>
       <s:ToggleCard CornerRadius="8,8,0,0" Text="Windows Update" Description="Busca e instala atualizações do sistema oferecidas pela Microsoft." IsChecked="{Binding WindowsUpdateEnabled}"/>
       <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Drivers" Description="Busca e instala atualizações de drivers oferecidas pelo Windows Update." IsChecked="{Binding DriversEnabled}"/>
       <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Agent Skills" Description="Descubra e gerencie skills e plugins de agentes de IA para código." IsChecked="{Binding AgentSkillsEnabled}"/>

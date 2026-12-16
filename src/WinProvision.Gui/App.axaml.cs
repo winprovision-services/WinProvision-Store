@@ -143,6 +143,17 @@ public partial class App : Application
                 });
             settingsView.DataContext = settingsModel;
             settingsModel.ExtensionsChanged += viewModel.SetExtensions;
+            viewModel.PinnedExtensionsChanged += async pinned =>
+            {
+                var stored = await services.Settings.LoadAsync();
+                if (stored.Value is not { } preferences)
+                    return;
+
+                var saved = await services.Settings.SaveAsync(
+                    preferences with { Extensions = preferences.Extensions with { Pinned = pinned } });
+                if (!saved.IsSuccess)
+                    AppLog.Info("Extensões fixadas não gravadas: " + saved.Message);
+            };
             settingsView.ManagersRequested += () =>
                 viewModel.Navigate(NavKeys.Managers);
             settingsView.BackRequested += () => viewModel.NavigateBackCommand.Execute(null);
@@ -305,7 +316,10 @@ public partial class App : Application
             {
                 var stored = await services.Settings.LoadAsync();
                 if (stored.Value is { } preferences)
+                {
+                    viewModel.RestorePinnedExtensions(preferences.Extensions.Pinned);
                     viewModel.SetExtensions(preferences.Extensions);
+                }
             };
             // Como no UniGetUI, a verificação de atualizações começa junto com o app (e alimenta o badge).
             window.Opened += (_, _) => updates.ViewModel.TriggerReload();

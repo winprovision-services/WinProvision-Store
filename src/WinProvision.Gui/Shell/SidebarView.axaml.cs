@@ -4,6 +4,7 @@
 // porque cada lista só contém parte dos itens. O menu "Mais" lista LAN e Logs.
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using WinProvision.Gui.Shared.Controls;
 
@@ -27,6 +28,7 @@ public partial class SidebarView : UserControl
         NavListBox.ContainerPrepared += MarkNavItem;
         FooterListBox.ContainerPrepared += MarkNavItem;
         LayoutUpdated += (_, _) => UpdateSelectionPill();
+        SidebarLayout.ContextRequested += ShowPinMenu;
     }
 
     private static void MarkNavItem(object? sender, ContainerPreparedEventArgs e) => e.Container.Classes.Add("nav-item");
@@ -59,8 +61,15 @@ public partial class SidebarView : UserControl
             return;
 
         var flyout = new MenuFlyout();
+        var extensions = viewModel.EnabledExtensionItems.ToList();
+        var previousWasExtension = false;
         foreach (var item in viewModel.MoreNavItems)
         {
+            var isExtension = extensions.Contains(item);
+            if (previousWasExtension && !isExtension)
+                flyout.Items.Add(new Separator());
+            previousWasExtension = isExtension;
+
             var entry = new MenuItem
             {
                 Header = item.Title,
@@ -71,6 +80,32 @@ public partial class SidebarView : UserControl
         }
 
         flyout.ShowAt(MoreButton);
+    }
+
+    /// <summary>Botão direito na barra, como no UniGetUI: marca quais extensões ativadas ficam fixadas nela.</summary>
+    private void ShowPinMenu(object? sender, ContextRequestedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+            return;
+
+        var flyout = new MenuFlyout();
+        foreach (var item in viewModel.EnabledExtensionItems)
+        {
+            var entry = new MenuItem
+            {
+                Header = item.Title,
+                ToggleType = MenuItemToggleType.CheckBox,
+                IsChecked = viewModel.IsPinned(item),
+            };
+            entry.Click += (_, _) => viewModel.SetPinned(item, !viewModel.IsPinned(item));
+            flyout.Items.Add(entry);
+        }
+
+        if (flyout.Items.Count == 0)
+            return;
+
+        flyout.ShowAt(SidebarLayout, showAtPointer: true);
+        e.Handled = true;
     }
 
     /// <summary>Uma lista só informa a seleção quando tem um item; a limpeza da outra lista (null) é ignorada.</summary>
