@@ -193,10 +193,10 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
         if (package is null)
             return;
 
-        var options = await InstallOptionsDialog.ShowAsync(this, package, confirmLabel: "Atualizar",
+        var choice = await InstallOptionsDialog.ShowAsync(this, package, proceedLabel: "Atualizar",
             kind: ManualOperationKind.Update);
-        if (options is not null)
-            await UpgradeWithOptionsAsync(package, options);
+        if (choice is { Proceed: true })
+            await UpgradeWithOptionsAsync(package, choice.Options);
     }
 
     // ─── Ações da página ────────────────────────────────────────────────────

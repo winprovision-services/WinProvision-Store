@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using WinProvision.Gui.Shared.Dialogs;
 using WinProvision.Orchestration;
 
 namespace WinProvision.Gui.Features.History;
@@ -20,7 +21,7 @@ public static class OperationLogDialog
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(run);
-        var (window, editor) = Build(owner, run.Description.Name, Join(run.Output));
+        var (body, editor) = Build(owner, Join(run.Output));
 
         void Update(OperationRun source) => Dispatcher.UIThread.Post(() =>
         {
@@ -32,7 +33,7 @@ public static class OperationLogDialog
         run.Changed += Update;
         try
         {
-            await window.ShowDialog(owner);
+            await ShowAsync(owner, run.Description.Name, body);
         }
         finally
         {
@@ -43,13 +44,24 @@ public static class OperationLogDialog
     public static Task ShowAsync(Window owner, string target, IReadOnlyList<string> output)
     {
         ArgumentNullException.ThrowIfNull(owner);
-        return Build(owner, target, Join(output)).Window.ShowDialog(owner);
+        return ShowAsync(owner, target, Build(owner, Join(output)).Body);
     }
+
+    private static Task ShowAsync(Window owner, string target, Grid body) => ModalDialog.ShowAsync<bool>(
+        owner, $"Log da operação — {target}", close =>
+        {
+            var button = ModalDialog.Button("Fechar", () => close(true), accent: true);
+            button.HorizontalAlignment = HorizontalAlignment.Right;
+            ModalDialog.FocusWhenShown(button);
+            Grid.SetRow(button, 2);
+            body.Children.Add(button);
+            return body;
+        }, maxWidth: 780, maxHeight: 520, fitContent: false);
 
     private static string Join(IReadOnlyList<string> output) =>
         output.Count == 0 ? NoOutput : string.Join(Environment.NewLine, output);
 
-    private static (Window Window, TextBox Editor) Build(Window owner, string target, string text)
+    private static (Grid Body, TextBox Editor) Build(Window owner, string text)
     {
         var editor = new TextBox
         {
@@ -60,28 +72,18 @@ public static class OperationLogDialog
             FontFamily = new FontFamily("Consolas,Cascadia Mono,monospace"),
             FontSize = 12,
         };
-        var window = new Window
-        {
-            Title = $"Log da operação — {target}",
-            Width = 780,
-            Height = 520,
-            MinWidth = 460,
-            MinHeight = 300,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Icon = owner.Icon,
-        };
 
         var copy = new Button { Content = "Copiar para a área de transferência" };
         copy.Click += async (_, _) =>
         {
-            if (window.Clipboard is { } clipboard)
+            if (owner.Clipboard is { } clipboard)
                 await clipboard.SetTextAsync(editor.Text ?? "");
         };
 
         var export = new Button { Content = "Exportar para um arquivo" };
         export.Click += async (_, _) =>
         {
-            var file = await window.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = "Exportar log",
                 SuggestedFileName = "Log do WinProvision Store",
@@ -92,21 +94,15 @@ public static class OperationLogDialog
                 await File.WriteAllTextAsync(file.Path.LocalPath, editor.Text ?? "");
         };
 
-        var close = new Button { Content = "Fechar", MinWidth = 100, HorizontalAlignment = HorizontalAlignment.Right };
-        close.Classes.Add("accent");
-        close.Click += (_, _) => window.Close();
-
         var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { copy, export } };
         var body = new Grid
         {
-            Margin = new Thickness(16),
+            Margin = new Thickness(16, 4, 16, 16),
             RowDefinitions = new RowDefinitions("Auto,*,Auto"),
             RowSpacing = 10,
-            Children = { toolbar, editor, close },
+            Children = { toolbar, editor },
         };
         Grid.SetRow(editor, 1);
-        Grid.SetRow(close, 2);
-        window.Content = body;
-        return (window, editor);
+        return (body, editor);
     }
 }

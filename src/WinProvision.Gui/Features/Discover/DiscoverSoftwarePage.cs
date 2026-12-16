@@ -124,11 +124,9 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage
         if (package is null)
             return;
 
-        var options = await InstallOptionsDialog.ShowAsync(this, package, confirmLabel: "Instalar");
-        if (options is null)
-            return;
-
-        await InstallWithOptionsAsync(package, options);
+        var choice = await InstallOptionsDialog.ShowAsync(this, package, proceedLabel: "Instalar");
+        if (choice is { Proceed: true })
+            await InstallWithOptionsAsync(package, choice.Options);
     }
 
     private async Task InstallWithOptionsAsync(PackageRow package, InstallOptions options)

@@ -178,46 +178,33 @@ public sealed class OfficeSoftwarePage : AbstractPackagesPage
     /// <summary>"Opções de instalação": as configurações gerais, valendo para todos os produtos.</summary>
     private async Task ShowOptionsAsync()
     {
-        if (TopLevel.GetTopLevel(this) is not Window owner)
-            return;
-
         var before = _model.ToSettings();
-        var window = new Window
+        var rows = CheckedRows();
+        var proceed = await ModalDialog.ShowAsync<bool?>(this, "Opções de instalação do Office", close =>
         {
-            Title = "Opções de instalação: Office",
-            Width = 720,
-            Height = 760,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-        };
-        var cancel = new Button { Content = "Cancelar", MinWidth = 96 };
-        cancel.Click += (_, _) => window.Close(false);
-        var save = new Button { Content = "Salvar", MinWidth = 96 };
-        save.Classes.Add("accent");
-        save.Click += (_, _) => window.Close(true);
+            var save = ModalDialog.Button("Salvar e fechar", () => close(false));
+            var install = rows.Count == 0 || _model.IsBusy
+                ? null
+                : ModalDialog.Button("Instalar", () => close(true), accent: true);
+            ModalDialog.FocusWhenShown(save);
+            return ModalDialog.Options(new OfficeOptionsView { DataContext = _model }, save, install);
+        });
 
-        var buttons = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 8,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(16, 8, 16, 16),
-            Children = { cancel, save },
-        };
-        DockPanel.SetDock(buttons, Dock.Bottom);
-        window.Content = new DockPanel { Children = { buttons, new OfficeOptionsView { DataContext = _model } } };
-
-        if (!await window.ShowDialog<bool>(owner))
+        if (proceed is null)
         {
             _model.Load(before);
             return;
         }
 
         ViewModel.TriggerReload();
-        if (_settings is null || (await _settings.LoadAsync()).Value is not { } stored)
-            return;
+        if (_settings is not null && (await _settings.LoadAsync()).Value is { } stored)
+        {
+            var saved = await _settings.SaveAsync(stored with { Office = _model.ToSettings() });
+            if (!saved.IsSuccess)
+                _model.StatusMessage = "Não foi possível salvar as opções: " + saved.Message;
+        }
 
-        var saved = await _settings.SaveAsync(stored with { Office = _model.ToSettings() });
-        if (!saved.IsSuccess)
-            _model.StatusMessage = "Não foi possível salvar as opções: " + saved.Message;
+        if (proceed == true)
+            await InstallAsync(rows);
     }
 }

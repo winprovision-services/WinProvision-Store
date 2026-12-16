@@ -262,11 +262,11 @@ public partial class MainWindow : Window
     {
         var orchestrator = viewModel.Orchestrator;
         var row = new PackageRow(run.Identity, run.Description.Name, run.Description.VersionBefore ?? "", run.Description.VersionAfter);
-        var (role, kind, confirm) = run.Action switch
+        var (role, kind) = run.Action switch
         {
-            "upgrade" => (PackageDetailsRole.Update, ManualOperationKind.Update, "Salvar"),
-            "uninstall" => (PackageDetailsRole.Uninstall, ManualOperationKind.Uninstall, "Salvar"),
-            _ => (PackageDetailsRole.Install, ManualOperationKind.Install, "Salvar"),
+            "upgrade" => (PackageDetailsRole.Update, ManualOperationKind.Update),
+            "uninstall" => (PackageDetailsRole.Uninstall, ManualOperationKind.Uninstall),
+            _ => (PackageDetailsRole.Install, ManualOperationKind.Install),
         };
 
         flyout.Items.Add(new Separator());
@@ -274,7 +274,7 @@ public partial class MainWindow : Window
             () => _ = PackageDetailsDialog.ShowAsync(this, row,
                 new PackageDetailsActions(role, ShowInstallOptions: false, RunMainAction: null, LoadDetails: orchestrator.GetDetailsAsync))));
         flyout.Items.Add(OperationMenu.Item("Opções de instalação", "document_search_20_regular.svg",
-            () => _ = InstallOptionsDialog.ShowAsync(this, row, confirm, kind: kind)));
+            () => _ = InstallOptionsDialog.ShowAsync(this, row, proceedLabel: null, kind: kind)));
         flyout.Items.Add(OperationMenu.Item("Abrir local de instalação", "document_search_20_regular.svg", async () =>
         {
             var folder = await orchestrator.GetInstallLocationAsync(row.Identity, row.Name, row.Version);

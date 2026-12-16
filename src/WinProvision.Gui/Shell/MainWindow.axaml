@@ -558,60 +558,7 @@
             </StackPanel>
         </Grid>
 
-        <!-- Camada modal na própria janela (porte do ModalLayer do UniGetUI). -->
-        <Grid x:Name="ModalLayer"
-              IsVisible="False"
-              Opacity="0"
-              Background="{DynamicResource SmokeFillColorDefaultBrush}"
-              Margin="{Binding $parent[Window].WindowDecorationMargin}"
-              ZIndex="2000"
-              PointerPressed="ModalLayer_PointerPressed"
-              PointerReleased="ModalLayer_PointerReleased">
-            <Border x:Name="ModalSurface"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    Background="{DynamicResource AppDialogBackground}"
-                    CornerRadius="8"
-                    ClipToBounds="True"
-                    KeyboardNavigation.TabNavigation="Cycle"
-                    BoxShadow="0 8 32 0 #59000000">
-                <Grid RowDefinitions="Auto,*">
-                    <Grid MinHeight="48" ColumnDefinitions="*,Auto">
-                        <TextBlock x:Name="ModalTitle"
-                                   Margin="20,0,0,0"
-                                   VerticalAlignment="Center"
-                                   FontSize="20"
-                                   FontWeight="SemiBold"
-                                   TextTrimming="CharacterEllipsis"/>
-                        <Button Grid.Column="1"
-                                Width="46"
-                                Height="28"
-                                Classes="caption caption-close"
-                                VerticalAlignment="Top"
-                                Click="ModalCloseButton_Click"
-                                automation:AutomationProperties.Name="Fechar"
-                                ToolTip.Tip="Fechar">
-                            <Path Stroke="{Binding $parent[Button].Foreground}"
-                                  StrokeThickness="1.25"
-                                  StrokeLineCap="Round"
-                                  Data="M0.75,0.75 L9.25,9.25 M9.25,0.75 L0.75,9.25"
-                                  Width="10" Height="10"
-                                  HorizontalAlignment="Center" VerticalAlignment="Center"
-                                  automation:AutomationProperties.AccessibilityView="Raw"/>
-                        </Button>
-                    </Grid>
-                    <ContentControl x:Name="ModalPresenter"
-                                    Grid.Row="1"
-                                    HorizontalContentAlignment="Stretch"
-                                    VerticalContentAlignment="Stretch"/>
-                    <Border Grid.RowSpan="2"
-                            BorderBrush="{DynamicResource AppBorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            IsHitTestVisible="False"
-                            ZIndex="10"/>
-                </Grid>
-            </Border>
-        </Grid>
+        <!-- Camadas modais na própria janela (porte do ModalLayer do UniGetUI), montadas por ShowModalAsync. -->
+        <Panel x:Name="ModalStack" ZIndex="2000"/>
     </Panel>
 </Window>

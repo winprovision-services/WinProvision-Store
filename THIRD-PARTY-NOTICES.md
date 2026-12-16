@@ -273,3 +273,7 @@ versões anteriores e o rastreio de atalhos (`DesktopShortcutsDatabase` e `Start
 ## BLOCO-88 — Busca por página
 
 Adaptado de UniGetUI (MIT, Copyright (c) 2025 Martí Climent): `ISearchBoxPage` e a troca de consulta e marcador ao navegar (`MainWindowViewModel`) → `WinProvision.Gui/Shared/Search/`, `Shared/Interfaces/PageInterfaces.cs` e `Shell/MainWindowViewModel.cs`.
+
+## Layout padrão de diálogos (BLOCO-89)
+
+Portado de UniGetUI (MIT, Copyright (c) 2025 Martí Climent): ImmersiveDialog, ImmersiveConfirmationDialog, InstallOptionsWindow e InstallOptionsControl, em `Shared/Dialogs/{ModalDialog,OptionsSheet,OptionsTabControl}.cs`, `Shared/Styles/Styles.Options.axaml` e `Shell/ModalLayer.cs`.

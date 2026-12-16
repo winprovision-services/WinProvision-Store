@@ -10,5 +10,6 @@
     <Application.Styles>
         <FluentTheme />
         <StyleInclude Source="avares://WinProvision.Gui/Shared/Styles/Styles.Common.axaml"/>
+        <StyleInclude Source="avares://WinProvision.Gui/Shared/Styles/Styles.Options.axaml"/>
     </Application.Styles>
 </Application>

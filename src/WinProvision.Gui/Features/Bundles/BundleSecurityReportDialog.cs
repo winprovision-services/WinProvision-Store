@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using WinProvision.Gui.Shared.Controls;
+using WinProvision.Gui.Shared.Dialogs;
 
 namespace WinProvision.Gui.Features.Bundles;
 
@@ -19,19 +20,6 @@ public static class BundleSecurityReportDialog
         ArgumentNullException.ThrowIfNull(report);
 
         var gated = report.HasHighRisk;
-        if (TopLevel.GetTopLevel(anchor) is not Window owner)
-            return !gated;
-
-        var window = new Window
-        {
-            Title = "Relatório de segurança da coleção",
-            Width = 600,
-            MaxHeight = 540,
-            SizeToContent = SizeToContent.Height,
-            CanResize = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-        };
-
         var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         header.Children.Add(new SvgIcon
         {
@@ -40,7 +28,7 @@ public static class BundleSecurityReportDialog
             Height = 26,
             VerticalAlignment = VerticalAlignment.Top,
         });
-        var titles = new StackPanel { Spacing = 6, MaxWidth = 500 };
+        var titles = new StackPanel { Spacing = 6, MaxWidth = 440 };
         titles.Children.Add(Text(gated
             ? "Esta coleção altera como os pacotes são instalados"
             : "Alguns pacotes usam opções de instalação fora do padrão", 16, bold: true));
@@ -73,29 +61,16 @@ public static class BundleSecurityReportDialog
             findings.Children.Add(section);
         }
 
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
-        var accept = new Button { Content = gated ? "Importar mesmo assim" : "OK", MinWidth = 100 };
-        accept.Classes.Add("accent");
-        accept.Click += (_, _) => window.Close(true);
-        buttons.Children.Add(accept);
-        if (gated)
+        var body = new StackPanel { Spacing = 14, Children = { header, findings } };
+        var result = await ModalDialog.ShowAsync<bool?>(anchor, "Relatório de segurança da coleção", close =>
         {
-            var cancel = new Button { Content = "Cancelar", MinWidth = 100 };
-            cancel.Click += (_, _) => window.Close(false);
-            buttons.Children.Add(cancel);
-            window.Opened += (_, _) => cancel.Focus();
-        }
+            var accept = ModalDialog.Button(gated ? "Importar mesmo assim" : "OK", () => close(true), accent: true);
+            var cancel = gated ? ModalDialog.Button("Cancelar", () => close(false)) : null;
+            ModalDialog.FocusWhenShown(cancel ?? accept);
+            return ModalDialog.Confirmation(body, accept, cancel);
+        }, maxWidth: 600, maxHeight: 540);
 
-        var layout = new DockPanel { Margin = new Thickness(20) };
-        DockPanel.SetDock(header, Dock.Top);
-        DockPanel.SetDock(buttons, Dock.Bottom);
-        layout.Children.Add(header);
-        layout.Children.Add(buttons);
-        layout.Children.Add(new ScrollViewer { Content = findings, Margin = new Thickness(0, 14), MaxHeight = 320 });
-        window.Content = layout;
-
-        // Sem alerta grave, fechar a janela também importa, como no UniGetUI.
-        var result = await window.ShowDialog<bool?>(owner);
+        // Sem alerta grave, fechar o diálogo também importa, como no UniGetUI.
         return result ?? !gated;
     }
 

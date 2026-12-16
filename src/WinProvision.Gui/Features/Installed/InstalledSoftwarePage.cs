@@ -195,10 +195,10 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
         if (package is null || IsLocal(package))
             return;
 
-        var options = await InstallOptionsDialog.ShowAsync(this, package, confirmLabel: "Desinstalar",
+        var choice = await InstallOptionsDialog.ShowAsync(this, package, proceedLabel: "Desinstalar",
             kind: ManualOperationKind.Uninstall);
-        if (options is not null && await ConfirmUninstallAsync([package]))
-            await FinishAsync("desinstalação(ões)", await _service.UninstallAsync(package, options, CancellationToken.None));
+        if (choice is { Proceed: true } && await ConfirmUninstallAsync([package]))
+            await FinishAsync("desinstalação(ões)", await _service.UninstallAsync(package, choice.Options, CancellationToken.None));
     }
 
     // ─── Ações da página ────────────────────────────────────────────────────

@@ -1,5 +1,4 @@
 // Porte adaptado de UniGetUI (BackupViewModel.AskForBackupSelectionAsync) — Copyright (c) 2025 Martí Climent — MIT License.
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using WinProvision.Platform.CloudBackup;
@@ -13,7 +12,7 @@ public static class BackupSelectionDialog
     {
         ArgumentNullException.ThrowIfNull(anchor);
         ArgumentNullException.ThrowIfNull(backups);
-        if (TopLevel.GetTopLevel(anchor) is not Window owner || backups.Count == 0)
+        if (backups.Count == 0)
             return null;
 
         var list = new ComboBox
@@ -22,35 +21,13 @@ public static class BackupSelectionDialog
             SelectedIndex = 0,
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
-        var window = new Window
+        return await ModalDialog.ShowAsync<CloudBackupEntry>(anchor, "Selecionar backup", close =>
         {
-            Title = "Selecionar backup",
-            Width = 440,
-            SizeToContent = SizeToContent.Height,
-            CanResize = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-        };
-        var cancel = new Button { Content = "Cancelar", MinWidth = 96 };
-        cancel.Click += (_, _) => window.Close();
-        var confirm = new Button { Content = "Selecionar backup", MinWidth = 96 };
-        confirm.Classes.Add("accent");
-        confirm.Click += (_, _) => window.Close(backups[list.SelectedIndex]);
-        window.Content = new StackPanel
-        {
-            Margin = new Thickness(20),
-            Spacing = 16,
-            Children =
-            {
+            ModalDialog.FocusWhenShown(list);
+            return ModalDialog.Confirmation(
                 list,
-                new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    Spacing = 8,
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                    Children = { cancel, confirm },
-                },
-            },
-        };
-        return await window.ShowDialog<CloudBackupEntry?>(owner);
+                ModalDialog.Button("Selecionar backup", () => close(backups[list.SelectedIndex]), accent: true),
+                ModalDialog.Button("Cancelar", () => close(null!)));
+        }, ModalDialog.ConfirmationWidth);
     }
 }

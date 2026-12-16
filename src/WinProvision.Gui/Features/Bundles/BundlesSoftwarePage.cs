@@ -120,13 +120,14 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
         if (package is null || !IsValid(package))
             return;
 
-        var options = await InstallOptionsDialog.ShowAsync(this, package, confirmLabel: "Instalar",
+        var choice = await InstallOptionsDialog.ShowAsync(this, package, proceedLabel: "Instalar",
             initial: _service.GetOptions(package));
-        if (options is null)
+        if (choice is null)
             return;
 
-        _service.SetOptions(package, options);
-        await InstallAsync([package]);
+        _service.SetOptions(package, choice.Options);
+        if (choice.Proceed)
+            await InstallAsync([package]);
     }
 
     // ─── Operações da coleção ───────────────────────────────────────────────

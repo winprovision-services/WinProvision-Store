@@ -5,7 +5,7 @@ namespace WinProvision.Gui.Shared.Dialogs;
 /// <summary>Janela que apresenta um diálogo sobre o próprio conteúdo (o ImmersiveDialog do UniGetUI).</summary>
 public interface IModalHost
 {
-    /// <summary>Mostra o conteúdo e só conclui quando ele for fechado.</summary>
+    /// <summary>Mostra o conteúdo e só conclui quando ele for fechado. Um diálogo aberto de dentro de outro fica por cima.</summary>
     Task ShowModalAsync(ModalContent modal);
 }
 
@@ -19,6 +19,9 @@ public sealed class ModalContent(Control view, string title, double maxWidth, do
     public double MaxWidth { get; } = maxWidth;
 
     public double MaxHeight { get; } = maxHeight;
+
+    /// <summary>A altura acompanha o conteúdo, até o máximo; sem isso o cartão ocupa o máximo.</summary>
+    public bool FitContent { get; init; }
 
     public event EventHandler? CloseRequested;
 
