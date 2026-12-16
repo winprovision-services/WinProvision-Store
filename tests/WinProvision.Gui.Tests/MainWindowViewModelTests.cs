@@ -41,6 +41,20 @@ public sealed class MainWindowViewModelTests
         Assert.Equal(["History", "Lan", "Logs"], vm.MoreNavItems.Select(item => item.Key).ToArray());
     }
 
+    // Atalhos entre páginas (ex.: Configurações > Gerenciadores) precisam alcançar qualquer seção, em qualquer lista.
+    [Fact]
+    public void EverySectionCanBeOpenedByKey()
+    {
+        using var orchestrator = NewOrchestrator();
+        var vm = new MainWindowViewModel(orchestrator);
+
+        foreach (var section in AllSections(vm))
+        {
+            vm.Navigate(section.Key);
+            Assert.Same(section, vm.SelectedNav);
+        }
+    }
+
     [Fact]
     public void FirstPageIsSelectedByDefault()
     {

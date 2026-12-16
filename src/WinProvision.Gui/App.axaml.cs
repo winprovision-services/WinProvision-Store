@@ -83,14 +83,14 @@ public partial class App : Application
             var bundles = new BundlesSoftwarePage(bundlesService);
             async void AddToBundle(IReadOnlyList<PackageRow> rows)
             {
-                viewModel.SelectedNav = viewModel.NavItems.First(item => item.Key == "Bundles");
+                viewModel.Navigate(NavKeys.Bundles);
                 await bundles.AddAsync(rows);
             }
 
             discover.AddToBundleRequested += AddToBundle;
             installed.AddToBundleRequested += AddToBundle;
             bundlesService.UnsavedChangesStateChanged += (_, _) => Dispatcher.UIThread.Post(() =>
-                viewModel.NavItems.First(item => item.Key == "Bundles").ShowDot = bundlesService.HasUnsavedChanges);
+                viewModel.Item(NavKeys.Bundles).ShowDot = bundlesService.HasUnsavedChanges);
 
             // Provisionamento, Gerenciadores, LAN e Logs (BLOCO-35), sempre sobre os serviços compostos.
             var provisioningModel = new ProvisioningViewModel((profile, phase, ct) =>
@@ -114,7 +114,7 @@ public partial class App : Application
                 services.ElevationCache);
             settingsView.DataContext = settingsModel;
             settingsView.ManagersRequested += () =>
-                viewModel.SelectedNav = viewModel.NavItems.Concat(viewModel.MoreNavItems).First(item => item.Key == "Managers");
+                viewModel.Navigate(NavKeys.Managers);
             settingsView.BackRequested += () => viewModel.NavigateBackCommand.Execute(null);
 
             var managersView = new ManagersView { DataContext = managersModel };
@@ -124,7 +124,7 @@ public partial class App : Application
                 installed.ViewModel.TriggerReload();
             };
             managersModel.LogsRequested += () =>
-                viewModel.SelectedNav = viewModel.NavItems.Concat(viewModel.MoreNavItems).First(item => item.Key == "Logs");
+                viewModel.Navigate(NavKeys.Logs);
 
             var window = new MainWindow(
                 discover,
@@ -151,20 +151,20 @@ public partial class App : Application
             {
                 switch (item.Key)
                 {
-                    case "Updates":
+                    case NavKeys.Updates:
                         updates.OnEnter();
                         break;
-                    case "Installed":
+                    case NavKeys.Installed:
                         installed.OnEnter();
                         break;
-                    case "Managers":
+                    case NavKeys.Managers:
                         managersView.ShowHome();
                         _ = managersModel.RefreshAsync();
                         break;
-                    case "Logs":
+                    case NavKeys.Logs:
                         _ = logsModel.EnsureLoadedAsync();
                         break;
-                    case "Settings":
+                    case NavKeys.Settings:
                         settingsView.Reset();
                         _ = settingsModel.LoadAsync();
                         break;
@@ -196,7 +196,7 @@ public partial class App : Application
             {
                 window.Opened += (_, _) =>
                 {
-                    viewModel.SelectedNav = viewModel.NavItems.First(item => item.Key == "Bundles");
+                    viewModel.Navigate(NavKeys.Bundles);
                     _ = bundles.OpenFileAsync(bundleFile);
                 };
             }

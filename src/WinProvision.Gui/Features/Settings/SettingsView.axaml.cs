@@ -8,6 +8,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
 using WinProvision.Gui.Features.Settings.Pages;
 using WinProvision.Gui.Shared.Controls.Settings;
+using WinProvision.Gui.Shell;
 
 namespace WinProvision.Gui.Features.Settings;
 
@@ -54,7 +55,7 @@ public partial class SettingsView : UserControl
         if (e.Source is not SettingsPageButton { Page.Length: > 0 } button)
             return;
 
-        if (button.Page == "Managers")
+        if (button.Page == NavKeys.Managers)
         {
             ManagersRequested?.Invoke();
             return;

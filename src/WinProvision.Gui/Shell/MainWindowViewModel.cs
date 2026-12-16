@@ -18,16 +18,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private const int RailSidebarWidth = 64;
     private const double DockThreshold = 1600;
     private const double RailThreshold = 800;
-    private const string DiscoverKey = "Discover";
-    private const string UpdatesKey = "Updates";
-    private const string InstalledKey = "Installed";
-    private const string BundlesKey = "Bundles";
-    private const string ProvisioningKey = "Provisioning";
-    private const string ManagersKey = "Managers";
-    private const string LanKey = "Lan";
-    private const string LogsKey = "Logs";
-    private const string SettingsKey = "Settings";
-    private const string HistoryKey = "History";
     private static readonly TimeSpan ClearSuccessfulDelay = TimeSpan.FromSeconds(5);
 
     private readonly MultiProviderOrchestrator _orchestrator;
@@ -54,22 +44,22 @@ public sealed partial class MainWindowViewModel : ObservableObject
         // Barra lateral: seções principais no topo; Gerenciadores e Configurações no rodapé; LAN e Logs no menu "Mais".
         NavItems = new ObservableCollection<NavItem>(
         [
-            new NavItem("Discover", "Descobrir Pacotes", Symbol("globe_search_24_regular.svg"), "BLOCO-32"),
-            new NavItem("Updates", "Atualizações de Software", Symbol("arrow_sync_24_regular.svg"), "BLOCO-33"),
-            new NavItem("Installed", "Pacotes Instalados", Symbol("phone_desktop_24_regular.svg"), "BLOCO-33"),
-            new NavItem("Bundles", "Coleção de Pacotes", Symbol("box_arrow_up_24_regular.svg"), "BLOCO-34"),
-            new NavItem("Provisioning", "Provisionamento", Symbol("document_24_regular.svg"), "BLOCO-35"),
+            new NavItem(NavKeys.Discover, "Descobrir Pacotes", Symbol("globe_search_24_regular.svg"), "BLOCO-32"),
+            new NavItem(NavKeys.Updates, "Atualizações de Software", Symbol("arrow_sync_24_regular.svg"), "BLOCO-33"),
+            new NavItem(NavKeys.Installed, "Pacotes Instalados", Symbol("phone_desktop_24_regular.svg"), "BLOCO-33"),
+            new NavItem(NavKeys.Bundles, "Coleção de Pacotes", Symbol("box_arrow_up_24_regular.svg"), "BLOCO-34"),
+            new NavItem(NavKeys.Provisioning, "Provisionamento", Symbol("document_24_regular.svg"), "BLOCO-35"),
         ]);
         FooterNavItems = new ObservableCollection<NavItem>(
         [
-            new NavItem("Settings", "Configurações", Symbol("settings_24_regular.svg"), "BLOCO-36"),
-            new NavItem("Managers", "Gerenciadores de Pacotes", Symbol("arrow_sync_circle_24_regular.svg"), "BLOCO-35"),
+            new NavItem(NavKeys.Settings, "Configurações", Symbol("settings_24_regular.svg"), "BLOCO-36"),
+            new NavItem(NavKeys.Managers, "Gerenciadores de Pacotes", Symbol("arrow_sync_circle_24_regular.svg"), "BLOCO-35"),
         ]);
         MoreNavItems = new ObservableCollection<NavItem>(
         [
-            new NavItem("History", "Histórico de operações", Icon("history_20_regular.svg"), "BLOCO-38"),
-            new NavItem("Lan", "LAN", Icon("globe_20_regular.svg"), "BLOCO-35"),
-            new NavItem("Logs", "Logs", Icon("document_search_20_regular.svg"), "BLOCO-35"),
+            new NavItem(NavKeys.History, "Histórico de operações", Icon("history_20_regular.svg"), "BLOCO-38"),
+            new NavItem(NavKeys.Lan, "LAN", Icon("globe_20_regular.svg"), "BLOCO-35"),
+            new NavItem(NavKeys.Logs, "Logs", Icon("document_search_20_regular.svg"), "BLOCO-35"),
         ]);
         _selectedNav = NavItems[0];
         Operations = new ObservableCollection<OperationItemViewModel>();
@@ -179,25 +169,25 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>A busca global está sempre ativa: envia a consulta à página Descobrir (BLOCO-32c).</summary>
     public bool GlobalSearchEnabled { get; } = true;
 
-    public bool IsDiscoverSelected => SelectedNav.Key == DiscoverKey;
+    public bool IsDiscoverSelected => SelectedNav.Key == NavKeys.Discover;
 
-    public bool IsUpdatesSelected => SelectedNav.Key == UpdatesKey;
+    public bool IsUpdatesSelected => SelectedNav.Key == NavKeys.Updates;
 
-    public bool IsInstalledSelected => SelectedNav.Key == InstalledKey;
+    public bool IsInstalledSelected => SelectedNav.Key == NavKeys.Installed;
 
-    public bool IsBundlesSelected => SelectedNav.Key == BundlesKey;
+    public bool IsBundlesSelected => SelectedNav.Key == NavKeys.Bundles;
 
-    public bool IsProvisioningSelected => SelectedNav.Key == ProvisioningKey;
+    public bool IsProvisioningSelected => SelectedNav.Key == NavKeys.Provisioning;
 
-    public bool IsManagersSelected => SelectedNav.Key == ManagersKey;
+    public bool IsManagersSelected => SelectedNav.Key == NavKeys.Managers;
 
-    public bool IsLanSelected => SelectedNav.Key == LanKey;
+    public bool IsLanSelected => SelectedNav.Key == NavKeys.Lan;
 
-    public bool IsLogsSelected => SelectedNav.Key == LogsKey;
+    public bool IsLogsSelected => SelectedNav.Key == NavKeys.Logs;
 
-    public bool IsSettingsSelected => SelectedNav.Key == SettingsKey;
+    public bool IsSettingsSelected => SelectedNav.Key == NavKeys.Settings;
 
-    public bool IsHistorySelected => SelectedNav.Key == HistoryKey;
+    public bool IsHistorySelected => SelectedNav.Key == NavKeys.History;
 
     /// <summary>Páginas ainda não portadas mostram o texto de planejamento no lugar do conteúdo.</summary>
     public bool IsPlaceholderSelected => !(IsDiscoverSelected || IsUpdatesSelected || IsInstalledSelected || IsBundlesSelected
@@ -205,7 +195,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         || IsHistorySelected);
 
     /// <summary>Atualiza o badge da seção Atualizações com a quantidade de atualizações pendentes.</summary>
-    public void SetUpdatesCount(int count) => NavItems.First(item => item.Key == UpdatesKey).BadgeCount = count;
+    public void SetUpdatesCount(int count) => Item(NavKeys.Updates).BadgeCount = count;
 
     public int SidebarWidth => IsDocked && IsNavExpanded
         ? ExpandedSidebarWidth
@@ -228,6 +218,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Ponto de alerta no botão do painel recolhido quando há falha.</summary>
     public bool ShowFailedOperationBadge => !OperationsPanelExpanded && Operations.Any(item => item.IsFailed);
 
+    /// <summary>A seção com a chave pedida, esteja no topo, no rodapé ou no menu "Mais".</summary>
+    public NavItem Item(string key) => NavItems.Concat(FooterNavItems).Concat(MoreNavItems).First(item => item.Key == key);
+
+    /// <summary>Abre a seção pela chave (atalhos entre páginas).</summary>
+    public void Navigate(string key) => SelectedNav = Item(key);
+
     /// <summary>Seleciona uma seção, vinda da barra lateral ou do menu "Mais".</summary>
     public void SelectNav(NavItem item) => SelectedNav = item;
 
@@ -237,7 +233,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (_globalSearchTarget is null)
             return;
 
-        SelectedNav = NavItems.First(item => item.Key == DiscoverKey);
+        Navigate(NavKeys.Discover);
         _globalSearchTarget.SubmitGlobalSearch(GlobalQueryText.Trim());
     }
 
