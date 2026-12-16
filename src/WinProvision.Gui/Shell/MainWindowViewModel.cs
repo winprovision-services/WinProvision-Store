@@ -59,8 +59,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
             new(NavKeys.AgentSkills, "Agent Skills", Symbol("document_24_regular.svg"), "BLOCO-64"),
             new(NavKeys.GitRepositories, "Repositórios Git", Symbol("box_arrow_up_24_regular.svg"), "BLOCO-63"),
             new(NavKeys.Provisioning, "Provisionamento", Symbol("document_24_regular.svg"), "BLOCO-35"),
+            new(NavKeys.Lan, "LAN", Icon("globe_20_regular.svg"), "BLOCO-35"),
         ];
-        _movable = [.. main, .. _extensionItems, new NavItem(NavKeys.Lan, "LAN", Icon("globe_20_regular.svg"), "BLOCO-35")];
+        _movable = [.. main, .. _extensionItems];
         NavItems = new ObservableCollection<NavItem>(main);
         MoreNavItems = [];
         MoreItem = new NavItem(NavKeys.More, "Mais", Icon("more_horizontal_16_regular.svg"), "BLOCO-67");
@@ -123,7 +124,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     public static bool IsExtensionKey(string key) =>
-        key is NavKeys.WindowsUpdate or NavKeys.Drivers or NavKeys.AgentSkills or NavKeys.GitRepositories or NavKeys.Provisioning;
+        key is NavKeys.WindowsUpdate or NavKeys.Drivers or NavKeys.AgentSkills or NavKeys.GitRepositories or NavKeys.Provisioning or NavKeys.Lan;
 
     /// <summary>Há extensão desligada, ou seja, ainda há página para acrescentar.</summary>
     public bool HasDisabledExtensions => !_extensionItems.All(IsEnabled);
@@ -185,7 +186,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public void RequestExtensions() => ExtensionsRequested?.Invoke();
 
-    private List<string> DefaultMore() => [.. _extensionItems.Select(item => item.Key), NavKeys.Lan];
+    private List<string> DefaultMore() => [.. _extensionItems.Select(item => item.Key)];
 
     private static string[] Parse(string keys) =>
         [.. keys.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct()];
@@ -214,6 +215,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         NavKeys.AgentSkills => _enabledExtensions.AgentSkills,
         NavKeys.GitRepositories => _enabledExtensions.GitRepositories,
         NavKeys.Provisioning => _enabledExtensions.Provisioning,
+        NavKeys.Lan => _enabledExtensions.Lan,
         _ => true,
     };
 

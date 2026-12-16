@@ -23,11 +23,11 @@ public sealed class MainWindowViewModelTests
         var vm = new MainWindowViewModel(orchestrator);
 
         Assert.Equal(
-            ["Discover", "Updates", "Installed", "Bundles", "Settings", "Managers", "More", "Lan", "History", "Logs"],
+            ["Discover", "Updates", "Installed", "Bundles", "Settings", "Managers", "More", "History", "Logs"],
             AllSections(vm).Select(item => item.Key).ToArray());
 
         Assert.Equal(
-            ["BLOCO-32", "BLOCO-33", "BLOCO-33", "BLOCO-34", "BLOCO-36", "BLOCO-35", "BLOCO-67", "BLOCO-35", "BLOCO-38", "BLOCO-35"],
+            ["BLOCO-32", "BLOCO-33", "BLOCO-33", "BLOCO-34", "BLOCO-36", "BLOCO-35", "BLOCO-67", "BLOCO-38", "BLOCO-35"],
             AllSections(vm).Select(item => item.PlannedBlock).ToArray());
     }
 
@@ -64,12 +64,14 @@ public sealed class MainWindowViewModelTests
     }
 
     [Fact]
-    public void FooterEndsWithMoreAndMoreHoldsLanAndTools()
+    public void FooterEndsWithMoreAndLanIsAnExtension()
     {
         using var orchestrator = NewOrchestrator();
         var vm = new MainWindowViewModel(orchestrator);
 
         Assert.Equal(["Settings", "Managers", "More"], vm.FooterNavItems.Select(item => item.Key).ToArray());
+        Assert.Empty(vm.MoreNavItems);
+        vm.SetExtensions(new() { Lan = true });
         Assert.Equal(["Lan"], vm.MoreNavItems.Select(item => item.Key).ToArray());
         Assert.Equal(["History", "Logs"], vm.ToolItems.Select(item => item.Key).ToArray());
 
@@ -84,6 +86,7 @@ public sealed class MainWindowViewModelTests
         var vm = new MainWindowViewModel(orchestrator);
         WinProvision.Contracts.Settings.NavigationSettings? saved = null;
         vm.NavigationLayoutChanged += value => saved = value;
+        vm.SetExtensions(new() { Lan = true });
 
         vm.MovePageToMore(vm.Item("Updates"), 0);
         vm.ReorderNavigationPages([.. vm.NavItems.Reverse()]);
@@ -94,6 +97,7 @@ public sealed class MainWindowViewModelTests
         Assert.True(vm.MoreItem.HasBadge);
 
         var other = new MainWindowViewModel(orchestrator);
+        other.SetExtensions(new() { Lan = true });
         other.RestoreNavigation(saved!);
         Assert.Equal(vm.NavItems.Select(item => item.Key), other.NavItems.Select(item => item.Key));
         Assert.Equal(["Updates", "Lan"], other.MoreNavItems.Select(item => item.Key).ToArray());

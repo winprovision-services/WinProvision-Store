@@ -116,7 +116,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(LocalFileNameText), nameof(SelectedMaxBackups), nameof(MaxBackupsCustomText),
         nameof(ProhibitElevation), nameof(CacheAdminOnce), nameof(CacheAdminPerBatch),
         nameof(AllowCustomArguments), nameof(AllowPrePostCommands),
-        nameof(WindowsUpdateEnabled), nameof(DriversEnabled), nameof(AgentSkillsEnabled), nameof(GitRepositoriesEnabled), nameof(ProvisioningEnabled),
+        nameof(WindowsUpdateEnabled), nameof(DriversEnabled), nameof(AgentSkillsEnabled), nameof(GitRepositoriesEnabled), nameof(ProvisioningEnabled), nameof(LanExtensionEnabled),
     ];
 
     /// <param name="settings">Preferências gerais (validadas na gravação).</param>
@@ -200,7 +200,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         base.OnPropertyChanged(e);
         if (e.PropertyName is nameof(WindowsUpdateEnabled) or nameof(DriversEnabled)
             or nameof(AgentSkillsEnabled) or nameof(GitRepositoriesEnabled)
-            or nameof(ProvisioningEnabled))
+            or nameof(ProvisioningEnabled) or nameof(LanExtensionEnabled))
             ExtensionsChanged?.Invoke(CurrentExtensions);
         if (_autoSave && e.PropertyName is { } name && PersistedProperties.Contains(name))
             PendingSave = SaveCoreAsync(CancellationToken.None);
@@ -277,6 +277,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool _provisioningEnabled;
 
+    [ObservableProperty]
+    private bool _lanExtensionEnabled;
+
     /// <summary>As extensões ligadas mudaram (chave, importação ou redefinição): a barra lateral acompanha.</summary>
     public event Action<ExtensionSettings>? ExtensionsChanged;
 
@@ -287,6 +290,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         AgentSkills = AgentSkillsEnabled,
         GitRepositories = GitRepositoriesEnabled,
         Provisioning = ProvisioningEnabled,
+        Lan = LanExtensionEnabled,
     };
 
     // ── Operações ─────────────────────────────────────────────────────────
@@ -468,6 +472,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         AgentSkillsEnabled = settings.Extensions.AgentSkills;
         GitRepositoriesEnabled = settings.Extensions.GitRepositories;
         ProvisioningEnabled = settings.Extensions.Provisioning;
+        LanExtensionEnabled = settings.Extensions.Lan;
 
         AutoUpdateEnabled = settings.AutoUpdate.Enabled;
         AutoUpdateOnlyMarked = settings.AutoUpdate.OnlyMarked;
@@ -603,6 +608,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                     AgentSkills = AgentSkillsEnabled,
                     GitRepositories = GitRepositoriesEnabled,
                     Provisioning = ProvisioningEnabled,
+                    Lan = LanExtensionEnabled,
                 },
                 AutoUpdate = baseline.AutoUpdate with
                 {
