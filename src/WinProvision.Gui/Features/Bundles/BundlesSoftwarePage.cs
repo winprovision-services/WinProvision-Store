@@ -69,8 +69,11 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
         vm.AddToolbarSeparator();
         vm.AddToolbarButton("collections_add_20_regular.svg", "Novo", () => _ = NewAsync());
         vm.AddToolbarButton("folder_open_16_regular.svg", "Abrir", () => _ = AskOpenAsync());
-        vm.AddToolbarButton(Symbols + "arrow_download_20_regular.svg", "Salvar como", () => _ = SaveAsync());
-        vm.AddToolbarButton("code_20_regular.svg", "Criar script .ps1", () => _ = CreateScriptAsync());
+        // Diferente do UniGetUI: coleção vazia não tem o que exportar. Vale a coleção inteira, não o filtro da busca.
+        EnableWhen(vm.AddToolbarButton(Symbols + "arrow_download_20_regular.svg", "Salvar como",
+            () => _ = SaveAsync()), () => _service.Rows.Count > 0);
+        EnableWhen(vm.AddToolbarButton("code_20_regular.svg", "Criar script .ps1",
+            () => _ = CreateScriptAsync()), () => _service.Rows.Count > 0);
         vm.AddToolbarSeparator();
         EnableWhen(vm.AddToolbarButton("dismiss_16_regular.svg", "Remover seleção da coleção",
             () => Remove(CheckedRows())), () => HasCheckedPackages);
