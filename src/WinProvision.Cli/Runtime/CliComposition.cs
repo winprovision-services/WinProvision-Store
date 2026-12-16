@@ -239,7 +239,12 @@ public static class CliComposition
             new WindowsTaskRegistrar(processRunner),
             new BackgroundEfficiencyGuard(new ProcessEfficiencyController(), new SystemPowerStatusProbe()),
             clock: null,
-            runners: new IMaintenanceTaskRunner[] { packageUpdater, selfUpdater, cloudBackupRunner });
+            runners: new IMaintenanceTaskRunner[]
+            {
+                packageUpdater, selfUpdater, cloudBackupRunner,
+                new LocalBackupRunner(cloudBackup),
+                new UpdateCheckRunner(packages, notifications),
+            });
 
         return new CliServices(
             registry,

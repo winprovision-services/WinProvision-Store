@@ -16,6 +16,7 @@ public static class MaintenanceTaskNames
         MaintenanceTaskKind.SelfUpdate,
         MaintenanceTaskKind.CloudBackup,
         MaintenanceTaskKind.CleanupCache,
+        MaintenanceTaskKind.LocalBackup,
     ];
 
     public static string Name(MaintenanceTaskKind kind) => kind switch
@@ -25,6 +26,7 @@ public static class MaintenanceTaskNames
         MaintenanceTaskKind.SelfUpdate => "SelfUpdate",
         MaintenanceTaskKind.CloudBackup => "CloudBackup",
         MaintenanceTaskKind.CleanupCache => "CleanupCache",
+        MaintenanceTaskKind.LocalBackup => "LocalBackup",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "tarefa de manutenção desconhecida."),
     };
 

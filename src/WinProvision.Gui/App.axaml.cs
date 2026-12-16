@@ -141,7 +141,8 @@ public partial class App : Application
                 {
                     viewModel.Navigate(NavKeys.Bundles);
                     await bundles.OpenContentAsync(Encoding.UTF8.GetBytes(contents));
-                });
+                },
+                services.RunMaintenanceTask);
             settingsView.DataContext = settingsModel;
             settingsModel.ExtensionsChanged += viewModel.SetExtensions;
             viewModel.NavigationLayoutChanged += async layout =>

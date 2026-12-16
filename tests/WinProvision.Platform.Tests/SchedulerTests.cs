@@ -268,6 +268,58 @@ public sealed class SchedulerTests : IDisposable
     }
 
     [Fact]
+    public void WeeklyDefinitionUsesCalendarTriggerWithDaysAndMissedRunPolicy()
+    {
+        var spec = new ScheduleSpec(ScheduleFrequency.Weekly, StartMinutes: 570, Days: 0b000_1010, RunMissed: false);
+
+        var task = ScheduledTaskDefinition.Build(MaintenanceTaskKind.LocalBackup, spec, ExePath, DateTimeOffset.UnixEpoch).Root!;
+
+        Assert.EndsWith("T09:30:00", task.Descendants(TaskNs + "StartBoundary").Single().Value);
+        Assert.Equal(["Monday", "Wednesday"], task.Descendants(TaskNs + "DaysOfWeek").Single().Elements().Select(e => e.Name.LocalName));
+        Assert.Equal("false", task.Descendants(TaskNs + "StartWhenAvailable").Single().Value);
+    }
+
+    [Fact]
+    public async Task WeeklyWithoutDaysStaysEnabledWithoutRegisteringAndKeepsChoicesWhenDisabled()
+    {
+        var runner = new FakeTaskRunner { ExitCodeFor = { ["/Query"] = 1 } };
+        var (service, store) = Build(runner);
+        var spec = new ScheduleSpec(ScheduleFrequency.Weekly, StartMinutes: 60, Days: 0);
+
+        Assert.True((await service.ApplyAsync(MaintenanceTaskKind.LocalBackup, spec, ExePath)).IsSuccess);
+        Assert.DoesNotContain(runner.Calls, call => call[0] == "/Create");
+        Assert.True((await service.DisableAsync(MaintenanceTaskKind.LocalBackup)).IsSuccess);
+
+        var entry = (await store.LoadAsync()).Value!.Single(e => e.Kind == MaintenanceTaskKind.LocalBackup);
+        Assert.False(entry.Enabled);
+        Assert.Equal(spec, entry.Spec);
+    }
+
+    [Fact]
+    public async Task OldScheduleFileLoadsWithDefaultTimes()
+    {
+        Directory.CreateDirectory(_root);
+        var path = Path.Combine(_root, "schedule.json");
+        await File.WriteAllTextAsync(path, "{\"schemaVersion\":1,\"tasks\":[{\"task\":\"CloudBackup\",\"enabled\":true,\"intervalHours\":6}]}");
+
+        var entry = (await new MaintenanceScheduleStore(path).LoadAsync()).Value!.Single(e => e.Kind == MaintenanceTaskKind.CloudBackup);
+
+        Assert.Equal(new ScheduleSpec(IntervalHours: 6), entry.Spec);
+    }
+
+    [Fact]
+    public async Task RunHistoryKeepsLastRunAndFailure()
+    {
+        Directory.CreateDirectory(_root);
+        var store = new MaintenanceScheduleStore(Path.Combine(_root, "schedule.json"));
+        var when = new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero);
+
+        await store.RecordRunAsync(MaintenanceTaskKind.CheckUpdates, when, succeeded: false);
+
+        Assert.Equal(new TaskRunHistory(when, when), (await store.LoadRunsAsync())[MaintenanceTaskKind.CheckUpdates]);
+    }
+
+    [Fact]
     public void RealProbesReachTheOperatingSystem()
     {
         var efficiency = new ProcessEfficiencyController().ApplyBackgroundMode();

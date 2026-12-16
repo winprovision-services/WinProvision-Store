@@ -5,6 +5,7 @@ using WinProvision.Extensions.Drivers;
 using WinProvision.Extensions.GitRepositories;
 using WinProvision.Extensions.WindowsUpdate;
 using WinProvision.Contracts.Notifications;
+using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Scheduling;
 using WinProvision.Contracts.Settings;
 using WinProvision.Orchestration;
@@ -81,6 +82,7 @@ public sealed record GuiServices(
     string CliExecutablePath,
     INotificationService Notifications,
     Func<bool> DeferAutoUpdates,
+    Func<MaintenanceTaskKind, Task<OperationResult>> RunMaintenanceTask,
     ISystemUpdatesExtension SystemUpdates,
     IDriverUpdatesExtension Drivers,
     IGitRepositoriesExtension GitRepositories,
@@ -251,12 +253,30 @@ public static class GuiComposition
                 new ShellNotificationSink(TimeSpan.FromSeconds(8)),
                 isAppOnScreen),
             ShouldDeferAutoUpdates,
+            kind => RunMaintenanceTaskAsync(processRunner, cliExecutable, kind),
             // Extensões: cada uma é um projeto isolado e só faz algo quando a página é usada.
             new SystemUpdatesExtension(processRunner, elevation),
             new DriverUpdatesExtension(processRunner, elevation),
             new GitRepositoriesExtension(Path.Combine(userData, "git-repositories.json")),
             new AgentSkillsService(),
             [new ClaudePluginService(), new CodexPluginService(), new CursorPluginService(), new CopilotPluginService()]);
+    }
+
+    /// <summary>"Executar agora": a tarefa roda no processo da CLI, o mesmo que o agendador dispara.</summary>
+    private static async Task<OperationResult> RunMaintenanceTaskAsync(IProcessRunner runner, string cliExecutable, MaintenanceTaskKind kind)
+    {
+        try
+        {
+            var run = await runner.RunAsync(new ProcessRunOptions(cliExecutable, ["schedule", "run", MaintenanceTaskNames.Name(kind)],
+                Timeout: TimeSpan.FromHours(2))).ConfigureAwait(false);
+            return run.ExitCode == 0
+                ? OperationResult.Ok()
+                : OperationResult.Fail(OperationErrorCode.ProcessNonZeroExit, $"a tarefa terminou com o código {run.ExitCode}.", run.ExitCode);
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            return OperationResult.Fail(OperationErrorCode.ProcessLaunchFailed, $"não foi possível executar o winprovision.exe: {ex.Message}");
+        }
     }
 
     /// <summary>Como no UniGetUI: não instala sozinho na bateria, na economia de bateria ou em conexão limitada.</summary>

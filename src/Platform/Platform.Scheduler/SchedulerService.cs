@@ -24,6 +24,7 @@ public sealed class SchedulerService(
         if (!loaded.IsSuccess || loaded.Value is null)
             return OperationResults.Fail<IReadOnlyList<ScheduledTaskInfo>>(loaded.ErrorCode, loaded.Message ?? "agendamento indisponível.");
 
+        var runs = await store.LoadRunsAsync(cancellationToken).ConfigureAwait(false);
         var tasks = new List<ScheduledTaskInfo>();
         foreach (var entry in loaded.Value)
         {
@@ -31,7 +32,8 @@ public sealed class SchedulerService(
             if (inspectTaskScheduler)
                 registered = await SafeExistsAsync(entry.Kind, cancellationToken).ConfigureAwait(false);
 
-            tasks.Add(new ScheduledTaskInfo(entry.Kind, entry.Enabled, entry.IntervalHours, registered));
+            tasks.Add(new ScheduledTaskInfo(entry.Kind, entry.Enabled, entry.IntervalHours, registered,
+                entry.Spec, runs.GetValueOrDefault(entry.Kind)));
         }
 
         return OperationResults.Ok<IReadOnlyList<ScheduledTaskInfo>>(tasks);
@@ -39,20 +41,43 @@ public sealed class SchedulerService(
 
     public async Task<OperationResult> EnableAsync(MaintenanceTaskKind kind, int intervalHours, string executablePath, CancellationToken cancellationToken = default)
     {
+        var loaded = await store.LoadAsync(cancellationToken).ConfigureAwait(false);
+        if (!loaded.IsSuccess || loaded.Value is null)
+            return OperationResult.Fail(loaded.ErrorCode, loaded.Message ?? "agendamento indisponível.");
+
+        var current = loaded.Value.First(e => e.Kind == kind).Spec;
+        return await ApplyAsync(kind, current with { Frequency = ScheduleFrequency.Interval, IntervalHours = intervalHours },
+            executablePath, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<OperationResult> ApplyAsync(MaintenanceTaskKind kind, ScheduleSpec schedule, string executablePath, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(schedule);
         ArgumentException.ThrowIfNullOrWhiteSpace(executablePath);
-        if (!MaintenanceScheduleStore.IsValidInterval(intervalHours))
+        if (!MaintenanceScheduleStore.IsValidInterval(schedule.IntervalHours))
             return OperationResult.Fail(OperationErrorCode.InvalidArgument, "o intervalo deve ficar entre 1 e 720 horas.");
 
         var loaded = await store.LoadAsync(cancellationToken).ConfigureAwait(false);
         if (!loaded.IsSuccess || loaded.Value is null)
             return OperationResult.Fail(loaded.ErrorCode, loaded.Message ?? "agendamento indisponível.");
 
-        var definition = ScheduledTaskDefinition.Build(kind, intervalHours, executablePath, _clock.GetLocalNow());
-        var registered = await registrar.RegisterAsync(definition, kind, cancellationToken).ConfigureAwait(false);
+        // Semanal sem dias: nada a registrar, só retirar o que houver.
+        var registered = schedule.NeverRuns
+            ? await RemoveIfPresentAsync(kind, cancellationToken).ConfigureAwait(false)
+            : await registrar.RegisterAsync(ScheduledTaskDefinition.Build(kind, schedule, executablePath, _clock.GetLocalNow()),
+                kind, cancellationToken).ConfigureAwait(false);
         if (!registered.IsSuccess)
             return registered;
 
-        var updated = Replace(loaded.Value, kind, enabled: true, intervalHours);
+        var updated = Replace(loaded.Value, kind, entry => entry with
+        {
+            Enabled = true,
+            IntervalHours = schedule.IntervalHours,
+            Frequency = schedule.Frequency,
+            StartMinutes = schedule.StartMinutes,
+            Days = schedule.Days,
+            RunMissed = schedule.RunMissed,
+        });
         return await store.SaveAsync(updated, cancellationToken).ConfigureAwait(false);
     }
 
@@ -63,15 +88,11 @@ public sealed class SchedulerService(
             return OperationResult.Fail(loaded.ErrorCode, loaded.Message ?? "agendamento indisponível.");
 
         // Remove do sistema apenas se existir: desabilitar uma tarefa nunca registrada não é erro.
-        if (await registrar.ExistsAsync(kind, cancellationToken).ConfigureAwait(false))
-        {
-            var removed = await registrar.RemoveAsync(kind, cancellationToken).ConfigureAwait(false);
-            if (!removed.IsSuccess)
-                return removed;
-        }
+        var removed = await RemoveIfPresentAsync(kind, cancellationToken).ConfigureAwait(false);
+        if (!removed.IsSuccess)
+            return removed;
 
-        var current = loaded.Value.First(e => e.Kind == kind);
-        var updated = Replace(loaded.Value, kind, enabled: false, current.IntervalHours);
+        var updated = Replace(loaded.Value, kind, entry => entry with { Enabled = false });
         return await store.SaveAsync(updated, cancellationToken).ConfigureAwait(false);
     }
 
@@ -86,11 +107,20 @@ public sealed class SchedulerService(
 
         // Executores são injetados pela raiz de composição (BLOCO-24 e BLOCO-25). Sem executor registrado, a tarefa não roda.
         if (_runners.TryGetValue(kind, out var runner))
-            return await runner.RunAsync(background, cancellationToken).ConfigureAwait(false);
+        {
+            var result = await runner.RunAsync(background, cancellationToken).ConfigureAwait(false);
+            await store.RecordRunAsync(kind, _clock.GetLocalNow(), result.IsSuccess, cancellationToken).ConfigureAwait(false);
+            return result;
+        }
 
         return OperationResult.Fail(OperationErrorCode.NotSupported,
             $"o executor de '{MaintenanceTaskNames.Name(kind)}' ainda não está disponível; será integrado nos BLOCO-24 e BLOCO-25.");
     }
+
+    private async Task<OperationResult> RemoveIfPresentAsync(MaintenanceTaskKind kind, CancellationToken cancellationToken) =>
+        await registrar.ExistsAsync(kind, cancellationToken).ConfigureAwait(false)
+            ? await registrar.RemoveAsync(kind, cancellationToken).ConfigureAwait(false)
+            : OperationResult.Ok();
 
     private async Task<bool?> SafeExistsAsync(MaintenanceTaskKind kind, CancellationToken cancellationToken)
     {
@@ -105,6 +135,7 @@ public sealed class SchedulerService(
         }
     }
 
-    private static List<MaintenanceTaskEntry> Replace(IReadOnlyList<MaintenanceTaskEntry> entries, MaintenanceTaskKind kind, bool enabled, int intervalHours) =>
-        entries.Select(e => e.Kind == kind ? new MaintenanceTaskEntry(kind, enabled, intervalHours) : e).ToList();
+    private static List<MaintenanceTaskEntry> Replace(IReadOnlyList<MaintenanceTaskEntry> entries, MaintenanceTaskKind kind,
+        Func<MaintenanceTaskEntry, MaintenanceTaskEntry> change) =>
+        entries.Select(e => e.Kind == kind ? change(e) : e).ToList();
 }

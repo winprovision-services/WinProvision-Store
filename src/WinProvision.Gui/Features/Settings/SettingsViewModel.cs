@@ -18,45 +18,6 @@ namespace WinProvision.Gui.Features.Settings;
 public sealed record SettingsChoice(string Value, string Label);
 
 /// <summary>
-/// Linha de agendamento (Task Scheduler). Mostra o estado persistido e o resultado de consulta ao sistema, e alterna a
-/// tarefa por <see cref="ToggleCommand"/>.
-/// </summary>
-public sealed partial class ScheduleRow : ObservableObject
-{
-    public ScheduleRow(MaintenanceTaskKind kind, string title, string description, Func<ScheduleRow, Task> toggle)
-    {
-        Kind = kind;
-        Title = title;
-        Description = description;
-        ToggleCommand = new AsyncRelayCommand(() => toggle(this));
-    }
-
-    public MaintenanceTaskKind Kind { get; }
-
-    public string Title { get; }
-
-    public string Description { get; }
-
-    public IAsyncRelayCommand ToggleCommand { get; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ActionText))]
-    private bool _enabled;
-
-    /// <summary>Intervalo em horas (1 a 720), como texto para aceitar a digitação; validado ao ativar.</summary>
-    [ObservableProperty]
-    private string _intervalText = "24";
-
-    [ObservableProperty]
-    private string _statusText = "Sem verificação no Agendador";
-
-    public string ActionText => Enabled ? "Desativar" : "Ativar";
-
-    /// <summary>Reenvia o estado à tela: a chave muda ao clique mesmo quando o agendador recusa.</summary>
-    public void SyncEnabled() => OnPropertyChanged(nameof(Enabled));
-}
-
-/// <summary>
 /// Configurações gerais do WinProvision: pacotes, notificações, logs, LAN, atualizações, agendamentos e backup em nuvem.
 /// Lê e grava <see cref="AppSettings"/> por <see cref="ISettingsStore"/>, que valida antes de gravar. Nenhum segredo
 /// passa por aqui: o token do GitHub fica no DPAPI, dentro de <see cref="ICloudBackupService"/>.
@@ -95,6 +56,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly ISettingsStore _settings;
     private readonly ICloudBackupService _cloud;
     private readonly ISchedulerService _scheduler;
+    private readonly Func<MaintenanceTaskKind, Task<OperationResult>> _runTask;
     private readonly string _cliExecutablePath;
     private readonly Func<string, Task<bool>> _confirm;
     private readonly Action<Action> _onUiThread;
@@ -104,6 +66,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly IElevationCache? _elevationCache;
     private readonly SemaphoreSlim _saveGate = new(1, 1);
     private bool _autoSave;
+    private bool _loadingSchedules;
+    private readonly SemaphoreSlim _scheduleGate = new(1, 1);
 
     private static readonly HashSet<string> PersistedProperties =
     [
@@ -138,8 +102,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         IElevationCache? elevationCache = null,
         Action<Uri>? openUrl = null,
         Func<IReadOnlyList<CloudBackupEntry>, Task<CloudBackupEntry?>>? chooseBackup = null,
-        Func<string, Task>? openBundle = null)
+        Func<string, Task>? openBundle = null,
+        Func<MaintenanceTaskKind, Task<OperationResult>>? runTask = null)
     {
+        _runTask = runTask ?? (kind => scheduler.RunAsync(kind, background: false));
         _openUrl = openUrl ?? (_ => { });
         _chooseBackup = chooseBackup ?? (_ => Task.FromResult<CloudBackupEntry?>(null));
         _openBundle = openBundle ?? (_ => Task.CompletedTask);
@@ -159,15 +125,20 @@ public sealed partial class SettingsViewModel : ObservableObject
         SelectedSource = SourceOptions[0];
         SelectedScope = ScopeOptions[0];
 
-        Schedules =
+        MaintenanceTasks =
         [
-            new ScheduleRow(MaintenanceTaskKind.AutoUpdatePackages, "Atualizar pacotes automaticamente",
-                "Atualiza os pacotes instalados com o intervalo abaixo, respeitando a lista de ignorados.", ToggleScheduleAsync),
-            new ScheduleRow(MaintenanceTaskKind.SelfUpdate, "Atualizar o WinProvision Store",
-                "Verifica e aplica novas versões do aplicativo nas releases do GitHub configuradas.", ToggleScheduleAsync),
-            new ScheduleRow(MaintenanceTaskKind.CloudBackup, "Backup automático de pacotes",
-                "Faz os backups (nuvem e local) ativados em Backup de pacotes.", ToggleScheduleAsync),
+            NewTask(MaintenanceTaskKind.CheckUpdates, "Verificar atualizações de pacotes",
+                "Procura novas versões dos pacotes instalados", "Icons/fluent/mcp/arrow_sync_20_regular"),
+            NewTask(MaintenanceTaskKind.AutoUpdatePackages, "Instalar atualizações disponíveis",
+                "Atualiza os pacotes, respeitando a lista de ignorados", "Icons/fluent/mcp/arrow_sync_circle_20_regular"),
+            NewTask(MaintenanceTaskKind.LocalBackup, "Backup local de pacotes",
+                "Salva a lista de pacotes instalados na pasta de backup local", "Symbols/hard_drive_24_regular"),
+            NewTask(MaintenanceTaskKind.CloudBackup, "Backup de pacotes na nuvem",
+                "Salva a lista de pacotes instalados no backup na nuvem configurado", "Icons/fluent/mcp/cloud_20_regular"),
         ];
+        SelfUpdateTask = NewTask(MaintenanceTaskKind.SelfUpdate, "Atualizar o WinProvision Store",
+            "Verifica e aplica novas versões do aplicativo", "Icons/fluent/mcp/arrow_sync_20_regular");
+        Schedules = [.. MaintenanceTasks, SelfUpdateTask];
 
         ReleaseElevationCacheCommand = new AsyncRelayCommand(ReleaseElevationCacheAsync);
         LoadCommand = new AsyncRelayCommand(() => LoadAsync(), () => !IsBusy);
@@ -185,11 +156,13 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public IReadOnlyList<SettingsChoice> ScopeOptions { get; }
 
-    public ObservableCollection<ScheduleRow> Schedules { get; }
+    /// <summary>Tarefas da página Manutenção agendada.</summary>
+    public IReadOnlyList<ScheduledTaskViewModel> MaintenanceTasks { get; }
 
-    public ScheduleRow SelfUpdateTask => Schedules.First(row => row.Kind == MaintenanceTaskKind.SelfUpdate);
+    /// <summary>Todas as tarefas, inclusive a atualização do aplicativo.</summary>
+    public IReadOnlyList<ScheduledTaskViewModel> Schedules { get; }
 
-    public ScheduleRow BackupTask => Schedules.First(row => row.Kind == MaintenanceTaskKind.CloudBackup);
+    public ScheduledTaskViewModel SelfUpdateTask { get; }
 
     /// <summary>A última gravação disparada pela mudança de um campo.</summary>
     public Task PendingSave { get; private set; } = Task.CompletedTask;
@@ -770,49 +743,112 @@ public sealed partial class SettingsViewModel : ObservableObject
         foreach (var row in Schedules)
         {
             var info = listed.Value.FirstOrDefault(item => item.Kind == row.Kind);
-            row.Enabled = info?.Enabled ?? false;
-            row.IntervalText = (info?.IntervalHours ?? 24).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var enabled = info?.Enabled ?? false;
+            row.Load(enabled, info?.Schedule ?? new ScheduleSpec(IntervalHours: info?.IntervalHours ?? 24), info?.History);
             row.StatusText = info?.RegisteredInOs switch
             {
+                _ when enabled && row.Spec.NeverRuns => "Nenhum dia selecionado: a tarefa não será executada",
                 true => "Registrada no Agendador de Tarefas",
-                false => row.Enabled ? "Ativa nas preferências, mas ausente no Agendador" : "Desativada",
-                null => row.Enabled ? "Ativa" : "Desativada",
+                false => enabled ? "Ativa nas preferências, mas ausente no Agendador" : "Desativada",
+                null => enabled ? "Ativa" : "Desativada",
             };
+        }
+
+        if (MaintenanceTasks.FirstOrDefault(row => row.IsInstallTargetSelectorVisible) is { } install)
+        {
+            // Carregar a escolha gravada não é mudança do usuário: a tarefa não precisa ser registrada de novo.
+            _loadingSchedules = true;
+            install.InstallTargetIndex = AutoUpdateOnlyMarked ? 1 : 0;
+            _loadingSchedules = false;
         }
     }
 
-    /// <summary>Ativa ou desativa uma tarefa. Ativar usa o intervalo da linha e registra o <c>winprovision.exe</c>.</summary>
-    public async Task ToggleScheduleAsync(ScheduleRow row)
+    /// <summary>Liga ou desliga uma tarefa. Ligar registra o <c>winprovision.exe</c> com o horário da tela.</summary>
+    public async Task ToggleScheduleAsync(ScheduledTaskViewModel row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        // Só ativar precisa de intervalo válido; desativar remove a tarefa independentemente do valor digitado.
-        var intervalHours = 0;
-        if (!row.Enabled && (!TryParseInt(row.IntervalText, out intervalHours) || intervalHours is < 1 or > 720))
-        {
-            StatusMessage = $"{row.Title}: use um intervalo inteiro entre 1 e 720 horas.";
-            row.SyncEnabled();
-            return;
-        }
-
+        var enable = !row.Enabled;
         IsBusy = true;
         try
         {
-            var result = row.Enabled
-                ? await _scheduler.DisableAsync(row.Kind)
-                : await _scheduler.EnableAsync(row.Kind, intervalHours, _cliExecutablePath);
-
-            StatusMessage = result.IsSuccess
-                ? $"{row.Title}: {(row.Enabled ? "desativada" : "ativada")}."
-                : result.Message ?? $"{row.Title}: falha ao alterar o agendamento.";
+            var result = enable
+                ? await _scheduler.ApplyAsync(row.Kind, row.Spec, _cliExecutablePath)
+                : await _scheduler.DisableAsync(row.Kind);
+            if (result.IsSuccess)
+                FollowTaskState(row.Kind, enable);
 
             await RefreshSchedulesAsync();
             row.SyncEnabled();
+            StatusMessage = result.IsSuccess
+                ? $"{row.Title}: {(enable ? "ativada" : "desativada")}."
+                : result.Message ?? $"{row.Title}: falha ao alterar o agendamento.";
         }
         finally
         {
             IsBusy = false;
         }
     }
+
+    /// <summary>Grava uma mudança de horário feita com a tarefa ligada.</summary>
+    private async Task ApplyScheduleAsync(ScheduledTaskViewModel row)
+    {
+        if (_loadingSchedules)
+            return;
+
+        if (row.IsInstallTargetSelectorVisible)
+        {
+            AutoUpdateOnlyMarked = row.InstallTargetIndex == 1;
+            await PendingSave;
+        }
+
+        if (!row.Enabled)
+            return;
+
+        // Uma gravação de cada vez, na ordem das mudanças.
+        await _scheduleGate.WaitAsync();
+        try
+        {
+            var result = await _scheduler.ApplyAsync(row.Kind, row.Spec, _cliExecutablePath);
+            if (!result.IsSuccess)
+                StatusMessage = result.Message ?? $"{row.Title}: falha ao alterar o agendamento.";
+
+            await RefreshSchedulesAsync();
+        }
+        finally
+        {
+            _scheduleGate.Release();
+        }
+    }
+
+    private async Task RunTaskAsync(ScheduledTaskViewModel row)
+    {
+        StatusMessage = $"{row.Title}: executando...";
+        var result = await _runTask(row.Kind);
+        await RefreshSchedulesAsync();
+        StatusMessage = result.IsSuccess
+            ? $"{row.Title}: concluída."
+            : result.Message ?? $"{row.Title}: falhou.";
+    }
+
+    /// <summary>A preferência que o executor consulta acompanha a chave da tarefa; sem isso ela rodaria sem fazer nada.</summary>
+    private void FollowTaskState(MaintenanceTaskKind kind, bool enabled)
+    {
+        switch (kind)
+        {
+            case MaintenanceTaskKind.AutoUpdatePackages:
+                AutoUpdateEnabled = enabled;
+                break;
+            case MaintenanceTaskKind.LocalBackup:
+                LocalBackupEnabled = enabled;
+                break;
+            case MaintenanceTaskKind.CloudBackup:
+                CloudBackupEnabled = enabled;
+                break;
+        }
+    }
+
+    private ScheduledTaskViewModel NewTask(MaintenanceTaskKind kind, string title, string description, string icon) =>
+        new(kind, title, description, icon, ToggleScheduleAsync, ApplyScheduleAsync, RunTaskAsync);
 
     // ── Auxiliares ────────────────────────────────────────────────────────
 

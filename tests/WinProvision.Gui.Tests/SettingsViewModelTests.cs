@@ -84,7 +84,7 @@ public sealed class SettingsViewModelTests : IDisposable
 
         var packages = vm.Schedules.Single(row => row.Kind == MaintenanceTaskKind.AutoUpdatePackages);
         Assert.True(packages.Enabled);
-        Assert.Equal("6", packages.IntervalText);
+        Assert.Equal(6, packages.Spec.IntervalHours);
         Assert.Equal("Registrada no Agendador de Tarefas", packages.StatusText);
     }
 
@@ -160,41 +160,43 @@ public sealed class SettingsViewModelTests : IDisposable
     {
         var vm = NewViewModel();
         await vm.LoadAsync();
-        var row = vm.Schedules.Single(item => item.Kind == MaintenanceTaskKind.SelfUpdate);
-        row.IntervalText = "12";
+        var row = vm.Schedules.Single(item => item.Kind == MaintenanceTaskKind.AutoUpdatePackages);
+        row.IntervalIndex = row.IntervalOptions.ToList().IndexOf("12 horas");
+        Assert.Empty(_scheduler.Enabled);
 
         await vm.ToggleScheduleAsync(row);
+        await vm.PendingSave;
 
         var enable = Assert.Single(_scheduler.Enabled);
-        Assert.Equal(MaintenanceTaskKind.SelfUpdate, enable.Kind);
+        Assert.Equal(MaintenanceTaskKind.AutoUpdatePackages, enable.Kind);
         Assert.Equal(12, enable.Hours);
         Assert.Equal(CliPath, enable.Path);
+        Assert.True((await _store.LoadAsync()).Value!.AutoUpdate.Enabled);
     }
 
     [Fact]
-    public async Task EnablingWithAnIntervalOutOfRangeDoesNotTouchTheScheduler()
+    public async Task ChangingTheScheduleOfAnEnabledTaskRegistersItAgain()
     {
+        _scheduler.Items = [new ScheduledTaskInfo(MaintenanceTaskKind.LocalBackup, true, 24, true)];
         var vm = NewViewModel();
         await vm.LoadAsync();
-        var row = vm.Schedules.Single(item => item.Kind == MaintenanceTaskKind.CloudBackup);
-        row.IntervalText = "1000";
-
-        await vm.ToggleScheduleAsync(row);
-
+        var row = vm.MaintenanceTasks.Single(item => item.Kind == MaintenanceTaskKind.LocalBackup);
         Assert.Empty(_scheduler.Enabled);
-        Assert.Contains("entre 1 e 720", vm.StatusMessage);
+
+        row.FrequencyIndex = (int)ScheduleFrequency.Daily;
+        await row.PendingApply;
+
+        Assert.Equal(ScheduleFrequency.Daily, Assert.Single(_scheduler.Applied).Frequency);
     }
 
     [Fact]
-    public async Task DisablingATaskRemovesItWithoutCheckingTheInterval()
+    public async Task DisablingATaskRemovesIt()
     {
         _scheduler.Items = [new ScheduledTaskInfo(MaintenanceTaskKind.CloudBackup, true, 24, true)];
         var vm = NewViewModel();
         await vm.LoadAsync();
-        var row = vm.Schedules.Single(item => item.Kind == MaintenanceTaskKind.CloudBackup);
-        row.IntervalText = "não é número";
 
-        await vm.ToggleScheduleAsync(row);
+        await vm.ToggleScheduleAsync(vm.Schedules.Single(item => item.Kind == MaintenanceTaskKind.CloudBackup));
 
         Assert.Equal([MaintenanceTaskKind.CloudBackup], _scheduler.Disabled);
         Assert.Empty(_scheduler.Enabled);
@@ -308,6 +310,14 @@ public sealed class SettingsViewModelTests : IDisposable
         {
             Enabled.Add((kind, intervalHours, executablePath));
             return Task.FromResult(OperationResult.Ok("ok"));
+        }
+
+        public List<ScheduleSpec> Applied { get; } = [];
+
+        public Task<OperationResult> ApplyAsync(MaintenanceTaskKind kind, ScheduleSpec schedule, string executablePath, CancellationToken cancellationToken = default)
+        {
+            Applied.Add(schedule);
+            return EnableAsync(kind, schedule.IntervalHours, executablePath, cancellationToken);
         }
 
         public Task<OperationResult> DisableAsync(MaintenanceTaskKind kind, CancellationToken cancellationToken = default)

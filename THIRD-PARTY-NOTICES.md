@@ -240,3 +240,9 @@ Portado/adaptado de UniGetUI (https://github.com/Devolutions/UniGetUI), Copyrigh
 `PackageOperation` (processos a encerrar e comandos pré/pós), `InstallOptionsControl` (formulário) e os argumentos por
 gerenciador dos `*PkgOperationHelper`. Arquivos: `Contracts/Packages/InstallOptions.cs`, `Platform.InstallOptions/`,
 instaladores WinGet/Chocolatey, `PowerShellModuleOrchestrator`, `InstallOptionsForm`.
+
+## BLOCO-75 — Manutenção agendada do UniGetUI
+
+Portado de `UniGetUI.Avalonia` (MIT, Copyright (c) 2025 Martí Climent): `Views/Pages/SettingsPages/Scheduler.axaml` em
+`src/WinProvision.Gui/Features/Settings/Pages/SchedulerPage.axaml` e `ViewModels/Pages/SettingsPages/ScheduledTaskViewModel.cs`
+em `src/WinProvision.Gui/Features/Settings/ScheduledTaskViewModel.cs` (sobre o Agendador de Tarefas do Windows).
