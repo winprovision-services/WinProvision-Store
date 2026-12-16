@@ -55,6 +55,15 @@ $catalog = @(
         LicenseUrl = 'https://raw.githubusercontent.com/Devolutions/pinget/v0.15.0/LICENSE'
     },
     @{
+        Name       = 'pinget'
+        Version    = '0.15.0'
+        Url        = 'https://github.com/Devolutions/pinget/releases/download/v0.15.0/pinget-windows-arm64.zip'
+        EntryPath  = 'pinget.exe'
+        Executable = 'pinget.exe'
+        Runtime    = 'win-arm64'
+        LicenseUrl = 'https://raw.githubusercontent.com/Devolutions/pinget/v0.15.0/LICENSE'
+    },
+    @{
         Name       = '7zip-extra'
         Version    = '24.09'
         Url        = 'https://www.7-zip.org/a/7zr.exe'
@@ -78,7 +87,7 @@ foreach ($tool in $catalog) {
     $manifestPath = Join-Path $toolDir 'tool.json'
     if (-not (Test-Path -LiteralPath $manifestPath)) { throw "tool.json ausente em $toolDir" }
 
-    $stage = Join-Path $workRoot $tool.Name
+    $stage = Join-Path $workRoot "$($tool.Name)-$($tool.Runtime)"
     Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force -Path $stage | Out-Null
 

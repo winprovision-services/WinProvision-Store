@@ -12,6 +12,7 @@
   },
   "status": "provisioned",
   "sha256": {
-    "win-x64": "f447c31d2dd0f326d2e086649a50124e697eae37c52effe377c15d71b9c365af"
+    "win-x64": "f447c31d2dd0f326d2e086649a50124e697eae37c52effe377c15d71b9c365af",
+    "win-arm64": "374e8064f1ab8c3b3331952e49cfd717067c38661636360f600e7a52f6085d1c"
   }
 }
