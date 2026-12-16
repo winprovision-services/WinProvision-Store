@@ -22,8 +22,11 @@ public sealed class WinGetInventory
     private readonly WinGetClient _client;
     private readonly ArpRegistryReader? _arp;
 
-    public WinGetInventory(WinGetClient client, ArpRegistryReader? arp = null)
+    private readonly IInstallScopeProbe? _scopes;
+
+    public WinGetInventory(WinGetClient client, ArpRegistryReader? arp = null, IInstallScopeProbe? scopes = null)
     {
+        _scopes = scopes ?? arp;
         _client = client ?? throw new ArgumentNullException(nameof(client));
         _arp = arp;
     }
@@ -97,6 +100,10 @@ public sealed class WinGetInventory
 
         return OperationResults.Ok(WinGetInventoryParser.ParsePins(PositionalTableParser.Parse(command.StandardOutput)));
     }
+
+    /// <summary>Whether the installed package belongs to all users. Unknown counts as no.</summary>
+    public bool IsMachineWide(string packageId, string? displayName) =>
+        _scopes?.IsMachineWide(packageId, displayName) ?? false;
 
     /// <summary>Install folder from ARP, when an ARP reader was provided.</summary>
     public string? ResolveInstallLocation(InstalledPackage package)

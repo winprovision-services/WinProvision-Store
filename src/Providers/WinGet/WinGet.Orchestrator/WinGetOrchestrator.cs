@@ -190,6 +190,8 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
             return FailFrom(executable);
 
         var scoped = request with { Scope = ResolveScope(request.Scope) };
+        if (scoped.Scope == PackageScope.Default && await IsMachineWideAsync(request.Identity, cancellationToken).ConfigureAwait(false))
+            scoped = scoped with { RunElevated = true };
         return Complete(await _installer.UpgradeAsync(scoped, executable.Value, progress, cancellationToken).ConfigureAwait(false));
     }
 
@@ -207,6 +209,8 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
             return FailFrom(executable);
 
         var scoped = request with { Scope = ResolveScope(request.Scope) };
+        if (scoped.Scope == PackageScope.Default && await IsMachineWideAsync(request.Identity, cancellationToken).ConfigureAwait(false))
+            scoped = scoped with { RunElevated = true };
         return Complete(await _installer.UninstallAsync(scoped, executable.Value, progress, cancellationToken).ConfigureAwait(false));
     }
 
@@ -249,6 +253,18 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
         return _environment.GetCurrent().Privilege == PrivilegeLevel.System
             ? PackageScope.Machine
             : PackageScope.Default;
+    }
+
+    /// <summary>
+    /// A package installed for all users is changed through the elevator, so its installer or uninstaller never raises
+    /// its own UAC prompt. No <c>--scope</c> is added: WinGet keeps choosing the installed copy.
+    /// </summary>
+    private async Task<bool> IsMachineWideAsync(PackageIdentity identity, CancellationToken cancellationToken)
+    {
+        var installed = await GetInstalledAsync(cancellationToken).ConfigureAwait(false);
+        var name = installed.Value?.FirstOrDefault(package =>
+            string.Equals(package.Identity.PackageId, identity.PackageId, StringComparison.OrdinalIgnoreCase))?.Name;
+        return _inventory.IsMachineWide(identity.PackageId, name);
     }
 
     private OperationResult Complete(OperationResult result)
