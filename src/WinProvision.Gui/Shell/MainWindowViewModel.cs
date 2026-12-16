@@ -418,7 +418,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public string OperationsHeaderText =>
         $"{Operations.Count(item => item.IsFinished)} de {Operations.Count} operações concluídas";
 
-    public bool OperationsPanelVisible => Operations.Count > 0;
+    public bool OperationsPanelVisible => Operations.Count > 0 || RestartPending;
 
     public bool CanCancelAllOperations => Operations.Any(item => !item.IsFinished);
 
@@ -483,6 +483,25 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public void RunNext(OperationItemViewModel item) => _orchestrator.RunNext(item.Run);
 
     public void RunLast(OperationItemViewModel item) => _orchestrator.RunLast(item.Run);
+
+    private PendingRebootStore? _pendingReboots;
+
+    /// <summary>Pacotes aguardando reinício: liga o botão "Reiniciar" do painel.</summary>
+    public PendingRebootStore? PendingReboots
+    {
+        get => _pendingReboots;
+        set
+        {
+            _pendingReboots = value;
+            if (value is not null)
+                value.Changed += () => _dispatch(NotifyOperations);
+            NotifyOperations();
+        }
+    }
+
+    public bool RestartPending => PendingReboots?.Pending.Count > 0;
+
+    public string RestartText => $"Reiniciar ({PendingReboots?.Pending.Count ?? 0})";
 
     /// <summary>Operações a repetir depois de reiniciar o computador; nulo desliga o recurso.</summary>
     public RetryAfterRestartStore? RetryAfterRestart { get; set; }
@@ -563,6 +582,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(OperationsPanelVisible));
         OnPropertyChanged(nameof(CanCancelAllOperations));
         OnPropertyChanged(nameof(ShowFailedOperationBadge));
+        OnPropertyChanged(nameof(RestartPending));
+        OnPropertyChanged(nameof(RestartText));
     }
 
     private static string Symbol(string file) => $"avares://WinProvision.Gui/Assets/Symbols/{file}";

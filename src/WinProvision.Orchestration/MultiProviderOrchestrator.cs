@@ -43,6 +43,9 @@ public sealed class MultiProviderOrchestrator : IDisposable
 
     public OperationHistory History => _history;
 
+    /// <summary>Pacotes que só terminam depois de reiniciar o computador; nulo não registra.</summary>
+    public PendingRebootStore? PendingReboots { get; set; }
+
     /// <summary>Gerenciadores desativados ficam fora das consultas e recusam operações. Nulo = todos ativos.</summary>
     public Func<string, bool>? IsProviderEnabled { get; set; }
 
@@ -193,6 +196,24 @@ public sealed class MultiProviderOrchestrator : IDisposable
             (provider, sink, token) => provider is IPackageInstallerDownloader downloader
                 ? downloader.DownloadInstallerAsync(identity, directory, sink, skipHashCheck, token)
                 : Task.FromResult(OperationResult.Fail(OperationErrorCode.NotSupported, "O provedor deste pacote não baixa instaladores.")),
+            null, cancellationToken);
+    }
+
+    /// <summary>Adiciona uma fonte como operação da fila (cartão e histórico).</summary>
+    public Task<OperationResult> AddSourceAsync(string providerId, string name, string url, CancellationToken cancellationToken = default) =>
+        SourceAsync("source-add", providerId, name, (sources, token) => sources.AddSourceAsync(name, url, token), cancellationToken);
+
+    public Task<OperationResult> RemoveSourceAsync(string providerId, string name, CancellationToken cancellationToken = default) =>
+        SourceAsync("source-remove", providerId, name, (sources, token) => sources.RemoveSourceAsync(name, token), cancellationToken);
+
+    private Task<OperationResult> SourceAsync(string action, string providerId, string name,
+        Func<IPackageSourceProvider, CancellationToken, Task<OperationResult>> work, CancellationToken cancellationToken)
+    {
+        var run = new OperationRun(action, new PackageIdentity(providerId, name), null, null, null, cancellationToken);
+        return MutateAsync(run,
+            (provider, _, token) => provider is IPackageSourceProvider sources
+                ? work(sources, token)
+                : Task.FromResult(OperationResult.Fail(OperationErrorCode.NotSupported, $"Provedor '{providerId}' não gerencia fontes.")),
             null, cancellationToken);
     }
 
@@ -484,7 +505,7 @@ public sealed class MultiProviderOrchestrator : IDisposable
                 if (run.Description.CloseFirst is { Count: > 0 } blockers)
                     await CloseBlockersAsync(blockers, sink, run.Token).ConfigureAwait(false);
                 result = await work(resolved.Value, sink, run.Token).ConfigureAwait(false);
-                if (result.Status == OperationStatus.Failed && run.Action != "download")
+                if (result.Status == OperationStatus.Failed && run.Action is "install" or "upgrade" or "uninstall")
                     result = await OperationDiagnostics.ExplainAsync(this, run, result).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (run.Token.IsCancellationRequested)
@@ -524,6 +545,10 @@ public sealed class MultiProviderOrchestrator : IDisposable
         else
             AppLog.Warn($"{summary} ({result.ErrorCode}) {result.Message}", "operation");
         _history.Add(run);
+        if (result.Status == OperationStatus.NeedsReboot)
+            PendingReboots?.Record(run.Identity, run.Description.Name);
+        else if (result.IsSuccess && run.Action == "uninstall")
+            PendingReboots?.Clear(run.Identity);
         return result;
     }
 

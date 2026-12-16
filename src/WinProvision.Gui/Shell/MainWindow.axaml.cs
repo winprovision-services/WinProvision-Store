@@ -3,6 +3,8 @@
 // Mantém apenas o comportamento de janela do Windows (arrastar, minimizar, maximizar, fechar) e
 // trata os cliques do painel de operações. O restante do code-behind do UniGetUI
 // depende de serviços do UniGetUI.Core e não é portado nesta etapa.
+using System.Diagnostics;
+using WinProvision.Gui.Shared.Dialogs;
 using WinProvision.Orchestration;
 using System.IO;
 using Avalonia.Platform.Storage;
@@ -183,7 +185,7 @@ public partial class MainWindow : Window
             if (item.IsFailed && item.Run.Result is { } failure && OperationDiagnostics.IsHashMismatch(failure))
                 Add("Tentar sem verificar o hash", "arrow_repeat_all_16_regular.svg", () => viewModel.Retry(item, RetryMode.SkipHashCheck));
         }
-        else if (!item.IsSucceeded)
+        else if (!item.IsSucceeded && item.Run.Install is not null | item.Run.Uninstall is not null)
         {
             var run = item.Run;
             Add("Tentar novamente", "arrow_repeat_all_16_regular.svg", () => viewModel.Retry(item, RetryMode.Retry));
@@ -203,6 +205,21 @@ public partial class MainWindow : Window
         }
 
         flyout.ShowAt(button);
+    }
+
+    private async void Restart_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel { PendingReboots: { } store })
+            return;
+
+        var names = string.Join("\n", store.Pending.Select(entry => "• " + entry.Name));
+        if (await MessageDialog.ShowAsync(this, "Reiniciar o computador?",
+            $"Estes pacotes só terminam depois de reiniciar:\n{names}\n\nSalve seu trabalho antes de continuar.",
+            "Reiniciar agora"))
+        {
+            using var process = Process.Start(new ProcessStartInfo(
+                Path.Combine(Environment.SystemDirectory, "shutdown.exe"), "/r /t 0") { UseShellExecute = false, CreateNoWindow = true });
+        }
     }
 
     private void GlobalSearchBox_KeyDown(object? sender, KeyEventArgs e)

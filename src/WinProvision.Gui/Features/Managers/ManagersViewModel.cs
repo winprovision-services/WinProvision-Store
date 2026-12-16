@@ -67,8 +67,11 @@ public sealed partial class ManagersViewModel : ObservableObject
 {
     private readonly IEngineManagement _engines;
 
-    public ManagersViewModel(IEngineManagement engines)
+    private readonly MultiProviderOrchestrator? _operations;
+
+    public ManagersViewModel(IEngineManagement engines, MultiProviderOrchestrator? operations = null)
     {
+        _operations = operations;
         _engines = engines ?? throw new ArgumentNullException(nameof(engines));
 
         Managers = [];
@@ -209,7 +212,9 @@ public sealed partial class ManagersViewModel : ObservableObject
         if (SelectedManager is not { } row)
             return;
 
-        var result = await _engines.AddSourceAsync(row.ProviderId, name, url);
+        var result = _operations is null
+            ? await _engines.AddSourceAsync(row.ProviderId, name, url)
+            : await _operations.AddSourceAsync(row.ProviderId, name, url);
         await LoadSourcesAsync();
         if (!result.IsSuccess)
             StatusMessage = result.Message ?? "Não foi possível adicionar a fonte.";
@@ -221,7 +226,9 @@ public sealed partial class ManagersViewModel : ObservableObject
         if (SelectedManager is not { } row)
             return;
 
-        var result = await _engines.RemoveSourceAsync(row.ProviderId, source.Name);
+        var result = _operations is null
+            ? await _engines.RemoveSourceAsync(row.ProviderId, source.Name)
+            : await _operations.RemoveSourceAsync(row.ProviderId, source.Name);
         await LoadSourcesAsync();
         if (!result.IsSuccess)
             StatusMessage = result.Message ?? "Não foi possível remover a fonte.";

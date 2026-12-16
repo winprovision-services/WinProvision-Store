@@ -11,6 +11,8 @@ public static class OperationText
         "upgrade" => "Atualização",
         "uninstall" => "Desinstalação",
         "download" => "Download",
+        "source-add" => "Inclusão da fonte",
+        "source-remove" => "Remoção da fonte",
         _ => action,
     };
 
@@ -25,6 +27,8 @@ public static class OperationText
             "upgrade" => $"{run.Description.Name} foi atualizado com sucesso",
             "uninstall" => $"{run.Description.Name} foi desinstalado com sucesso",
             "download" => $"O instalador de {run.Description.Name} foi baixado",
+            "source-add" => $"A fonte {run.Description.Name} foi adicionada",
+            "source-remove" => $"A fonte {run.Description.Name} foi removida",
             _ => "Operação concluída",
         };
     }
@@ -38,6 +42,8 @@ public static class OperationText
             "upgrade" => $"A atualização de {run.Description.Name} falhou",
             "uninstall" => $"A desinstalação de {run.Description.Name} falhou",
             "download" => $"O download de {run.Description.Name} falhou",
+            "source-add" => $"Não foi possível adicionar a fonte {run.Description.Name}",
+            "source-remove" => $"Não foi possível remover a fonte {run.Description.Name}",
             _ => "A operação falhou",
         };
     }
@@ -49,7 +55,8 @@ public static class OperationText
         "install" => "arrow_import_20_regular.svg",
         "upgrade" => "arrow_sync_20_regular.svg",
         "uninstall" => "dismiss_16_regular.svg",
-        "download" => "arrow_import_20_regular.svg",
+        "download" or "source-add" => "arrow_import_20_regular.svg",
+        "source-remove" => "dismiss_16_regular.svg",
         _ => "history_20_regular.svg",
     });
 }

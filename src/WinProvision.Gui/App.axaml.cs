@@ -110,6 +110,9 @@ public partial class App : Application
                 action => Dispatcher.UIThread.Post(action),
                 async () => (await services.Settings.LoadAsync()).Value?.KeepSuccessfulOperations ?? false);
 
+            viewModel.PendingReboots = orchestrator.PendingReboots = new PendingRebootStore(Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "pending-reboots.json"));
+
             // Repetir após reiniciar (UniGetUI): o que ficou agendado antes deste boot roda agora.
             viewModel.RetryAfterRestart = new RetryAfterRestartStore(Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "retry-after-restart.json"));
@@ -132,7 +135,7 @@ public partial class App : Application
             // Provisionamento, Gerenciadores, LAN e Logs (BLOCO-35), sempre sobre os serviços compostos.
             var provisioningModel = new ProvisioningViewModel((profile, phase, ct) =>
                 services.Provisioning.ApplyAsync(profile, phase, cancellationToken: ct));
-            var managersModel = new ManagersViewModel(services.Engines);
+            var managersModel = new ManagersViewModel(services.Engines, orchestrator);
             var lanModel = new LanViewModel(
                 services.Lan,
                 Path.Combine(appData, "lan", "share"),
