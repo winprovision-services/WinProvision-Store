@@ -72,5 +72,21 @@ public interface IWindowsUpdateExtension
 /// <summary>Atualizações de software e do sistema.</summary>
 public interface ISystemUpdatesExtension : IWindowsUpdateExtension;
 
-/// <summary>Atualizações de drivers.</summary>
-public interface IDriverUpdatesExtension : IWindowsUpdateExtension;
+/// <summary>Driver de fabricante já instalado em um dispositivo.</summary>
+public sealed record InstalledDriver
+{
+    public string InstanceId { get; init; } = "";
+    public string DeviceName { get; init; } = "";
+    public string DriverClass { get; init; } = "";
+    public string Manufacturer { get; init; } = "";
+    public string Version { get; init; } = "";
+}
+
+/// <summary>Atualizações de drivers, drivers instalados e reversão.</summary>
+public interface IDriverUpdatesExtension : IWindowsUpdateExtension
+{
+    Task<OperationResult<IReadOnlyList<InstalledDriver>>> ListInstalledAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Volta à versão anterior do driver; o valor indica se é preciso reiniciar.</summary>
+    Task<OperationResult<bool>> RollbackAsync(string instanceId);
+}

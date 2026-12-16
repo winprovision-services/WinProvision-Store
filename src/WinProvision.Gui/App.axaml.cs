@@ -13,6 +13,7 @@ using WinProvision.Gui.Features.Manual;
 using WinProvision.Gui.Features.Bundles;
 using WinProvision.Gui.Features.Discover;
 using WinProvision.Gui.Features.Extensions.AgentSkills;
+using WinProvision.Gui.Features.Extensions.Drivers;
 using WinProvision.Gui.Features.Extensions.Git;
 using WinProvision.Gui.Features.Extensions.Updates;
 using WinProvision.Gui.Features.History;
@@ -241,8 +242,10 @@ public partial class App : Application
             // Extensões (BLOCO-63): sem consulta nenhuma até a página ser usada.
             var windowsUpdateModel = new WindowsUpdatesViewModel(services.SystemUpdates, "Windows Update",
                 "Atualizações do sistema e de software oferecidas pela Microsoft. Opcionais não vêm marcadas.");
-            var driversModel = new WindowsUpdatesViewModel(services.Drivers, "Drivers",
-                "Atualizações de drivers oferecidas pelo Windows Update para os dispositivos deste computador.");
+            var driversView = new DriversView();
+            var driversModel = new DriversViewModel(services.Drivers,
+                (title, message, button) => MessageDialog.ShowAsync(driversView, title, message, button));
+            driversView.DataContext = driversModel;
             var gitView = new GitRepositoriesView();
             var gitModel = new GitRepositoriesViewModel(services.GitRepositories,
                 (title, message) => MessageDialog.ShowAsync(gitView, title, message, "Remover"));
@@ -295,7 +298,7 @@ public partial class App : Application
                         action => Dispatcher.UIThread.Post(action)),
                 },
             new ExtensionPageShell { DataContext = windowsUpdateModel },
-            new ExtensionPageShell { DataContext = driversModel },
+            driversView,
             gitView,
                     skillsView,
                     new MoreView { DataContext = viewModel },

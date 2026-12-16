@@ -12,6 +12,7 @@ using WinProvision.Gui.Features.Manual;
 using System.IO;
 using Avalonia.Platform.Storage;
 using WinProvision.Gui.Features.Extensions.AgentSkills;
+using WinProvision.Gui.Features.Extensions.Drivers;
 using WinProvision.Gui.Features.Extensions.Git;
 using WinProvision.Gui.Features.Extensions.Updates;
 using Avalonia;
@@ -52,7 +53,7 @@ public partial class MainWindow : Window
         SettingsView settingsPage,
         HistoryView historyPage,
         ExtensionPageShell windowsUpdatePage,
-        ExtensionPageShell driversPage,
+        DriversView driversPage,
         GitRepositoriesView gitRepositoriesPage,
         AgentSkillsView agentSkillsPage,
         MoreView morePage,

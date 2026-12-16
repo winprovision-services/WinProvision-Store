@@ -19,6 +19,16 @@ public partial class ExtensionPageShell : UserControl
     public static readonly StyledProperty<IDataTemplate?> ItemTemplateProperty =
         AvaloniaProperty.Register<ExtensionPageShell, IDataTemplate?>(nameof(ItemTemplate));
 
+    /// <summary>Põe os botões do cabeçalho na linha abaixo do título.</summary>
+    public static readonly StyledProperty<bool> ActionsBelowTitleProperty =
+        AvaloniaProperty.Register<ExtensionPageShell, bool>(nameof(ActionsBelowTitle));
+
+    public bool ActionsBelowTitle
+    {
+        get => GetValue(ActionsBelowTitleProperty);
+        set => SetValue(ActionsBelowTitleProperty, value);
+    }
+
     public ExtensionPageShell()
     {
         InitializeComponent();
@@ -74,5 +84,10 @@ public partial class ExtensionPageShell : UserControl
         }
         else if (change.Property == ItemTemplateProperty && change.NewValue is IDataTemplate template)
             Items.ItemTemplate = template;
+        else if (change.Property == ActionsBelowTitleProperty)
+        {
+            Grid.SetRow(HeaderActions, ActionsBelowTitle ? 1 : 0);
+            Grid.SetRow(Gear, ActionsBelowTitle ? 1 : 0);
+        }
     }
 }
