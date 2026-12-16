@@ -7,6 +7,7 @@ using System.Linq;
 using WinProvision.Gui.Features.History;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using WinProvision.Contracts.Settings;
 using WinProvision.Gui.Shared;
 using WinProvision.Orchestration;
 
@@ -49,11 +50,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
             new NavItem(NavKeys.Installed, "Pacotes Instalados", Symbol("phone_desktop_24_regular.svg"), "BLOCO-33"),
             new NavItem(NavKeys.Bundles, "Coleção de Pacotes", Symbol("box_arrow_up_24_regular.svg"), "BLOCO-34"),
             new NavItem(NavKeys.Provisioning, "Provisionamento", Symbol("document_24_regular.svg"), "BLOCO-35"),
-            // Extensões (BLOCO-63).
-            new NavItem(NavKeys.WindowsUpdate, "Windows Update", Symbol("arrow_sync_circle_24_regular.svg"), "BLOCO-63"),
-            new NavItem(NavKeys.Drivers, "Drivers", Symbol("phone_desktop_24_regular.svg"), "BLOCO-63"),
-            new NavItem(NavKeys.AgentSkills, "Agent Skills", Symbol("document_24_regular.svg"), "BLOCO-64"),
-            new NavItem(NavKeys.GitRepositories, "Repositórios Git", Symbol("box_arrow_up_24_regular.svg"), "BLOCO-63"),
         ]);
         FooterNavItems = new ObservableCollection<NavItem>(
         [
@@ -66,12 +62,47 @@ public sealed partial class MainWindowViewModel : ObservableObject
             new NavItem(NavKeys.Lan, "LAN", Icon("globe_20_regular.svg"), "BLOCO-35"),
             new NavItem(NavKeys.Logs, "Logs", Icon("document_search_20_regular.svg"), "BLOCO-35"),
         ]);
+        // Extensões: fora da barra até serem ativadas em Configurações > Extensões (BLOCO-65).
+        _extensionItems =
+        [
+            new NavItem(NavKeys.WindowsUpdate, "Windows Update", Symbol("arrow_sync_circle_24_regular.svg"), "BLOCO-63"),
+            new NavItem(NavKeys.Drivers, "Drivers", Symbol("phone_desktop_24_regular.svg"), "BLOCO-63"),
+            new NavItem(NavKeys.AgentSkills, "Agent Skills", Symbol("document_24_regular.svg"), "BLOCO-64"),
+            new NavItem(NavKeys.GitRepositories, "Repositórios Git", Symbol("box_arrow_up_24_regular.svg"), "BLOCO-63"),
+        ];
         _selectedNav = NavItems[0];
         Operations = new ObservableCollection<OperationItemViewModel>();
         orchestrator.OperationStarted += run => _dispatch(() => Track(run));
     }
 
     public ObservableCollection<NavItem> NavItems { get; }
+
+    private readonly NavItem[] _extensionItems;
+
+    /// <summary>Mostra na barra lateral só as extensões ativadas, depois das seções principais.</summary>
+    public void SetExtensions(ExtensionSettings enabled)
+    {
+        ArgumentNullException.ThrowIfNull(enabled);
+        var position = NavItems.Count(item => !_extensionItems.Contains(item));
+        foreach (var item in _extensionItems)
+        {
+            var on = item.Key switch
+            {
+                NavKeys.WindowsUpdate => enabled.WindowsUpdate,
+                NavKeys.Drivers => enabled.Drivers,
+                NavKeys.AgentSkills => enabled.AgentSkills,
+                _ => enabled.GitRepositories,
+            };
+
+            if (!on)
+                NavItems.Remove(item);
+            else if (!NavItems.Contains(item))
+                NavItems.Insert(position, item);
+
+            if (on)
+                position++;
+        }
+    }
 
     /// <summary>Itens fixos no rodapé da barra lateral (Gerenciadores, Configurações).</summary>
     public ObservableCollection<NavItem> FooterNavItems { get; }
@@ -107,8 +138,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void NavigateBack()
     {
-        if (!_history.TryPop(out var previous))
-            return;
+        // Uma extensão desativada depois de visitada sai do histórico.
+        NavItem? previous;
+        do
+        {
+            if (!_history.TryPop(out previous))
+                return;
+        }
+        while (_extensionItems.Contains(previous) && !NavItems.Contains(previous));
 
         _navigatingBack = true;
         SelectedNav = previous;

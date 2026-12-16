@@ -142,6 +142,7 @@ public partial class App : Application
                     await bundles.OpenContentAsync(Encoding.UTF8.GetBytes(contents));
                 });
             settingsView.DataContext = settingsModel;
+            settingsModel.ExtensionsChanged += viewModel.SetExtensions;
             settingsView.ManagersRequested += () =>
                 viewModel.Navigate(NavKeys.Managers);
             settingsView.BackRequested += () => viewModel.NavigateBackCommand.Execute(null);
@@ -299,6 +300,13 @@ public partial class App : Application
                     _ = bundles.OpenFileAsync(bundleFile);
                 };
             }
+            // Extensões ativadas voltam à barra lateral na abertura.
+            window.Opened += async (_, _) =>
+            {
+                var stored = await services.Settings.LoadAsync();
+                if (stored.Value is { } preferences)
+                    viewModel.SetExtensions(preferences.Extensions);
+            };
             // Como no UniGetUI, a verificação de atualizações começa junto com o app (e alimenta o badge).
             window.Opened += (_, _) => updates.ViewModel.TriggerReload();
             // A lista de instalados também carrega junto com o app, como no UniGetUI.

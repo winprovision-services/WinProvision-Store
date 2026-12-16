@@ -1,0 +1,17 @@
+<!-- Porte adaptado de UniGetUI.Avalonia (ExtensionsHomepage) — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-65). -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Settings"
+             xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             x:Class="WinProvision.Gui.Features.Settings.Pages.ExtensionsPage"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="0,0,0,24">
+      <TextBlock Text="Cada extensão ativada aparece na barra lateral." TextWrapping="Wrap" Opacity="0.7" Margin="44,24,4,12"/>
+      <s:ToggleCard CornerRadius="8,8,0,0" Text="Windows Update" Description="Busca e instala atualizações do sistema oferecidas pela Microsoft." IsChecked="{Binding WindowsUpdateEnabled}"/>
+      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Drivers" Description="Busca e instala atualizações de drivers oferecidas pelo Windows Update." IsChecked="{Binding DriversEnabled}"/>
+      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Agent Skills" Description="Descubra e gerencie skills e plugins de agentes de IA para código." IsChecked="{Binding AgentSkillsEnabled}"/>
+      <s:ToggleCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Repositórios Git" Description="Mantenha seus clones git atualizados e limpe worktrees e branches que sobraram." IsChecked="{Binding GitRepositoriesEnabled}"/>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

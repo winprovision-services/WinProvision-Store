@@ -28,10 +28,24 @@ public sealed record AppSettings
 
     public InstallOptionsSettings InstallOptions { get; set; } = new();
 
+    public ExtensionSettings Extensions { get; set; } = new();
+
     /// <summary>
     /// Mantém no painel as operações bem-sucedidas. Desligado, elas somem após 5 segundos (padrão do UniGetUI).
     /// </summary>
     public bool KeepSuccessfulOperations { get; set; }
+}
+
+/// <summary>Extensões opcionais. Todas desligadas por padrão, como no UniGetUI; ligada, aparece na barra lateral.</summary>
+public sealed record ExtensionSettings
+{
+    public bool WindowsUpdate { get; set; }
+
+    public bool Drivers { get; set; }
+
+    public bool AgentSkills { get; set; }
+
+    public bool GitRepositories { get; set; }
 }
 
 /// <summary>O que das opções de instalação pode chegar à linha de comando. Desligado por padrão, como no UniGetUI.</summary>

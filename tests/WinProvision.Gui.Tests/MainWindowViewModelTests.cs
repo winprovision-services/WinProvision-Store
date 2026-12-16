@@ -23,12 +23,33 @@ public sealed class MainWindowViewModelTests
         var vm = new MainWindowViewModel(orchestrator);
 
         Assert.Equal(
-            ["Discover", "Updates", "Installed", "Bundles", "Provisioning", "WindowsUpdate", "Drivers", "AgentSkills", "GitRepositories", "Settings", "Managers", "History", "Lan", "Logs"],
+            ["Discover", "Updates", "Installed", "Bundles", "Provisioning", "Settings", "Managers", "History", "Lan", "Logs"],
             AllSections(vm).Select(item => item.Key).ToArray());
 
         Assert.Equal(
-            ["BLOCO-32", "BLOCO-33", "BLOCO-33", "BLOCO-34", "BLOCO-35", "BLOCO-63", "BLOCO-63", "BLOCO-64", "BLOCO-63", "BLOCO-36", "BLOCO-35", "BLOCO-38", "BLOCO-35", "BLOCO-35"],
+            ["BLOCO-32", "BLOCO-33", "BLOCO-33", "BLOCO-34", "BLOCO-35", "BLOCO-36", "BLOCO-35", "BLOCO-38", "BLOCO-35", "BLOCO-35"],
             AllSections(vm).Select(item => item.PlannedBlock).ToArray());
+    }
+
+    [Fact]
+    public void ExtensionsAreHiddenUntilEnabledAndKeepTheirOrder()
+    {
+        using var orchestrator = NewOrchestrator();
+        var vm = new MainWindowViewModel(orchestrator);
+        var main = vm.NavItems.Select(item => item.Key).ToArray();
+
+        vm.SetExtensions(new() { GitRepositories = true });
+        vm.SetExtensions(new() { GitRepositories = true, WindowsUpdate = true });
+
+        Assert.Equal([.. main, "WindowsUpdate", "GitRepositories"], vm.NavItems.Select(item => item.Key).ToArray());
+
+        vm.Navigate("WindowsUpdate");
+        vm.Navigate("Settings");
+        vm.SetExtensions(new());
+        vm.NavigateBackCommand.Execute(null);
+
+        Assert.Equal(main, vm.NavItems.Select(item => item.Key).ToArray());
+        Assert.Equal("Discover", vm.SelectedNav.Key);
     }
 
     [Fact]

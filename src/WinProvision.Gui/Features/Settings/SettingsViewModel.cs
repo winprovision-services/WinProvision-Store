@@ -116,6 +116,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(LocalFileNameText), nameof(SelectedMaxBackups), nameof(MaxBackupsCustomText),
         nameof(ProhibitElevation), nameof(CacheAdminOnce), nameof(CacheAdminPerBatch),
         nameof(AllowCustomArguments), nameof(AllowPrePostCommands),
+        nameof(WindowsUpdateEnabled), nameof(DriversEnabled), nameof(AgentSkillsEnabled), nameof(GitRepositoriesEnabled),
     ];
 
     /// <param name="settings">Preferências gerais (validadas na gravação).</param>
@@ -197,6 +198,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(WindowsUpdateEnabled) or nameof(DriversEnabled)
+            or nameof(AgentSkillsEnabled) or nameof(GitRepositoriesEnabled))
+            ExtensionsChanged?.Invoke(CurrentExtensions);
         if (_autoSave && e.PropertyName is { } name && PersistedProperties.Contains(name))
             PendingSave = SaveCoreAsync(CancellationToken.None);
     }
@@ -254,6 +258,31 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _lanEnabled;
+
+    // ── Extensões ─────────────────────────────────────────────────────────
+
+    [ObservableProperty]
+    private bool _windowsUpdateEnabled;
+
+    [ObservableProperty]
+    private bool _driversEnabled;
+
+    [ObservableProperty]
+    private bool _agentSkillsEnabled;
+
+    [ObservableProperty]
+    private bool _gitRepositoriesEnabled;
+
+    /// <summary>As extensões ligadas mudaram (chave, importação ou redefinição): a barra lateral acompanha.</summary>
+    public event Action<ExtensionSettings>? ExtensionsChanged;
+
+    private ExtensionSettings CurrentExtensions => new()
+    {
+        WindowsUpdate = WindowsUpdateEnabled,
+        Drivers = DriversEnabled,
+        AgentSkills = AgentSkillsEnabled,
+        GitRepositories = GitRepositoriesEnabled,
+    };
 
     // ── Operações ─────────────────────────────────────────────────────────
 
@@ -429,6 +458,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         AllowCustomArguments = settings.InstallOptions.AllowCustomArguments;
         AllowPrePostCommands = settings.InstallOptions.AllowPrePostCommands;
 
+        WindowsUpdateEnabled = settings.Extensions.WindowsUpdate;
+        DriversEnabled = settings.Extensions.Drivers;
+        AgentSkillsEnabled = settings.Extensions.AgentSkills;
+        GitRepositoriesEnabled = settings.Extensions.GitRepositories;
+
         AutoUpdateEnabled = settings.AutoUpdate.Enabled;
         AutoUpdateOnlyMarked = settings.AutoUpdate.OnlyMarked;
         AutoUpdateIntervalText = settings.AutoUpdate.IntervalHours.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -556,6 +590,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                     AllowCustomArguments = AllowCustomArguments,
                     AllowPrePostCommands = AllowPrePostCommands,
                 },
+                Extensions = CurrentExtensions,
                 AutoUpdate = baseline.AutoUpdate with
                 {
                     Enabled = AutoUpdateEnabled,

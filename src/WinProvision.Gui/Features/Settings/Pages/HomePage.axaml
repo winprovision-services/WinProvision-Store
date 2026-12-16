@@ -23,7 +23,7 @@
       <Border Height="16"/>
       <s:SettingsPageButton CornerRadius="8" Page="Managers" Icon="list_20_regular" Text="Preferências dos gerenciadores de pacotes" UnderText="Saúde, fontes e reparo do WinGet, Microsoft Store e Chocolatey"/>
       <Border Height="16"/>
-      <s:SettingsPageButton CornerRadius="8" Icon="apps_20_regular" Text="Extensões" UnderText="Ainda não disponível" IsEnabled="False"/>
+      <s:SettingsPageButton CornerRadius="8" Page="Extensions" Icon="apps_20_regular" Text="Extensões" UnderText="Ative recursos opcionais: Windows Update, Drivers, Agent Skills e Repositórios Git"/>
       <Border Height="16"/>
       <s:SettingsPageButton CornerRadius="8,8,0,0" Page="Internet" Icon="globe_20_regular" Text="Configurações de conexão com a Internet" UnderText="Proxy, rede local etc."/>
       <s:SettingsPageButton CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Page="Experimental" Icon="code_20_regular" Text="Configurações experimentais e opções de desenvolvedor" UnderText="Recursos beta e opções que não deveriam ser alteradas"/>

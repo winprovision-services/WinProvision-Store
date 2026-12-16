@@ -19,6 +19,7 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
     - `src/Vendor/Devolutions.AgentSkills/` ← `UniGetUI.AgentSkills` (Devolutions, MIT), sem alterações; ver `LICENSE` na pasta.
     - `src/Extensions/Extensions.AgentSkills/` ← `UniGetUI.Extensions.AgentSkills/`, com cabeçalho de atribuição; `Translations.cs` vem de `Languages/lang_pt_BR.json`.
     - Dependência nova: **YamlDotNet** (MIT — Copyright (c) Antoine Aubry e colaboradores).
+  - **Ativação de extensões (BLOCO-65)**: `Features/Settings/Pages/ExtensionsPage.axaml` e a barra lateral seguem `ExtensionsHomepage`/`AppExtensions` do UniGetUI.
 
   - **Arquivos portados (BLOCO-01)**, com cabeçalho de atribuição no topo de cada arquivo:
     - `src/WinProvision.Core/WindowsApi/WindowsInstallerLock.cs` ← `UniGetUI.PackageEngine.Managers.WinGet/Helpers/WindowsInstallerLock.cs`.

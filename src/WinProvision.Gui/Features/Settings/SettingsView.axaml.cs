@@ -102,6 +102,7 @@ public partial class SettingsView : UserControl
         "Scheduler" => new SchedulerPage(),
         "Backup" => new BackupPage(),
         "Internet" => new InternetPage(),
+        "Extensions" => new ExtensionsPage(),
         "Experimental" => new ExperimentalPage(),
         _ => new HomePage(),
     };
@@ -117,6 +118,7 @@ public partial class SettingsView : UserControl
         "Scheduler" => "Manutenção agendada",
         "Backup" => "Backup de pacotes",
         "Internet" => "Conexão com a Internet",
+        "Extensions" => "Extensões",
         "Experimental" => "Configurações experimentais",
         _ => "Configurações do WinProvision Store",
     };
