@@ -268,7 +268,8 @@ public partial class ManagersView : UserControl
 
         (string Name, string Url)[] known = id == ProviderIds.WinGet
             ? [("winget", "https://cdn.winget.microsoft.com/cache"), ("msstore", "https://storeedgefd.dsp.mp.microsoft.com/v9.0")]
-            : [("chocolatey", "https://community.chocolatey.org/api/v2/")];
+            : id == ProviderIds.Chocolatey ? [("chocolatey", "https://community.chocolatey.org/api/v2/")]
+            : [("PoshTestGallery", "https://www.poshtestgallery.com/api/v2")];
         var sourceName = new TextBox { PlaceholderText = "Nome da fonte" };
         var sourceUrl = new TextBox { PlaceholderText = "URL da fonte" };
         var choice = new ComboBox
@@ -373,6 +374,7 @@ public partial class ManagersView : UserControl
     {
         ProviderIds.WinGet => "collections_20_regular",
         ProviderIds.MicrosoftStore => "apps_20_regular",
+        ProviderIds.WindowsPowerShell or ProviderIds.PowerShell7 => "mcp/code_20_regular",
         _ => "archive_20_regular",
     };
 
@@ -381,6 +383,8 @@ public partial class ManagersView : UserControl
         ProviderIds.WinGet => "Gerenciador de pacotes oficial da Microsoft, com bibliotecas e programas conhecidos.",
         ProviderIds.MicrosoftStore => "Aplicativos da loja oficial do Windows.",
         ProviderIds.Chocolatey => "O gerenciador de pacotes clássico para Windows.",
+        ProviderIds.WindowsPowerShell => "Módulos e scripts da PowerShell Gallery para o Windows PowerShell 5.x.",
+        ProviderIds.PowerShell7 => "Módulos e scripts da PowerShell Gallery para o PowerShell 7.x.",
         _ => id,
     };
 }

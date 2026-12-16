@@ -3,6 +3,8 @@ using WinProvision.Contracts.Packages;
 using WinProvision.Contracts.Providers;
 using WinProvision.Providers.Chocolatey.Orchestrator;
 using WinProvision.Providers.MicrosoftStore.Orchestrator;
+using WinProvision.Providers.PowerShell.Orchestrator;
+using WinProvision.Providers.PowerShell7.Orchestrator;
 using WinProvision.Providers.WinGet.Orchestrator;
 
 namespace WinProvision.Orchestration;
@@ -32,7 +34,9 @@ public sealed class EngineManagement(
     ProviderRegistry registry,
     Lazy<WinGetOrchestrator> winGet,
     Lazy<StoreOrchestrator> store,
-    Lazy<ChocolateyOrchestrator> chocolatey) : IEngineManagement
+    Lazy<ChocolateyOrchestrator> chocolatey,
+    Lazy<WindowsPowerShellOrchestrator> windowsPowerShell,
+    Lazy<PowerShell7Orchestrator> powerShell7) : IEngineManagement
 {
     private readonly ProviderRegistry _registry = registry ?? throw new ArgumentNullException(nameof(registry));
 
@@ -54,6 +58,8 @@ public sealed class EngineManagement(
             ProviderIds.WinGet => winGet.Value.ProvisionAsync(progress, cancellationToken),
             ProviderIds.MicrosoftStore => store.Value.ProvisionAsync(progress, cancellationToken),
             ProviderIds.Chocolatey => chocolatey.Value.ProvisionAsync(progress, cancellationToken),
+            ProviderIds.WindowsPowerShell => windowsPowerShell.Value.ProvisionAsync(progress, cancellationToken),
+            ProviderIds.PowerShell7 => powerShell7.Value.ProvisionAsync(progress, cancellationToken),
             _ => Task.FromResult(OperationResult.Fail(
                 OperationErrorCode.ProviderUnavailable,
                 $"Provedor '{providerId}' não possui reparo.")),

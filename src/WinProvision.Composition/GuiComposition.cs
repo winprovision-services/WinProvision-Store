@@ -35,6 +35,18 @@ using WinProvision.Providers.Provisioning.AppxCleanup;
 using WinProvision.Providers.Provisioning.Office;
 using WinProvision.Providers.Provisioning.Orchestrator;
 using WinProvision.Providers.Provisioning.SystemTweaks;
+using WinProvision.Providers.PowerShell.Interop;
+using WinProvision.Providers.PowerShell.Bootstrap;
+using WinProvision.Providers.PowerShell.Catalog;
+using WinProvision.Providers.PowerShell.Inventory;
+using WinProvision.Providers.PowerShell.Installer;
+using WinProvision.Providers.PowerShell.Orchestrator;
+using WinProvision.Providers.PowerShell7.Interop;
+using WinProvision.Providers.PowerShell7.Bootstrap;
+using WinProvision.Providers.PowerShell7.Catalog;
+using WinProvision.Providers.PowerShell7.Inventory;
+using WinProvision.Providers.PowerShell7.Installer;
+using WinProvision.Providers.PowerShell7.Orchestrator;
 using WinProvision.Providers.WinGet.Bootstrap;
 using WinProvision.Providers.WinGet.Catalog;
 using WinProvision.Providers.WinGet.Installer;
@@ -134,14 +146,34 @@ public static class GuiComposition
             new ChocolateyInventory(chocoClient),
             new ChocolateyInstaller(chocoClient, elevation)));
 
+        // PowerShell 5.x e 7.x
+        var galleryHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+        var gallery = new NuGetLiteClient(galleryHttp);
+        var winPsHost = new WindowsPowerShellHost(logHub.Manager(LogSources.WindowsPowerShell, processRunner));
+        var windowsPowerShell = new Lazy<WindowsPowerShellOrchestrator>(() => new WindowsPowerShellOrchestrator(
+            new WindowsPowerShellBootstrap(winPsHost, environment, galleryHttp),
+            winPsHost,
+            new WindowsPowerShellCatalog(winPsHost, gallery),
+            new WindowsPowerShellInventory(winPsHost, gallery),
+            new WindowsPowerShellInstaller(winPsHost, elevation)));
+        var pwshHost = new PowerShell7Host(logHub.Manager(LogSources.PowerShell7, processRunner));
+        var powerShell7 = new Lazy<PowerShell7Orchestrator>(() => new PowerShell7Orchestrator(
+            new PowerShell7Bootstrap(pwshHost, environment, downloads, PowerShell7Package.Official),
+            pwshHost,
+            new PowerShell7Catalog(pwshHost, gallery),
+            new PowerShell7Inventory(pwshHost, gallery),
+            new PowerShell7Installer(pwshHost, elevation)));
+
         var registry = new ProviderRegistry();
         registry.Register(ProviderIds.WinGet, () => winGet.Value);
         registry.Register(ProviderIds.MicrosoftStore, () => store.Value);
         registry.Register(ProviderIds.Chocolatey, () => chocolatey.Value);
+        registry.Register(ProviderIds.WindowsPowerShell, () => windowsPowerShell.Value);
+        registry.Register(ProviderIds.PowerShell7, () => powerShell7.Value);
 
         var packages = new MultiProviderOrchestrator(
             registry, new OperationHistory(filePath: Path.Combine(userData, "operation-history.json")));
-        var engines = new EngineManagement(registry, winGet, store, chocolatey);
+        var engines = new EngineManagement(registry, winGet, store, chocolatey, windowsPowerShell, powerShell7);
 
         var provisioning = new ProvisioningOrchestrator(
             new SystemTweakEngine(registryService),

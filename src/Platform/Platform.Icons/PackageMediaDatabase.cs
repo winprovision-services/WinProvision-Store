@@ -94,6 +94,8 @@ public static class PackageMediaDatabase
             "choco" => ("Chocolatey", packageId
                 .Replace(".install", "", StringComparison.OrdinalIgnoreCase)
                 .Replace(".portable", "", StringComparison.OrdinalIgnoreCase)),
+            "winps" => ("PowerShell", packageId),
+            "pwsh" => ("PowerShell7", packageId),
             _ => (providerId, packageId),
         };
 

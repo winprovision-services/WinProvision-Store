@@ -296,7 +296,7 @@ internal static class ProvisioningRouting
     };
 
     /// <summary>The profile's package vocabulary. The host maps these names to canonical providers.</summary>
-    public static bool IsKnownProfileProvider(string? value) => value is "winget" or "choco" or "msstore";
+    public static bool IsKnownProfileProvider(string? value) => value is "winget" or "choco" or "msstore" or "winps" or "pwsh";
 
     public static RoutedProfile Route(ProvisioningProfile profile, ExecutionPhase phase)
     {

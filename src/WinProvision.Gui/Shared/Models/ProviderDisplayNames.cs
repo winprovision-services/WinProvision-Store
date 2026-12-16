@@ -11,6 +11,8 @@ public static class ProviderDisplayNames
         ProviderIds.WinGet => "WinGet",
         ProviderIds.MicrosoftStore => "Microsoft Store",
         ProviderIds.Chocolatey => "Chocolatey",
+        ProviderIds.WindowsPowerShell => "PowerShell 5.x",
+        ProviderIds.PowerShell7 => "PowerShell 7.x",
         _ => providerId,
     };
 }

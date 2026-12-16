@@ -7,7 +7,7 @@ public static class CliHelp
         winprovision — gerenciador de pacotes e provisionamento (winget / store.exe / Chocolatey)
 
         Pacotes:
-          winprovision search <consulta> [--source winget|msstore|choco|all] [--exact] [--limit <n>] [--json]
+          winprovision search <consulta> [--source winget|msstore|choco|winps|pwsh|all] [--exact] [--limit <n>] [--json]
           winprovision show <id> [--source <src>] [--versions] [--json]
           winprovision list [--source <src>] [--query <filtro>] [--json]          (alias: installed)
           winprovision updates [--source <src>] [--json]
@@ -17,10 +17,10 @@ public static class CliHelp
           winprovision uninstall <id> [--source <src>] [--scope user|machine] [--silent] [--json]
 
         Fontes e bundles:
-          winprovision source list [--provider winget|choco] [--json]
-          winprovision source add --name <nome> --url <url> [--provider winget|choco]
-          winprovision source remove --name <nome> [--provider winget|choco]
-          winprovision source reset [--provider winget|choco] [--force]
+          winprovision source list [--provider winget|choco|winps|pwsh] [--json]
+          winprovision source add --name <nome> --url <url> [--provider winget|choco|winps|pwsh]
+          winprovision source remove --name <nome> [--provider winget|choco|winps|pwsh]
+          winprovision source reset [--provider winget|choco|winps|pwsh] [--force]
           winprovision export <caminho.json|.ubundle> [--source <src>] [--include-versions]
           winprovision import <caminho.json|.ubundle> [--ignore-unavailable] [--ignore-versions]
 
@@ -59,10 +59,10 @@ public static class CliHelp
         Diagnóstico e motores:
           winprovision doctor [--json]
           winprovision logs list [--json]
-          winprovision logs tail [--source app|interactive|setup-complete|first-logon|scheduler|winget|msstore|chocolatey|download] [--level debug|info|warning|error] [--lines <n>] [--json]
+          winprovision logs tail [--source app|interactive|setup-complete|first-logon|scheduler|winget|msstore|chocolatey|winps|pwsh|download] [--level debug|info|warning|error] [--lines <n>] [--json]
           winprovision logs clear [--source <log>]
           winprovision logs export <caminho.zip> [--json]
-          winprovision bootstrap [all|winget|msstore|choco|tools] [--force]
+          winprovision bootstrap [all|winget|msstore|choco|winps|pwsh|tools] [--force]
           winprovision error <código-hex-ou-decimal>
           winprovision apply <perfil.json> --phase setup-complete|first-logon|interactive [--continue-on-error] [--json]
 

@@ -18,6 +18,8 @@ public sealed class ProfilePackageApplier(MultiProviderOrchestrator packages) : 
         "winget" => ProviderIds.WinGet,
         "msstore" => ProviderIds.MicrosoftStore,
         "choco" => ProviderIds.Chocolatey,
+        "winps" => ProviderIds.WindowsPowerShell,
+        "pwsh" => ProviderIds.PowerShell7,
         _ => null,
     };
 

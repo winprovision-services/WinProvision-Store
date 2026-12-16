@@ -2,6 +2,8 @@ using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Providers;
 using WinProvision.Providers.Chocolatey.Orchestrator;
 using WinProvision.Providers.MicrosoftStore.Orchestrator;
+using WinProvision.Providers.PowerShell.Orchestrator;
+using WinProvision.Providers.PowerShell7.Orchestrator;
 using WinProvision.Providers.WinGet.Orchestrator;
 
 namespace WinProvision.Orchestration;
@@ -12,6 +14,8 @@ public static class ProviderIds
     public const string WinGet = WinGetOrchestrator.Id;
     public const string MicrosoftStore = StoreOrchestrator.Id;
     public const string Chocolatey = ChocolateyOrchestrator.Id;
+    public const string WindowsPowerShell = WindowsPowerShellOrchestrator.Id;
+    public const string PowerShell7 = PowerShell7Orchestrator.Id;
 }
 
 /// <summary>

@@ -27,6 +27,16 @@ public static class BundleInstallScript
             case "chocolatey":
                 command.Append("choco.exe install \"").Append(row.Id).Append("\" -y");
                 break;
+            case "winps" or "pwsh":
+                // Id e versão já passaram por IsSafeValue; o script do módulo roda na edição correspondente.
+                command.Append(row.Identity.ProviderId == "pwsh" ? "pwsh.exe" : "powershell.exe")
+                    .Append(" -NoProfile -Command ")
+                    .Append(row.Identity.ProviderId == "pwsh" ? "Install-PSResource -TrustRepository -AcceptLicense" : "Install-Module -Force")
+                    .Append(" -Name '").Append(row.Id).Append('\'')
+                    .Append(options.Scope == PackageScope.Machine ? " -Scope AllUsers" : " -Scope CurrentUser");
+                if (options.Version is { Length: > 0 } moduleVersion)
+                    command.Append(row.Identity.ProviderId == "pwsh" ? " -Version '" : " -RequiredVersion '").Append(moduleVersion).Append('\'');
+                return command.ToString();
             case "winget" or "msstore":
                 command.Append("winget.exe install --id \"").Append(row.Id).Append("\" --exact --source ")
                     .Append(row.Identity.ProviderId)

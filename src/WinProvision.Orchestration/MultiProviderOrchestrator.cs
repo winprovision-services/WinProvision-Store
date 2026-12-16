@@ -63,7 +63,7 @@ public sealed class MultiProviderOrchestrator : IDisposable
             cancellationToken);
 
     /// <summary>Ordem de relevância da busca; provedores fora da lista vêm depois.</summary>
-    private static readonly string[] SearchPriority = [ProviderIds.WinGet, ProviderIds.MicrosoftStore, ProviderIds.Chocolatey];
+    private static readonly string[] SearchPriority = [ProviderIds.WinGet, ProviderIds.MicrosoftStore, ProviderIds.Chocolatey, ProviderIds.PowerShell7, ProviderIds.WindowsPowerShell];
 
     /// <summary>
     /// Busca um provedor por vez, na ordem de relevância, cada um com o próprio timeout. Entrega o resultado de cada

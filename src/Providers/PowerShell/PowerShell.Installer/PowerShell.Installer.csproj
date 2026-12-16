@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>WinProvision.Providers.PowerShell.Installer</AssemblyName>
+    <RootNamespace>WinProvision.Providers.PowerShell.Installer</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\WinProvision.Contracts\WinProvision.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\WinProvision.Core\WinProvision.Core.csproj" />
+    <ProjectReference Include="..\..\..\WinProvision.Engine.Base\WinProvision.Engine.Base.csproj" />
+    <ProjectReference Include="..\PowerShell.Interop\PowerShell.Interop.csproj" />
+  </ItemGroup>
+</Project>

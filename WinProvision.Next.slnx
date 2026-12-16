@@ -42,6 +42,22 @@
     <Project Path="src/Providers/Chocolatey/Chocolatey.Installer/Chocolatey.Installer.csproj" />
     <Project Path="src/Providers/Chocolatey/Chocolatey.Orchestrator/Chocolatey.Orchestrator.csproj" />
   </Folder>
+  <Folder Name="/src/Providers/PowerShell/">
+    <Project Path="src/Providers/PowerShell/PowerShell.Interop/PowerShell.Interop.csproj" />
+    <Project Path="src/Providers/PowerShell/PowerShell.Bootstrap/PowerShell.Bootstrap.csproj" />
+    <Project Path="src/Providers/PowerShell/PowerShell.Catalog/PowerShell.Catalog.csproj" />
+    <Project Path="src/Providers/PowerShell/PowerShell.Inventory/PowerShell.Inventory.csproj" />
+    <Project Path="src/Providers/PowerShell/PowerShell.Installer/PowerShell.Installer.csproj" />
+    <Project Path="src/Providers/PowerShell/PowerShell.Orchestrator/PowerShell.Orchestrator.csproj" />
+  </Folder>
+  <Folder Name="/src/Providers/PowerShell7/">
+    <Project Path="src/Providers/PowerShell7/PowerShell7.Interop/PowerShell7.Interop.csproj" />
+    <Project Path="src/Providers/PowerShell7/PowerShell7.Bootstrap/PowerShell7.Bootstrap.csproj" />
+    <Project Path="src/Providers/PowerShell7/PowerShell7.Catalog/PowerShell7.Catalog.csproj" />
+    <Project Path="src/Providers/PowerShell7/PowerShell7.Inventory/PowerShell7.Inventory.csproj" />
+    <Project Path="src/Providers/PowerShell7/PowerShell7.Installer/PowerShell7.Installer.csproj" />
+    <Project Path="src/Providers/PowerShell7/PowerShell7.Orchestrator/PowerShell7.Orchestrator.csproj" />
+  </Folder>
   <Folder Name="/src/Providers/Provisioning/">
     <Project Path="src/Providers/Provisioning/Provisioning.SystemTweaks/Provisioning.SystemTweaks.csproj" />
     <Project Path="src/Providers/Provisioning/Provisioning.AppxCleanup/Provisioning.AppxCleanup.csproj" />

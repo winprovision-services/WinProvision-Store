@@ -69,6 +69,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         new("winget", "WinGet"),
         new("msstore", "Microsoft Store"),
         new("choco", "Chocolatey"),
+        new("winps", "PowerShell 5.x"),
+        new("pwsh", "PowerShell 7.x"),
     ];
 
     private static readonly SettingsChoice[] ScopeChoices =

@@ -93,6 +93,8 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
         "winget" => ProviderIds.WinGet,
         "msstore" => ProviderIds.MicrosoftStore,
         "choco" or "chocolatey" => ProviderIds.Chocolatey,
+        "winps" => ProviderIds.WindowsPowerShell,
+        "pwsh" => ProviderIds.PowerShell7,
         _ => null,
     };
 
@@ -458,10 +460,12 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
         var force = cli.Has("force");
         var engines = target switch
         {
-            "all" => new[] { ProviderIds.WinGet, ProviderIds.MicrosoftStore, ProviderIds.Chocolatey },
+            "all" => new[] { ProviderIds.WinGet, ProviderIds.MicrosoftStore, ProviderIds.Chocolatey, ProviderIds.WindowsPowerShell, ProviderIds.PowerShell7 },
             "winget" => new[] { ProviderIds.WinGet },
             "msstore" => new[] { ProviderIds.MicrosoftStore },
             "choco" => new[] { ProviderIds.Chocolatey },
+            "winps" => new[] { ProviderIds.WindowsPowerShell },
+            "pwsh" => new[] { ProviderIds.PowerShell7 },
             _ => Array.Empty<string>(),
         };
 

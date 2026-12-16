@@ -97,6 +97,8 @@ public static class PackageBundleCodec
             "winget" or "windows package manager" => "winget",
             "chocolatey" or "choco" => "chocolatey",
             "msstore" or "microsoft store" or "store" => "msstore",
+            "winps" or "powershell" => "winps",
+            "pwsh" or "powershell7" => "pwsh",
             _ => null
         };
     }
@@ -302,6 +304,8 @@ public static class PackageBundleCodec
         "winget" => "WinGet",
         "chocolatey" => "Chocolatey",
         "msstore" => "Microsoft Store",
+        "winps" => "PowerShell",
+        "pwsh" => "PowerShell7",
         _ => providerId
     };
 

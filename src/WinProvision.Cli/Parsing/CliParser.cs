@@ -78,11 +78,11 @@ public static class CliParser
 
     private static readonly string[] LogLevelValues = ["debug", "info", "warning", "error"];
     private static readonly string[] LogActions = ["list", "tail", "clear", "export"];
-    private static readonly string[] SourceValues = ["winget", "msstore", "choco", "all"];
-    private static readonly string[] SourceManagementValues = ["winget", "choco"];
+    private static readonly string[] SourceValues = ["winget", "msstore", "choco", "winps", "pwsh", "all"];
+    private static readonly string[] SourceManagementValues = ["winget", "choco", "winps", "pwsh"];
     private static readonly string[] ScopeValues = ["user", "machine"];
     private static readonly string[] PhaseValues = ["setup-complete", "first-logon", "interactive"];
-    private static readonly string[] BootstrapTargets = ["all", "winget", "msstore", "choco", "tools"];
+    private static readonly string[] BootstrapTargets = ["all", "winget", "msstore", "choco", "winps", "pwsh", "tools"];
     private static readonly string[] SourceActions = ["list", "add", "remove", "reset"];
     private static readonly string[] LocalBackupActions = ["push", "list", "status"];
     private static readonly string[] GistBackupActions = ["login", "logout", "push", "pull", "list", "status"];
@@ -407,7 +407,7 @@ public static class CliParser
             throw new CliUsageException("'apply' exige --phase setup-complete, first-logon ou interactive.");
 
         if (verb is "install" or "uninstall" && source is "all")
-            throw new CliUsageException($"'{verb}' exige uma fonte específica: winget, msstore ou choco.");
+            throw new CliUsageException($"'{verb}' exige uma fonte específica: winget, msstore, choco, winps ou pwsh.");
     }
 
     private static void ValidateLogsAction(string action, Dictionary<string, string?> options)

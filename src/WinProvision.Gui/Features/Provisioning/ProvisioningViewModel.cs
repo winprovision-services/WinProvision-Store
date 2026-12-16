@@ -49,7 +49,7 @@ public sealed partial class ProvisioningViewModel : ObservableObject
     public const long MaxProfileBytes = 1024 * 1024;
 
     // Vocabulário do perfil (mesmo de ProvisioningRouting, que é interno ao domínio de provisionamento).
-    private static readonly string[] KnownProfileProviders = ["winget", "msstore", "choco"];
+    private static readonly string[] KnownProfileProviders = ["winget", "msstore", "choco", "winps", "pwsh"];
 
     private readonly ProfileRunner _runner;
     private ProvisioningProfile? _current;

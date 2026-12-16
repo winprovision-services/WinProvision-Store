@@ -208,3 +208,13 @@ Portado/adaptado de UniGetUI (https://github.com/Devolutions/UniGetUI), Copyrigh
 Portado de UniGetUI (MIT, Copyright (c) 2025 Martí Climent): `GitHubAuthService`, `GHAuthApiRunner`,
 `GitHubApiClient`, `GitHubCloudBackupService`, `LocalBackupManager`, `BackupViewModel` e `Backup.axaml`, em
 `src/Platform/Platform.CloudBackup` e na página Backup de pacotes da GUI. Licença MIT reproduzida acima.
+
+## BLOCO-60 — PowerShell 5.x e 7.x
+
+Portado/adaptado de UniGetUI (https://github.com/Devolutions/UniGetUI), Copyright (c) 2025 Martí Climent, licença MIT:
+
+- `PowerShell.PrepareProcessEnvironment` e `WindowsPowerShellModulePath` → `Providers/PowerShell/PowerShell.Interop`
+- `PowerShellGetDependency` (versões e hashes fixados) → `Providers/PowerShell/PowerShell.Bootstrap`
+- `PowerShell7.InstalledListingCommand` e os `*PkgOperationHelper` → `Inventory` e `Installer` das duas edições
+
+O instalador do PowerShell 7.6.11 (MIT, Microsoft) é baixado do GitHub oficial e verificado por SHA-256; não é redistribuído.
