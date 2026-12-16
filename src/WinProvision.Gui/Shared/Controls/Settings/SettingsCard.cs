@@ -117,6 +117,17 @@ public class SettingsCard : UserControl
         }
     }
 
+    /// <summary>Nome do ícone Microsoft Fluent (sem extensão) em Assets/Icons/fluent/mcp.</summary>
+    public string Icon
+    {
+        set => HeaderIcon = new SvgIcon
+        {
+            Path = $"avares://WinProvision.Gui/Assets/Icons/fluent/mcp/{value}.svg",
+            Width = 24,
+            Height = 24,
+        };
+    }
+
     public bool IsClickEnabled
     {
         get => _isClickEnabled;

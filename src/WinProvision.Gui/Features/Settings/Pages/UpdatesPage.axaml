@@ -22,7 +22,7 @@
     <s:ToggleCard Text="Avisar quando o endereço do instalador mudar (somente WinGet)" Unavailable="True"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Configurações relacionadas">
-    <s:SettingsPageButton Page="Operations" Icon="archive_20_regular" Text="Preferências de operações de pacotes" UnderText="Como o WinProvision Store instala, atualiza e desinstala pacotes"/>
-    <s:SettingsPageButton Page="Administrator" Icon="shield_20_regular" Text="Direitos de administrador e outras configurações perigosas" UnderText="Reduza os avisos do UAC, eleve instalações por padrão, libere recursos perigosos etc."/>
+    <s:SettingsPageButton Page="Operations" Text="Preferências de operações de pacotes" UnderText="Como o WinProvision Store instala, atualiza e desinstala pacotes"/>
+    <s:SettingsPageButton Page="Administrator" Text="Direitos de administrador e outras configurações perigosas" UnderText="Reduza os avisos do UAC, eleve instalações por padrão, libere recursos perigosos etc."/>
   </s:SettingsSection>
 </s:SettingsLayout>

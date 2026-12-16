@@ -8,12 +8,12 @@
                   Title="Extensões">
   <TextBlock Text="Cada extensão ativada aparece no menu Mais. Clique com o botão direito na barra lateral para fixá-la nela." TextWrapping="Wrap" Opacity="0.7" Margin="44,24,4,12"/>
   <s:SettingsSection>
-    <s:ToggleCard Text="Windows Update" Description="Busca e instala atualizações do sistema oferecidas pela Microsoft." IsChecked="{Binding WindowsUpdateEnabled}"/>
-    <s:ToggleCard Text="Drivers" Description="Busca e instala atualizações de drivers oferecidas pelo Windows Update." IsChecked="{Binding DriversEnabled}"/>
-    <s:ToggleCard Text="Agent Skills" Description="Descubra e gerencie skills e plugins de agentes de IA para código." IsChecked="{Binding AgentSkillsEnabled}"/>
-    <s:ToggleCard Text="Repositórios Git" Description="Mantenha seus clones git atualizados e limpe worktrees e branches que sobraram." IsChecked="{Binding GitRepositoriesEnabled}"/>
-    <s:ToggleCard Text="Provisionamento" Description="Aplique perfis que instalam pacotes e configuram o computador." IsChecked="{Binding ProvisioningEnabled}"/>
-    <s:ToggleCard Text="LAN" Description="Envie e receba instaladores entre computadores da rede local." IsChecked="{Binding LanExtensionEnabled}"/>
-    <s:ToggleCard Text="Office" Description="Instale o Microsoft Office, baixe para uso offline ou exporte o configuration.xml." IsChecked="{Binding OfficeExtensionEnabled}"/>
+    <s:ToggleCard Icon="arrow_sync_20_regular" Text="Windows Update" Description="Busca e instala atualizações do sistema oferecidas pela Microsoft." IsChecked="{Binding WindowsUpdateEnabled}"/>
+    <s:ToggleCard Icon="settings_20_regular" Text="Drivers" Description="Busca e instala atualizações de drivers oferecidas pelo Windows Update." IsChecked="{Binding DriversEnabled}"/>
+    <s:ToggleCard Icon="code_20_regular" Text="Agent Skills" Description="Descubra e gerencie skills e plugins de agentes de IA para código." IsChecked="{Binding AgentSkillsEnabled}"/>
+    <s:ToggleCard Icon="archive_20_regular" Text="Repositórios Git" Description="Mantenha seus clones git atualizados e limpe worktrees e branches que sobraram." IsChecked="{Binding GitRepositoriesEnabled}"/>
+    <s:ToggleCard Icon="apps_20_regular" Text="Provisionamento" Description="Aplique perfis que instalam pacotes e configuram o computador." IsChecked="{Binding ProvisioningEnabled}"/>
+    <s:ToggleCard Icon="link_20_regular" Text="LAN" Description="Envie e receba instaladores entre computadores da rede local." IsChecked="{Binding LanExtensionEnabled}"/>
+    <s:ToggleCard Icon="document_20_regular" Text="Office" Description="Instale o Microsoft Office, baixe para uso offline ou exporte o configuration.xml." IsChecked="{Binding OfficeExtensionEnabled}"/>
   </s:SettingsSection>
 </s:SettingsLayout>

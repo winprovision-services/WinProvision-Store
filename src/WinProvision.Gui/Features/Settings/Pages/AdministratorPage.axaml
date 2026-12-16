@@ -7,35 +7,42 @@
              x:DataType="vm:SettingsViewModel"
                   Title="Direitos de administrador">
   <Border Classes="warning-banner" CornerRadius="8" Padding="12,10">
-    <StackPanel Spacing="6">
-      <TextBlock Text="Atenção: estas configurações podem causar problemas" FontWeight="SemiBold" TextWrapping="Wrap"/>
-      <TextBlock Text="Altere-as apenas se souber o que está fazendo. Elas podem expor o computador a pacotes maliciosos ou quebrar instalações." TextWrapping="Wrap"/>
-    </StackPanel>
+    <Grid ColumnDefinitions="Auto,*">
+      <Border Width="26" Height="26" CornerRadius="13" Background="{DynamicResource WarningBannerIconBackground}"
+              VerticalAlignment="Top" Margin="0,1,12,0">
+        <TextBlock Text="!" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <StackPanel Grid.Column="1">
+        <TextBlock Text="Atenção: estas configurações podem causar problemas" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"/>
+        <TextBlock Text="Elas podem expor o computador a pacotes maliciosos ou quebrar instalações." FontSize="14" TextWrapping="Wrap"
+                   Foreground="{DynamicResource WarningBannerSubtext}" Margin="0,0,0,6"/>
+        <TextBlock Text="Altere-as apenas se souber o que está fazendo." FontSize="14" TextWrapping="Wrap"
+                   Foreground="{DynamicResource WarningBannerSubtext}"/>
+      </StackPanel>
+    </Grid>
   </Border>
   <s:SettingsSection Title="Como as operações pedem direitos de administrador">
     <s:ToggleCard Text="Pedir privilégios de administrador uma vez para cada lote de operações"
                   Description="A permissão expira 5 minutos após a última operação. Enquanto vale, o aplicativo e os processos que ele inicia elevam sem novo aviso."
                   IsEnabled="{Binding IsElevationAllowed}" IsChecked="{Binding CacheAdminPerBatch}"/>
     <s:ToggleCard Text="Pedir privilégios de administrador apenas uma vez"
-                  Description="Vale até fechar o aplicativo. Menos seguro: qualquer processo iniciado por ele eleva sem novo aviso."
+                  WarningText="Vale até fechar o aplicativo. Menos seguro: qualquer processo iniciado por ele eleva sem novo aviso."
                   IsEnabled="{Binding IsElevationAllowed}" IsChecked="{Binding CacheAdminOnce}"/>
   </s:SettingsSection>
+  <Button Margin="40,8,40,0" HorizontalAlignment="Left" Classes="secondary-action" Content="Encerrar a permissão guardada agora"
+          Command="{Binding ReleaseElevationCacheCommand}"/>
   <s:SettingsSection>
     <s:ToggleCard Text="Proibir qualquer tipo de elevação pelo WinProvision Store"
-                  Description="Operações que exigem administrador falham em vez de pedir permissão."
+                  WarningText="Operações que exigem administrador falham em vez de pedir permissão."
                   IsChecked="{Binding ProhibitElevation}"/>
-    <s:ToggleCard Text="Permitir argumentos personalizados de linha de comando"
-                  Description="Argumentos das opções de instalação vão direto ao gerenciador. Ligue só se você confia em todas as opções salvas."
-                  IsChecked="{Binding AllowCustomArguments}"/>
-    <s:ToggleCard Text="Permitir comandos antes e depois das operações"
-                  Description="Executa os comandos definidos nas opções de instalação."
-                  IsChecked="{Binding AllowPrePostCommands}"/>
-    <Button Margin="0,8,0,0" HorizontalAlignment="Left" Content="Encerrar a permissão guardada agora"
-            Command="{Binding ReleaseElevationCacheCommand}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Restrições às operações de pacotes">
-    <s:ToggleCard Text="Permitir argumentos de linha de comando personalizados" Unavailable="True"/>
-    <s:ToggleCard Text="Ignorar comandos de pré e pós-instalação ao importar pacotes de uma coleção" Unavailable="True"/>
+    <s:ToggleCard Text="Permitir argumentos personalizados de linha de comando"
+                  WarningText="Argumentos das opções de instalação vão direto ao gerenciador. Ligue só se você confia em todas as opções salvas."
+                  IsChecked="{Binding AllowCustomArguments}"/>
+    <s:ToggleCard Text="Permitir comandos antes e depois das operações"
+                  WarningText="Os comandos das opções de instalação são executados e podem causar danos se usados sem cuidado."
+                  IsChecked="{Binding AllowPrePostCommands}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Restrições aos gerenciadores de pacotes">
     <s:ToggleCard Text="Permitir alterar os caminhos dos executáveis dos gerenciadores" Unavailable="True"/>

@@ -35,6 +35,16 @@ public sealed class SettingsSection : StackPanel
         Children.CollectionChanged += OnChildrenChanged;
     }
 
+    /// <summary>Destaca o título (seções que dividem a página, como no backup).</summary>
+    public bool IsMajor
+    {
+        set
+        {
+            if (value && _title is not null)
+                _title.FontSize = 16;
+        }
+    }
+
     public string Title
     {
         get => _title?.Text ?? string.Empty;

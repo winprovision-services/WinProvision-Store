@@ -9,6 +9,7 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Media;
 
 namespace WinProvision.Gui.Shared.Controls.Settings;
 
@@ -34,17 +35,6 @@ public sealed class SettingsPageButton : SettingsCard
     public string Text { set => Header = value; }
 
     public string UnderText { set => Description = value; }
-
-    /// <summary>Nome do ícone Microsoft Fluent (sem extensão) em Assets/Icons/fluent/mcp.</summary>
-    public string Icon
-    {
-        set => HeaderIcon = new SvgIcon
-        {
-            Path = $"avares://WinProvision.Gui/Assets/Icons/fluent/mcp/{value}.svg",
-            Width = 24,
-            Height = 24,
-        };
-    }
 }
 
 /// <summary>Cartão com chave liga/desliga e rótulo de estado à esquerda dela.</summary>
@@ -56,8 +46,12 @@ public sealed class ToggleCard : SettingsCard
     private readonly ToggleSwitch _toggle = new() { OnContent = null, OffContent = null, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _state = new() { Text = "Desativado", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
 
+    private readonly TextBlock _title = new() { FontSize = 14, TextWrapping = TextWrapping.Wrap, Opacity = 0.7 };
+    private readonly TextBlock _warning = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap, IsVisible = false, Classes = { "setting-warning-text" } };
+
     public ToggleCard()
     {
+        Header = new StackPanel { Spacing = 4, Children = { _title, _warning } };
         RightAlignWrappedContent = true;
         Content = new StackPanel
         {
@@ -68,8 +62,19 @@ public sealed class ToggleCard : SettingsCard
         _toggle.IsCheckedChanged += (_, _) =>
         {
             _state.Text = _toggle.IsChecked == true ? "Ativado" : "Desativado";
-            if (_toggle.IsChecked is { } value && value != IsChecked)
+            _title.Opacity = _toggle.IsChecked == true ? 1 : 0.7;
+            if (_toggle.IsChecked is not { } value || value == IsChecked)
+                return;
+
+            if (Command is not { } command)
+            {
                 SetCurrentValue(IsCheckedProperty, value);
+                return;
+            }
+
+            // Com comando, quem grava é o ViewModel; a chave só acompanha o valor vinculado.
+            if (command.CanExecute(CommandParameter))
+                command.Execute(CommandParameter);
         };
     }
 
@@ -83,8 +88,20 @@ public sealed class ToggleCard : SettingsCard
     {
         set
         {
-            Header = value;
+            _title.Text = value;
+            AutomationProperties.SetName(this, value);
             AutomationProperties.SetName(_toggle, value);
+        }
+    }
+
+    /// <summary>Aviso em âmbar abaixo do título, para opções com consequência.</summary>
+    public string WarningText
+    {
+        set
+        {
+            _warning.Text = value;
+            _warning.IsVisible = value.Length > 0;
+            AutomationProperties.SetHelpText(_toggle, value);
         }
     }
 
@@ -178,7 +195,7 @@ public sealed class TextCard : SettingsCard
     public static readonly StyledProperty<string?> ValueProperty =
         AvaloniaProperty.Register<TextCard, string?>(nameof(Value), defaultBindingMode: BindingMode.TwoWay);
 
-    private readonly TextBox _box = new() { MinWidth = 280 };
+    private readonly TextBox _box = new() { MinWidth = 200, MaxWidth = 300, Classes = { "search-field-standalone" } };
 
     public TextCard()
     {
@@ -236,7 +253,7 @@ public sealed class TextCard : SettingsCard
 /// <summary>Cartão com um botão de ação.</summary>
 public sealed class ButtonCard : SettingsCard
 {
-    private readonly Button _button = new() { MinWidth = 200, HorizontalContentAlignment = HorizontalAlignment.Center };
+    private readonly Button _button = new() { MinWidth = 200, HorizontalContentAlignment = HorizontalAlignment.Center, Classes = { "secondary-action" } };
 
     public ButtonCard()
     {

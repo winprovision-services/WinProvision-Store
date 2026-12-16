@@ -10,11 +10,8 @@
     <s:ComboCard Text="Idioma de exibição do WinProvision Store:" UnavailableValue="Português (Brasil)"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Atualizador do WinProvision Store">
-    <s:SettingsCard Header="Atualizar o WinProvision Store automaticamente" Description="{Binding SelfUpdateTask.StatusText}">
-      <s:SettingsCard.Content>
-        <ToggleSwitch IsChecked="{Binding SelfUpdateTask.Enabled, Mode=OneWay}" Command="{Binding SelfUpdateTask.ToggleCommand}" OnContent="Ativado" OffContent="Desativado"/>
-      </s:SettingsCard.Content>
-    </s:SettingsCard>
+    <s:ToggleCard Text="Atualizar o WinProvision Store automaticamente" Description="{Binding SelfUpdateTask.StatusText}"
+                  IsChecked="{Binding SelfUpdateTask.Enabled, Mode=OneWay}" Command="{Binding SelfUpdateTask.ToggleCommand}"/>
     <s:TextCard Text="Releases do aplicativo (HTTPS)" Placeholder="Vazio desabilita" Value="{Binding ReleaseApiUrlText}"/>
     <s:ToggleCard Text="Instalar as atualizações do aplicativo quando ele estiver ocioso" Unavailable="True"/>
     <s:ToggleCard Text="Instalar versões de pré-lançamento do WinProvision Store" Unavailable="True"/>

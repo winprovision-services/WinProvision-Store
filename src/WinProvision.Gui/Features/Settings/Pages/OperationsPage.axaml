@@ -29,7 +29,7 @@
     <s:ToggleCard Text="Perguntar sobre os atalhos criados no Menu Iniciar" IsChecked="{Binding AskStartMenuShortcuts}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Configurações relacionadas">
-    <s:SettingsPageButton Page="Updates" Icon="arrow_sync_20_regular" Text="Preferências de atualização de pacotes" UnderText="Frequência de verificação, instalação automática de atualizações etc."/>
-    <s:SettingsPageButton Page="Administrator" Icon="shield_20_regular" Text="Direitos de administrador e outras configurações perigosas" UnderText="Reduza os avisos do UAC, eleve instalações por padrão, libere recursos perigosos etc."/>
+    <s:SettingsPageButton Page="Updates" Text="Preferências de atualização de pacotes" UnderText="Frequência de verificação, instalação automática de atualizações etc."/>
+    <s:SettingsPageButton Page="Administrator" Text="Direitos de administrador e outras configurações perigosas" UnderText="Reduza os avisos do UAC, eleve instalações por padrão, libere recursos perigosos etc."/>
   </s:SettingsSection>
 </s:SettingsLayout>
