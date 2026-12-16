@@ -20,6 +20,12 @@ public interface IEngineManagement
     Task<OperationResult> RepairAsync(string providerId, IProgress<OperationProgress>? progress = null, CancellationToken cancellationToken = default);
 
     Task<OperationResult<IReadOnlyList<PackageSource>>> GetSourcesAsync(string providerId, CancellationToken cancellationToken = default);
+
+    Task<ManagerExecutableInfo> GetInfoAsync(string providerId, CancellationToken cancellationToken = default);
+
+    Task<OperationResult> AddSourceAsync(string providerId, string name, string url, CancellationToken cancellationToken = default);
+
+    Task<OperationResult> RemoveSourceAsync(string providerId, string name, CancellationToken cancellationToken = default);
 }
 
 public sealed class EngineManagement(
@@ -68,4 +74,22 @@ public sealed class EngineManagement(
 
         return await sources.GetSourcesAsync(cancellationToken);
     }
+
+    public Task<ManagerExecutableInfo> GetInfoAsync(string providerId, CancellationToken cancellationToken = default) =>
+        _registry.Resolve(providerId).Value is IPackageManagerInfoProvider info
+            ? info.GetManagerInfoAsync(cancellationToken)
+            : Task.FromResult(new ManagerExecutableInfo(null, string.Empty));
+
+    public Task<OperationResult> AddSourceAsync(string providerId, string name, string url, CancellationToken cancellationToken = default) =>
+        _registry.Resolve(providerId).Value is IPackageSourceProvider sources
+            ? sources.AddSourceAsync(name, url, cancellationToken)
+            : NoSources(providerId);
+
+    public Task<OperationResult> RemoveSourceAsync(string providerId, string name, CancellationToken cancellationToken = default) =>
+        _registry.Resolve(providerId).Value is IPackageSourceProvider sources
+            ? sources.RemoveSourceAsync(name, cancellationToken)
+            : NoSources(providerId);
+
+    private static Task<OperationResult> NoSources(string providerId) =>
+        Task.FromResult(OperationResult.Fail(OperationErrorCode.NotSupported, $"Provedor '{providerId}' não gerencia fontes."));
 }

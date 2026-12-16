@@ -48,9 +48,11 @@ public partial class App : Application
         {
             // Raiz de composição da GUI (GuiComposition): provedores reais, orquestrador, gestão de motores,
             // provisionamento, LAN e logs. Os provedores só são criados no primeiro uso.
-            var services = GuiComposition.Create(AppContext.BaseDirectory);
+            var services = GuiComposition.Create(
+                AppContext.BaseDirectory, () => ManagerPreferencesStore.Get(ProviderIds.WinGet).UsePinget);
             var orchestrator = services.Packages;
             _orchestrator = orchestrator;
+            orchestrator.IsProviderEnabled = id => !ManagerPreferencesStore.Get(id).Disabled;
             var iconCache = new BoundedIconCache(Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "icons"));
             var discover = new DiscoverSoftwarePage(new DiscoverPackagesService(orchestrator, iconCache));
@@ -112,13 +114,22 @@ public partial class App : Application
                 viewModel.SelectedNav = viewModel.NavItems.Concat(viewModel.MoreNavItems).First(item => item.Key == "Managers");
             settingsView.BackRequested += () => viewModel.NavigateBackCommand.Execute(null);
 
+            var managersView = new ManagersView { DataContext = managersModel };
+            managersModel.ManagersChanged += () =>
+            {
+                updates.ViewModel.TriggerReload();
+                installed.ViewModel.TriggerReload();
+            };
+            managersModel.LogsRequested += () =>
+                viewModel.SelectedNav = viewModel.NavItems.Concat(viewModel.MoreNavItems).First(item => item.Key == "Logs");
+
             var window = new MainWindow(
                 discover,
                 updates,
                 installed,
                 bundles,
                 new ProvisioningView { DataContext = provisioningModel },
-                new ManagersView { DataContext = managersModel },
+                managersView,
                 new LanView { DataContext = lanModel },
                 new LogsView { DataContext = logsModel },
                 settingsView,
@@ -144,6 +155,7 @@ public partial class App : Application
                         installed.OnEnter();
                         break;
                     case "Managers":
+                        managersView.ShowHome();
                         _ = managersModel.RefreshAsync();
                         break;
                     case "Logs":

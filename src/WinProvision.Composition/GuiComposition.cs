@@ -67,7 +67,7 @@ public sealed record GuiServices(
 /// </summary>
 public static class GuiComposition
 {
-    public static GuiServices Create(string appDirectory)
+    public static GuiServices Create(string appDirectory, Func<bool>? preferPinget = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(appDirectory);
 
@@ -101,7 +101,7 @@ public static class GuiComposition
             new WinGetCatalog(winGetClient),
             new WinGetInventory(winGetClient, new ArpRegistryReader()),
             new WinGetInstaller(winGetClient, elevation: elevation),
-            environment));
+            environment) { PreferPinget = preferPinget });
 
         // Microsoft Store
         var storeFiles = new SystemStoreFileProbe();

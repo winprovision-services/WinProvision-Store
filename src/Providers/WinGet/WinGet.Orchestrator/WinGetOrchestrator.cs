@@ -21,7 +21,7 @@ namespace WinProvision.Providers.WinGet.Orchestrator;
 /// </list>
 /// Installed-package listings are cached in the shared snapshot and invalidated after every mutation.
 /// </summary>
-public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider, IPackageInstallerDownloader, IPackageLocationProvider
+public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider, IPackageInstallerDownloader, IPackageLocationProvider, IPackageManagerInfoProvider
 {
     public const string Id = WinGetCatalog.ProviderId;
 
@@ -62,6 +62,19 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
 
         SetHealth(probe.Value.IsUsable ? ProviderHealth.Healthy : ProviderHealth.Unavailable);
         return OperationResults.Ok(probe.Value.IsUsable, probe.Value.Health.ToString());
+    }
+
+    /// <summary>Quando devolve <c>true</c>, as operações usam o <c>pinget.exe</c> (preferência da tela Gerenciadores).</summary>
+    public Func<bool>? PreferPinget { get; set; }
+
+    public async Task<ManagerExecutableInfo> GetManagerInfoAsync(CancellationToken cancellationToken = default)
+    {
+        var executable = await ResolveExecutableAsync(cancellationToken).ConfigureAwait(false);
+        if (executable.Value is not { } path)
+            return new ManagerExecutableInfo(null, string.Empty);
+
+        var run = await _client.RunProcessAsync(path, ["--version"], null, cancellationToken).ConfigureAwait(false);
+        return new ManagerExecutableInfo(path, run.Value is { Succeeded: true } output ? output.StandardOutput.Trim() : string.Empty);
     }
 
     /// <summary>Makes WinGet usable through the Bootstrap specialist (repair is allowed only in user context).</summary>
@@ -212,6 +225,10 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
                 : OperationResults.Fail<string>(OperationErrorCode.ProviderUnavailable,
                     "Em SYSTEM, o pinget.exe precisa estar em Tools/pinget com SHA-256 válido.");
         }
+
+        if (PreferPinget?.Invoke() == true
+            && (await _client.ResolvePingetAsync(cancellationToken).ConfigureAwait(false)).Value is { } preferred)
+            return OperationResults.Ok(preferred.ExecutablePath);
 
         if (_client.ResolveWinGetExecutable() is { } alias)
             return OperationResults.Ok(alias);

@@ -4,6 +4,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
+using WinProvision.Contracts.Providers;
+using WinProvision.Gui.Shared.Controls;
+using WinProvision.Gui.Shared.Models;
 using WinProvision.Orchestration;
 
 namespace WinProvision.Gui.Features.Managers;
@@ -38,6 +41,19 @@ public sealed partial class ManagerHealthRow : ObservableObject
     private bool _isBusy;
 
     partial void OnIsBusyChanged(bool value) => RepairCommand.NotifyCanExecuteChanged();
+
+    public ManagerExecutableInfo Info { get; set; } = new(null, string.Empty);
+
+    public bool IsChecked { get; set; }
+
+    public bool IsEnabled => !ManagerPreferencesStore.Get(ProviderId).Disabled;
+
+    public (string Text, StatusBadgeSeverity Severity) Badge =>
+        !IsEnabled ? ("Desativado", StatusBadgeSeverity.Warning)
+        : !IsChecked ? ("Verificando...", StatusBadgeSeverity.Info)
+        : IsHealthy ? ("Pronto", StatusBadgeSeverity.Success)
+        : Info.ExecutablePath is not null ? ("Falhou", StatusBadgeSeverity.Error)
+        : ("Não encontrado", StatusBadgeSeverity.Error);
 }
 
 /// <summary>Fonte de pacotes exibida na lista de fontes do gerenciador selecionado.</summary>
@@ -57,7 +73,7 @@ public sealed partial class ManagersViewModel : ObservableObject
 
         Managers = [];
         foreach (var id in _engines.KnownProviders)
-            Managers.Add(new ManagerHealthRow(id, DisplayNameFor(id), row => RepairRowAsync(row)));
+            Managers.Add(new ManagerHealthRow(id, ProviderDisplayNames.For(id), row => RepairRowAsync(row)));
 
         Sources = [];
         RefreshCommand = new AsyncRelayCommand(() => RefreshAsync(), () => !IsBusy);
@@ -89,15 +105,6 @@ public sealed partial class ManagersViewModel : ObservableObject
             row.IsBusy = value;
     }
 
-    /// <summary>Mostra o nome amigável do gerenciador pelo id canônico.</summary>
-    public static string DisplayNameFor(string providerId) => providerId switch
-    {
-        "winget" => "WinGet",
-        "msstore" => "Microsoft Store",
-        "choco" => "Chocolatey",
-        _ => providerId,
-    };
-
     /// <summary>Consulta a saúde de todos os gerenciadores. Uma falha num motor não interrompe os demais.</summary>
     public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
@@ -107,6 +114,8 @@ public sealed partial class ManagersViewModel : ObservableObject
             foreach (var row in Managers)
             {
                 var result = await _engines.CheckHealthAsync(row.ProviderId, cancellationToken);
+                row.Info = await _engines.GetInfoAsync(row.ProviderId, cancellationToken);
+                row.IsChecked = true;
                 row.IsHealthy = result.IsSuccess && result.Value;
                 row.StatusText = row.IsHealthy
                     ? "Pronto"
@@ -176,6 +185,46 @@ public sealed partial class ManagersViewModel : ObservableObject
         {
             IsBusy = false;
         }
+    }
+
+    /// <summary>Um gerenciador foi ativado, desativado ou mudou de ferramenta: as listas precisam recarregar.</summary>
+    public event Action? ManagersChanged;
+
+    /// <summary>Pedido para abrir a página de registros.</summary>
+    public event Action? LogsRequested;
+
+    public void OpenLogs() => LogsRequested?.Invoke();
+
+    public void SetEnabled(ManagerHealthRow row, bool enabled)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        ManagerPreferencesStore.Update(row.ProviderId, p => p with { Disabled = !enabled });
+        ManagersChanged?.Invoke();
+    }
+
+    public void NotifyManagersChanged() => ManagersChanged?.Invoke();
+
+    public async Task AddSourceAsync(string name, string url)
+    {
+        if (SelectedManager is not { } row)
+            return;
+
+        var result = await _engines.AddSourceAsync(row.ProviderId, name, url);
+        await LoadSourcesAsync();
+        if (!result.IsSuccess)
+            StatusMessage = result.Message ?? "Não foi possível adicionar a fonte.";
+    }
+
+    public async Task RemoveSourceAsync(SourceRow source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (SelectedManager is not { } row)
+            return;
+
+        var result = await _engines.RemoveSourceAsync(row.ProviderId, source.Name);
+        await LoadSourcesAsync();
+        if (!result.IsSuccess)
+            StatusMessage = result.Message ?? "Não foi possível remover a fonte.";
     }
 
     private Task RepairRowAsync(ManagerHealthRow row) => RepairAsync(row, CancellationToken.None);

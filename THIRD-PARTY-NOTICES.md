@@ -162,3 +162,9 @@ Portado de `UniGetUI.Avalonia` (MIT, Copyright (c) 2025 Martí Climent): a estru
 (página inicial, subpáginas, cabeçalho com voltar e aviso de reinício) e os cartões de `Views/Controls/Settings/`,
 em `src/WinProvision.Gui/Features/Settings/` e `src/WinProvision.Gui/Shared/Controls/Settings/SettingsCards.cs`.
 Ícones: Microsoft Fluent UI System Icons (MIT).
+
+## UniGetUI — Gerenciadores (BLOCO-45)
+
+Porte adaptado de `ManagersHomepage`, `PackageManagerPage` e `SourceManagerCard` — Copyright (c) 2025 Martí Climent — MIT License.
+Arquivos: `src/WinProvision.Gui/Features/Managers/`, `src/WinProvision.Gui/Shared/Models/ManagerPreferencesStore.cs`.
+Ícones: Microsoft Fluent UI System Icons (MIT).

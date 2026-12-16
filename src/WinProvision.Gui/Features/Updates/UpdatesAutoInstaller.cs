@@ -46,6 +46,10 @@ public sealed class UpdatesAutoInstaller(
             }
         }
 
+        rows = rows.Where(row => !ManagerPreferencesStore.Get(row.Identity.ProviderId).IgnoreNotifications).ToList();
+        if (rows.Count == 0)
+            return;
+
         var signature = string.Join('\n', rows.Select(Signature).Order(StringComparer.Ordinal));
         if (signature == _lastNotified)
             return;

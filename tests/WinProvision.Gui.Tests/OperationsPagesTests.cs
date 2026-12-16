@@ -3,6 +3,7 @@ using System.Net;
 using WinProvision.Contracts.Execution;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
+using WinProvision.Contracts.Providers;
 using WinProvision.Gui.Features.Lan;
 using WinProvision.Gui.Features.Managers;
 using WinProvision.Gui.Features.Provisioning;
@@ -228,6 +229,15 @@ public sealed class OperationsPagesTests : IDisposable
     private sealed class FakeEngines : IEngineManagement
     {
         public IReadOnlyList<string> KnownProviders { get; } = ["winget", "msstore", "choco"];
+
+        public Task<ManagerExecutableInfo> GetInfoAsync(string providerId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new ManagerExecutableInfo(null, string.Empty));
+
+        public Task<OperationResult> AddSourceAsync(string providerId, string name, string url, CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResult.Ok());
+
+        public Task<OperationResult> RemoveSourceAsync(string providerId, string name, CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResult.Ok());
 
         public Dictionary<string, OperationResult<bool>> Health { get; init; } = new();
 

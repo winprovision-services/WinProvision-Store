@@ -107,6 +107,16 @@ public sealed class ChocolateyBootstrap : IEngineBootstrap
         return Task.FromResult(OperationResults.Ok(ChocolateyHealthEvaluator.Evaluate(privilege, present)));
     }
 
+    /// <summary>Caminho do <c>choco.exe</c> e sua versão; caminho nulo quando não instalado.</summary>
+    public async Task<(string? Path, string Version)> DescribeAsync(CancellationToken cancellationToken = default)
+    {
+        if (_client.ResolveChocoExecutable() is not { } path)
+            return (null, string.Empty);
+
+        var run = await _client.RunChocoAsync(["--version"], null, cancellationToken).ConfigureAwait(false);
+        return (path, run.Value is { Succeeded: true } output ? output.StandardOutput.Trim() : string.Empty);
+    }
+
     public async Task<OperationResult<bool>> CheckHealthAsync(CancellationToken cancellationToken = default)
     {
         var probe = await ProbeAsync(cancellationToken).ConfigureAwait(false);

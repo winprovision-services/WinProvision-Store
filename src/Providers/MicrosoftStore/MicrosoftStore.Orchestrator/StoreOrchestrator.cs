@@ -22,7 +22,7 @@ namespace WinProvision.Providers.MicrosoftStore.Orchestrator;
 /// </list>
 /// Installed-package listings are cached in the shared snapshot and invalidated after every mutation.
 /// </summary>
-public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, IPackageLocationProvider
+public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, IPackageLocationProvider, IPackageManagerInfoProvider
 {
     public const string Id = StoreIdentity.ProviderId;
 
@@ -69,6 +69,15 @@ public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, I
 
         SetHealth(probe.Value.IsUsable ? ProviderHealth.Healthy : ProviderHealth.Unavailable);
         return OperationResults.Ok(probe.Value.IsUsable, probe.Value.Health.ToString());
+    }
+
+    public async Task<ManagerExecutableInfo> GetManagerInfoAsync(CancellationToken cancellationToken = default)
+    {
+        if (_client.ResolveStoreExecutable() is not { } path)
+            return new ManagerExecutableInfo(null, string.Empty);
+
+        var run = await _client.RunStoreAsync(["--version"], null, cancellationToken).ConfigureAwait(false);
+        return new ManagerExecutableInfo(path, run.Value is { Succeeded: true } output ? output.StandardOutput.Trim() : string.Empty);
     }
 
     /// <summary>Makes the Store usable through the Bootstrap specialist (the repair runs only in a user session).</summary>

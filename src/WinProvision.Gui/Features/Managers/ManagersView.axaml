@@ -1,55 +1,22 @@
+<!-- Porte adaptado de UniGetUI.Avalonia (ManagersHomepage e PackageManagerPage) — Copyright (c) 2025 Martí Climent — MIT License.
+     Ver THIRD-PARTY-NOTICES.md (BLOCO-45). -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WinProvision.Gui.Features.Managers"
+             xmlns:c="using:WinProvision.Gui.Shared.Controls"
              x:Class="WinProvision.Gui.Features.Managers.ManagersView"
              x:DataType="vm:ManagersViewModel">
-
-  <Grid RowDefinitions="Auto,*,Auto" Margin="24,16,24,8">
-
-    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
-      <TextBlock Text="Gerenciadores" FontSize="22" FontWeight="SemiBold"/>
-      <Button Grid.Column="1" Content="Atualizar" Command="{Binding RefreshCommand}"/>
+  <Grid RowDefinitions="Auto,*,Auto">
+    <Grid Margin="0,12,16,8">
+      <Button x:Name="BackButton" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0" Padding="4"
+              Background="Transparent" BorderThickness="0" IsVisible="False" AutomationProperties.Name="Voltar">
+        <c:SvgIcon Width="24" Height="24" Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/chevron_left_16_regular.svg"/>
+      </Button>
+      <TextBlock x:Name="TitleText" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" Margin="40,0,0,0"/>
     </Grid>
-
-    <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="16">
-
-      <!-- Saúde e reparo de cada motor (IEngineBootstrap, via orquestrador). -->
-      <StackPanel Grid.Column="0" Spacing="8">
-        <TextBlock Text="Motores" FontWeight="SemiBold"/>
-        <ListBox ItemsSource="{Binding Managers}" SelectedItem="{Binding SelectedManager}" MinHeight="160">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:ManagerHealthRow">
-              <Grid ColumnDefinitions="*,Auto" Margin="0,4">
-                <StackPanel>
-                  <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold"/>
-                  <TextBlock Text="{Binding StatusText}" Opacity="0.7" TextWrapping="Wrap"/>
-                </StackPanel>
-                <Button Grid.Column="1" Content="Reparar" Command="{Binding RepairCommand}" VerticalAlignment="Center"/>
-              </Grid>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </StackPanel>
-
-      <!-- Fontes do gerenciador selecionado (IPackageSourceProvider). -->
-      <StackPanel Grid.Column="1" Spacing="8">
-        <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Text="Fontes" FontWeight="SemiBold" VerticalAlignment="Center"/>
-          <Button Grid.Column="1" Content="Carregar fontes" Command="{Binding LoadSourcesCommand}"/>
-        </Grid>
-        <ListBox ItemsSource="{Binding Sources}" MinHeight="160">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:SourceRow">
-              <StackPanel Margin="0,4">
-                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                <TextBlock Text="{Binding Url}" Opacity="0.7" TextWrapping="Wrap"/>
-              </StackPanel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </StackPanel>
-    </Grid>
-
-    <TextBlock Grid.Row="2" Text="{Binding StatusMessage}" Opacity="0.7" TextWrapping="Wrap" Margin="0,8,0,0"/>
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel x:Name="Body" Margin="16,0,16,24"/>
+    </ScrollViewer>
+    <TextBlock Grid.Row="2" Text="{Binding StatusMessage}" Opacity="0.7" TextWrapping="Wrap" Margin="40,4,40,8"/>
   </Grid>
 </UserControl>

@@ -40,6 +40,9 @@ public sealed class MultiProviderOrchestrator : IDisposable
 
     public OperationHistory History => _history;
 
+    /// <summary>Gerenciadores desativados ficam fora das consultas e recusam operações. Nulo = todos ativos.</summary>
+    public Func<string, bool>? IsProviderEnabled { get; set; }
+
     /// <summary>Uma mutação entrou na fila. O assinante acompanha o resto por <see cref="OperationRun.Changed"/>.</summary>
     public event Action<OperationRun>? OperationStarted;
 
@@ -214,7 +217,7 @@ public sealed class MultiProviderOrchestrator : IDisposable
         TimeSpan timeout,
         CancellationToken cancellationToken)
     {
-        var providerIds = _registry.ProviderIds;
+        var providerIds = _registry.ProviderIds.Where(id => IsProviderEnabled?.Invoke(id) != false).ToList();
         var outcomes = await Task.WhenAll(
             providerIds.Select(id => QueryProviderAsync(id, call, timeout, cancellationToken))).ConfigureAwait(false);
 
@@ -283,6 +286,10 @@ public sealed class MultiProviderOrchestrator : IDisposable
         using (run)
         {
             OperationStarted?.Invoke(run);
+
+            if (IsProviderEnabled?.Invoke(run.Identity.ProviderId) == false)
+                return Complete(run, OperationResult.Fail(OperationErrorCode.ProviderUnavailable,
+                    $"O gerenciador '{run.Identity.ProviderId}' está desativado."));
 
             var resolved = _registry.Resolve(run.Identity.ProviderId);
             if (!resolved.IsSuccess || resolved.Value is null)

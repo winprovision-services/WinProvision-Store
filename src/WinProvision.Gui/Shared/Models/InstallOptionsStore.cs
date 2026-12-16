@@ -21,7 +21,7 @@ public static class InstallOptionsStore
     {
         ArgumentNullException.ThrowIfNull(package);
         lock (Sync)
-            return ReadAll().GetValueOrDefault(Key(package)) ?? PackageInstallOptions.Default;
+            return ReadAll().GetValueOrDefault(Key(package)) ?? DefaultsFor(package);
     }
 
     /// <summary>Grava as opções do pacote; as padrão removem a entrada. Administrador e remover dados não são salvos.</summary>
@@ -33,7 +33,7 @@ public static class InstallOptionsStore
         {
             var all = ReadAll();
             var stored = options with { RunElevated = false, RemoveData = false };
-            if (stored == PackageInstallOptions.Default)
+            if (stored == DefaultsFor(package))
             {
                 if (!all.Remove(Key(package)))
                     return;
@@ -47,6 +47,9 @@ public static class InstallOptionsStore
             File.WriteAllText(FilePath, JsonSerializer.Serialize(all, InstallOptionsJsonContext.Default.DictionaryStringPackageInstallOptions));
         }
     }
+
+    private static PackageInstallOptions DefaultsFor(PackageRow package) =>
+        ManagerPreferencesStore.Get(package.Identity.ProviderId).InstallDefaults ?? PackageInstallOptions.Default;
 
     private static string Key(PackageRow package) => package.Identity.ProviderId + "|" + package.Id;
 

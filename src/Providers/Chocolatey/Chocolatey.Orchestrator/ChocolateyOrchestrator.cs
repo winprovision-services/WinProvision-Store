@@ -19,7 +19,7 @@ namespace WinProvision.Providers.Chocolatey.Orchestrator;
 /// <item>Installed listings are cached in the shared snapshot and invalidated after every mutation.</item>
 /// </list>
 /// </summary>
-public sealed class ChocolateyOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider, IPackageLocationProvider
+public sealed class ChocolateyOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider, IPackageLocationProvider, IPackageManagerInfoProvider
 {
     public const string Id = ChocolateyIdentity.ProviderId;
 
@@ -54,6 +54,12 @@ public sealed class ChocolateyOrchestrator : PackageProviderBase, IPackageProvid
 
         SetHealth(probe.Value.IsUsable ? ProviderHealth.Healthy : ProviderHealth.Unavailable);
         return OperationResults.Ok(probe.Value.IsUsable, probe.Value.Health.ToString());
+    }
+
+    public async Task<ManagerExecutableInfo> GetManagerInfoAsync(CancellationToken cancellationToken = default)
+    {
+        var (path, version) = await _bootstrap.DescribeAsync(cancellationToken).ConfigureAwait(false);
+        return new ManagerExecutableInfo(path, version);
     }
 
     /// <summary>Makes Chocolatey usable through the Bootstrap specialist.</summary>
