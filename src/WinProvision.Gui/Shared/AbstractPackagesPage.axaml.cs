@@ -85,6 +85,8 @@ public abstract partial class AbstractPackagesPage : UserControl,
         PackageList.SelectionChanged += (_, _) => ScheduleSelectionGatesRefresh();
         ViewModel.FilteredPackagesRebuilding += SaveListSelection;
         ViewModel.FilteredPackagesRebuilt += RestoreListSelection;
+        // Linhas já chegam marcadas (seleção preservada) sem disparar SelectionStateChanged.
+        ViewModel.FilteredPackagesRebuilt += ScheduleSelectionGatesRefresh;
         ScheduleSelectionGatesRefresh();
 
         // Duplo clique em uma linha abre os detalhes; cabeçalhos e checkboxes são ignorados

@@ -53,7 +53,7 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
         IconName = Symbols + "arrow_sync_24_regular.svg",
         RoleIsUpdateLike = true,
         DisableSuggestedResultsRadio = true,
-        PackagesAreCheckedByDefault = true,
+        PackagesAreCheckedByDefault = false,
         ShowLastLoadTime = true,
         LoadRows = (_, cancellationToken) => service.LoadAsync(cancellationToken),
         NoPackages_IconPath = "checkmark_circle_20_regular.svg",
