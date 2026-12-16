@@ -12,14 +12,8 @@ public sealed record OfficeChoice(string Value, string Label)
     public override string ToString() => Label;
 }
 
-/// <summary>Aplicativo do Office: ligado instala, desligado vira <c>ExcludeApp</c> no XML.</summary>
-public sealed partial class OfficeAppToggle(string id) : ObservableObject
-{
-    public string Id { get; } = id;
-
-    [ObservableProperty]
-    private bool _isIncluded = true;
-}
+/// <summary>Aplicativo mostrado como linha. <see cref="ProductId"/> preenchido = produto à parte (Visio, Project).</summary>
+public sealed record OfficeApp(string Id, string Name, string? ProductId = null);
 
 /// <summary>As duas ações do motor que alteram o disco ou o sistema.</summary>
 public sealed record OfficeActions(
@@ -48,7 +42,8 @@ public sealed partial class OfficeViewModel : ObservableObject
         _confirmInstall = confirmInstall ?? throw new ArgumentNullException(nameof(confirmInstall));
         _defaultToolUrl = toolUrl ?? string.Empty;
         _defaultToolSha256 = toolSha256 ?? string.Empty;
-        Apps = [.. OfficeCatalog.Apps.Select(app => new OfficeAppToggle(app))];
+        Products = [.. OfficeCatalog.Products.Where(p => IsSuite(p.ProductId)).Select(p => new OfficeChoice(p.ProductId, p.DisplayName))];
+        _selectedProduct = Pick(Products, new OfficeSettings().Product);
         _selectedArchitecture = Architectures[0];
         _selectedChannel = Channels[0];
         _selectedLanguage = Languages[0];
@@ -56,6 +51,17 @@ public sealed partial class OfficeViewModel : ObservableObject
         _toolSha256 = _defaultToolSha256;
         CancelCommand = new RelayCommand(() => _running?.Cancel(), () => IsBusy);
     }
+
+    private static readonly OfficeApp[] SeparateApps =
+    [
+        new("Visio", "Visio Professional 2024", "VisioPro2024Volume"),
+        new("Project", "Project Professional 2024", "ProjectPro2024Volume"),
+    ];
+
+    public IReadOnlyList<OfficeChoice> Products { get; }
+
+    [ObservableProperty]
+    private OfficeChoice _selectedProduct;
 
     public IReadOnlyList<OfficeChoice> Architectures { get; } = [new("64", "64 bits (x64)"), new("32", "32 bits (x86)")];
 
@@ -71,8 +77,6 @@ public sealed partial class OfficeViewModel : ObservableObject
 
     public IReadOnlyList<OfficeChoice> Languages { get; } =
         [new("pt-br", "Português (Brasil)"), new("en-us", "Inglês (Estados Unidos)"), new("MatchOS", "O mesmo do Windows")];
-
-    public IReadOnlyList<OfficeAppToggle> Apps { get; }
 
     public IRelayCommand CancelCommand { get; }
 
@@ -108,12 +112,10 @@ public sealed partial class OfficeViewModel : ObservableObject
     public void Load(OfficeSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        SelectedProduct = Pick(Products, settings.Product);
         SelectedArchitecture = Pick(Architectures, settings.Architecture);
         SelectedChannel = Pick(Channels, settings.Channel);
         SelectedLanguage = Pick(Languages, settings.Language);
-        var excluded = settings.ExcludedApps.Split(',', StringSplitOptions.RemoveEmptyEntries);
-        foreach (var app in Apps)
-            app.IsIncluded = !excluded.Contains(app.Id);
         RemoveMsi = settings.RemoveMsi;
         UpdatesEnabled = settings.UpdatesEnabled;
         ToolUrl = settings.ToolUrl.Length > 0 ? settings.ToolUrl : _defaultToolUrl;
@@ -122,10 +124,10 @@ public sealed partial class OfficeViewModel : ObservableObject
 
     public OfficeSettings ToSettings() => new()
     {
+        Product = SelectedProduct.Value,
         Architecture = SelectedArchitecture.Value,
         Channel = SelectedChannel.Value,
         Language = SelectedLanguage.Value,
-        ExcludedApps = string.Join(',', Excluded()),
         RemoveMsi = RemoveMsi,
         UpdatesEnabled = UpdatesEnabled,
         // O que veio das variáveis de ambiente não é gravado: elas continuam valendo se mudarem.
@@ -137,43 +139,66 @@ public sealed partial class OfficeViewModel : ObservableObject
     public string ChannelFor(string productId) =>
         SelectedChannel.Value.Length > 0 ? SelectedChannel.Value : OfficeCatalog.DefaultChannel(productId);
 
-    public OfficeDeploymentPlan BuildPlan(string productId) => new(
-        productId,
-        [SelectedLanguage.Value],
-        [.. Excluded()],
-        ChannelFor(productId),
-        SelectedArchitecture.Value,
-        RemoveMsi,
-        UpdatesEnabled);
+    /// <summary>Linhas da página: os aplicativos que o produto escolhido traz, mais Visio e Project.</summary>
+    public IReadOnlyList<OfficeApp> AvailableApps() =>
+    [
+        .. OfficeCatalog.Apps.Where(app => Includes(SelectedProduct.Value, app))
+            .Select(app => new OfficeApp(app, app is "OneDrive" or "Teams" ? $"Microsoft {app}" : app)),
+        .. SeparateApps,
+    ];
 
-    /// <summary>Instala um produto de cada vez, com uma única confirmação; para na primeira falha.</summary>
-    public async Task InstallAsync(IReadOnlyList<string> productIds, Action<string, bool>? working = null)
+    /// <summary>
+    /// Um plano por produto: a suíte escolhida só com os aplicativos pedidos e, à parte, Visio e Project.
+    /// </summary>
+    public IReadOnlyList<OfficeDeploymentPlan> BuildPlans(IReadOnlyList<string> appIds)
     {
-        if (IsBusy || productIds.Count == 0 || Tool() is not { } tool)
+        ArgumentNullException.ThrowIfNull(appIds);
+        var plans = new List<OfficeDeploymentPlan>();
+        if (appIds.Any(OfficeCatalog.Apps.Contains))
+            plans.Add(Plan(SelectedProduct.Value, [.. OfficeCatalog.Apps.Where(app => !appIds.Contains(app))]));
+        plans.AddRange(SeparateApps.Where(app => appIds.Contains(app.Id)).Select(app => Plan(app.ProductId!, [])));
+        return plans;
+    }
+
+    /// <summary>Instala com uma única confirmação; para na primeira falha.</summary>
+    public async Task InstallAsync(IReadOnlyList<string> appIds, Action<string, bool>? working = null)
+    {
+        var plans = BuildPlans(appIds);
+        if (IsBusy || plans.Count == 0 || Tool() is not { } tool)
             return;
 
-        var names = string.Join(", ", productIds.Select(Name));
+        var warning = appIds.Any(OfficeCatalog.Apps.Contains)
+            ? $" Do {SelectedProduct.Label} entram só os aplicativos escolhidos; os outros, se já instalados, são removidos."
+            : "";
         if (!await _confirmInstall(
-                $"{names} será instalado agora, em silêncio. Feche os programas do Office antes de continuar."))
+                $"{string.Join(", ", appIds)} será instalado agora, em silêncio.{warning} Feche os programas do Office antes de continuar."))
             return;
 
-        await RunAsync("Instalando o Office…", "Office instalado.", productIds, working,
-            (id, progress, ct) => _actions.Install(tool, BuildPlan(id), progress, ct));
+        await RunAsync("Instalando o Office…", "Office instalado.", appIds, plans, working,
+            (plan, progress, ct) => _actions.Install(tool, plan, progress, ct));
     }
 
     /// <summary>Gera o cache offline na pasta escolhida (compartilhável pela página LAN).</summary>
-    public async Task DownloadAsync(IReadOnlyList<string> productIds, string folder, Action<string, bool>? working = null)
+    public async Task DownloadAsync(IReadOnlyList<string> appIds, string folder, Action<string, bool>? working = null)
     {
-        if (IsBusy || productIds.Count == 0 || Tool() is not { } tool)
+        var plans = BuildPlans(appIds);
+        if (IsBusy || plans.Count == 0 || Tool() is not { } tool)
             return;
 
-        await RunAsync("Baixando os arquivos do Office…", $"Arquivos do Office baixados em {folder}.", productIds, working,
-            (id, progress, ct) => _actions.Download(tool, BuildPlan(id), folder, progress, ct));
+        await RunAsync("Baixando os arquivos do Office…", $"Arquivos do Office baixados em {folder}.", appIds, plans, working,
+            (plan, progress, ct) => _actions.Download(tool, plan, folder, progress, ct));
     }
 
-    public async Task ExportAsync(string productId, string path)
+    public async Task ExportAsync(IReadOnlyList<string> appIds, string path)
     {
-        var xml = OfficeConfigurationBuilder.Build(BuildPlan(productId));
+        var plans = BuildPlans(appIds);
+        if (plans.Count != 1)
+        {
+            StatusMessage = "O configuration.xml descreve um produto: marque só aplicativos da suíte, só Visio ou só Project.";
+            return;
+        }
+
+        var xml = OfficeConfigurationBuilder.Build(plans[0]);
         if (!xml.IsSuccess || xml.Value is null)
         {
             StatusMessage = xml.Message ?? "Configuração do Office inválida.";
@@ -191,13 +216,28 @@ public sealed partial class OfficeViewModel : ObservableObject
         }
     }
 
-    private IEnumerable<string> Excluded() => Apps.Where(app => !app.IsIncluded).Select(app => app.Id);
+    private OfficeDeploymentPlan Plan(string productId, IReadOnlyList<string> excluded) => new(
+        productId,
+        [SelectedLanguage.Value],
+        excluded,
+        // O canal escolhido vale para a suíte; Visio e Project têm o próprio.
+        IsSuite(productId) ? ChannelFor(productId) : OfficeCatalog.DefaultChannel(productId),
+        SelectedArchitecture.Value,
+        RemoveMsi,
+        UpdatesEnabled);
+
+    private static bool IsSuite(string productId) => SeparateApps.All(app => app.ProductId != productId);
+
+    // O que cada suíte não traz (excluir um aplicativo ausente no XML não faz mal).
+    private static bool Includes(string productId, string app) => productId switch
+    {
+        "HomeBusiness2024Retail" => app is not ("Access" or "Publisher" or "Teams"),
+        "ProPlus2024Volume" => app != "Publisher",
+        _ => true,
+    };
 
     private static OfficeChoice Pick(IReadOnlyList<OfficeChoice> choices, string value) =>
         choices.FirstOrDefault(choice => choice.Value == value) ?? choices[0];
-
-    private static string Name(string productId) =>
-        OfficeCatalog.Products.FirstOrDefault(p => p.ProductId == productId)?.DisplayName ?? productId;
 
     // O setup.exe roda elevado: a origem do ODT e o SHA-256 são sempre explícitos, como na CLI.
     private OfficeDeploymentToolSource? Tool()
@@ -212,9 +252,10 @@ public sealed partial class OfficeViewModel : ObservableObject
     private async Task RunAsync(
         string starting,
         string succeeded,
-        IReadOnlyList<string> productIds,
+        IReadOnlyList<string> appIds,
+        IReadOnlyList<OfficeDeploymentPlan> plans,
         Action<string, bool>? working,
-        Func<string, IProgress<OperationProgress>, CancellationToken, Task<OperationResult>> action)
+        Func<OfficeDeploymentPlan, IProgress<OperationProgress>, CancellationToken, Task<OperationResult>> action)
     {
         using var cancellation = new CancellationTokenSource();
         _running = cancellation;
@@ -229,21 +270,15 @@ public sealed partial class OfficeViewModel : ObservableObject
         var outcome = succeeded;
         try
         {
-            foreach (var id in productIds)
-            {
+            foreach (var id in appIds)
                 working?.Invoke(id, true);
-                try
+            foreach (var plan in plans)
+            {
+                var result = await action(plan, progress, cancellation.Token);
+                if (!result.IsSuccess)
                 {
-                    var result = await action(id, progress, cancellation.Token);
-                    if (!result.IsSuccess)
-                    {
-                        outcome = result.Message ?? "A operação do Office falhou.";
-                        break;
-                    }
-                }
-                finally
-                {
-                    working?.Invoke(id, false);
+                    outcome = result.Message ?? "A operação do Office falhou.";
+                    break;
                 }
             }
         }
@@ -253,6 +288,8 @@ public sealed partial class OfficeViewModel : ObservableObject
         }
         finally
         {
+            foreach (var id in appIds)
+                working?.Invoke(id, false);
             IsBusy = false;
             _running = null;
         }

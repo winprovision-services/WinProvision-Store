@@ -27,31 +27,39 @@ public sealed class OfficeViewModelTests
         url,
         new string('a', 64));
 
-    private const string Product = "O365ProPlusRetail";
+    [Fact]
+    public void DefaultsToHomeAndListsOnlyItsApps()
+    {
+        var vm = Create();
+
+        var ids = vm.AvailableApps().Select(app => app.Id).ToList();
+
+        Assert.Equal("HomeBusiness2024Retail", vm.SelectedProduct.Value);
+        Assert.Contains("Word", ids);
+        Assert.Contains("Visio", ids);
+        Assert.DoesNotContain("Access", ids);
+    }
 
     [Fact]
-    public void PlanReflectsGeneralSettingsAndChannelFollowsProduct()
+    public void SelectedAppsBecomeSuitePlanAndSeparateProducts()
     {
         var vm = Create();
         vm.SelectedArchitecture = vm.Architectures.Single(a => a.Value == "32");
-        vm.Apps.Single(a => a.Id == "Teams").IsIncluded = false;
-        vm.RemoveMsi = true;
 
-        var plan = vm.BuildPlan("ProPlus2024Volume");
+        var plans = vm.BuildPlans(["Word", "Excel", "Visio"]);
 
-        Assert.Equal("PerpetualVL2024", plan.Channel);
-        Assert.Equal("32", plan.Architecture);
-        Assert.Equal(["pt-br"], plan.Languages);
-        Assert.Equal(["Teams"], plan.ExcludedApps);
-        Assert.True(plan.RemoveMsi);
+        Assert.Equal(["HomeBusiness2024Retail", "VisioPro2024Volume"], plans.Select(p => p.ProductId));
+        Assert.DoesNotContain("Word", plans[0].ExcludedApps);
+        Assert.Contains("PowerPoint", plans[0].ExcludedApps);
+        Assert.Equal("PerpetualVL2024", plans[1].Channel);
+        Assert.Equal("32", plans[1].Architecture);
     }
 
     [Fact]
     public void SettingsRoundTripWithoutPersistingToolDefaults()
     {
         var vm = Create();
-        vm.SelectedChannel = vm.Channels.Single(c => c.Value == "SemiAnnual");
-        vm.Apps.Single(a => a.Id == "Access").IsIncluded = false;
+        vm.SelectedProduct = vm.Products.Single(p => p.Value == "O365ProPlusRetail");
         var stored = vm.ToSettings();
 
         var other = Create();
@@ -66,16 +74,16 @@ public sealed class OfficeViewModelTests
     public async Task InstallNeedsToolSourceAndSingleConfirmation()
     {
         var withoutTool = Create(url: "");
-        await withoutTool.InstallAsync([Product]);
+        await withoutTool.InstallAsync(["Word"]);
         Assert.Contains("SHA-256", withoutTool.StatusMessage);
 
         _confirm = false;
-        await Create().InstallAsync([Product]);
+        await Create().InstallAsync(["Word"]);
         Assert.Empty(_installed);
 
         _confirm = true;
         var vm = Create();
-        await vm.InstallAsync([Product, "VisioPro2024Volume"]);
+        await vm.InstallAsync(["Word", "Project"]);
         Assert.Equal(2, _installed.Count);
         Assert.Equal("Office instalado.", vm.StatusMessage);
         Assert.False(vm.IsBusy);
@@ -86,7 +94,7 @@ public sealed class OfficeViewModelTests
     {
         var vm = Create(result: OperationResult.Fail(OperationErrorCode.Timeout, "Tempo esgotado."));
 
-        await vm.DownloadAsync([Product], @"C:\cache");
+        await vm.DownloadAsync(["Word"], @"C:\cache");
 
         Assert.Equal([@"C:\cache"], _folders);
         Assert.Equal("Tempo esgotado.", vm.StatusMessage);
@@ -99,9 +107,9 @@ public sealed class OfficeViewModelTests
         var path = Path.Combine(Path.GetTempPath(), $"office-{Guid.NewGuid():N}.xml");
         try
         {
-            await Create(url: "").ExportAsync(Product, path);
+            await Create(url: "").ExportAsync(["Word"], path);
 
-            Assert.Contains(Product, await File.ReadAllTextAsync(path));
+            Assert.Contains("HomeBusiness2024Retail", await File.ReadAllTextAsync(path));
         }
         finally
         {

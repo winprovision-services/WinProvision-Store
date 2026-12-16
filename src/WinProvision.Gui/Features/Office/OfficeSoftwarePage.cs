@@ -1,4 +1,4 @@
-// Página Office montada pela mesma receita das demais páginas de pacotes (BLOCO-84): cada produto é uma linha.
+// Página Office montada pela mesma receita das demais páginas de pacotes (BLOCO-84): cada aplicativo é uma linha.
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -40,6 +40,7 @@ public sealed class OfficeSoftwarePage : AbstractPackagesPage
                 RefreshSelectionGates();
         };
         SetPageOptions(StatusBar());
+        ViewModel.TriggerReload();
         _ = LoadSettingsAsync();
     }
 
@@ -59,20 +60,25 @@ public sealed class OfficeSoftwarePage : AbstractPackagesPage
         DisableReload = true,
         DisableSuggestedResultsRadio = true,
         LoadRows = (query, _) => Task.FromResult(Rows(holder.Model, query)),
-        NoPackages_BackgroundText = "Nenhum produto do Office disponível",
-        NoPackages_SubtitleText_Base = "Os produtos do Office Deployment Tool aparecem aqui",
-        MainSubtitle_StillLoading = "Carregando produtos",
-        NoMatches_BackgroundText = "Nenhum produto corresponde à busca",
+        NoPackages_BackgroundText = "Nenhum aplicativo do Office disponível",
+        NoPackages_SubtitleText_Base = "Os aplicativos do produto escolhido aparecem aqui",
+        MainSubtitle_StillLoading = "Carregando aplicativos",
+        NoMatches_BackgroundText = "Nenhum aplicativo corresponde à busca",
     };
 
-    private static IReadOnlyList<PackageRow> Rows(OfficeViewModel? model, string query) =>
-    [
-        .. OfficeCatalog.Products
-            .Select(product => new PackageRow(
-                new PackageIdentity(ProviderId, product.ProductId),
-                product.DisplayName,
-                model?.ChannelFor(product.ProductId) ?? OfficeCatalog.DefaultChannel(product.ProductId))),
-    ];
+    private static IReadOnlyList<PackageRow> Rows(OfficeViewModel? model, string query) => model is null
+        ? []
+        :
+        [
+            .. model.AvailableApps().Select(app =>
+            {
+                var product = OfficeCatalog.Products.First(p => p.ProductId == (app.ProductId ?? model.SelectedProduct.Value));
+                return new PackageRow(
+                    new PackageIdentity(ProviderId, app.Id, product.DisplayName),
+                    app.Name,
+                    app.ProductId is null ? model.ChannelFor(product.ProductId) : OfficeCatalog.DefaultChannel(product.ProductId));
+            }),
+        ];
 
     protected override PageRecipe CreateRecipe() => new()
     {
@@ -87,7 +93,7 @@ public sealed class OfficeSoftwarePage : AbstractPackagesPage
                 { Run = () => _ = ShowOptionsAsync(), CanExecute = () => !_model.IsBusy },
             ToolbarItem.Separator,
             new("code_20_regular.svg", "Exportar configuration.xml")
-                { Run = () => _ = ExportAsync(), CanExecute = () => HasSelectedItem },
+                { Run = () => _ = ExportAsync(CheckedRows()), CanExecute = () => HasCheckedPackages },
             ToolbarItem.Separator,
             new("dismiss_16_regular.svg", "Cancelar operação")
                 { Run = () => _model.CancelCommand.Execute(null), CanExecute = () => _model.IsBusy },
@@ -98,7 +104,7 @@ public sealed class OfficeSoftwarePage : AbstractPackagesPage
             RowMenuItem.Separator,
             new("Opções de instalação", Symbols + "options_20_regular.svg", ShowOptionsAsync) { Shortcut = OptionsShortcut },
             new("Baixar offline", "cloud_20_regular.svg", () => DownloadAsync(Focused())),
-            new("Exportar configuration.xml", "code_20_regular.svg", ExportAsync),
+            new("Exportar configuration.xml", "code_20_regular.svg", () => ExportAsync(Focused())),
         ],
         RowAction = package => InstallAsync([package]),
         Details = _ => null,
@@ -138,10 +144,9 @@ public sealed class OfficeSoftwarePage : AbstractPackagesPage
             await _model.DownloadAsync(Ids(rows), folder, Mark(rows));
     }
 
-    // O configuration.xml descreve um produto: vale o da linha em foco.
-    private async Task ExportAsync()
+    private async Task ExportAsync(List<PackageRow> rows)
     {
-        if (SelectedItem is not { } package || TopLevel.GetTopLevel(this) is not { } top)
+        if (rows.Count == 0 || TopLevel.GetTopLevel(this) is not { } top)
             return;
 
         var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
@@ -150,7 +155,7 @@ public sealed class OfficeSoftwarePage : AbstractPackagesPage
             FileTypeChoices = [new FilePickerFileType("XML") { Patterns = ["*.xml"] }],
         });
         if (file?.TryGetLocalPath() is { } path)
-            await _model.ExportAsync(package.Id, path);
+            await _model.ExportAsync(Ids(rows), path);
     }
 
     private static List<string> Ids(List<PackageRow> rows) => [.. rows.Select(row => row.Id)];

@@ -29,6 +29,6 @@
 ---
 
 ### `BLOCO-87` — Office na interface padrão de pacotes
-- A página Office usa a mesma receita das páginas de pacotes (`PageRecipe`): cada produto é uma linha.
-- As configurações gerais (arquitetura, canal, idioma, aplicativos, ODT) ficam em **Opções de instalação** e são gravadas em `settings.json` (`office`).
+- A página Office usa a mesma receita das páginas de pacotes (`PageRecipe`): cada aplicativo é uma linha (Visio e Project incluídos).
+- As configurações gerais (produto, padrão Office Home & Business 2024; arquitetura, canal, idioma, ODT) ficam em **Opções de instalação** e são gravadas em `settings.json` (`office`).
 - É extensão como as demais: aparece em **Mais**, inclusive para quem já tinha a disposição do menu gravada.

@@ -72,15 +72,15 @@ public sealed record ExtensionSettings
 /// <summary>Configurações gerais da extensão Office, usadas por qualquer produto instalado ou baixado.</summary>
 public sealed record OfficeSettings
 {
+    /// <summary>Produto (suíte) instalado quando se escolhem os aplicativos. Padrão: a edição Home.</summary>
+    public string Product { get; set; } = "HomeBusiness2024Retail";
+
     public string Architecture { get; set; } = "64";
 
     /// <summary>Canal de atualização; vazio usa o canal próprio de cada produto.</summary>
     public string Channel { get; set; } = "";
 
     public string Language { get; set; } = "pt-br";
-
-    /// <summary>Aplicativos deixados de fora, separados por vírgula.</summary>
-    public string ExcludedApps { get; set; } = "";
 
     public bool RemoveMsi { get; set; }
 
