@@ -15,7 +15,7 @@
       </Border>
       <TextBlock Text="Como as operações pedem direitos de administrador" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
       <s:ToggleCard CornerRadius="8,8,0,0" Text="Pedir privilégios de administrador uma vez para cada lote de operações"
-                    Description="A permissão expira 1 minuto após a última operação. Enquanto vale, o aplicativo e os processos que ele inicia elevam sem novo aviso."
+                    Description="A permissão expira 5 minutos após a última operação. Enquanto vale, o aplicativo e os processos que ele inicia elevam sem novo aviso."
                     IsEnabled="{Binding IsElevationAllowed}" IsChecked="{Binding CacheAdminPerBatch}"/>
       <s:ToggleCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Pedir privilégios de administrador apenas uma vez"
                     Description="Vale até fechar o aplicativo. Menos seguro: qualquer processo iniciado por ele eleva sem novo aviso."

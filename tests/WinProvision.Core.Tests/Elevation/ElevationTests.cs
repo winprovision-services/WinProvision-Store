@@ -100,6 +100,30 @@ public sealed class WinProvisionElevationServiceTests
         Assert.Equal(["cache", "on", "--pid", $"{Environment.ProcessId}", "-d", "1"], call.Arguments);
     }
 
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = DateTimeOffset.UnixEpoch;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    [Fact]
+    public async Task BatchCacheExpiresAfterFiveIdleMinutes()
+    {
+        var runner = new Runner();
+        var clock = new Clock();
+        var cache = new ElevationCache(runner, clock);
+
+        await cache.EnsureAsync(Elevator, ElevationCacheMode.PerBatch);
+        clock.Now += TimeSpan.FromSeconds(299);
+        await cache.EnsureAsync(Elevator, ElevationCacheMode.PerBatch);
+        Assert.Single(runner.Calls);
+        Assert.Equal("00:05:00", runner.Calls[0].Arguments[^1]);
+
+        clock.Now += TimeSpan.FromMinutes(5);
+        await cache.EnsureAsync(Elevator, ElevationCacheMode.PerBatch);
+        Assert.Equal(2, runner.Calls.Count);
+    }
+
     [Fact]
     public async Task CancelledConsentStopsTheOperation()
     {

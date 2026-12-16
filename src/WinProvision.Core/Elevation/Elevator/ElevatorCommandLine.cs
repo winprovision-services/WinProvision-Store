@@ -12,7 +12,7 @@ public static class ElevatorCommandLine
     public const string ExecutableName = "WinProvision Elevator.exe";
 
     /// <summary>Idle time after which a per-batch consent expires.</summary>
-    public static readonly TimeSpan BatchIdleWindow = TimeSpan.FromMinutes(1);
+    public static readonly TimeSpan BatchIdleWindow = TimeSpan.FromMinutes(5);
 
     public static bool IsElevator(string fileName) =>
         string.Equals(Path.GetFileName(fileName), ExecutableName, StringComparison.OrdinalIgnoreCase);
