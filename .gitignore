@@ -21,3 +21,11 @@ out/
 *.p12
 *.key
 *.pem
+
+# Pastas de código-fonte que coincidem com as regras de cache/ e logs/ acima
+!src/**/Cache/
+!src/**/Logs/
+
+# Estado local de ferramentas
+.claude/settings.local.json
+.claude/worktrees/
