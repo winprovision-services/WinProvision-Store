@@ -165,6 +165,13 @@ public partial class App : Application
                 services.Lan,
                 Path.Combine(appData, "lan", "share"),
                 Path.Combine(appData, "lan", "received"));
+            lanModel.ImportBundle = async path =>
+            {
+                viewModel.Navigate(NavKeys.Bundles);
+                await bundles.OpenContentAsync(await File.ReadAllBytesAsync(path));
+            };
+            lanModel.OpenFolder = folder =>
+                Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true })?.Dispose();
             var logsModel = new LogsViewModel(services.Logs, services.Diagnostics);
 
             // Configurações (BLOCO-36): a view existe antes do ViewModel para servir de âncora à confirmação de restauração.

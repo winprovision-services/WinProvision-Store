@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
 
 namespace WinProvision.Gui.Shared.Controls;
@@ -9,6 +10,14 @@ public partial class ExtensionPageShell : UserControl
 {
     public static readonly StyledProperty<object?> ExtraContentProperty =
         AvaloniaProperty.Register<ExtensionPageShell, object?>(nameof(ExtraContent));
+
+    /// <summary>Substitui a linha de resumo e filtros padrão.</summary>
+    public static readonly StyledProperty<object?> SummaryContentProperty =
+        AvaloniaProperty.Register<ExtensionPageShell, object?>(nameof(SummaryContent));
+
+    /// <summary>Substitui o cartão padrão da lista.</summary>
+    public static readonly StyledProperty<IDataTemplate?> ItemTemplateProperty =
+        AvaloniaProperty.Register<ExtensionPageShell, IDataTemplate?>(nameof(ItemTemplate));
 
     public ExtensionPageShell()
     {
@@ -40,10 +49,30 @@ public partial class ExtensionPageShell : UserControl
         set => SetValue(ExtraContentProperty, value);
     }
 
+    public object? SummaryContent
+    {
+        get => GetValue(SummaryContentProperty);
+        set => SetValue(SummaryContentProperty, value);
+    }
+
+    public IDataTemplate? ItemTemplate
+    {
+        get => GetValue(ItemTemplateProperty);
+        set => SetValue(ItemTemplateProperty, value);
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
         if (change.Property == ExtraContentProperty)
             ExtraHost.Content = change.NewValue;
+        else if (change.Property == SummaryContentProperty)
+        {
+            SummaryHost.Content = change.NewValue;
+            SummaryHost.IsVisible = change.NewValue is not null;
+            DefaultSummary.IsVisible = change.NewValue is null;
+        }
+        else if (change.Property == ItemTemplateProperty && change.NewValue is IDataTemplate template)
+            Items.ItemTemplate = template;
     }
 }

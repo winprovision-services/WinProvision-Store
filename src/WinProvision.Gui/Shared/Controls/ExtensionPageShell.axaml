@@ -55,7 +55,8 @@
       </Button>
     </Grid>
 
-    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="4,0,0,14">
+    <ContentControl x:Name="SummaryHost" Grid.Row="1" IsVisible="False"/>
+    <Grid x:Name="DefaultSummary" Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="4,0,0,14">
         <StackPanel VerticalAlignment="Center" Spacing="2">
           <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap"/>
           <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" FontSize="12" Opacity="0.65"
@@ -83,7 +84,7 @@
     </ScrollViewer>
 
     <!-- ListBox virtualiza os cartões por padrão. -->
-    <ListBox Grid.Row="3" Classes="ext-list" Background="Transparent" ItemsSource="{Binding VisibleItems}" SelectedItem="{Binding Current}">
+    <ListBox x:Name="Items" Grid.Row="3" Classes="ext-list" Background="Transparent" ItemsSource="{Binding VisibleItems}" SelectedItem="{Binding Current}">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="c:ExtensionItemViewModel">
           <Border Classes="ext-card">

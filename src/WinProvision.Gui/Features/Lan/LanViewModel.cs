@@ -8,9 +8,19 @@ using WinProvision.Platform.LanDistribution;
 namespace WinProvision.Gui.Features.Lan;
 
 /// <summary>Peer da LAN exibido na tela (alias, endereço e porta). <see cref="Target"/> é o que o envio/recebimento aceita.</summary>
-public sealed record LanPeerRow(string Alias, string Target, int Port)
+public sealed record LanPeerRow(string Alias, string Target, int Port, string Model);
+
+public enum LanItemKind
 {
-    public string Summary => $"{Alias} — {Target}:{Port}";
+    Device,
+    Transfer,
+    File,
+}
+
+/// <summary>Cartão da página LAN.</summary>
+public sealed class LanItemViewModel : ExtensionItemViewModel
+{
+    public required LanItemKind Kind { get; init; }
 }
 
 /// <summary>
@@ -21,6 +31,28 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
 {
     private readonly ILanDistributionService _lan;
     private CancellationTokenSource? _serveCancellation;
+    private readonly List<LanTransfer> _transfers = [];
+    private readonly AsyncRelayCommand<ExtensionItemViewModel> _fileAction;
+    private readonly RelayCommand<ExtensionItemViewModel> _connect;
+    private readonly RelayCommand<ExtensionItemViewModel> _cancel;
+
+    /// <summary>Um envio ou recebimento desta sessão.</summary>
+    private sealed class LanTransfer(string title, string target, bool sending, CancellationTokenSource cancellation)
+    {
+        public string Title { get; } = title;
+
+        public string Target { get; } = target;
+
+        public bool Sending { get; } = sending;
+
+        public CancellationTokenSource? Cancellation { get; set; } = cancellation;
+
+        public string Status { get; set; } = "Transferindo";
+
+        public StatusBadgeSeverity Tone { get; set; } = StatusBadgeSeverity.Info;
+
+        public bool Active => Cancellation is not null;
+    }
 
     public LanViewModel(ILanDistributionService lan, string shareDirectory, string receiveDirectory)
     {
@@ -35,33 +67,189 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
         SendCommand = new AsyncRelayCommand(() => SendAsync(), () => !IsBusy);
         PullCommand = new AsyncRelayCommand(() => PullAsync(), () => !IsBusy);
 
+        _connect = new RelayCommand<ExtensionItemViewModel>(Connect);
+        _cancel = new RelayCommand<ExtensionItemViewModel>(item => (item?.Source as LanTransfer)?.Cancellation?.Cancel());
+        _fileAction = new AsyncRelayCommand<ExtensionItemViewModel>(OpenFileAsync);
+        SendFileCommand = new AsyncRelayCommand(PickAndSendAsync, () => !IsBusy);
+
         Title = "LAN";
         SearchPlaceholder = "Pesquisar computadores na rede";
-        StatusMessage = "Pronto. Procure peers, compartilhe uma pasta ou envie arquivos.";
-        Actions.Add(new("Parar compartilhamento", StopServeCommand));
-        Actions.Add(new("Compartilhar pasta", StartServeCommand));
-        Actions.Add(new("Procurar", DiscoverCommand, IsPrimary: true));
-        _sendToPeer = new AsyncRelayCommand<ExtensionItemViewModel>(SendToPeerAsync);
+        Actions.Add(new("Enviar arquivo", SendFileCommand, icon: IconRoot + "Symbols/arrow_circle_up_24_regular.svg"));
+        Actions.Add(new("Buscar dispositivos", DiscoverCommand, IsPrimary: true, icon: IconRoot + "Symbols/globe_search_24_regular.svg"));
+        MenuActions.Add(new("Compartilhar pasta", StartServeCommand));
+        MenuActions.Add(new("Parar compartilhamento", StopServeCommand));
+        MenuActions.Add(new("Opções de envio e recebimento", new RelayCommand(() => ShowOptions = !ShowOptions)));
+        AddFilters(
+            new("Dispositivos", item => item is LanItemViewModel { Kind: LanItemKind.Device } || _recent.Contains(item)),
+            new("Recebidos", item => item is LanItemViewModel { Kind: LanItemKind.File }),
+            new("Transferências", item => item is LanItemViewModel { Kind: LanItemKind.Transfer }));
+        Rebuild();
     }
 
-    private readonly AsyncRelayCommand<ExtensionItemViewModel> _sendToPeer;
+    /// <summary>Arquivos mais novos, que também aparecem na aba Dispositivos.</summary>
+    private readonly HashSet<ExtensionItemViewModel> _recent = [];
 
-    private async Task SendToPeerAsync(ExtensionItemViewModel? item)
+    /// <summary>Ligados pela composição da janela e pela view.</summary>
+    public Func<Task<IReadOnlyList<string>>>? PickFiles { get; set; }
+
+    public Func<string, Task>? ImportBundle { get; set; }
+
+    public Action<string>? OpenFolder { get; set; }
+
+    public IAsyncRelayCommand SendFileCommand { get; }
+
+    /// <summary>Linha da barra de resumo.</summary>
+    [ObservableProperty]
+    private string _summary = string.Empty;
+
+    [ObservableProperty]
+    private bool _isOnline;
+
+    [ObservableProperty]
+    private bool _showOptions;
+
+    private void Connect(ExtensionItemViewModel? item)
     {
         if (item?.Source is not LanPeerRow peer)
             return;
 
-        SendTarget = peer.Target;
-        item.ShowProgress = true;
-        try
-        {
-            await SendAsync();
-        }
-        finally
-        {
-            item.ShowProgress = false;
-        }
+        SendTarget = PullTarget = $"{peer.Target}:{peer.Port}";
+        ShowOptions = true;
+        StatusMessage = $"{peer.Alias} selecionado: envie ou receba arquivos abaixo.";
     }
+
+    private async Task PickAndSendAsync()
+    {
+        if (PickFiles is null || await PickFiles() is not { Count: > 0 } files)
+            return;
+
+        SendFiles = string.Join(';', files);
+        if (string.IsNullOrWhiteSpace(SendTarget) && Peers.Count == 1)
+            SendTarget = $"{Peers[0].Target}:{Peers[0].Port}";
+
+        if (string.IsNullOrWhiteSpace(SendTarget))
+        {
+            ShowOptions = true;
+            StatusMessage = "Escolha o destino: clique em Conectar num dispositivo e depois em Enviar.";
+            return;
+        }
+
+        await SendAsync();
+    }
+
+    private async Task OpenFileAsync(ExtensionItemViewModel? item)
+    {
+        if (item?.Source is not FileInfo file)
+            return;
+
+        if (!CanImport(file))
+            OpenFolder?.Invoke(file.DirectoryName!);
+        else if (ImportBundle is not null)
+            await ImportBundle(file.FullName);
+    }
+
+    private static bool CanImport(FileInfo file) =>
+        file.Extension.ToLowerInvariant() is ".json" or ".ubundle" or ".yaml";
+
+    private static string FormatSize(long bytes) => bytes switch
+    {
+        >= 1L << 30 => $"{bytes / (double)(1L << 30):0.0} GB",
+        >= 1L << 20 => $"{bytes / (double)(1L << 20):0.0} MB",
+        _ => $"{Math.Max(1, bytes / 1024)} KB",
+    };
+
+    /// <summary>Arquivos que chegaram por Receber e os da pasta compartilhada (onde caem os envios de outros).</summary>
+    private IEnumerable<FileInfo> LocalFiles()
+    {
+        var folders = new[] { ReceiveDirectory, ShareDirectory }
+            .Where(folder => !string.IsNullOrWhiteSpace(folder))
+            .Select(folder => new DirectoryInfo(folder.Trim()))
+            .DistinctBy(folder => folder.FullName, StringComparer.OrdinalIgnoreCase)
+            .Where(folder => folder.Exists);
+
+        return folders.SelectMany(folder => folder.EnumerateFiles())
+            .Where(file => !file.Name.StartsWith(".part-", StringComparison.OrdinalIgnoreCase)
+                && !file.Name.EndsWith(".partial", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(file => file.LastWriteTimeUtc)
+            .Take(50);
+    }
+
+    private static bool SameHost(string target, LanPeerRow peer) =>
+        string.Equals(target, peer.Target, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(target, $"{peer.Target}:{peer.Port}", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(target, peer.Alias, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Recria os cartões e o resumo a partir do estado atual.</summary>
+    public void Rebuild()
+    {
+        var items = new List<ExtensionItemViewModel>();
+        foreach (var peer in Peers)
+        {
+            var transfer = _transfers.LastOrDefault(t => t.Active && SameHost(t.Target, peer));
+            items.Add(new LanItemViewModel
+            {
+                Kind = LanItemKind.Device,
+                Source = (object?)transfer ?? peer,
+                Icon = IconRoot + "Symbols/phone_desktop_24_regular.svg",
+                Title = $"{peer.Alias} ({peer.Target})",
+                Subtitle = transfer is null ? $"{peer.Model} • porta {peer.Port}" : $"{(transfer.Sending ? "Enviando" : "Recebendo")}: {transfer.Title}",
+                StatusText = transfer?.Status ?? "Online",
+                StatusTone = transfer?.Tone ?? StatusBadgeSeverity.Success,
+                ShowProgress = transfer is not null,
+                ActionLabel = transfer is null ? "Conectar" : "Cancelar",
+                ItemActionCommand = transfer is null ? _connect : _cancel,
+            });
+        }
+
+        foreach (var transfer in Enumerable.Reverse(_transfers))
+        {
+            items.Add(new LanItemViewModel
+            {
+                Kind = LanItemKind.Transfer,
+                Source = transfer,
+                Icon = IconRoot + "Symbols/arrow_sync_24_regular.svg",
+                Title = transfer.Title,
+                Subtitle = $"{(transfer.Sending ? "Envio para" : "Recebimento de")} {transfer.Target}",
+                StatusText = transfer.Status,
+                StatusTone = transfer.Tone,
+                ShowProgress = transfer.Active,
+                ActionLabel = transfer.Active ? "Cancelar" : "",
+                ItemActionCommand = _cancel,
+            });
+        }
+
+        _recent.Clear();
+        var receiveRoot = Path.GetFullPath(ReceiveDirectory);
+        foreach (var file in LocalFiles())
+        {
+            var origin = string.Equals(file.DirectoryName, receiveRoot, StringComparison.OrdinalIgnoreCase)
+                ? "Recebido"
+                : "Pasta compartilhada";
+            var item = new LanItemViewModel
+            {
+                Kind = LanItemKind.File,
+                Source = file,
+                Icon = IconRoot + "Symbols/document_24_regular.svg",
+                Title = file.Name,
+                Subtitle = $"{origin} • {FormatSize(file.Length)}",
+                StatusText = "Pronto",
+                StatusTone = StatusBadgeSeverity.Success,
+                ActionLabel = CanImport(file) ? "Importar" : "Abrir pasta",
+                ItemActionCommand = _fileAction,
+            };
+            if (_recent.Count < 3)
+                _recent.Add(item);
+            items.Add(item);
+        }
+
+        SetItems(items);
+        IsOnline = Peers.Count > 0 || IsServing;
+        Summary = $"{Peers.Count} {(Peers.Count == 1 ? "dispositivo" : "dispositivos")} online • Porta {ServePort} {(IsServing ? "ativa" : "inativa")}";
+    }
+
+    protected override void OnFilterChanged() => Rebuild();
+
+    partial void OnServePortChanged(string value) => Rebuild();
 
     public ObservableCollection<LanPeerRow> Peers { get; } = [];
 
@@ -117,12 +305,14 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
         StartServeCommand.NotifyCanExecuteChanged();
         SendCommand.NotifyCanExecuteChanged();
         PullCommand.NotifyCanExecuteChanged();
+        SendFileCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnIsServingChanged(bool value)
     {
         StartServeCommand.NotifyCanExecuteChanged();
         StopServeCommand.NotifyCanExecuteChanged();
+        Rebuild();
     }
 
     /// <summary>Escuta anúncios por uma janela curta e atualiza a lista de peers.</summary>
@@ -135,27 +325,16 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
             Peers.Clear();
             if (!result.IsSuccess || result.Value is null)
             {
-                SetItems([]);
+                Rebuild();
                 StatusMessage = result.Message ?? "Falha na descoberta LAN.";
                 return;
             }
 
             foreach (var peer in result.Value)
-                Peers.Add(new LanPeerRow(peer.Info.Alias, peer.Address.ToString(), peer.Info.Port));
+                Peers.Add(new LanPeerRow(peer.Info.Alias, peer.Address.ToString(), peer.Info.Port, peer.Info.DeviceModel ?? "Dispositivo"));
 
-            SetItems(Peers.Select(peer => new ExtensionItemViewModel
-            {
-                Source = peer,
-                Icon = IconRoot + "Symbols/phone_desktop_24_regular.svg",
-                Title = peer.Alias,
-                Subtitle = $"{peer.Target}:{peer.Port}",
-                ActionLabel = "Enviar",
-                ItemActionCommand = _sendToPeer,
-            }));
-
-            StatusMessage = Peers.Count == 0
-                ? "Nenhum peer encontrado na rede local."
-                : $"{Peers.Count} peer(s) encontrado(s).";
+            Rebuild();
+            StatusMessage = Peers.Count == 0 ? "Nenhum dispositivo encontrado na rede local." : string.Empty;
         }
         finally
         {
@@ -224,18 +403,15 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
             return;
         }
 
-        IsBusy = true;
-        try
+        var target = SendTarget.Trim();
+        var title = files.Length == 1 ? Path.GetFileName(files[0]) : $"{files.Length} arquivos";
+        await RunTransferAsync(title, target, sending: true, async token =>
         {
-            var result = await _lan.SendAsync(SendTarget.Trim(), files, NullIfBlank(SendPin), cancellationToken);
-            StatusMessage = result.IsSuccess && result.Value is not null
-                ? $"Enviado: {result.Value.FilesSent} arquivo(s)."
-                : result.Message ?? "Falha no envio.";
-        }
-        finally
-        {
-            IsBusy = false;
-        }
+            var result = await _lan.SendAsync(target, files, NullIfBlank(SendPin), token);
+            return result.IsSuccess && result.Value is not null
+                ? (true, $"Enviado: {result.Value.FilesSent} arquivo(s).")
+                : (false, result.Message ?? "Falha no envio.");
+        }, cancellationToken);
     }
 
     /// <summary>Baixa um arquivo semeado pelo peer (por nome ou SHA-256), verificado antes de publicar.</summary>
@@ -247,22 +423,46 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
             return;
         }
 
+        var target = PullTarget.Trim();
+        await RunTransferAsync(PullFile.Trim(), target, sending: false, async token =>
+        {
+            var result = await _lan.PullAsync(target, PullFile.Trim(), NullIfBlank(PullOutDirectory), NullIfBlank(PullPin), token);
+            return result.IsSuccess && result.Value is not null
+                ? (true, $"Recebido e verificado: {result.Value}")
+                : (false, result.Message ?? "Falha ao receber o arquivo.");
+        }, cancellationToken);
+    }
+
+    private async Task RunTransferAsync(
+        string title,
+        string target,
+        bool sending,
+        Func<CancellationToken, Task<(bool Ok, string Message)>> run,
+        CancellationToken cancellationToken)
+    {
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var transfer = new LanTransfer(title, target, sending, cancellation);
+        _transfers.Add(transfer);
         IsBusy = true;
+        Rebuild();
+        var ok = false;
         try
         {
-            var result = await _lan.PullAsync(
-                PullTarget.Trim(),
-                PullFile.Trim(),
-                NullIfBlank(PullOutDirectory),
-                NullIfBlank(PullPin),
-                cancellationToken);
-            StatusMessage = result.IsSuccess && result.Value is not null
-                ? $"Recebido e verificado: {result.Value}"
-                : result.Message ?? "Falha ao receber o arquivo.";
+            (ok, var message) = await run(cancellation.Token);
+            StatusMessage = message;
+        }
+        catch (OperationCanceledException)
+        {
+            StatusMessage = "Transferência cancelada.";
         }
         finally
         {
+            (transfer.Status, transfer.Tone) = ok ? ("Concluído", StatusBadgeSeverity.Success)
+                : cancellation.IsCancellationRequested ? ("Cancelado", StatusBadgeSeverity.Warning)
+                : ("Falhou", StatusBadgeSeverity.Error);
+            transfer.Cancellation = null;
             IsBusy = false;
+            Rebuild();
         }
     }
 
