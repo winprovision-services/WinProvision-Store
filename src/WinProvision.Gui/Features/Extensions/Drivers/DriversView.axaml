@@ -57,13 +57,13 @@
             <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="18">
               <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}" MinWidth="0" VerticalAlignment="Center"/>
               <c:SvgIcon Grid.Column="1" Path="{Binding Icon}" Width="28" Height="28" VerticalAlignment="Center"/>
-              <Grid Grid.Column="2" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="20" VerticalAlignment="Center">
+              <Grid Grid.Column="2" ColumnDefinitions="*,150" ColumnSpacing="20" VerticalAlignment="Center">
                 <StackPanel Spacing="4">
-                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" MaxWidth="520" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Text="{Binding Subtitle}" FontSize="12" Opacity="0.65" MaxWidth="520" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{Binding Subtitle}" FontSize="12" Opacity="0.65" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
                 <c:StatusBadge Grid.Column="1" Text="{Binding StatusText}" Severity="{Binding StatusTone}"
-                               ShowGlyph="False" CornerRadius="12" Padding="14,3" VerticalAlignment="Center"/>
+                               ShowGlyph="False" CornerRadius="12" Padding="14,3" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Grid>
               <Button Grid.Column="3" Content="{Binding ActionLabel}" Command="{Binding ItemActionCommand}"
                       CommandParameter="{Binding}" MinWidth="160" MinHeight="34" HorizontalContentAlignment="Center" VerticalAlignment="Center"/>
