@@ -173,19 +173,27 @@ public sealed class MultiProviderOrchestrator : IDisposable
 
     // CA1068: a descrição é opcional e vem depois do token para não quebrar os chamadores posicionais (CLI, perfis).
 #pragma warning disable CA1068
-    /// <summary>Baixa o instalador pelo provedor do pacote; NotSupported quando ele não oferece download.</summary>
-    public async Task<OperationResult> DownloadInstallerAsync(
+    /// <summary>
+    /// Baixa o instalador pelo provedor do pacote, como uma operação da fila (cartão, histórico e cancelamento);
+    /// NotSupported quando o provedor não oferece download.
+    /// </summary>
+    public Task<OperationResult> DownloadInstallerAsync(
         PackageIdentity identity,
         string directory,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        OperationDescription? description = null,
+        bool skipHashCheck = false)
     {
         ArgumentNullException.ThrowIfNull(identity);
-
-        var resolved = _registry.Resolve(identity.ProviderId);
-        if (resolved.Value is not IPackageInstallerDownloader downloader)
-            return OperationResult.Fail(OperationErrorCode.NotSupported, "O provedor deste pacote não baixa instaladores.");
-
-        return await downloader.DownloadInstallerAsync(identity, directory, cancellationToken).ConfigureAwait(false);
+        var run = new OperationRun("download", identity, description, null, null, cancellationToken)
+        {
+            DownloadDirectory = directory,
+        };
+        return MutateAsync(run,
+            (provider, sink, token) => provider is IPackageInstallerDownloader downloader
+                ? downloader.DownloadInstallerAsync(identity, directory, sink, skipHashCheck, token)
+                : Task.FromResult(OperationResult.Fail(OperationErrorCode.NotSupported, "O provedor deste pacote não baixa instaladores.")),
+            null, cancellationToken);
     }
 
     /// <summary>Comando para rodar a instalação (ou atualização) à mão; respeita o gerenciador desativado.</summary>
@@ -476,7 +484,7 @@ public sealed class MultiProviderOrchestrator : IDisposable
                 if (run.Description.CloseFirst is { Count: > 0 } blockers)
                     await CloseBlockersAsync(blockers, sink, run.Token).ConfigureAwait(false);
                 result = await work(resolved.Value, sink, run.Token).ConfigureAwait(false);
-                if (result.Status == OperationStatus.Failed)
+                if (result.Status == OperationStatus.Failed && run.Action != "download")
                     result = await OperationDiagnostics.ExplainAsync(this, run, result).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (run.Token.IsCancellationRequested)

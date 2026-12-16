@@ -110,6 +110,8 @@ public sealed class WinGetInstaller
         PackageIdentity identity,
         string directory,
         string executable,
+        IProgress<OperationProgress>? progress = null,
+        bool skipHashCheck = false,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(identity);
@@ -123,7 +125,17 @@ public sealed class WinGetInstaller
             arguments.AddRange(["--source", identity.Source.Trim()]);
         arguments.AddRange(["--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"]);
 
-        var run = await _client.RunProcessAsync(executable, arguments, null, WinGetClient.InstallTimeout, cancellationToken).ConfigureAwait(false);
+        if (skipHashCheck)
+            arguments.Add(IgnoreHashArgument);
+
+        var meter = new DownloadMeter(TimeProvider.System);
+        void Forward(string line)
+        {
+            if (!string.IsNullOrWhiteSpace(line))
+                progress?.Report(meter.Read(line.Trim()));
+        }
+
+        var run = await _client.RunProcessAsync(executable, arguments, Forward, WinGetClient.InstallTimeout, cancellationToken).ConfigureAwait(false);
         if (run.Value is null)
             return OperationResult.Fail(run.ErrorCode, run.Message ?? "Falha ao executar o WinGet.", run.NativeExitCode);
 

@@ -33,7 +33,8 @@ public interface IPackageDetailsProvider
 /// <summary>Optional capability: downloads the installer of a package without installing it.</summary>
 public interface IPackageInstallerDownloader
 {
-    Task<OperationResult> DownloadInstallerAsync(PackageIdentity identity, string directory, CancellationToken cancellationToken = default);
+    Task<OperationResult> DownloadInstallerAsync(PackageIdentity identity, string directory,
+        IProgress<OperationProgress>? progress = null, bool skipHashCheck = false, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

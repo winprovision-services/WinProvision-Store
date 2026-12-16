@@ -121,7 +121,8 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
             : Task.FromResult(OperationResults.Fail<PackageDetails>(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor WinGet."));
     }
 
-    public async Task<OperationResult> DownloadInstallerAsync(PackageIdentity identity, string directory, CancellationToken cancellationToken = default)
+    public async Task<OperationResult> DownloadInstallerAsync(PackageIdentity identity, string directory,
+        IProgress<OperationProgress>? progress = null, bool skipHashCheck = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(identity);
         if (!IsWinGet(identity))
@@ -130,7 +131,7 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
         var executable = await ResolveExecutableAsync(cancellationToken).ConfigureAwait(false);
         return executable.Value is null
             ? FailFrom(executable)
-            : await _installer.DownloadAsync(identity, directory, executable.Value, cancellationToken).ConfigureAwait(false);
+            : await _installer.DownloadAsync(identity, directory, executable.Value, progress, skipHashCheck, cancellationToken).ConfigureAwait(false);
     }
 
     public Task<OperationResult<IReadOnlyList<string>>> ListVersionsAsync(PackageIdentity identity, CancellationToken cancellationToken = default)

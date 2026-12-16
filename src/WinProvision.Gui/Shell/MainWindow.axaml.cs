@@ -4,6 +4,8 @@
 // trata os cliques do painel de operações. O restante do code-behind do UniGetUI
 // depende de serviços do UniGetUI.Core e não é portado nesta etapa.
 using WinProvision.Orchestration;
+using System.IO;
+using Avalonia.Platform.Storage;
 using WinProvision.Gui.Features.Extensions.AgentSkills;
 using WinProvision.Gui.Features.Extensions.Git;
 using WinProvision.Gui.Features.Extensions.Updates;
@@ -171,6 +173,15 @@ public partial class MainWindow : Window
         if (!item.IsFinished)
         {
             Add("Cancelar", "dismiss_16_regular.svg", item.Run.Cancel);
+        }
+        else if (item.Run.DownloadDirectory is { } directory)
+        {
+            if (item.IsSucceeded)
+                Add("Abrir pasta", "document_search_20_regular.svg", () => _ = Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(directory)));
+            else
+                Add("Tentar novamente", "arrow_repeat_all_16_regular.svg", () => viewModel.Retry(item, RetryMode.Retry));
+            if (item.IsFailed && item.Run.Result is { } failure && OperationDiagnostics.IsHashMismatch(failure))
+                Add("Tentar sem verificar o hash", "arrow_repeat_all_16_regular.svg", () => viewModel.Retry(item, RetryMode.SkipHashCheck));
         }
         else if (!item.IsSucceeded)
         {

@@ -50,7 +50,7 @@ public sealed class OperationRun : IDisposable
         Token = _cancellation.Token;
     }
 
-    /// <summary><c>install</c>, <c>upgrade</c> ou <c>uninstall</c>.</summary>
+    /// <summary><c>install</c>, <c>upgrade</c>, <c>uninstall</c> ou <c>download</c>.</summary>
     public string Action { get; }
 
     public PackageIdentity Identity { get; }
@@ -58,6 +58,9 @@ public sealed class OperationRun : IDisposable
     public OperationDescription Description { get; }
 
     public InstallRequest? Install { get; }
+
+    /// <summary>Pasta de destino de um download.</summary>
+    public string? DownloadDirectory { get; init; }
 
     public UninstallRequest? Uninstall { get; }
 

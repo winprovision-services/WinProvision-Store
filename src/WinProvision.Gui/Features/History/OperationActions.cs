@@ -39,6 +39,12 @@ public sealed class OperationActions(MultiProviderOrchestrator orchestrator)
         {
             CloseFirst = mode == RetryMode.CloseLockingProcesses ? run.LockingProcesses : null,
         };
+        if (run.DownloadDirectory is { } directory)
+        {
+            return orchestrator.DownloadInstallerAsync(run.Identity, directory, description: description,
+                skipHashCheck: mode == RetryMode.SkipHashCheck);
+        }
+
         var interactive = mode == RetryMode.Interactive;
         var elevated = mode == RetryMode.AsAdministrator;
 
