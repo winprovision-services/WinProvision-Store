@@ -78,6 +78,13 @@ public partial class ManagersView : UserControl
         }
     }
 
+    /// <summary>Abre as preferências de um gerenciador pelo id do provedor.</summary>
+    public void OpenManager(string providerId)
+    {
+        if (Model?.Managers.FirstOrDefault(row => row.ProviderId == providerId) is { } found)
+            Open(found);
+    }
+
     private void Open(ManagerHealthRow row)
     {
         if (Model is not { } model)

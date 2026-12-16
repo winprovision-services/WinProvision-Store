@@ -35,6 +35,7 @@ public sealed class UpdatesAutoInstaller(
             var ignored = new HashSet<string>(config.Packages.IgnoredPackages, StringComparer.OrdinalIgnoreCase);
             var targets = rows
                 .Where(row => !ignored.Contains(row.Id) && !ignored.Contains($"{row.Identity.ProviderId}:{row.Id}"))
+                .Where(row => !config.AutoUpdate.OnlyMarked || InstallOptionsStore.Load(row).AutoUpdate)
                 .Where(row => !_attempted.Contains(Signature(row)))
                 .ToList();
             if (targets.Count > 0)

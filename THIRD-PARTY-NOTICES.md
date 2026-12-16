@@ -89,7 +89,7 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
       - `src/WinProvision.Gui/Shell/MainWindow.Modal.cs` e o `ModalLayer` de `MainWindow.axaml` ← camada modal de `Views/MainWindow` e `Views/DialogPages/ImmersiveDialog.cs`.
       - `src/WinProvision.Gui/Shared/Dialogs/PackageDetailsViewModel.cs` ← `PackageDetailsViewModel.cs` (reescrito sobre `PackageRow` e `PackageDetails`; sem `IPackage` do `UniGetUI.Core`; rótulos na ordem do original, em pt-BR).
       - `src/WinProvision.Gui/Shared/Controls/LinkTextBlock.cs` ← `Views/Controls/LinkTextBlock.cs` (versão enxuta: links clicáveis num bloco selecionável, dica de ferramenta e menu de cópia; sem navegação por teclado nem pares de automação).
-      - `src/WinProvision.Gui/Shared/Dialogs/InstallOptionsForm.cs` ← `InstallOptionsControl.axaml` (**não** é porte literal: o original depende de perfis e opções por gerenciador do `UniGetUI.Core`; mantidas só as opções que o motor aceita).
+      - `src/WinProvision.Gui/Shared/Dialogs/InstallOptionsControl.axaml(.cs)` e `InstallOptionsViewModel.cs` ← `InstallOptionsControl.axaml(.cs)` e `InstallOptionsViewModel.cs` (painel completo, em pt-BR; sem avisos do agente Devolutions, seção Python e troca de sintaxe de variáveis). `Assets/Symbols/open_folder.svg`, `clipboard_list.svg` e `Assets/package_color.png` copiados do original.
     - **Páginas exclusivas do WinProvision (BLOCO-35)**: escritas para o WinProvision; nenhum código foi copiado do UniGetUI (ele não tem equivalentes para Provisionamento e LAN). `Features/Managers/ManagersViewModel.cs` + `ManagersView.axaml` (saúde, reparo e fontes via `IEngineManagement`); `Features/Lan/LanViewModel.cs` + `LanView.axaml` (LocalSend v2 via `Platform.LanDistribution`); `Features/Provisioning/ProvisioningViewModel.cs` + `ProvisioningView.axaml` (perfil JSON via `ProvisioningProfileCodec`); `Features/Logs/` (já existente, agora compilado). Composição: `src/WinProvision.Composition/GuiComposition.cs` e `src/WinProvision.Orchestration/EngineManagement.cs`, escritos para o WinProvision.
     - **Página Configurações (BLOCO-36)**, inspirada em `Views/Pages/SettingsPages/` (General, Notifications, Scheduler, Updates, Internet e Backup) do UniGetUI (MIT — Copyright (c) 2025 Martí Climent):
       - `src/WinProvision.Gui/Features/Settings/SettingsView.axaml` e `SettingsView.axaml.cs`: seções em cartões (`SettingsCardBackground` de `Shared/Styles`) numa única página com rolagem. Não é cópia literal: a pilha de navegação e os controles `ButtonCard`/`ComboboxCard` do UniGetUI dependem de serviços do UniGetUI.Core e não foram portados.
@@ -180,7 +180,7 @@ Arquivos: `src/WinProvision.Core/Elevation/**`. O binário é o fork MIT do **gs
 
 Porte adaptado de `ManualInstallHelper` (terminal com o comando pré-digitado), `StandaloneCommand` e da prévia de linha de
 comando de `InstallOptionsControl` — Copyright (c) 2025 Martí Climent — MIT License.
-Arquivos: `src/WinProvision.Gui/Features/Manual/`, `src/WinProvision.Gui/Shared/Dialogs/InstallOptionsForm.cs`.
+Arquivos: `src/WinProvision.Gui/Features/Manual/`, `src/WinProvision.Gui/Shared/Dialogs/InstallOptionsControl.axaml`.
 
 ## BLOCO-52 — Sistema de logs padronizado
 

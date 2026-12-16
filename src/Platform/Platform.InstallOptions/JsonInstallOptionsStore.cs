@@ -26,7 +26,35 @@ public sealed class JsonInstallOptionsStore(Func<string> filePath, Func<string> 
     public Options Load(string providerId, string packageId)
     {
         lock (Gate)
-            return ReadAll().GetValueOrDefault(Key(providerId, packageId)) ?? DefaultsFor(providerId);
+        {
+            var own = ReadAll().GetValueOrDefault(Key(providerId, packageId));
+            if (own is null)
+                return DefaultsFor(providerId);
+
+            // Seguindo o padrão, só o que é próprio do pacote (atualizações) continua valendo.
+            return own.FollowDefaults != true ? own : DefaultsFor(providerId) with
+            {
+                FollowDefaults = true,
+                AutoUpdate = own.AutoUpdate,
+                SkipMinorUpdates = own.SkipMinorUpdates,
+                SkipMinorUpdatesLevel = own.SkipMinorUpdatesLevel,
+                SkipMajorUpdates = own.SkipMajorUpdates,
+            };
+        }
+    }
+
+    /// <summary>As opções gravadas do pacote, mesmo que ele siga o padrão; nulo sem entrada.</summary>
+    public Options? LoadOwn(string providerId, string packageId)
+    {
+        lock (Gate)
+            return ReadAll().GetValueOrDefault(Key(providerId, packageId));
+    }
+
+    /// <summary>O padrão do gerenciador.</summary>
+    public Options LoadDefaults(string providerId)
+    {
+        lock (Gate)
+            return DefaultsFor(providerId);
     }
 
     public void Save(string providerId, string packageId, Options options)
@@ -36,7 +64,8 @@ public sealed class JsonInstallOptionsStore(Func<string> filePath, Func<string> 
         {
             var all = ReadAll();
             var key = Key(providerId, packageId);
-            if (options == DefaultsFor(providerId))
+            var defaults = DefaultsFor(providerId);
+            if (options.FollowDefaults == true ? options with { FollowDefaults = defaults.FollowDefaults } == defaults : options == defaults)
             {
                 if (!all.Remove(key))
                     return;

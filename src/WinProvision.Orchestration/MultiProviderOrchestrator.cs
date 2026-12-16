@@ -186,6 +186,18 @@ public sealed class MultiProviderOrchestrator : IDisposable
             ? await build(provider).ConfigureAwait(false)
             : OperationResults.Fail<string>(OperationErrorCode.NotSupported, "Este provedor não oferece operação manual por comando."));
 
+    /// <summary>Versões que o provedor oferece; vazio quando ele não informa.</summary>
+    public async Task<IReadOnlyList<string>> ListVersionsAsync(PackageIdentity identity, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        var resolved = _registry.Resolve(identity.ProviderId);
+        if (resolved.Value is not IPackageDetailsProvider details)
+            return [];
+
+        var versions = await details.ListVersionsAsync(identity, cancellationToken).ConfigureAwait(false);
+        return versions.Value ?? [];
+    }
+
     /// <summary>Pasta de instalação do pacote; nulo quando o provedor não sabe informar.</summary>
     public Task<string?> GetInstallLocationAsync(PackageIdentity identity, string name, string version) =>
         Task.Run(() => _registry.Resolve(identity.ProviderId).Value is IPackageLocationProvider locator

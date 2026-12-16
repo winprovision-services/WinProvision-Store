@@ -60,7 +60,8 @@ public sealed class UpdatesPackagesService(
 
         var rows = aggregated.Items
             .Select(item => WithIcon(PackageRow.FromInstalled(item)))
-            .Where(row => !ignored.IsIgnored(row))
+            .Where(row => !ignored.IsIgnored(row)
+                && !InstallOptionsStore.Load(row).SkipsUpdate(row.Version, row.NewVersion))
             .ToList();
 
         _lastLoaded = rows;

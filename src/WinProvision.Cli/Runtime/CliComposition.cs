@@ -205,7 +205,10 @@ public static class CliComposition
             WindowsInstallerLock.WaitBeforeRetryAsync,
             isIgnoredByUser: item => ignoredUpdates.IsIgnored(
                 IgnoredUpdatesStore.KeyFor(item.Identity.ProviderId, item.Identity.Source, item.Identity.PackageId),
-                item.AvailableVersion ?? ""));
+                item.AvailableVersion ?? ""),
+            installOptions: item => new JsonInstallOptionsStore(
+                () => Path.Combine(userData, "install-options.json"), () => Path.Combine(userData, "managers.json"))
+                .Load(item.Identity.ProviderId, item.Identity.PackageId));
         var selfUpdater = new AppSelfUpdater(
             releaseFeed,
             new ReleaseCacheStore(Path.Combine(userData, "update-cache.json")),

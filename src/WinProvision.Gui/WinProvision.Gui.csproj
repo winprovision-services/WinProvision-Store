@@ -62,6 +62,7 @@
 
     <ItemGroup>
         <AvaloniaResource Include="Assets\Symbols\*.svg" />
+        <AvaloniaResource Include="Assets\package_color.png" />
         <AvaloniaResource Include="..\Platform\Platform.Icons\Assets\Icons\fluent\**\*.svg">
             <Link>Assets\Icons\fluent\%(RecursiveDir)%(Filename)%(Extension)</Link>
         </AvaloniaResource>

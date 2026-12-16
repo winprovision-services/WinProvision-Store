@@ -144,7 +144,6 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
             : PackageDetailsDialog.ShowAsync(this, package, new PackageDetailsActions(
                 PackageDetailsRole.Install,
                 ShowInstallOptions: false,
-                AllowVersion: false,
                 RunMainAction: _ => InstallAsync([package]),
                 LoadDetails: _service.GetDetailsAsync));
 
@@ -153,7 +152,7 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
         if (package is null || !IsValid(package))
             return;
 
-        var options = await InstallOptionsDialog.ShowAsync(this, package, allowVersion: true, confirmLabel: "Instalar",
+        var options = await InstallOptionsDialog.ShowAsync(this, package, confirmLabel: "Instalar",
             initial: _service.GetOptions(package));
         if (options is null)
             return;

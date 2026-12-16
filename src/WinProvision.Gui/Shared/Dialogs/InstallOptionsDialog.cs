@@ -1,6 +1,6 @@
 // Diálogo de opções de instalação ou atualização (BLOCO-34). Montado em código; escrito para o WinProvision,
 // com a mesma finalidade do InstallOptionsWindow do UniGetUI (inspirado, sem cópia de código).
-// BLOCO-34-DETAILS: o formulário agora é o InstallOptionsForm, o mesmo usado dentro da janela de detalhes.
+// O conteúdo é o InstallOptionsControl, o mesmo usado dentro da janela de detalhes.
 using WinProvision.Contracts.Packages;
 using Avalonia;
 using Avalonia.Controls;
@@ -13,8 +13,7 @@ namespace WinProvision.Gui.Shared.Dialogs;
 public static class InstallOptionsDialog
 {
     /// <summary>Devolve as opções escolhidas, ou <c>null</c> se o usuário cancelar.</summary>
-    /// <param name="allowVersion">Mostra o campo de versão exata (instalação); falso para atualizações.</param>
-    public static async Task<InstallOptions?> ShowAsync(Control anchor, PackageRow package, bool allowVersion, string confirmLabel,
+    public static async Task<InstallOptions?> ShowAsync(Control anchor, PackageRow package, string confirmLabel,
         InstallOptions? initial = null, ManualOperationKind kind = ManualOperationKind.Install)
     {
         ArgumentNullException.ThrowIfNull(anchor);
@@ -24,27 +23,31 @@ public static class InstallOptionsDialog
         var window = new Window
         {
             Title = $"Opções: {package.Name}",
-            Width = 480,
-            SizeToContent = SizeToContent.Height,
-            CanResize = false,
+            Width = 720,
+            Height = 760,
             WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
         };
 
-        var form = new InstallOptionsForm(allowVersion);
         // Com opções iniciais (item de coleção), a escolha volta a quem chamou e não é salva por pacote.
-        form.Write(initial ?? InstallOptionsStore.Load(package));
-
-        form.AddManualSection(window, package, kind);
+        var model = new InstallOptionsViewModel(package, kind, initial);
+        model.CloseRequested += (_, _) => window.Close(null);
 
         var cancel = new Button { Content = "Cancelar", MinWidth = 96 };
         cancel.Click += (_, _) => window.Close(null);
         var confirm = new Button { Content = confirmLabel, MinWidth = 96 };
         confirm.Classes.Add("accent");
-        confirm.Click += (_, _) =>
+        confirm.Click += async (_, _) =>
         {
-            var chosen = form.Read();
-            if (initial is null)
-                InstallOptionsStore.Save(package, chosen);
+            var chosen = initial is null ? model.Effective() : model.Snapshot();
+            try
+            {
+                await model.SaveAsync();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                await MessageDialog.ShowAsync(anchor, package.Name, "Não foi possível salvar as opções: " + ex.Message);
+            }
+
             window.Close(chosen);
         };
 
@@ -52,15 +55,14 @@ public static class InstallOptionsDialog
         buttons.Children.Add(cancel);
         buttons.Children.Add(confirm);
 
-        window.Content = new StackPanel
+        buttons.Margin = new Thickness(16, 8, 16, 16);
+        DockPanel.SetDock(buttons, Dock.Bottom);
+        window.Content = new DockPanel
         {
-            Margin = new Thickness(20),
-            Spacing = 20,
             Children =
             {
-                new TextBlock { Text = $"{package.Name} ({package.Id})", FontWeight = Avalonia.Media.FontWeight.SemiBold, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
-                form.Content,
                 buttons,
+                new ScrollViewer { Content = new InstallOptionsControl { DataContext = model, Margin = new Thickness(12) } },
             },
         };
 

@@ -152,6 +152,21 @@ public partial class App : Application
             managersModel.LogsRequested += () =>
                 viewModel.Navigate(NavKeys.Logs);
 
+            InstallOptionsHost.Settings = services.Settings;
+            InstallOptionsHost.Ignored = ignoredUpdates;
+            InstallOptionsHost.ListVersions = identity => orchestrator.ListVersionsAsync(identity);
+            InstallOptionsHost.IgnoredChanged = () => updates.ViewModel.TriggerReload();
+            InstallOptionsHost.OpenManagerSettings = provider =>
+            {
+                viewModel.Navigate(NavKeys.Managers);
+                managersView.OpenManager(provider);
+            };
+            InstallOptionsHost.OpenSecuritySettings = () =>
+            {
+                viewModel.Navigate(NavKeys.Settings);
+                settingsView.Open("Administrator");
+            };
+
             var window = new MainWindow(
                 discover,
                 updates,

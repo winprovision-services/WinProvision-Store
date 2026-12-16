@@ -40,6 +40,9 @@ public sealed record InstallOptionsSettings
     public bool AllowCustomArguments { get; set; }
 
     public bool AllowPrePostCommands { get; set; }
+
+    /// <summary>Encerra à força os processos que não fecham quando pedido.</summary>
+    public bool ForceKillProcesses { get; set; }
 }
 
 /// <summary>Cache de instaladores na LAN antes da internet (BLOCO-27). Desligado por padrão.</summary>
@@ -84,6 +87,9 @@ public sealed record AutoUpdateSettings
     /// a atualização do aplicativo. A variável <c>WINPROVISION_RELEASE_API</c>, quando definida, tem prioridade.
     /// </summary>
     public string? ReleaseApiUrl { get; set; }
+
+    /// <summary>Atualiza automaticamente só os pacotes marcados nas opções de instalação.</summary>
+    public bool OnlyMarked { get; set; }
 }
 
 /// <summary>Notificações nativas do Windows (BLOCO-22).</summary>

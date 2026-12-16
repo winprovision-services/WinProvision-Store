@@ -18,6 +18,18 @@ public static class InstallOptionsStore
         return Store.Load(package.Identity.ProviderId, package.Id);
     }
 
+    public static InstallOptions? LoadOwn(PackageRow package)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        return Store.LoadOwn(package.Identity.ProviderId, package.Id);
+    }
+
+    public static InstallOptions LoadDefaults(PackageRow package)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        return Store.LoadDefaults(package.Identity.ProviderId);
+    }
+
     public static void Save(PackageRow package, InstallOptions options)
     {
         ArgumentNullException.ThrowIfNull(package);

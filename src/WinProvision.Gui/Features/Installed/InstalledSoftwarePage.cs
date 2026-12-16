@@ -250,7 +250,6 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
     private PackageDetailsActions DetailsActions(PackageRow package) => new(
         PackageDetailsRole.Uninstall,
         ShowInstallOptions: false,
-        AllowVersion: false,
         RunMainAction: async options =>
             await FinishAsync("desinstalação(ões)", await _service.UninstallAsync(package, options, CancellationToken.None)),
         LoadDetails: _service.GetDetailsAsync)
@@ -264,7 +263,7 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
         if (package is null || IsLocal(package))
             return;
 
-        var options = await InstallOptionsDialog.ShowAsync(this, package, allowVersion: false, confirmLabel: "Desinstalar",
+        var options = await InstallOptionsDialog.ShowAsync(this, package, confirmLabel: "Desinstalar",
             kind: ManualOperationKind.Uninstall);
         if (options is not null && await ConfirmUninstallAsync([package]))
             await FinishAsync("desinstalação(ões)", await _service.UninstallAsync(package, options, CancellationToken.None));

@@ -70,7 +70,11 @@ public sealed class InstallOptionsPipeline(
         IProgress<OperationProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(options);
-        Kill(options.KillBeforeOperation, progress);
+        if (!string.IsNullOrWhiteSpace(options.KillBeforeOperation))
+        {
+            var allowed = await policy(cancellationToken).ConfigureAwait(false);
+            await CloseAsync(options.KillBeforeOperation, allowed.ForceKillProcesses, progress, cancellationToken).ConfigureAwait(false);
+        }
 
         var (command, abort) = kind switch
         {
@@ -211,9 +215,10 @@ public sealed class InstallOptionsPipeline(
         return arguments;
     }
 
-    private static void Kill(string? names, IProgress<OperationProgress>? progress)
+    private static async Task CloseAsync(string names, bool force, IProgress<OperationProgress>? progress,
+        CancellationToken cancellationToken)
     {
-        foreach (var name in (names ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var name in names.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var process = name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
             foreach (var running in Process.GetProcessesByName(process))
@@ -223,7 +228,22 @@ public sealed class InstallOptionsPipeline(
                     try
                     {
                         progress?.Report(new OperationProgress(Stage, Message: $"Encerrando {running.ProcessName}..."));
-                        running.Kill();
+                        // Pede para fechar; só encerra à força se o usuário liberou.
+                        if (running.CloseMainWindow())
+                        {
+                            using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                            limit.CancelAfter(TimeSpan.FromSeconds(5));
+                            try
+                            {
+                                await running.WaitForExitAsync(limit.Token).ConfigureAwait(false);
+                            }
+                            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                            {
+                            }
+                        }
+
+                        if (force && !running.HasExited)
+                            running.Kill();
                     }
                     catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
                     {

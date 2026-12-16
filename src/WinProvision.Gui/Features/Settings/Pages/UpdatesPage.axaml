@@ -11,6 +11,7 @@
       <s:SettingsPageButton CornerRadius="8" Page="Scheduler" Icon="clock_20_regular" Text="Manutenção agendada" UnderText="Escolha quando as atualizações são verificadas e instaladas e quando os backups são feitos"/>
       <TextBlock Text="Atualizações automáticas" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
       <s:ToggleCard CornerRadius="8,8,0,0" Text="Instalar as atualizações de pacotes automaticamente" IsChecked="{Binding AutoUpdateEnabled}"/>
+      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Atualizar automaticamente só os pacotes marcados" Description="Marque cada pacote nas opções de instalação dele." IsChecked="{Binding AutoUpdateOnlyMarked}"/>
       <s:TextCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Intervalo (horas)" Placeholder="De 1 a 720" Value="{Binding AutoUpdateIntervalText}"/>
       <s:TextCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Pacotes ignorados nas atualizações" Placeholder="Ex.: Git.Git, Microsoft.PowerToys" Value="{Binding IgnoredPackagesText}"/>
       <TextBlock Text="Segurança das atualizações" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>

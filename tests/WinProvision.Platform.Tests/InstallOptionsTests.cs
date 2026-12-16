@@ -86,6 +86,34 @@ public sealed class InstallOptionsTests : IDisposable
     }
 
     [Fact]
+    public void FollowingDefaultsKeepsOnlyThePackageUpdateChoices()
+    {
+        var store = Store();
+        store.Save("winget", "a", new InstallOptions { FollowDefaults = true, Force = true, SkipMajorUpdates = true });
+
+        var loaded = Store().Load("winget", "a");
+        Assert.False(loaded.Force);
+        Assert.True(loaded.SkipMajorUpdates);
+        Assert.True(store.LoadOwn("winget", "a")!.Force);
+
+        store.Save("winget", "a", new InstallOptions { FollowDefaults = true });
+        Assert.Null(store.LoadOwn("winget", "a"));
+
+        store.Save("winget", "a", new InstallOptions { FollowDefaults = false });
+        Assert.NotNull(store.LoadOwn("winget", "a"));
+    }
+
+    [Theory]
+    [InlineData("1.2.3", "2.0.0", false, true, true)]
+    [InlineData("1.2.3", "1.3.0", true, false, true)]
+    [InlineData("1.2.3", "1.3.0", false, true, false)]
+    [InlineData("1.2.3", "2.0.0", true, false, false)]
+    [InlineData("1.0", "1.0.0", true, true, false)]
+    [InlineData("Unknown", "2.0", true, true, false)]
+    public void SkipsOnlyTheChosenKindOfUpdate(string installed, string available, bool minor, bool major, bool skipped) =>
+        Assert.Equal(skipped, new InstallOptions { SkipMinorUpdates = minor, SkipMajorUpdates = major }.SkipsUpdate(installed, available));
+
+    [Fact]
     public void LocationExpandsPlaceholdersWithoutEscapingTheFolder() =>
         Assert.Equal(@"C:\Apps\a.b\My App", InstallOptionsPipeline.ExpandLocation("C:/Apps/%PACKAGE%/%NAME%", @"a\.b", @"My\ App"));
 

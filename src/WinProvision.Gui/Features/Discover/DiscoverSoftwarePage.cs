@@ -111,7 +111,6 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
     private PackageDetailsActions DetailsActions(PackageRow package) => new(
         PackageDetailsRole.Install,
         ShowInstallOptions: true,
-        AllowVersion: true,
         RunMainAction: options => InstallWithOptionsAsync(package, options),
         LoadDetails: _service.GetDetailsAsync)
     {
@@ -123,7 +122,7 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
         if (package is null)
             return;
 
-        var options = await InstallOptionsDialog.ShowAsync(this, package, allowVersion: true, confirmLabel: "Instalar");
+        var options = await InstallOptionsDialog.ShowAsync(this, package, confirmLabel: "Instalar");
         if (options is null)
             return;
 

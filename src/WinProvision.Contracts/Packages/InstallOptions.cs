@@ -57,6 +57,70 @@ public sealed record InstallOptions(
     /// <summary>Processos (separados por vírgula) encerrados antes da operação.</summary>
     public string? KillBeforeOperation { get; set; }
 
+    /// <summary>
+    /// <c>true</c> segue o padrão do gerenciador; <c>false</c> usa as opções do pacote mesmo que sejam iguais ao padrão;
+    /// nulo (arquivos antigos) decide pela existência da entrada.
+    /// </summary>
+    public bool? FollowDefaults { get; set; }
+
+    /// <summary>Na atualização, remove as versões anteriores (<c>--uninstall-previous</c> do WinGet).</summary>
+    public bool UninstallPreviousVersions { get; set; }
+
+    /// <summary>Marcado para a atualização automática, quando ela está limitada aos pacotes marcados.</summary>
+    public bool AutoUpdate { get; set; }
+
+    public bool SkipMinorUpdates { get; set; }
+
+    /// <summary>Componente da versão (2 a 4) a partir do qual a mudança conta como menor.</summary>
+    public int SkipMinorUpdatesLevel { get; set; } = DefaultSkipMinorLevel;
+
+    public bool SkipMajorUpdates { get; set; }
+
+    public const int DefaultSkipMinorLevel = 2;
+
+    /// <summary>Se a atualização de <paramref name="installed"/> para <paramref name="available"/> deve ser escondida.</summary>
+    public bool SkipsUpdate(string? installed, string? available)
+    {
+        var changed = HighestChangedComponent(installed, available);
+        return (SkipMinorUpdates && changed >= Math.Clamp(SkipMinorUpdatesLevel, 2, 4)) || (SkipMajorUpdates && changed == 1);
+    }
+
+    // Posição (a partir de 1) do primeiro número diferente; 0 quando não dá para comparar.
+    private static int HighestChangedComponent(string? installed, string? available)
+    {
+        var from = Numbers(installed);
+        var to = Numbers(available);
+        if (from.Count == 0 || to.Count == 0)
+            return 0;
+
+        for (var i = 0; i < Math.Max(from.Count, to.Count); i++)
+        {
+            if ((i < from.Count ? from[i] : "").PadLeft(20, '0') != (i < to.Count ? to[i] : "").PadLeft(20, '0'))
+                return i + 1;
+        }
+
+        return 0;
+    }
+
+    private static List<string> Numbers(string? version)
+    {
+        List<string> numbers = [];
+        var start = -1;
+        var text = version ?? "";
+        for (var i = 0; i <= text.Length; i++)
+        {
+            if (i < text.Length && char.IsAsciiDigit(text[i]))
+                start = start < 0 ? i : start;
+            else if (start >= 0)
+            {
+                numbers.Add(text[start..i].TrimStart('0'));
+                start = -1;
+            }
+        }
+
+        return numbers;
+    }
+
     public InstallRequest ToInstallRequest(PackageIdentity identity) =>
         new(identity, Trimmed(Version), Scope, Silent, Trimmed(CustomArguments), Force)
         {

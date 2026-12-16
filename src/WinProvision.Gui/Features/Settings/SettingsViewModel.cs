@@ -110,7 +110,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(SelectedSource), nameof(SelectedScope), nameof(IgnoredPackagesText), nameof(NotificationsEnabled),
         nameof(NotifyUpdates), nameof(NotifyErrors), nameof(NotifySuccess), nameof(NotifyProgress),
         nameof(LogMaxMegabytesText), nameof(LogBackupCountText), nameof(LanEnabled),
-        nameof(ClearSuccessfulOperations), nameof(AutoUpdateEnabled), nameof(AutoUpdateIntervalText),
+        nameof(ClearSuccessfulOperations), nameof(AutoUpdateEnabled), nameof(AutoUpdateOnlyMarked), nameof(AutoUpdateIntervalText),
         nameof(ReleaseApiUrlText),
         nameof(CloudBackupEnabled), nameof(LocalBackupEnabled), nameof(BackupTimestamping), nameof(LocalDirectoryText),
         nameof(LocalFileNameText), nameof(SelectedMaxBackups), nameof(MaxBackupsCustomText),
@@ -298,6 +298,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     // ── Atualizações ──────────────────────────────────────────────────────
 
     [ObservableProperty]
+    private bool _autoUpdateOnlyMarked;
+
+    [ObservableProperty]
     private bool _autoUpdateEnabled;
 
     [ObservableProperty]
@@ -427,6 +430,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         AllowPrePostCommands = settings.InstallOptions.AllowPrePostCommands;
 
         AutoUpdateEnabled = settings.AutoUpdate.Enabled;
+        AutoUpdateOnlyMarked = settings.AutoUpdate.OnlyMarked;
         AutoUpdateIntervalText = settings.AutoUpdate.IntervalHours.ToString(System.Globalization.CultureInfo.InvariantCulture);
         ReleaseApiUrlText = settings.AutoUpdate.ReleaseApiUrl ?? string.Empty;
 
@@ -555,6 +559,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                 AutoUpdate = baseline.AutoUpdate with
                 {
                     Enabled = AutoUpdateEnabled,
+                    OnlyMarked = AutoUpdateOnlyMarked,
                     IntervalHours = intervalHours,
                     ReleaseApiUrl = NullIfBlank(ReleaseApiUrlText),
                 },

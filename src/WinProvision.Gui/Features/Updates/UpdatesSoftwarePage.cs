@@ -241,7 +241,6 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
     private PackageDetailsActions DetailsActions(PackageRow package) => new(
         PackageDetailsRole.Update,
         ShowInstallOptions: true,
-        AllowVersion: false,
         RunMainAction: options => UpgradeWithOptionsAsync(package, options),
         LoadDetails: _service.GetDetailsAsync)
     {
@@ -253,7 +252,7 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
         if (package is null)
             return;
 
-        var options = await InstallOptionsDialog.ShowAsync(this, package, allowVersion: false, confirmLabel: "Atualizar",
+        var options = await InstallOptionsDialog.ShowAsync(this, package, confirmLabel: "Atualizar",
             kind: ManualOperationKind.Update);
         if (options is not null)
             await UpgradeWithOptionsAsync(package, options);

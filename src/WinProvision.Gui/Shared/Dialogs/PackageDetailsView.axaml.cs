@@ -35,7 +35,7 @@ public partial class PackageDetailsView : UserControl
 
     private readonly PackageDetailsViewModel _vm;
     private readonly PackageDetailsActions _actions;
-    private readonly InstallOptionsForm _form;
+    private readonly InstallOptionsViewModel _options;
     private readonly LinkTextBlock _basicInfoText = new() { LineSpacing = 6 };
     private readonly LinkTextBlock _detailsText = new() { LineSpacing = 6 };
     private readonly List<Bitmap> _screenshots = [];
@@ -84,18 +84,15 @@ public partial class PackageDetailsView : UserControl
         _optionsExpander = Find<Expander>("InstallOptionsExpander");
         _errorText = Find<TextBlock>("ErrorText");
 
-        _form = new InstallOptionsForm(actions.AllowVersion);
-        _form.Write(InstallOptionsStore.Load(package));
-        if (actions.ShowInstallOptions)
+        _options = new InstallOptionsViewModel(package, actions.Role switch
         {
-            _form.AddManualSection(this, package, actions.Role switch
-            {
-                PackageDetailsRole.Update => ManualOperationKind.Update,
-                PackageDetailsRole.Uninstall => ManualOperationKind.Uninstall,
-                _ => ManualOperationKind.Install,
-            });
-        }
-        Find<ContentControl>("InstallOptionsHolder").Content = _form.Content;
+            PackageDetailsRole.Update => ManualOperationKind.Update,
+            PackageDetailsRole.Uninstall => ManualOperationKind.Uninstall,
+            _ => ManualOperationKind.Install,
+        });
+        _options.CloseRequested += (_, _) => CloseRequested?.Invoke(this, EventArgs.Empty);
+        if (actions.ShowInstallOptions)
+            Find<ContentControl>("InstallOptionsHolder").Content = new InstallOptionsControl { DataContext = _options };
         Find<Border>("InstallOptionsBorder").IsVisible = actions.ShowInstallOptions;
         _mainAction.IsEnabled = actions.RunMainAction is not null;
 
@@ -364,7 +361,7 @@ public partial class PackageDetailsView : UserControl
             if (_actions.Confirm is not null && !await _actions.Confirm(this))
                 return;
 
-            var options = _form.Read();
+            var options = _actions.ShowInstallOptions ? _options.Effective() : InstallOptionsStore.Load(Package);
             if (_actions.ShowInstallOptions)
                 await SaveOptionsAsync(collapse: false);
 
@@ -383,7 +380,7 @@ public partial class PackageDetailsView : UserControl
     {
         try
         {
-            InstallOptionsStore.Save(_vm.Package, _form.Read());
+            await _options.SaveAsync();
             if (collapse)
                 _optionsExpander.IsExpanded = false;
         }

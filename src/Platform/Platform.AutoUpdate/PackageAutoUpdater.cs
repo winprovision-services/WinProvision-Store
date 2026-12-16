@@ -21,7 +21,8 @@ public sealed class PackageAutoUpdater(
     INotificationService? notifications = null,
     Func<CancellationToken, Task>? waitForInstaller = null,
     TimeProvider? clock = null,
-    Func<InstalledPackage, bool>? isIgnoredByUser = null) : IPackageAutoUpdater, IMaintenanceTaskRunner
+    Func<InstalledPackage, bool>? isIgnoredByUser = null,
+    Func<InstalledPackage, InstallOptions>? installOptions = null) : IPackageAutoUpdater, IMaintenanceTaskRunner
 {
     public const string NotificationTag = "autoupdate.packages";
 
@@ -62,6 +63,19 @@ public sealed class PackageAutoUpdater(
             if (IsIgnored(ignored, identity))
             {
                 outcomes.Add(new PackageUpdateOutcome(identity, item.Name, item.InstalledVersion, PackageUpdateStatus.Skipped, "ignorado nas configurações"));
+                continue;
+            }
+
+            var saved = installOptions?.Invoke(item);
+            if (saved?.SkipsUpdate(item.InstalledVersion, item.AvailableVersion) == true)
+            {
+                outcomes.Add(new PackageUpdateOutcome(identity, item.Name, item.InstalledVersion, PackageUpdateStatus.Skipped, "versão ignorada pelas opções do pacote"));
+                continue;
+            }
+
+            if (config.AutoUpdate.OnlyMarked && saved?.AutoUpdate != true)
+            {
+                outcomes.Add(new PackageUpdateOutcome(identity, item.Name, item.InstalledVersion, PackageUpdateStatus.Skipped, "não marcado para atualização automática"));
                 continue;
             }
 

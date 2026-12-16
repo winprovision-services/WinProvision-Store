@@ -80,7 +80,9 @@ public sealed class WinGetInstaller
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(WinGetInstallAction.Upgrade, executable, request.Identity, request.Scope,
             request.Silent, request.Version, request.CustomArguments, request.Force, progress, cancellationToken,
-            request.RunElevated, extraArguments: OptionArguments(request));
+            request.RunElevated, extraArguments: request.Options?.UninstallPreviousVersions == true
+                ? [.. OptionArguments(request), "--uninstall-previous"]
+                : OptionArguments(request));
     }
 
     public Task<OperationResult> UninstallAsync(

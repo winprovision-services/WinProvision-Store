@@ -20,13 +20,11 @@ public enum PackageDetailsRole
 /// </summary>
 /// <param name="Role">Define o rótulo do botão principal e os itens do menu ao lado dele.</param>
 /// <param name="ShowInstallOptions">Mostra a seção de opções de instalação.</param>
-/// <param name="AllowVersion">Mostra o campo de versão exata dentro das opções.</param>
 /// <param name="RunMainAction">Executa a ação principal com as opções escolhidas; nulo desativa o botão.</param>
 /// <param name="LoadDetails">Consulta os metadados completos (<c>GetDetailsAsync</c>).</param>
 public sealed record PackageDetailsActions(
     PackageDetailsRole Role,
     bool ShowInstallOptions,
-    bool AllowVersion,
     Func<InstallOptions, Task>? RunMainAction,
     Func<PackageIdentity, CancellationToken, Task<OperationResult<PackageDetails>>>? LoadDetails)
 {

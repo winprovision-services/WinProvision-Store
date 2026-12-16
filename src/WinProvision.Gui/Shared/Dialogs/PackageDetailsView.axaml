@@ -310,7 +310,7 @@
                                 </Grid>
                             </Expander.Header>
                             <ContentControl x:Name="InstallOptionsHolder"
-                                            Margin="16,12,16,16"/>
+                                            Margin="0"/>
                         </Expander>
                     </Border>
                 </StackPanel>

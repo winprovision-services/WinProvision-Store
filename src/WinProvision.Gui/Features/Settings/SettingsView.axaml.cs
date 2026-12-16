@@ -46,6 +46,13 @@ public partial class SettingsView : UserControl
             Show(Home, forward: false);
     }
 
+    /// <summary>Abre direto uma página de configurações.</summary>
+    public void Open(string page)
+    {
+        _history.Push(_current);
+        Show(page, forward: true);
+    }
+
     private void OnNavigate(object? sender, RoutedEventArgs e)
     {
         if (e.Source is not SettingsPageButton { Page.Length: > 0 } button)
