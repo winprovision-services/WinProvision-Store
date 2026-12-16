@@ -207,7 +207,7 @@ public sealed class UpdatesInstalledTests : IDisposable
         Directory.CreateDirectory(_root);
         var installs = 0;
         var settings = new JsonSettingsStore(Path.Combine(_root, "settings.json"));
-        var installer = new UpdatesAutoInstaller(settings, _ => { installs++; return Task.CompletedTask; }, () => false);
+        var installer = new UpdatesAutoInstaller(settings, _ => { installs++; return Task.CompletedTask; }, _ => false);
 
         await installer.HandleAsync([Update("1.1")]);
         Assert.Equal(0, installs);

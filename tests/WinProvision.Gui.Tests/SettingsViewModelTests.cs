@@ -84,7 +84,7 @@ public sealed class SettingsViewModelTests : IDisposable
 
         var packages = vm.Schedules.Single(row => row.Kind == MaintenanceTaskKind.AutoUpdatePackages);
         Assert.True(packages.Enabled);
-        Assert.Equal(6, packages.Spec.IntervalHours);
+        Assert.Equal(360, packages.Spec.IntervalMinutes);
         Assert.Equal("Registrada no Agendador de Tarefas", packages.StatusText);
     }
 
@@ -162,6 +162,7 @@ public sealed class SettingsViewModelTests : IDisposable
         await vm.LoadAsync();
         var row = vm.Schedules.Single(item => item.Kind == MaintenanceTaskKind.AutoUpdatePackages);
         row.IntervalIndex = row.IntervalOptions.ToList().IndexOf("12 horas");
+        Assert.True(row.IntervalIndex >= 0);
         Assert.Empty(_scheduler.Enabled);
 
         await vm.ToggleScheduleAsync(row);
@@ -183,10 +184,29 @@ public sealed class SettingsViewModelTests : IDisposable
         var row = vm.MaintenanceTasks.Single(item => item.Kind == MaintenanceTaskKind.LocalBackup);
         Assert.Empty(_scheduler.Enabled);
 
-        row.FrequencyIndex = (int)ScheduleFrequency.Daily;
+        row.FrequencyIndex = row.FrequencyOptions.ToList().IndexOf("Todos os dias");
         await row.PendingApply;
 
         Assert.Equal(ScheduleFrequency.Daily, Assert.Single(_scheduler.Applied).Frequency);
+    }
+
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    public async Task AutomaticQuitRespectsTheWindowUnlessAllowed(bool onScreen, bool evenWhenOpen, bool quits)
+    {
+        await _store.SaveAsync(new AppSettings
+        {
+            AutoUpdate = new AutoUpdateSettings { QuitAfterUpdates = true, QuitEvenWhenWindowOpen = evenWhenOpen },
+        });
+        var closed = false;
+        var quit = new WinProvision.Gui.Features.Updates.AutomaticQuit(
+            _store, () => false, () => onScreen, () => false, () => closed = true);
+
+        await quit.RequestAsync(nothingToInstall: false);
+
+        Assert.Equal(quits, closed);
     }
 
     [Fact]
@@ -317,7 +337,7 @@ public sealed class SettingsViewModelTests : IDisposable
         public Task<OperationResult> ApplyAsync(MaintenanceTaskKind kind, ScheduleSpec schedule, string executablePath, CancellationToken cancellationToken = default)
         {
             Applied.Add(schedule);
-            return EnableAsync(kind, schedule.IntervalHours, executablePath, cancellationToken);
+            return EnableAsync(kind, schedule.IntervalMinutes / 60, executablePath, cancellationToken);
         }
 
         public Task<OperationResult> DisableAsync(MaintenanceTaskKind kind, CancellationToken cancellationToken = default)

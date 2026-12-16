@@ -22,7 +22,8 @@ public sealed class PackageAutoUpdater(
     Func<CancellationToken, Task>? waitForInstaller = null,
     TimeProvider? clock = null,
     Func<InstalledPackage, bool>? isIgnoredByUser = null,
-    Func<InstalledPackage, InstallOptions>? installOptions = null) : IPackageAutoUpdater, IMaintenanceTaskRunner
+    Func<InstalledPackage, InstallOptions>? installOptions = null,
+    Func<AutoUpdateSettings, bool>? isBlocked = null) : IPackageAutoUpdater, IMaintenanceTaskRunner
 {
     public const string NotificationTag = "autoupdate.packages";
 
@@ -30,9 +31,18 @@ public sealed class PackageAutoUpdater(
 
     public MaintenanceTaskKind Kind => MaintenanceTaskKind.AutoUpdatePackages;
 
-    /// <remarks>O argumento <paramref name="background"/> não altera o trabalho: a guarda do agendador já decide o adiamento.</remarks>
-    public async Task<OperationResult> RunAsync(bool background, CancellationToken cancellationToken = default) =>
-        await RunAsync(cancellationToken).ConfigureAwait(false);
+    /// <remarks>Só em segundo plano as restrições (bateria, economia, conexão limitada) adiam; um pedido direto instala.</remarks>
+    public async Task<OperationResult> RunAsync(bool background, CancellationToken cancellationToken = default)
+    {
+        if (background && isBlocked is not null
+            && (await settings.LoadAsync(cancellationToken).ConfigureAwait(false)).Value is { } config
+            && isBlocked(config.AutoUpdate))
+        {
+            return OperationResult.Ok("instalação adiada pelas restrições de energia ou de conexão.");
+        }
+
+        return await RunAsync(cancellationToken).ConfigureAwait(false);
+    }
 
     public async Task<OperationResult<IReadOnlyList<PackageUpdateOutcome>>> RunAsync(CancellationToken cancellationToken = default)
     {

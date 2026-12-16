@@ -208,7 +208,13 @@ public static class CliComposition
                 item.AvailableVersion ?? ""),
             installOptions: item => new JsonInstallOptionsStore(
                 () => Path.Combine(userData, "install-options.json"), () => Path.Combine(userData, "managers.json"))
-                .Load(item.Identity.ProviderId, item.Identity.PackageId));
+                .Load(item.Identity.ProviderId, item.Identity.PackageId),
+            isBlocked: preferences =>
+            {
+                var power = new SystemPowerStatusProbe();
+                return preferences.IsBlocked(power.Query() is { IsSuccess: true, Value: PowerSource.Battery },
+                    power.IsBatterySaverOn(), SystemPowerStatusProbe.IsNetworkMetered());
+            });
         var selfUpdater = new AppSelfUpdater(
             releaseFeed,
             new ReleaseCacheStore(Path.Combine(userData, "update-cache.json")),

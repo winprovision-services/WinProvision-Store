@@ -81,7 +81,7 @@ public sealed record GuiServices(
     ICloudBackupService CloudBackup,
     string CliExecutablePath,
     INotificationService Notifications,
-    Func<bool> DeferAutoUpdates,
+    Func<AutoUpdateSettings, bool> DeferAutoUpdates,
     Func<MaintenanceTaskKind, Task<OperationResult>> RunMaintenanceTask,
     ISystemUpdatesExtension SystemUpdates,
     IDriverUpdatesExtension Drivers,
@@ -279,16 +279,12 @@ public static class GuiComposition
         }
     }
 
-    /// <summary>Como no UniGetUI: não instala sozinho na bateria, na economia de bateria ou em conexão limitada.</summary>
-    private static bool ShouldDeferAutoUpdates()
+    /// <summary>Restrições escolhidas em Manutenção agendada: bateria, economia de bateria e conexão limitada.</summary>
+    private static bool ShouldDeferAutoUpdates(AutoUpdateSettings preferences)
     {
         var power = new SystemPowerStatusProbe();
-        if (power.Query() is { IsSuccess: true, Value: PowerSource.Battery } || power.IsBatterySaverOn())
-            return true;
-
-        var cost = Windows.Networking.Connectivity.NetworkInformation.GetInternetConnectionProfile()?.GetConnectionCost();
-        return cost is not null && cost.NetworkCostType
-            is Windows.Networking.Connectivity.NetworkCostType.Fixed
-            or Windows.Networking.Connectivity.NetworkCostType.Variable;
+        return preferences.IsBlocked(power.Query() is { IsSuccess: true, Value: PowerSource.Battery },
+            power.IsBatterySaverOn(), SystemPowerStatusProbe.IsNetworkMetered());
     }
+
 }

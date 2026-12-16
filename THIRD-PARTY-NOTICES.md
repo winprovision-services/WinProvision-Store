@@ -246,3 +246,9 @@ instaladores WinGet/Chocolatey, `PowerShellModuleOrchestrator`, `InstallOptionsF
 Portado de `UniGetUI.Avalonia` (MIT, Copyright (c) 2025 Martí Climent): `Views/Pages/SettingsPages/Scheduler.axaml` em
 `src/WinProvision.Gui/Features/Settings/Pages/SchedulerPage.axaml` e `ViewModels/Pages/SettingsPages/ScheduledTaskViewModel.cs`
 em `src/WinProvision.Gui/Features/Settings/ScheduledTaskViewModel.cs` (sobre o Agendador de Tarefas do Windows).
+
+## BLOCO-76 — Manutenção agendada completa
+
+Adaptados de `UniGetUI.Avalonia` (MIT, Copyright (c) 2025 Martí Climent): `Infrastructure/QuitAfterAutomaticUpdates.cs` em
+`src/WinProvision.Gui/Features/Updates/AutomaticQuit.cs` e `ManageAutoUpdatesWindow` em
+`src/WinProvision.Gui/Features/Settings/ManageAutoUpdatesDialog.cs`.

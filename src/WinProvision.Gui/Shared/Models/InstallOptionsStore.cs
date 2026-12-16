@@ -36,6 +36,10 @@ public static class InstallOptionsStore
         Store.Save(package.Identity.ProviderId, package.Id, options);
     }
 
+    public static IReadOnlyList<(string ProviderId, string PackageId)> ListAutoUpdate() => Store.ListAutoUpdate();
+
+    public static void Unmark(string providerId, string packageId) => Store.Unmark(providerId, packageId);
+
     public static InstallRequest ToInstallRequest(this InstallOptions options, PackageRow row) =>
         options.ToInstallRequest(row.Identity);
 

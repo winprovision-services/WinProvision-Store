@@ -13,9 +13,20 @@ public sealed record MaintenanceTaskEntry(
     ScheduleFrequency Frequency = ScheduleFrequency.Interval,
     int StartMinutes = ScheduleSpec.DefaultStartMinutes,
     int Days = ScheduleSpec.AllDays,
-    bool RunMissed = true)
+    int GraceMinutes = ScheduleSpec.UnlimitedGrace,
+    int IntervalMinutes = 0)
 {
-    public ScheduleSpec Spec => new(Frequency, IntervalHours, StartMinutes, Days, RunMissed);
+    /// <summary>Sem <see cref="IntervalMinutes"/>, vale o intervalo em horas.</summary>
+    public ScheduleSpec Spec => new(Frequency, IntervalMinutes > 0 ? IntervalMinutes : IntervalHours * 60, StartMinutes, Days, GraceMinutes);
+
+    /// <summary>Tarefa nunca configurada, com a repetição padrão de cada tipo.</summary>
+    public static MaintenanceTaskEntry Default(MaintenanceTaskKind kind) =>
+        new(kind, false, MaintenanceTaskNames.DefaultIntervalHours(kind), kind switch
+        {
+            MaintenanceTaskKind.AutoUpdatePackages => ScheduleFrequency.AfterEveryUpdateCheck,
+            MaintenanceTaskKind.LocalBackup or MaintenanceTaskKind.CloudBackup => ScheduleFrequency.AtAppStart,
+            _ => ScheduleFrequency.Interval,
+        });
 }
 
 /// <summary>
@@ -76,7 +87,7 @@ public sealed class MaintenanceScheduleStore(string path)
         var document = new ScheduleDocument(
             CurrentSchemaVersion,
             entries.Select(e => new ScheduleEntryDto(MaintenanceTaskNames.Name(e.Kind), e.Enabled, e.IntervalHours,
-                (int)e.Frequency, e.StartMinutes, e.Days, e.RunMissed)).ToList());
+                (int)e.Frequency, e.StartMinutes, e.Days, e.GraceMinutes, e.IntervalMinutes)).ToList());
 
         try
         {
@@ -172,11 +183,12 @@ public sealed class MaintenanceScheduleStore(string path)
                     Enum.IsDefined((ScheduleFrequency)item.Frequency) ? (ScheduleFrequency)item.Frequency : ScheduleFrequency.Interval,
                     item.StartMinutes is >= 0 and < 1440 ? item.StartMinutes : ScheduleSpec.DefaultStartMinutes,
                     item.Days & ScheduleSpec.AllDays,
-                    item.RunMissed));
+                    item.GraceMinutes < 0 ? ScheduleSpec.UnlimitedGrace : item.GraceMinutes,
+                    item.IntervalMinutes is >= ScheduleSpec.MinimumIntervalMinutes and <= ScheduleSpec.MaximumIntervalMinutes ? item.IntervalMinutes : 0));
             }
             else
             {
-                merged.Add(new MaintenanceTaskEntry(kind, false, MaintenanceTaskNames.DefaultIntervalHours(kind)));
+                merged.Add(MaintenanceTaskEntry.Default(kind));
             }
         }
 
@@ -185,7 +197,7 @@ public sealed class MaintenanceScheduleStore(string path)
 
     private static List<MaintenanceTaskEntry> Defaults() =>
         MaintenanceTaskNames.All
-            .Select(kind => new MaintenanceTaskEntry(kind, false, MaintenanceTaskNames.DefaultIntervalHours(kind)))
+            .Select(MaintenanceTaskEntry.Default)
             .ToList();
 }
 
@@ -200,7 +212,8 @@ public sealed record ScheduleEntryDto(
     int Frequency = 0,
     int StartMinutes = ScheduleSpec.DefaultStartMinutes,
     int Days = ScheduleSpec.AllDays,
-    bool RunMissed = true);
+    int GraceMinutes = ScheduleSpec.UnlimitedGrace,
+    int IntervalMinutes = 0);
 
 public sealed record RunDocument(List<RunEntryDto> Runs);
 

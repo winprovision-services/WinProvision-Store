@@ -13,8 +13,10 @@ namespace WinProvision.Gui.Features.Updates;
 public sealed class UpdatesAutoInstaller(
     ISettingsStore settings,
     Func<List<PackageRow>, Task> install,
-    Func<bool> shouldDefer,
-    INotificationService? notifications = null)
+    Func<AutoUpdateSettings, bool> shouldDefer,
+    INotificationService? notifications = null,
+    Func<bool, Task>? finished = null,
+    Func<Task<bool>>? installsAfterCheck = null)
 {
     public const string NotificationTag = "updates.available";
 
@@ -24,13 +26,20 @@ public sealed class UpdatesAutoInstaller(
     public async Task HandleAsync(IReadOnlyList<PackageRow> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        if (rows.Count == 0)
-            return;
-
         var loaded = await settings.LoadAsync();
         var config = loaded.IsSuccess ? loaded.Value : null;
 
-        if (config?.AutoUpdate.Enabled == true && !shouldDefer())
+        // Com a instalação em horário marcado, a verificação só avisa.
+        var automatic = config?.AutoUpdate.Enabled == true
+            && (installsAfterCheck is null || await installsAfterCheck());
+        if (rows.Count == 0)
+        {
+            if (automatic)
+                await FinishAsync(nothingToInstall: true);
+            return;
+        }
+
+        if (automatic && !shouldDefer(config!.AutoUpdate))
         {
             var ignored = new HashSet<string>(config.Packages.IgnoredPackages, StringComparer.OrdinalIgnoreCase);
             var targets = rows
@@ -43,8 +52,11 @@ public sealed class UpdatesAutoInstaller(
                 _attempted.UnionWith(targets.Select(Signature));
                 await NotifyAsync("Atualizando pacotes", Describe(targets));
                 await install(targets);
+                await FinishAsync(nothingToInstall: false);
                 return;
             }
+
+            await FinishAsync(nothingToInstall: true);
         }
 
         rows = rows.Where(row => !ManagerPreferencesStore.Get(row.Identity.ProviderId).IgnoreNotifications).ToList();
@@ -59,6 +71,8 @@ public sealed class UpdatesAutoInstaller(
         if (await NotifyAsync("Atualizações disponíveis", Describe(rows)))
             _lastNotified = signature;
     }
+
+    private Task FinishAsync(bool nothingToInstall) => finished?.Invoke(nothingToInstall) ?? Task.CompletedTask;
 
     private static string Signature(PackageRow row) => row.RowKey + "@" + row.NewVersionString;
 

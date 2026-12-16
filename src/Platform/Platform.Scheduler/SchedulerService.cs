@@ -45,8 +45,11 @@ public sealed class SchedulerService(
         if (!loaded.IsSuccess || loaded.Value is null)
             return OperationResult.Fail(loaded.ErrorCode, loaded.Message ?? "agendamento indisponível.");
 
+        if (!MaintenanceScheduleStore.IsValidInterval(intervalHours))
+            return OperationResult.Fail(OperationErrorCode.InvalidArgument, "o intervalo deve ficar entre 1 e 720 horas.");
+
         var current = loaded.Value.First(e => e.Kind == kind).Spec;
-        return await ApplyAsync(kind, current with { Frequency = ScheduleFrequency.Interval, IntervalHours = intervalHours },
+        return await ApplyAsync(kind, current with { Frequency = ScheduleFrequency.Interval, IntervalMinutes = intervalHours * 60 },
             executablePath, cancellationToken).ConfigureAwait(false);
     }
 
@@ -54,15 +57,15 @@ public sealed class SchedulerService(
     {
         ArgumentNullException.ThrowIfNull(schedule);
         ArgumentException.ThrowIfNullOrWhiteSpace(executablePath);
-        if (!MaintenanceScheduleStore.IsValidInterval(schedule.IntervalHours))
-            return OperationResult.Fail(OperationErrorCode.InvalidArgument, "o intervalo deve ficar entre 1 e 720 horas.");
+        if (schedule.IntervalMinutes is < ScheduleSpec.MinimumIntervalMinutes or > ScheduleSpec.MaximumIntervalMinutes)
+            return OperationResult.Fail(OperationErrorCode.InvalidArgument, "o intervalo deve ficar entre 10 minutos e 720 horas.");
 
         var loaded = await store.LoadAsync(cancellationToken).ConfigureAwait(false);
         if (!loaded.IsSuccess || loaded.Value is null)
             return OperationResult.Fail(loaded.ErrorCode, loaded.Message ?? "agendamento indisponível.");
 
-        // Semanal sem dias: nada a registrar, só retirar o que houver.
-        var registered = schedule.NeverRuns
+        // Semanal sem dias ou disparo por evento: nada a registrar, só retirar o que houver.
+        var registered = schedule.NeverRuns || schedule.IsEventBased
             ? await RemoveIfPresentAsync(kind, cancellationToken).ConfigureAwait(false)
             : await registrar.RegisterAsync(ScheduledTaskDefinition.Build(kind, schedule, executablePath, _clock.GetLocalNow()),
                 kind, cancellationToken).ConfigureAwait(false);
@@ -72,11 +75,12 @@ public sealed class SchedulerService(
         var updated = Replace(loaded.Value, kind, entry => entry with
         {
             Enabled = true,
-            IntervalHours = schedule.IntervalHours,
+            IntervalHours = Math.Max(1, schedule.IntervalMinutes / 60),
+            IntervalMinutes = schedule.IntervalMinutes,
             Frequency = schedule.Frequency,
             StartMinutes = schedule.StartMinutes,
             Days = schedule.Days,
-            RunMissed = schedule.RunMissed,
+            GraceMinutes = schedule.GraceMinutes,
         });
         return await store.SaveAsync(updated, cancellationToken).ConfigureAwait(false);
     }
@@ -105,11 +109,26 @@ public sealed class SchedulerService(
                 return OperationResult.Ok($"{MaintenanceTaskNames.Name(kind)} adiado: máquina na bateria.");
         }
 
+        var entries = await store.LoadAsync(cancellationToken).ConfigureAwait(false);
+        if (background && entries.Value?.FirstOrDefault(e => e.Kind == kind) is { Enabled: true } entry
+            && entry.Spec.IsOutsideGrace(_clock.GetLocalNow().DateTime))
+        {
+            return OperationResult.Ok($"{MaintenanceTaskNames.Name(kind)} pulado: horário perdido além da tolerância.");
+        }
+
         // Executores são injetados pela raiz de composição (BLOCO-24 e BLOCO-25). Sem executor registrado, a tarefa não roda.
         if (_runners.TryGetValue(kind, out var runner))
         {
             var result = await runner.RunAsync(background, cancellationToken).ConfigureAwait(false);
             await store.RecordRunAsync(kind, _clock.GetLocalNow(), result.IsSuccess, cancellationToken).ConfigureAwait(false);
+
+            // "Após cada verificação": a instalação segue a verificação que deu certo.
+            if (kind == MaintenanceTaskKind.CheckUpdates && result.IsSuccess
+                && entries.Value?.Any(e => e is { Kind: MaintenanceTaskKind.AutoUpdatePackages, Enabled: true, Frequency: ScheduleFrequency.AfterEveryUpdateCheck }) == true)
+            {
+                await RunAsync(MaintenanceTaskKind.AutoUpdatePackages, background, cancellationToken).ConfigureAwait(false);
+            }
+
             return result;
         }
 

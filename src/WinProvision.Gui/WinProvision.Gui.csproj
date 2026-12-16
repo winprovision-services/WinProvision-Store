@@ -62,6 +62,20 @@
                  Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);PublishDir=$(PublishDir);SelfContained=$(SelfContained);PublishAot=true" />
     </Target>
 
+    <!-- No build local, o winprovision.exe vai para a pasta da GUI, como no publish. Sem referência de projeto. -->
+    <Target Name="WinProvisionBuildCliBesideGui" AfterTargets="Build" Condition="'$(RuntimeIdentifier)' == ''">
+        <MSBuild Projects="..\WinProvision.Cli\WinProvision.Cli.csproj" Targets="Build" Properties="Configuration=$(Configuration)">
+            <Output TaskParameter="TargetOutputs" ItemName="_WinProvisionCliAssembly" />
+        </MSBuild>
+        <PropertyGroup>
+            <_WinProvisionCliDir>@(_WinProvisionCliAssembly->'%(RootDir)%(Directory)')</_WinProvisionCliDir>
+        </PropertyGroup>
+        <ItemGroup>
+            <_WinProvisionCliFiles Include="$(_WinProvisionCliDir)*.*" />
+        </ItemGroup>
+        <Copy SourceFiles="@(_WinProvisionCliFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    </Target>
+
     <ItemGroup>
         <AvaloniaResource Include="Assets\Symbols\*.svg" />
         <AvaloniaResource Include="Assets\package_color.png" />

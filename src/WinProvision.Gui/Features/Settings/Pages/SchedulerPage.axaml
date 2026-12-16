@@ -68,7 +68,7 @@
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto" MinHeight="64" Margin="16,10">
                   <c:SvgIcon Grid.Column="0" Path="{Binding IconPath}" Width="20" Height="20" Margin="0,0,16,0"
                              VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
-                  <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" Opacity="{Binding HeaderOpacity}">
                     <TextBlock Text="{Binding Title}" FontSize="14" TextWrapping="Wrap"/>
                     <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
                   </StackPanel>
@@ -132,7 +132,7 @@
                     </Grid>
                   </Border>
 
-                  <Border Classes="schedule-row">
+                  <Border Classes="schedule-row" IsVisible="{Binding IsTimeVisible}">
                     <Grid ColumnDefinitions="*,Auto">
                       <TextBlock Classes="schedule-row-label" Text="Se o horário agendado for perdido"/>
                       <ComboBox Grid.Column="1" MinWidth="220" ItemsSource="{Binding GraceOptions}" SelectedIndex="{Binding GraceIndex}"
@@ -152,10 +152,9 @@
 
                   <Border Classes="schedule-row" IsVisible="{Binding IsMarkedListVisible}">
                     <Grid ColumnDefinitions="*,Auto">
-                      <TextBlock Classes="schedule-row-label" Text="Marque cada pacote nas opções de instalação dele."
+                      <TextBlock Classes="schedule-row-label" Text="{Binding MarkedSummary}"
                                  Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
-                      <Button Grid.Column="1" Classes="secondary-action" Content="Gerenciar a lista" IsEnabled="False"
-                              ToolTip.Tip="Ainda não disponível"/>
+                      <Button Grid.Column="1" Classes="secondary-action" Content="Gerenciar a lista" Command="{Binding ManageCommand}"/>
                     </Grid>
                   </Border>
 
@@ -181,12 +180,12 @@
       </ItemsControl>
 
       <TextBlock Text="Restrições das atualizações automáticas" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
-      <s:ToggleCard CornerRadius="8,8,0,0" Text="Não instalar atualizações automaticamente em conexão limitada" Unavailable="True"/>
-      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Não instalar atualizações automaticamente quando o dispositivo estiver na bateria" Unavailable="True"/>
-      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Não instalar atualizações automaticamente com a economia de bateria ligada" Unavailable="True"/>
-      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Fechar o WinProvision Store quando as atualizações automáticas terminarem" Unavailable="True"/>
-      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Fechar o WinProvision Store quando não houver nada a instalar" Unavailable="True"/>
-      <s:ToggleCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Fechar mesmo com a janela do WinProvision Store aberta" Unavailable="True"/>
+      <s:ToggleCard CornerRadius="8,8,0,0" Text="Não instalar atualizações automaticamente em conexão limitada" IsChecked="{Binding SkipOnMetered}"/>
+      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Não instalar atualizações automaticamente quando o dispositivo estiver na bateria" IsChecked="{Binding SkipOnBattery}"/>
+      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Não instalar atualizações automaticamente com a economia de bateria ligada" IsChecked="{Binding SkipOnBatterySaver}"/>
+      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Fechar o WinProvision Store quando as atualizações automáticas terminarem" Description="Por padrão, só com a janela minimizada." IsChecked="{Binding QuitAfterUpdates}"/>
+      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Fechar o WinProvision Store quando não houver nada a instalar" Description="Por padrão, só com a janela minimizada." IsChecked="{Binding QuitWhenNothingToInstall}"/>
+      <s:ToggleCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Fechar mesmo com a janela do WinProvision Store aberta" Description="Vale para as duas opções acima." IsChecked="{Binding QuitEvenWhenWindowOpen}" IsEnabled="{Binding IsAutomaticQuitEnabled}"/>
 
       <TextBlock Text="Configurações relacionadas" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
       <s:SettingsPageButton CornerRadius="8,8,0,0" Page="Updates" Text="Preferências de atualização de pacotes" UnderText="Idade mínima das atualizações, avisos de mudança de instalador etc."/>

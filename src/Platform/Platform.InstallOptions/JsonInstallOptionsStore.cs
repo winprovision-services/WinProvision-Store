@@ -57,6 +57,26 @@ public sealed class JsonInstallOptionsStore(Func<string> filePath, Func<string> 
             return DefaultsFor(providerId);
     }
 
+    /// <summary>Pacotes marcados para atualização automática.</summary>
+    public IReadOnlyList<(string ProviderId, string PackageId)> ListAutoUpdate()
+    {
+        lock (Gate)
+        {
+            return ReadAll()
+                .Where(pair => pair.Value.AutoUpdate && pair.Key.Contains('|', StringComparison.Ordinal))
+                .Select(pair => pair.Key.Split('|', 2))
+                .Select(parts => (parts[0], parts[1]))
+                .ToList();
+        }
+    }
+
+    /// <summary>Tira a marca de atualização automática, mantendo as demais opções do pacote.</summary>
+    public void Unmark(string providerId, string packageId)
+    {
+        if (LoadOwn(providerId, packageId) is { } own)
+            Save(providerId, packageId, own with { AutoUpdate = false });
+    }
+
     public void Save(string providerId, string packageId, Options options)
     {
         ArgumentNullException.ThrowIfNull(options);

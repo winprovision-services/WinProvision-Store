@@ -26,6 +26,12 @@ public sealed class SystemPowerStatusProbe : IPowerStatusProbe
     /// <summary>Indica se a economia de bateria do Windows está ligada.</summary>
     public bool IsBatterySaverOn() => PInvoke.GetSystemPowerStatus(out var status) && status.SystemStatusFlag == 1;
 
+    /// <summary>Indica se a conexão atual é limitada (franquia ou cobrança por uso).</summary>
+    public static bool IsNetworkMetered() =>
+        Windows.Networking.Connectivity.NetworkInformation.GetInternetConnectionProfile()?.GetConnectionCost().NetworkCostType
+            is Windows.Networking.Connectivity.NetworkCostType.Fixed
+            or Windows.Networking.Connectivity.NetworkCostType.Variable;
+
     internal static PowerSource Map(byte acLineStatus) => acLineStatus switch
     {
         1 => PowerSource.Ac,

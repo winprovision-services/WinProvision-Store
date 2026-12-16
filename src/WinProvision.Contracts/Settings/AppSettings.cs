@@ -115,6 +115,28 @@ public sealed record AutoUpdateSettings
     /// <summary>Intervalo mínimo entre verificações, em horas (1 a 720).</summary>
     public int IntervalHours { get; set; } = 24;
 
+    /// <summary>Não instala sozinho em conexão limitada.</summary>
+    public bool SkipOnMetered { get; set; } = true;
+
+    /// <summary>Não instala sozinho com o computador na bateria.</summary>
+    public bool SkipOnBattery { get; set; } = true;
+
+    /// <summary>Não instala sozinho com a economia de bateria ligada.</summary>
+    public bool SkipOnBatterySaver { get; set; } = true;
+
+    /// <summary>Fecha o aplicativo quando as atualizações automáticas terminam.</summary>
+    public bool QuitAfterUpdates { get; set; }
+
+    /// <summary>Fecha o aplicativo quando a verificação automática não encontra o que instalar.</summary>
+    public bool QuitWhenNothingToInstall { get; set; }
+
+    /// <summary>Fecha mesmo com a janela na tela.</summary>
+    public bool QuitEvenWhenWindowOpen { get; set; }
+
+    /// <summary>Decide se as restrições escolhidas impedem a instalação automática agora.</summary>
+    public bool IsBlocked(bool onBattery, bool batterySaver, bool metered) =>
+        (SkipOnBattery && onBattery) || (SkipOnBatterySaver && batterySaver) || (SkipOnMetered && metered);
+
     /// <summary>
     /// URL HTTPS de <c>releases/latest</c> da API do GitHub (chave <c>update.releaseApiUrl</c>). <c>null</c> desabilita
     /// a atualização do aplicativo. A variável <c>WINPROVISION_RELEASE_API</c>, quando definida, tem prioridade.

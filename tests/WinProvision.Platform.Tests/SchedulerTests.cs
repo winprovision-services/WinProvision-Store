@@ -127,7 +127,7 @@ public sealed class SchedulerTests : IDisposable
         var efficiency = new FakeEfficiency();
         var guard = new BackgroundEfficiencyGuard(efficiency, new FakePower(PowerSource.Battery));
 
-        var heavy = guard.Evaluate(MaintenanceTaskKind.AutoUpdatePackages);
+        var heavy = guard.Evaluate(MaintenanceTaskKind.SelfUpdate);
         var light = guard.Evaluate(MaintenanceTaskKind.CheckUpdates);
 
         Assert.Equal(BackgroundRunDecision.DeferredOnBattery, heavy.Decision);
@@ -270,7 +270,7 @@ public sealed class SchedulerTests : IDisposable
     [Fact]
     public void WeeklyDefinitionUsesCalendarTriggerWithDaysAndMissedRunPolicy()
     {
-        var spec = new ScheduleSpec(ScheduleFrequency.Weekly, StartMinutes: 570, Days: 0b000_1010, RunMissed: false);
+        var spec = new ScheduleSpec(ScheduleFrequency.Weekly, StartMinutes: 570, Days: 0b000_1010, GraceMinutes: 0);
 
         var task = ScheduledTaskDefinition.Build(MaintenanceTaskKind.LocalBackup, spec, ExePath, DateTimeOffset.UnixEpoch).Root!;
 
@@ -304,7 +304,7 @@ public sealed class SchedulerTests : IDisposable
 
         var entry = (await new MaintenanceScheduleStore(path).LoadAsync()).Value!.Single(e => e.Kind == MaintenanceTaskKind.CloudBackup);
 
-        Assert.Equal(new ScheduleSpec(IntervalHours: 6), entry.Spec);
+        Assert.Equal(new ScheduleSpec(IntervalMinutes: 360), entry.Spec);
     }
 
     [Fact]
@@ -317,6 +317,47 @@ public sealed class SchedulerTests : IDisposable
         await store.RecordRunAsync(MaintenanceTaskKind.CheckUpdates, when, succeeded: false);
 
         Assert.Equal(new TaskRunHistory(when, when), (await store.LoadRunsAsync())[MaintenanceTaskKind.CheckUpdates]);
+    }
+
+    [Fact]
+    public void GraceWindowSkipsOnlyLateRunsOfTimedSchedules()
+    {
+        var spec = new ScheduleSpec(ScheduleFrequency.Daily, StartMinutes: 600, GraceMinutes: 60);
+        var day = new DateTime(2026, 3, 4);
+
+        Assert.False(spec.IsOutsideGrace(day.AddMinutes(630)));
+        Assert.True(spec.IsOutsideGrace(day.AddMinutes(700)));
+        Assert.False((spec with { GraceMinutes = ScheduleSpec.UnlimitedGrace }).IsOutsideGrace(day.AddMinutes(700)));
+    }
+
+    [Fact]
+    public async Task EventFrequenciesAreEnabledWithoutAWindowsTask()
+    {
+        var runner = new FakeTaskRunner { ExitCodeFor = { ["/Query"] = 1 } };
+        var (service, _) = Build(runner);
+
+        var applied = await service.ApplyAsync(MaintenanceTaskKind.LocalBackup, new ScheduleSpec(ScheduleFrequency.AtAppStart), ExePath);
+
+        Assert.True(applied.IsSuccess);
+        Assert.DoesNotContain(runner.Calls, call => call[0] == "/Create");
+    }
+
+    [Fact]
+    public void ShortIntervalsUseMinutesInTheDefinition()
+    {
+        var task = ScheduledTaskDefinition.Build(MaintenanceTaskKind.CheckUpdates, new ScheduleSpec(IntervalMinutes: 30), ExePath, DateTimeOffset.UnixEpoch).Root!;
+
+        Assert.Equal("PT30M", task.Descendants(TaskNs + "Interval").Single().Value);
+    }
+
+    [Fact]
+    public void RestrictionsBlockOnlyWhenTurnedOn()
+    {
+        var preferences = new WinProvision.Contracts.Settings.AutoUpdateSettings();
+
+        Assert.True(preferences.IsBlocked(onBattery: true, batterySaver: false, metered: false));
+        preferences.SkipOnBattery = false;
+        Assert.False(preferences.IsBlocked(onBattery: true, batterySaver: false, metered: false));
     }
 
     [Fact]

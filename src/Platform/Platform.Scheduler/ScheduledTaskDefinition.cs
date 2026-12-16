@@ -24,16 +24,19 @@ public static class ScheduledTaskDefinition
 
     /// <summary>Monta o documento da tarefa. <paramref name="executablePath"/> é o caminho absoluto do <c>winprovision.exe</c>.</summary>
     public static XDocument Build(MaintenanceTaskKind kind, int intervalHours, string executablePath, DateTimeOffset startBoundary) =>
-        Build(kind, new ScheduleSpec(IntervalHours: intervalHours), executablePath, startBoundary);
+        Build(kind, new ScheduleSpec(IntervalMinutes: intervalHours * 60), executablePath, startBoundary);
 
     /// <summary>Monta o documento a partir do horário completo. Semanal sem dias não tem gatilho e é recusado.</summary>
     public static XDocument Build(MaintenanceTaskKind kind, ScheduleSpec schedule, string executablePath, DateTimeOffset startBoundary)
     {
         ArgumentNullException.ThrowIfNull(schedule);
         ArgumentException.ThrowIfNullOrWhiteSpace(executablePath);
-        var intervalHours = schedule.IntervalHours;
-        if (!MaintenanceScheduleStore.IsValidInterval(intervalHours))
-            throw new ArgumentOutOfRangeException(nameof(schedule), intervalHours, "o intervalo deve ficar entre 1 e 720 horas.");
+        var minutes = schedule.IntervalMinutes;
+        if (minutes is < ScheduleSpec.MinimumIntervalMinutes or > ScheduleSpec.MaximumIntervalMinutes)
+            throw new ArgumentOutOfRangeException(nameof(schedule), minutes, "o intervalo deve ficar entre 10 minutos e 720 horas.");
+
+        if (schedule.IsEventBased)
+            throw new ArgumentException("esta frequência não usa o Agendador de Tarefas.", nameof(schedule));
 
         if (schedule.NeverRuns)
             throw new ArgumentException("o agendamento semanal precisa de ao menos um dia.", nameof(schedule));
@@ -46,7 +49,7 @@ public static class ScheduledTaskDefinition
         {
             trigger = new XElement(TaskNs + "TimeTrigger",
                 new XElement(TaskNs + "Repetition",
-                    new XElement(TaskNs + "Interval", $"PT{intervalHours.ToString(CultureInfo.InvariantCulture)}H")),
+                    new XElement(TaskNs + "Interval", minutes % 60 == 0 ? $"PT{(minutes / 60).ToString(CultureInfo.InvariantCulture)}H" : $"PT{minutes.ToString(CultureInfo.InvariantCulture)}M")),
                 new XElement(TaskNs + "StartBoundary", start),
                 new XElement(TaskNs + "Enabled", "true"));
         }
@@ -81,7 +84,7 @@ public static class ScheduledTaskDefinition
                     new XElement(TaskNs + "MultipleInstancesPolicy", "IgnoreNew"),
                     new XElement(TaskNs + "DisallowStartIfOnBatteries", "false"),
                     new XElement(TaskNs + "StopIfGoingOnBatteries", "false"),
-                    new XElement(TaskNs + "StartWhenAvailable", schedule.RunMissed ? "true" : "false"),
+                    new XElement(TaskNs + "StartWhenAvailable", schedule.GraceMinutes != 0 ? "true" : "false"),
                     new XElement(TaskNs + "Enabled", "true"),
                     new XElement(TaskNs + "Hidden", "true"),
                     new XElement(TaskNs + "ExecutionTimeLimit", "PT2H")),

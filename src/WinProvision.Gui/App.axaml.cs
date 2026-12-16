@@ -29,6 +29,7 @@ using WinProvision.Gui.Shared.Models;
 using WinProvision.Gui.Shared.Styles;
 using WinProvision.Gui.Shell;
 using WinProvision.Composition;
+using WinProvision.Contracts.Scheduling;
 using WinProvision.Core.Diagnostics;
 using WinProvision.Core.Storage;
 using WinProvision.Core.WindowsApi;
@@ -45,6 +46,9 @@ public partial class App : Application
     {
         AvaloniaXamlLoader.Load(this);
     }
+
+    private static async Task<IReadOnlyList<ScheduledTaskInfo>> ScheduledTasksAsync(GuiServices services) =>
+        (await services.Scheduler.ListAsync(inspectTaskScheduler: false)).Value ?? [];
 
     public override void OnFrameworkInitializationCompleted()
     {
@@ -88,8 +92,12 @@ public partial class App : Application
             // Ignorar ou atualizar pela página Instalados muda o que a página Atualizações mostra.
             installed.UpdatesChanged += () => updates.ViewModel.TriggerReload();
 
+            AutomaticQuit? automaticQuit = null;
             var autoInstaller = new UpdatesAutoInstaller(
-                services.Settings, updates.UpdatePackagesAsync, services.DeferAutoUpdates, services.Notifications);
+                services.Settings, updates.UpdatePackagesAsync, services.DeferAutoUpdates, services.Notifications,
+                nothingToInstall => automaticQuit?.RequestAsync(nothingToInstall) ?? Task.CompletedTask,
+                async () => (await ScheduledTasksAsync(services)).All(task =>
+                    task.Kind != MaintenanceTaskKind.AutoUpdatePackages || !task.Enabled || task.Schedule?.IsTimeBased != true));
             updates.PackagesLoaded += rows => _ = autoInstaller.HandleAsync(rows);
 
             var operationNotifier = new OperationNotifier(services.Notifications);
@@ -142,7 +150,8 @@ public partial class App : Application
                     viewModel.Navigate(NavKeys.Bundles);
                     await bundles.OpenContentAsync(Encoding.UTF8.GetBytes(contents));
                 },
-                services.RunMaintenanceTask);
+                services.RunMaintenanceTask,
+                () => ManageAutoUpdatesDialog.ShowAsync(settingsView));
             settingsView.DataContext = settingsModel;
             settingsModel.ExtensionsChanged += viewModel.SetExtensions;
             viewModel.NavigationLayoutChanged += async layout =>
@@ -292,6 +301,12 @@ public partial class App : Application
             // O backdrop Mica é pedido no próprio MainWindow.axaml (TransparencyLevelHint="Mica"), junto do WindowsMicaStyles.
 
             desktop.MainWindow = window;
+            automaticQuit = new AutomaticQuit(
+                services.Settings,
+                () => viewModel.Operations.Any(item => !item.Run.IsFinished) || updatesService.IsBusy,
+                () => Volatile.Read(ref appOnScreen),
+                () => bundlesService.HasChangesToLose,
+                () => window.Close());
 
             // Coleção com alterações não salvas: pergunta antes de fechar, como no UniGetUI.
             var closeConfirmed = false;
@@ -333,11 +348,22 @@ public partial class App : Application
             // A lista de instalados também carrega junto com o app, como no UniGetUI.
             window.Opened += (_, _) => installed.ViewModel.TriggerReload();
             // E se repete de hora em hora (intervalo padrão do UniGetUI), sem interromper uma operação em andamento.
-            // Como no UniGetUI, os backups automáticos ativados são feitos a cada abertura.
+            // Tarefas "ao abrir o app". Sem tarefa de backup configurada, vale o que está ativado em Backup de pacotes.
             window.Opened += (_, _) => _ = Task.Run(async () =>
             {
-                var backup = await services.CloudBackup.RunAutomaticAsync(CancellationToken.None);
-                AppLog.Info("Backup automático: " + backup.Message);
+                var tasks = await ScheduledTasksAsync(services);
+                if (!tasks.Any(task => task.Enabled
+                    && task.Kind is MaintenanceTaskKind.LocalBackup or MaintenanceTaskKind.CloudBackup))
+                {
+                    var backup = await services.CloudBackup.RunAutomaticAsync(CancellationToken.None);
+                    AppLog.Info("Backup automático: " + backup.Message);
+                }
+
+                foreach (var task in tasks.Where(task => task.Enabled && task.Schedule?.Frequency == ScheduleFrequency.AtAppStart))
+                {
+                    var run = await services.RunMaintenanceTask(task.Kind);
+                    AppLog.Info($"Tarefa {task.Kind} ao abrir: {(run.IsSuccess ? "concluída" : run.Message)}");
+                }
             });
             var updatesTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(1) };
             updatesTimer.Tick += (_, _) =>

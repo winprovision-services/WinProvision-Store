@@ -142,7 +142,7 @@ public sealed class ScheduleCommandTests
         }
 
         public Task<OperationResult> ApplyAsync(MaintenanceTaskKind kind, ScheduleSpec schedule, string executablePath, CancellationToken cancellationToken = default) =>
-            EnableAsync(kind, schedule.IntervalHours, executablePath, cancellationToken);
+            EnableAsync(kind, schedule.IntervalMinutes / 60, executablePath, cancellationToken);
 
         public Task<OperationResult> DisableAsync(MaintenanceTaskKind kind, CancellationToken cancellationToken = default) =>
             Task.FromResult(OperationResult.Ok());

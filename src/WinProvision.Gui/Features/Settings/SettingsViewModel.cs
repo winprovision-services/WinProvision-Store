@@ -66,6 +66,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly IElevationCache? _elevationCache;
     private readonly SemaphoreSlim _saveGate = new(1, 1);
     private bool _autoSave;
+    private readonly Func<Task>? _manageAutoUpdates;
     private bool _loadingSchedules;
     private readonly SemaphoreSlim _scheduleGate = new(1, 1);
 
@@ -76,6 +77,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(LogMaxMegabytesText), nameof(LogBackupCountText), nameof(LanEnabled),
         nameof(ClearSuccessfulOperations), nameof(AutoUpdateEnabled), nameof(AutoUpdateOnlyMarked), nameof(AutoUpdateIntervalText),
         nameof(ReleaseApiUrlText),
+        nameof(SkipOnMetered), nameof(SkipOnBattery), nameof(SkipOnBatterySaver),
+        nameof(QuitAfterUpdates), nameof(QuitWhenNothingToInstall), nameof(QuitEvenWhenWindowOpen),
         nameof(CloudBackupEnabled), nameof(LocalBackupEnabled), nameof(BackupTimestamping), nameof(LocalDirectoryText),
         nameof(LocalFileNameText), nameof(SelectedMaxBackups), nameof(MaxBackupsCustomText),
         nameof(ProhibitElevation), nameof(CacheAdminOnce), nameof(CacheAdminPerBatch),
@@ -103,8 +106,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         Action<Uri>? openUrl = null,
         Func<IReadOnlyList<CloudBackupEntry>, Task<CloudBackupEntry?>>? chooseBackup = null,
         Func<string, Task>? openBundle = null,
-        Func<MaintenanceTaskKind, Task<OperationResult>>? runTask = null)
+        Func<MaintenanceTaskKind, Task<OperationResult>>? runTask = null,
+        Func<Task>? manageAutoUpdates = null)
     {
+        _manageAutoUpdates = manageAutoUpdates;
         _runTask = runTask ?? (kind => scheduler.RunAsync(kind, background: false));
         _openUrl = openUrl ?? (_ => { });
         _chooseBackup = chooseBackup ?? (_ => Task.FromResult<CloudBackupEntry?>(null));
@@ -312,6 +317,28 @@ public sealed partial class SettingsViewModel : ObservableObject
     private bool _autoUpdateOnlyMarked;
 
     [ObservableProperty]
+    private bool _skipOnMetered = true;
+
+    [ObservableProperty]
+    private bool _skipOnBattery = true;
+
+    [ObservableProperty]
+    private bool _skipOnBatterySaver = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAutomaticQuitEnabled))]
+    private bool _quitAfterUpdates;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAutomaticQuitEnabled))]
+    private bool _quitWhenNothingToInstall;
+
+    [ObservableProperty]
+    private bool _quitEvenWhenWindowOpen;
+
+    public bool IsAutomaticQuitEnabled => QuitAfterUpdates || QuitWhenNothingToInstall;
+
+    [ObservableProperty]
     private bool _autoUpdateEnabled;
 
     [ObservableProperty]
@@ -449,6 +476,12 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         AutoUpdateEnabled = settings.AutoUpdate.Enabled;
         AutoUpdateOnlyMarked = settings.AutoUpdate.OnlyMarked;
+        SkipOnMetered = settings.AutoUpdate.SkipOnMetered;
+        SkipOnBattery = settings.AutoUpdate.SkipOnBattery;
+        SkipOnBatterySaver = settings.AutoUpdate.SkipOnBatterySaver;
+        QuitAfterUpdates = settings.AutoUpdate.QuitAfterUpdates;
+        QuitWhenNothingToInstall = settings.AutoUpdate.QuitWhenNothingToInstall;
+        QuitEvenWhenWindowOpen = settings.AutoUpdate.QuitEvenWhenWindowOpen;
         AutoUpdateIntervalText = settings.AutoUpdate.IntervalHours.ToString(System.Globalization.CultureInfo.InvariantCulture);
         ReleaseApiUrlText = settings.AutoUpdate.ReleaseApiUrl ?? string.Empty;
 
@@ -587,6 +620,12 @@ public sealed partial class SettingsViewModel : ObservableObject
                 {
                     Enabled = AutoUpdateEnabled,
                     OnlyMarked = AutoUpdateOnlyMarked,
+                    SkipOnMetered = SkipOnMetered,
+                    SkipOnBattery = SkipOnBattery,
+                    SkipOnBatterySaver = SkipOnBatterySaver,
+                    QuitAfterUpdates = QuitAfterUpdates,
+                    QuitWhenNothingToInstall = QuitWhenNothingToInstall,
+                    QuitEvenWhenWindowOpen = QuitEvenWhenWindowOpen,
                     IntervalHours = intervalHours,
                     ReleaseApiUrl = NullIfBlank(ReleaseApiUrlText),
                 },
@@ -744,7 +783,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             var info = listed.Value.FirstOrDefault(item => item.Kind == row.Kind);
             var enabled = info?.Enabled ?? false;
-            row.Load(enabled, info?.Schedule ?? new ScheduleSpec(IntervalHours: info?.IntervalHours ?? 24), info?.History);
+            row.Load(enabled, info?.Schedule ?? new ScheduleSpec(IntervalMinutes: (info?.IntervalHours ?? 24) * 60), info?.History);
             row.StatusText = info?.RegisteredInOs switch
             {
                 _ when enabled && row.Spec.NeverRuns => "Nenhum dia selecionado: a tarefa não será executada",
@@ -848,7 +887,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     private ScheduledTaskViewModel NewTask(MaintenanceTaskKind kind, string title, string description, string icon) =>
-        new(kind, title, description, icon, ToggleScheduleAsync, ApplyScheduleAsync, RunTaskAsync);
+        new(kind, title, description, icon, ToggleScheduleAsync, ApplyScheduleAsync, RunTaskAsync, _manageAutoUpdates);
 
     // ── Auxiliares ────────────────────────────────────────────────────────
 

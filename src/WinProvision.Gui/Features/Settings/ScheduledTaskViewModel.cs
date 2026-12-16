@@ -5,6 +5,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Scheduling;
+using WinProvision.Gui.Shared.Models;
 
 namespace WinProvision.Gui.Features.Settings;
 
@@ -27,13 +28,16 @@ public sealed partial class DayToggleViewModel(DayOfWeek day, string label, Acti
 /// </summary>
 public sealed partial class ScheduledTaskViewModel : ObservableObject
 {
-    private static readonly int[] IntervalHours = [1, 2, 4, 8, 12, 24, 48, 72, 168];
+    private static readonly int[] Intervals = [10, 30, 60, 120, 240, 480, 720, 1440, 2880, 4320, 10080];
+    private static readonly int[] Graces = [0, 30, 60, 120, 240, 480, ScheduleSpec.UnlimitedGrace];
     private static readonly int[] Minutes = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
     private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("pt-BR");
 
     private readonly Func<ScheduledTaskViewModel, Task> _toggle;
     private readonly Func<ScheduledTaskViewModel, Task> _apply;
-    private int[] _intervals = IntervalHours;
+    private int[] _intervals = Intervals;
+    private int[] _graces = Graces;
+    private ScheduleFrequency[] _frequencies = [];
     private int[] _minutes = Minutes;
     private DateTimeOffset? _lastRun;
     private bool _loading;
@@ -45,8 +49,15 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
         string icon,
         Func<ScheduledTaskViewModel, Task> toggle,
         Func<ScheduledTaskViewModel, Task> apply,
-        Func<ScheduledTaskViewModel, Task> run)
+        Func<ScheduledTaskViewModel, Task> run,
+        Func<Task>? manageMarked = null)
     {
+        ManageCommand = new AsyncRelayCommand(async () =>
+        {
+            if (manageMarked is not null)
+                await manageMarked();
+            OnPropertyChanged(nameof(MarkedSummary));
+        });
         Kind = kind;
         Title = title;
         Description = description;
@@ -74,10 +85,11 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
 
     public bool IsInstallTargetSelectorVisible => Kind == MaintenanceTaskKind.AutoUpdatePackages;
 
-    public IReadOnlyList<string> FrequencyOptions { get; } = ["Em intervalo fixo", "Todos os dias", "Nos dias selecionados"];
+    [ObservableProperty]
+    private IReadOnlyList<string> _frequencyOptions = [];
 
-    public IReadOnlyList<string> GraceOptions { get; } =
-        ["Pular até a próxima ocorrência", "Executar assim que o computador puder"];
+    [ObservableProperty]
+    private IReadOnlyList<string> _graceOptions = [];
 
     public IReadOnlyList<string> InstallTargetOptions { get; } =
         ["Todas as atualizações disponíveis", "Só os pacotes marcados para atualização automática"];
@@ -90,6 +102,23 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
     public IAsyncRelayCommand ToggleCommand { get; }
 
     public IAsyncRelayCommand RunNowCommand { get; }
+
+    public IAsyncRelayCommand ManageCommand { get; }
+
+    /// <summary>Quantos pacotes estão marcados.</summary>
+    public string MarkedSummary
+    {
+        get
+        {
+            var count = IsMarkedListVisible ? InstallOptionsStore.ListAutoUpdate().Count : 0;
+            return count == 0
+                ? "Nenhum pacote marcado ainda, então nada será instalado"
+                : $"{count} pacote(s) marcado(s)";
+        }
+    }
+
+    [ObservableProperty]
+    private double _headerOpacity = 1;
 
     [ObservableProperty]
     private IReadOnlyList<string> _intervalOptions = [];
@@ -136,7 +165,7 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
 
     public bool IsIntervalVisible => Frequency == ScheduleFrequency.Interval;
 
-    public bool IsTimeVisible => !IsIntervalVisible;
+    public bool IsTimeVisible => Frequency is ScheduleFrequency.Daily or ScheduleFrequency.Weekly;
 
     public bool IsDaySelectorVisible => Frequency == ScheduleFrequency.Weekly;
 
@@ -144,7 +173,7 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
 
     public bool HasFailure => FailureText.Length > 0;
 
-    private ScheduleFrequency Frequency => (ScheduleFrequency)Math.Clamp(FrequencyIndex, 0, 2);
+    private ScheduleFrequency Frequency => _frequencies[Math.Clamp(FrequencyIndex, 0, _frequencies.Length - 1)];
 
     /// <summary>O horário escolhido na tela.</summary>
     public ScheduleSpec Spec => new(
@@ -152,7 +181,7 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
         _intervals[Math.Clamp(IntervalIndex, 0, _intervals.Length - 1)],
         (Math.Clamp(HourIndex, 0, 23) * 60) + _minutes[Math.Clamp(MinuteIndex, 0, _minutes.Length - 1)],
         Days.Where(day => day.IsSelected).Aggregate(0, (mask, day) => mask | (1 << (int)day.Day)),
-        RunMissed: GraceIndex == 1);
+        _graces[Math.Clamp(GraceIndex, 0, _graces.Length - 1)]);
 
     /// <summary>Preenche a tela com o que está gravado, sem disparar nova gravação.</summary>
     public void Load(bool enabled, ScheduleSpec spec, TaskRunHistory? history)
@@ -161,17 +190,24 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
         try
         {
             // Valores definidos pela CLI entram na lista para não serem trocados pela tela.
-            _intervals = With(IntervalHours, spec.IntervalHours);
+            _intervals = With(Intervals, spec.IntervalMinutes);
+            _graces = Graces.Contains(spec.GraceMinutes) ? Graces
+                : [.. Graces.Where(g => g >= 0).Append(spec.GraceMinutes).Order(), ScheduleSpec.UnlimitedGrace];
+            // Uma repetição definida pela CLI que a tela não oferece para este tipo continua na lista.
+            var supported = SupportedFrequencies(Kind);
+            _frequencies = supported.Contains(spec.Frequency) ? supported : [spec.Frequency, .. supported];
+            FrequencyOptions = [.. _frequencies.Select(FrequencyLabel)];
+            GraceOptions = [.. _graces.Select(GraceLabel)];
             _minutes = With(Minutes, spec.StartMinutes % 60);
             IntervalOptions = [.. _intervals.Select(IntervalLabel)];
             MinuteOptions = [.. _minutes.Select(minute => minute.ToString("00", CultureInfo.InvariantCulture))];
 
             Enabled = enabled;
-            FrequencyIndex = (int)spec.Frequency;
-            IntervalIndex = Array.IndexOf(_intervals, spec.IntervalHours);
+            FrequencyIndex = Array.IndexOf(_frequencies, spec.Frequency);
+            IntervalIndex = Array.IndexOf(_intervals, spec.IntervalMinutes);
             HourIndex = spec.StartMinutes / 60;
             MinuteIndex = Array.IndexOf(_minutes, spec.StartMinutes % 60);
-            GraceIndex = spec.RunMissed ? 1 : 0;
+            GraceIndex = Array.IndexOf(_graces, spec.GraceMinutes);
             foreach (var day in Days)
                 day.IsSelected = spec.HasDay(day.Day);
         }
@@ -203,6 +239,7 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
     partial void OnInstallTargetIndexChanged(int value)
     {
         OnPropertyChanged(nameof(IsMarkedListVisible));
+        OnPropertyChanged(nameof(MarkedSummary));
         Changed();
     }
 
@@ -233,23 +270,53 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
         (PrimaryText, SecondaryText) = spec switch
         {
             { NeverRuns: true } => ("Nunca", "Nenhum dia selecionado"),
-            { Frequency: ScheduleFrequency.Interval } => (IntervalLabel(spec.IntervalHours), "Em intervalo fixo"),
+            { IsEventBased: true } => (FrequencyLabel(spec.Frequency), string.Empty),
+            { Frequency: ScheduleFrequency.Interval } => (IntervalLabel(spec.IntervalMinutes), "Em intervalo fixo"),
             { Frequency: ScheduleFrequency.Daily } => (time, "Todos os dias"),
             _ => (time, selected.Count == 7 ? "Todos os dias" : string.Join(", ", selected)),
         };
 
+        if (spec.IsTimeBased && spec.GraceMinutes > 0 && !spec.NeverRuns)
+            SecondaryText += $" · dentro de {IntervalLabel(spec.GraceMinutes)}";
+
+        HeaderOpacity = spec.NeverRuns ? 0.7 : 1;
         var next = Enabled ? spec.NextRun(DateTime.Now, _lastRun?.LocalDateTime) : null;
         RunText = $"Última execução: {_lastRun?.ToLocalTime().ToString("g", Culture) ?? "Nunca"} · "
             + $"Próxima execução: {next?.ToString("g", Culture) ?? "—"}";
     }
 
-    private static string IntervalLabel(int hours) => hours switch
+    private static ScheduleFrequency[] SupportedFrequencies(MaintenanceTaskKind kind) => kind switch
     {
-        1 => "1 hora",
-        24 => "1 dia",
-        168 => "1 semana",
-        _ when hours % 24 == 0 => $"{hours / 24} dias",
-        _ => $"{hours} horas",
+        MaintenanceTaskKind.CheckUpdates => [ScheduleFrequency.Interval, ScheduleFrequency.Daily, ScheduleFrequency.Weekly],
+        MaintenanceTaskKind.AutoUpdatePackages => [ScheduleFrequency.AfterEveryUpdateCheck, ScheduleFrequency.Daily, ScheduleFrequency.Weekly],
+        MaintenanceTaskKind.SelfUpdate => [ScheduleFrequency.Interval],
+        _ => [ScheduleFrequency.AtAppStart, ScheduleFrequency.Daily, ScheduleFrequency.Weekly],
+    };
+
+    private static string FrequencyLabel(ScheduleFrequency frequency) => frequency switch
+    {
+        ScheduleFrequency.AtAppStart => "Ao abrir o app",
+        ScheduleFrequency.AfterEveryUpdateCheck => "Após cada verificação",
+        ScheduleFrequency.Daily => "Todos os dias",
+        ScheduleFrequency.Weekly => "Nos dias selecionados",
+        _ => "Em intervalo fixo",
+    };
+
+    private static string GraceLabel(int minutes) => minutes switch
+    {
+        ScheduleSpec.UnlimitedGrace => "Executar assim que o computador puder",
+        0 => "Pular até a próxima ocorrência",
+        _ => $"Executar dentro de {IntervalLabel(minutes)}",
+    };
+
+    private static string IntervalLabel(int minutes) => minutes switch
+    {
+        60 => "1 hora",
+        1440 => "1 dia",
+        10080 => "1 semana",
+        _ when minutes % 1440 == 0 => $"{minutes / 1440} dias",
+        _ when minutes % 60 == 0 => $"{minutes / 60} horas",
+        _ => $"{minutes} minutos",
     };
 
     private static int[] With(int[] defaults, int value) =>
