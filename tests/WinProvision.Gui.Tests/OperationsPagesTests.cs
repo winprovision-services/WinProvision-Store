@@ -275,13 +275,13 @@ public sealed class OperationsPagesTests : IDisposable
 
         public Task<OperationResult<IReadOnlyList<LanPeer>>> DiscoverAsync(CancellationToken ct) => Task.FromResult(Peers);
 
-        public Task<OperationResult<LanSendResult>> SendAsync(string target, IReadOnlyList<string> filePaths, string? pin, CancellationToken ct)
+        public Task<OperationResult<LanSendResult>> SendAsync(string target, IReadOnlyList<string> filePaths, string? pin, IProgress<OperationProgress>? progress, CancellationToken ct)
         {
             Sends.Add((target, filePaths, pin));
             return Task.FromResult(OperationResults.Ok(new LanSendResult("s1", filePaths.Count)));
         }
 
-        public Task<OperationResult<string>> PullAsync(string target, string fileNameOrSha256, string? outDirectory, string? pin, CancellationToken ct) =>
+        public Task<OperationResult<string>> PullAsync(string target, string fileNameOrSha256, string? outDirectory, string? pin, IProgress<OperationProgress>? progress, CancellationToken ct) =>
             Task.FromResult(OperationResults.Ok("x"));
 
         public Task<OperationResult<int>> ServeAsync(LanServeRequest request, Action<string> status, CancellationToken ct)

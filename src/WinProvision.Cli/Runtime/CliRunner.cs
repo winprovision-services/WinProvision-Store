@@ -982,7 +982,7 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
                 if (files.Count == 0)
                     return EmitLanFailure(cli, command, OperationErrorCode.PackageNotFound, "nenhum arquivo para enviar nesse caminho.");
 
-                var sent = await lan.SendAsync(target, files, cli.Value("pin"), ct);
+                var sent = await lan.SendAsync(target, files, cli.Value("pin"), progress: null, ct);
                 if (!sent.IsSuccess || sent.Value is null)
                     return EmitLanFailure(cli, command, sent.ErrorCode, sent.Message);
 
@@ -991,7 +991,7 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
             }
             default:
             {
-                var pulled = await lan.PullAsync(cli.Value("from")!, cli.Positional(0)!, cli.Value("out"), cli.Value("pin"), ct);
+                var pulled = await lan.PullAsync(cli.Value("from")!, cli.Positional(0)!, cli.Value("out"), cli.Value("pin"), progress: null, ct);
                 if (!pulled.IsSuccess || pulled.Value is null)
                     return EmitLanFailure(cli, command, pulled.ErrorCode, pulled.Message);
 

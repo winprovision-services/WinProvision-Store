@@ -139,12 +139,12 @@ public sealed class LanPeerCacheTests : IDisposable
             Path.Combine(_root, "lan"));
         var outDirectory = Path.Combine(_root, "saida");
 
-        var pulled = await service.PullAsync($"127.0.0.1:{server.Port}", "instalador.exe", outDirectory, pin: null, CancellationToken.None);
+        var pulled = await service.PullAsync($"127.0.0.1:{server.Port}", "instalador.exe", outDirectory, pin: null, progress: null, CancellationToken.None);
 
         Assert.True(pulled.IsSuccess, pulled.Message);
         Assert.Equal(payload, File.ReadAllBytes(pulled.Value!));
 
-        var missing = await service.PullAsync($"127.0.0.1:{server.Port}", "inexistente.exe", outDirectory, pin: null, CancellationToken.None);
+        var missing = await service.PullAsync($"127.0.0.1:{server.Port}", "inexistente.exe", outDirectory, pin: null, progress: null, CancellationToken.None);
         Assert.Equal(OperationErrorCode.PackageNotFound, missing.ErrorCode);
     }
 

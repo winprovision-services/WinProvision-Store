@@ -80,7 +80,7 @@
               <Button Grid.Column="2" Content="{Binding ActionLabel}" Command="{Binding ItemActionCommand}"
                       CommandParameter="{Binding}" IsVisible="{Binding HasAction}" VerticalAlignment="Center" MinHeight="34"/>
             </Grid>
-            <ProgressBar IsVisible="{Binding ShowProgress}" IsIndeterminate="{Binding IsIndeterminate}" MinHeight="4" Height="4"/>
+            <ProgressBar IsVisible="{Binding ShowProgress}" IsIndeterminate="{Binding IsIndeterminate}" Value="{Binding ProgressValue}" Maximum="100" MinHeight="4" Height="4"/>
           </StackPanel>
         </Border>
       </DataTemplate>

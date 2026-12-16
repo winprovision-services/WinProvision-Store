@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using WinProvision.Contracts.Operations;
 using WinProvision.Gui.Shared.Controls;
 using WinProvision.Platform.LanDistribution;
 
@@ -52,6 +53,32 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
         public StatusBadgeSeverity Tone { get; set; } = StatusBadgeSeverity.Info;
 
         public bool Active => Cancellation is not null;
+
+        public double? Percentage { get; private set; }
+
+        private double _bytesPerSecond;
+        private long _firstBytes;
+        private long _firstTick;
+
+        /// <summary>A velocidade é a média desde o primeiro aviso.</summary>
+        public void Update(OperationProgress progress)
+        {
+            Percentage = progress.Percentage;
+            var bytes = progress.BytesProcessed ?? 0;
+            var now = Environment.TickCount64;
+            if (_firstTick == 0)
+                (_firstTick, _firstBytes) = (now, bytes);
+            else if (now > _firstTick)
+                _bytesPerSecond = (bytes - _firstBytes) * 1000d / (now - _firstTick);
+        }
+
+        private string Measure => Percentage is not { } percentage ? ""
+            : _bytesPerSecond > 0 ? $" • {percentage:0}% ({FormatSize((long)_bytesPerSecond)}/s)"
+            : $" • {percentage:0}%";
+
+        public string DeviceLine => $"{(Sending ? "Enviando" : "Recebendo")}: {Title}{Measure}";
+
+        public string HistoryLine => $"{(Sending ? "Envio para" : "Recebimento de")} {Target}{Measure}";
     }
 
     public LanViewModel(ILanDistributionService lan, string shareDirectory, string receiveDirectory)
@@ -192,10 +219,12 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
                 Source = (object?)transfer ?? peer,
                 Icon = IconRoot + "Symbols/phone_desktop_24_regular.svg",
                 Title = $"{peer.Alias} ({peer.Target})",
-                Subtitle = transfer is null ? $"{peer.Model} • porta {peer.Port}" : $"{(transfer.Sending ? "Enviando" : "Recebendo")}: {transfer.Title}",
+                Subtitle = transfer is null ? $"{peer.Model} • porta {peer.Port}" : transfer.DeviceLine,
                 StatusText = transfer?.Status ?? "Online",
                 StatusTone = transfer?.Tone ?? StatusBadgeSeverity.Success,
                 ShowProgress = transfer is not null,
+                IsIndeterminate = transfer?.Percentage is null,
+                ProgressValue = transfer?.Percentage ?? 0,
                 ActionLabel = transfer is null ? "Conectar" : "Cancelar",
                 ItemActionCommand = transfer is null ? _connect : _cancel,
             });
@@ -209,10 +238,12 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
                 Source = transfer,
                 Icon = IconRoot + "Symbols/arrow_sync_24_regular.svg",
                 Title = transfer.Title,
-                Subtitle = $"{(transfer.Sending ? "Envio para" : "Recebimento de")} {transfer.Target}",
+                Subtitle = transfer.HistoryLine,
                 StatusText = transfer.Status,
                 StatusTone = transfer.Tone,
                 ShowProgress = transfer.Active,
+                IsIndeterminate = transfer.Percentage is null,
+                ProgressValue = transfer.Percentage ?? 0,
                 ActionLabel = transfer.Active ? "Cancelar" : "",
                 ItemActionCommand = _cancel,
             });
@@ -405,9 +436,9 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
 
         var target = SendTarget.Trim();
         var title = files.Length == 1 ? Path.GetFileName(files[0]) : $"{files.Length} arquivos";
-        await RunTransferAsync(title, target, sending: true, async token =>
+        await RunTransferAsync(title, target, sending: true, async (progress, token) =>
         {
-            var result = await _lan.SendAsync(target, files, NullIfBlank(SendPin), token);
+            var result = await _lan.SendAsync(target, files, NullIfBlank(SendPin), progress, token);
             return result.IsSuccess && result.Value is not null
                 ? (true, $"Enviado: {result.Value.FilesSent} arquivo(s).")
                 : (false, result.Message ?? "Falha no envio.");
@@ -424,20 +455,35 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
         }
 
         var target = PullTarget.Trim();
-        await RunTransferAsync(PullFile.Trim(), target, sending: false, async token =>
+        await RunTransferAsync(PullFile.Trim(), target, sending: false, async (progress, token) =>
         {
-            var result = await _lan.PullAsync(target, PullFile.Trim(), NullIfBlank(PullOutDirectory), NullIfBlank(PullPin), token);
+            var result = await _lan.PullAsync(target, PullFile.Trim(), NullIfBlank(PullOutDirectory), NullIfBlank(PullPin), progress, token);
             return result.IsSuccess && result.Value is not null
                 ? (true, $"Recebido e verificado: {result.Value}")
                 : (false, result.Message ?? "Falha ao receber o arquivo.");
         }, cancellationToken);
     }
 
+    /// <summary>Atualiza os cartões no lugar; recriar a lista a cada aviso perderia a rolagem.</summary>
+    private void Report(LanTransfer transfer, OperationProgress progress)
+    {
+        if (!transfer.Active)
+            return;
+
+        transfer.Update(progress);
+        foreach (var item in VisibleItems.OfType<LanItemViewModel>().Where(item => item.Source == transfer))
+        {
+            item.Subtitle = item.Kind == LanItemKind.Device ? transfer.DeviceLine : transfer.HistoryLine;
+            item.IsIndeterminate = transfer.Percentage is null;
+            item.ProgressValue = transfer.Percentage ?? 0;
+        }
+    }
+
     private async Task RunTransferAsync(
         string title,
         string target,
         bool sending,
-        Func<CancellationToken, Task<(bool Ok, string Message)>> run,
+        Func<IProgress<OperationProgress>, CancellationToken, Task<(bool Ok, string Message)>> run,
         CancellationToken cancellationToken)
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -448,7 +494,7 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
         var ok = false;
         try
         {
-            (ok, var message) = await run(cancellation.Token);
+            (ok, var message) = await run(new Progress<OperationProgress>(value => Report(transfer, value)), cancellation.Token);
             StatusMessage = message;
         }
         catch (OperationCanceledException)

@@ -15,10 +15,10 @@ public interface ILanDistributionService
     Task<OperationResult<IReadOnlyList<LanPeer>>> DiscoverAsync(CancellationToken ct);
 
     /// <summary>Envia arquivos a um peer (alias descoberto, IP ou URL http).</summary>
-    Task<OperationResult<LanSendResult>> SendAsync(string target, IReadOnlyList<string> filePaths, string? pin, CancellationToken ct);
+    Task<OperationResult<LanSendResult>> SendAsync(string target, IReadOnlyList<string> filePaths, string? pin, IProgress<OperationProgress>? progress, CancellationToken ct);
 
     /// <summary>Baixa um arquivo semeado por nome ou SHA-256 e verifica antes de publicar.</summary>
-    Task<OperationResult<string>> PullAsync(string target, string fileNameOrSha256, string? outDirectory, string? pin, CancellationToken ct);
+    Task<OperationResult<string>> PullAsync(string target, string fileNameOrSha256, string? outDirectory, string? pin, IProgress<OperationProgress>? progress, CancellationToken ct);
 
     /// <summary>Compartilha uma pasta até <paramref name="ct"/> ser cancelado. <paramref name="status"/> recebe mensagens de progresso.</summary>
     Task<OperationResult<int>> ServeAsync(LanServeRequest request, Action<string> status, CancellationToken ct);
@@ -57,16 +57,16 @@ public sealed class LanDistributionService(
         return OperationResults.Ok<IReadOnlyList<LanPeer>>(registry.Snapshot(DateTimeOffset.UtcNow));
     }
 
-    public async Task<OperationResult<LanSendResult>> SendAsync(string target, IReadOnlyList<string> filePaths, string? pin, CancellationToken ct)
+    public async Task<OperationResult<LanSendResult>> SendAsync(string target, IReadOnlyList<string> filePaths, string? pin, IProgress<OperationProgress>? progress, CancellationToken ct)
     {
         var peer = await ResolvePeerAsync(target, ct).ConfigureAwait(false);
         if (!peer.IsSuccess || peer.Value is null)
             return OperationResults.Fail<LanSendResult>(peer.ErrorCode, peer.Message ?? "peer não encontrado.");
 
-        return await client.SendFilesAsync(peer.Value, identity.ToInfo(LanProtocol.DefaultPort, download: false), filePaths, pin, ct).ConfigureAwait(false);
+        return await client.SendFilesAsync(peer.Value, identity.ToInfo(LanProtocol.DefaultPort, download: false), filePaths, pin, progress, ct).ConfigureAwait(false);
     }
 
-    public async Task<OperationResult<string>> PullAsync(string target, string fileNameOrSha256, string? outDirectory, string? pin, CancellationToken ct)
+    public async Task<OperationResult<string>> PullAsync(string target, string fileNameOrSha256, string? outDirectory, string? pin, IProgress<OperationProgress>? progress, CancellationToken ct)
     {
         var peer = await ResolvePeerAsync(target, ct).ConfigureAwait(false);
         if (!peer.IsSuccess || peer.Value is null)
@@ -97,6 +97,7 @@ public sealed class LanDistributionService(
             new LanSeedDescriptor(entry.FileId, entry.FileName, entry.Size, entry.Sha256),
             destination,
             pin,
+            progress,
             ct).ConfigureAwait(false);
     }
 
