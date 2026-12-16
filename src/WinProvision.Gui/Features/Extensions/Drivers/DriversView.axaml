@@ -13,6 +13,10 @@
       <Setter Property="CornerRadius" Value="8"/>
       <Setter Property="Padding" Value="20,14"/>
     </Style>
+    <!-- O cartão não é selecionável: quem marca é o checkbox. -->
+    <Style Selector="ListBox.ext-list ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
   </UserControl.Styles>
 
   <!-- Molde único (BLOCO-87): Drivers troca o resumo e o cartão. -->
@@ -55,7 +59,7 @@
         <Border Classes="driver-card" ToolTip.Tip="{Binding Hint}">
           <StackPanel Spacing="10">
             <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="18">
-              <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}" MinWidth="0" VerticalAlignment="Center"/>
+              <CheckBox IsChecked="{Binding IsSelected}" MinWidth="0" VerticalAlignment="Center"/>
               <c:SvgIcon Grid.Column="1" Path="{Binding Icon}" Width="28" Height="28" VerticalAlignment="Center"/>
               <Grid Grid.Column="2" ColumnDefinitions="*,150" ColumnSpacing="20" VerticalAlignment="Center">
                 <StackPanel Spacing="4">

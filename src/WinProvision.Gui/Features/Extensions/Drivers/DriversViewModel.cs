@@ -26,7 +26,6 @@ public sealed class DriverRow : ExtensionItemViewModel
             update.DriverDate is { Length: > 0 } date ? $"novo de {date}" : null,
             update.RebootBehavior == UpdateRebootBehavior.NeverReboots ? null : "pode exigir reinício");
         ShowSelection = true;
-        CanSelect = true;
         IsSelected = !update.Optional;
         StatusText = update.Optional ? "Opcional" : "Recomendado";
         StatusTone = update.Optional ? StatusBadgeSeverity.Warning : StatusBadgeSeverity.Info;
@@ -51,9 +50,6 @@ public sealed class DriverRow : ExtensionItemViewModel
 
     public InstalledDriver? Installed { get; }
 
-    /// <summary>Só o que tem atualização pode ser marcado.</summary>
-    public bool CanSelect { get; }
-
     public string Hint { get; }
 
     public void Report(string status, StatusBadgeSeverity tone)
@@ -68,7 +64,7 @@ public sealed class DriverRow : ExtensionItemViewModel
     private static (string Name, string Icon) Category(string driverClass) => driverClass.ToUpperInvariant() switch
     {
         "DISPLAY" => ("Placa de vídeo", "driver_gpu_24.svg"),
-        "MEDIA" or "AUDIOENDPOINT" => ("Áudio", "driver_audio_24.svg"),
+        "MEDIA" or "AUDIOENDPOINT" or "AUDIOPROCESSINGOBJECT" => ("Áudio", "driver_audio_24.svg"),
         "NET" => ("Rede", "driver_network_24.svg"),
         "BLUETOOTH" => ("Bluetooth", "driver_network_24.svg"),
         "SYSTEM" => ("Chipset", "driver_chip_24.svg"),
@@ -88,6 +84,7 @@ public sealed partial class DriversViewModel : ExtensionPageViewModelBase
     private readonly AsyncRelayCommand<ExtensionItemViewModel> _rowAction;
     private readonly ExtensionAction _cancelAction;
     private readonly ExtensionAction _installAction;
+    private readonly ExtensionAction _rollbackAction;
     private List<DriverRow> _rows = [];
     private CancellationTokenSource? _scan;
 
@@ -102,8 +99,10 @@ public sealed partial class DriversViewModel : ExtensionPageViewModelBase
         _cancelAction = new("Cancelar", CancelCommand) { IsVisible = false };
         _installAction = new("Atualizar selecionados", InstallCommand, IsPrimary: true,
             icon: IconRoot + "Symbols/arrow_download_20_regular.svg");
+        _rollbackAction = new("Reverter selecionados", RollbackSelectedCommand) { IsVisible = false };
         Actions.Add(_cancelAction);
         Actions.Add(new("Verificar drivers", ScanCommand, icon: IconRoot + "Symbols/arrow_sync_20_regular.svg"));
+        Actions.Add(_rollbackAction);
         Actions.Add(_installAction);
         AddFilters(
             new("Disponíveis", row => row is DriverRow { Update: not null }),
@@ -119,7 +118,9 @@ public sealed partial class DriversViewModel : ExtensionPageViewModelBase
 
     private bool CanRun => !IsBusy;
 
-    private bool CanInstall => !IsBusy && _rows.Any(row => row.IsSelected);
+    private bool CanInstall => !IsBusy && _rows.Any(row => row.IsSelected && row.Update is not null);
+
+    private bool CanRollback => !IsBusy && _rows.Any(row => row.IsSelected && row.Installed is not null);
 
     private bool CanCancel => IsBusy && _scan is not null;
 
@@ -127,6 +128,7 @@ public sealed partial class DriversViewModel : ExtensionPageViewModelBase
     {
         ScanCommand.NotifyCanExecuteChanged();
         InstallCommand.NotifyCanExecuteChanged();
+        RollbackSelectedCommand.NotifyCanExecuteChanged();
         CancelCommand.NotifyCanExecuteChanged();
         _rowAction.NotifyCanExecuteChanged();
         _cancelAction.IsVisible = value && _scan is not null;
@@ -195,47 +197,73 @@ public sealed partial class DriversViewModel : ExtensionPageViewModelBase
 
     private void UpdateSelectionLabel()
     {
-        var selected = _rows.Count(row => row.IsSelected);
+        var selected = _rows.Count(row => row.IsSelected && row.Update is not null);
         _installAction.Label = selected == 0 ? "Atualizar selecionados" : $"Atualizar selecionados ({selected})";
         InstallCommand.NotifyCanExecuteChanged();
+
+        var installed = _rows.Count(row => row.IsSelected && row.Installed is not null);
+        _rollbackAction.Label = $"Reverter selecionados ({installed})";
+        _rollbackAction.IsVisible = installed > 0;
+        RollbackSelectedCommand.NotifyCanExecuteChanged();
     }
 
     [RelayCommand(CanExecute = nameof(CanInstall))]
-    private Task InstallAsync() => InstallAsync([.. _rows.Where(row => row.IsSelected)]);
+    private Task InstallAsync() => InstallAsync([.. _rows.Where(row => row.IsSelected && row.Update is not null)]);
+
+    [RelayCommand(CanExecute = nameof(CanRollback))]
+    private Task RollbackSelectedAsync() =>
+        RollbackAsync([.. _rows.Where(row => row.IsSelected && row.Installed is not null)]);
 
     private Task RunRowAsync(ExtensionItemViewModel? item) => item switch
     {
         DriverRow { Update: not null } row => InstallAsync([row]),
-        DriverRow { Installed: { } installed } row => RollbackAsync(row, installed),
+        DriverRow { Installed: not null } row => RollbackAsync([row]),
         _ => Task.CompletedTask,
     };
 
-    private async Task RollbackAsync(DriverRow row, InstalledDriver installed)
+    private async Task RollbackAsync(List<DriverRow> rows)
     {
+        if (rows.Count == 0)
+            return;
+
+        var names = string.Join("\n", rows.Select(row => row.Installed!.DeviceName));
         if (!await _confirm("Reverter driver",
-                $"Voltar \"{installed.DeviceName}\" para a versão anterior do driver? O dispositivo pode parar por alguns instantes.",
+                $"Voltar para a versão anterior do driver?\n\n{names}\n\nOs dispositivos podem parar por alguns instantes.",
                 "Reverter"))
             return;
 
         IsBusy = true;
-        row.ShowProgress = true;
-        StatusMessage = $"Revertendo {installed.DeviceName}…";
+        var done = 0;
+        var reboot = false;
+        var failure = "";
         try
         {
-            var result = await _extension.RollbackAsync(installed.InstanceId);
-            if (!result.IsSuccess)
+            foreach (var row in rows)
             {
-                row.Report("Não revertido", StatusBadgeSeverity.Error);
-                StatusMessage = result.Message ?? "Falha ao reverter o driver.";
-                return;
+                row.ShowProgress = true;
+                StatusMessage = $"Revertendo {row.Installed!.DeviceName}…";
+                var result = await _extension.RollbackAsync(row.Installed.InstanceId);
+                row.ShowProgress = false;
+                if (!result.IsSuccess)
+                {
+                    row.Report("Não revertido", StatusBadgeSeverity.Error);
+                    failure = $"{row.Installed.DeviceName}: {result.Message ?? "Falha ao reverter o driver."}";
+                    continue;
+                }
+
+                done++;
+                reboot |= result.Value;
+                row.Report(result.Value ? "Revertido — reiniciar" : "Revertido", StatusBadgeSeverity.Success);
+                row.IsSelected = false;
             }
 
-            row.Report(result.Value ? "Revertido — reiniciar" : "Revertido", StatusBadgeSeverity.Success);
-            StatusMessage = result.Value ? "Reinicie o computador para concluir." : "";
+            var summary = rows.Count == 1 ? failure : $"{done} de {rows.Count} revertido(s). {failure}".TrimEnd();
+            StatusMessage = reboot ? $"{summary} Reinicie o computador para concluir.".TrimStart() : summary;
         }
         finally
         {
-            row.ShowProgress = false;
+            foreach (var row in rows)
+                row.ShowProgress = false;
             IsBusy = false;
         }
     }

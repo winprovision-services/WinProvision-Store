@@ -64,4 +64,20 @@ public sealed class DriversViewModelTests
 
         Assert.Equal(calls, fake.RolledBack.Count);
     }
+
+    [Fact]
+    public async Task CheckedInstalledRows_RevertTogether()
+    {
+        var fake = new Fake();
+        var model = new DriversViewModel(fake, (_, _, _) => Task.FromResult(true));
+        await model.ScanCommand.ExecuteAsync(null);
+        model.SelectFilter(model.Filters[2]);
+        model.VisibleItems.Cast<DriverRow>().Single(r => r.Installed is not null).IsSelected = true;
+
+        Assert.Contains(model.Actions, a => a.IsVisible && a.Label == "Reverter selecionados (1)");
+        Assert.Contains(model.Actions, a => a.Label == "Atualizar selecionados (1)");
+        await model.RollbackSelectedCommand.ExecuteAsync(null);
+
+        Assert.Equal(["2"], fake.RolledBack);
+    }
 }
