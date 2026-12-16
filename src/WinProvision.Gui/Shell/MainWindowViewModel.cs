@@ -461,7 +461,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void RetryFailedOperations()
     {
-        foreach (var item in Operations.Where(item => item.IsFailed).ToList())
+        foreach (var item in Operations.Where(item => item.IsFailed
+                     && (item.Run.Install is not null || item.Run.Uninstall is not null || item.Run.DownloadDirectory is not null)).ToList())
             Retry(item, RetryMode.Retry);
     }
 

@@ -262,3 +262,10 @@ Portado de `UniGetUI.PackageEngine.Operations` (MIT, Copyright (c) 2025 Martí C
 - `LockedFiles/LockingProcessFinder`, `LockingProcess` e `CloseLockingProcessesOperation` → `WinProvision.Core/WindowsApi/LockingProcessFinder.cs`
 - `Reboot/RetryAfterRestartStore` e `BootSession` → `WinProvision.Orchestration/RetryAfterRestartStore.cs`
 - `OperationViewModel` (menu do cartão) → `WinProvision.Gui/Shell/MainWindow.axaml.cs`
+
+## BLOCO-79 a 82 — Restante das operações do UniGetUI
+
+Portado de UniGetUI (MIT, Copyright (c) 2025 Martí Climent): `DownloadOperation` (download como operação e progresso),
+`Reboot/PendingRebootStore` e `SystemRestartService`, `SourceOperations`, menu e selos de `OperationViewModel`,
+prioridade de operações em segundo plano, fechamento do app em execução, reinstalação ao atualizar, remoção de
+versões anteriores e o rastreio de atalhos (`DesktopShortcutsDatabase` e `StartMenuShortcutsDatabase`).

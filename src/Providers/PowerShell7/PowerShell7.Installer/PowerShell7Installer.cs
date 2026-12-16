@@ -17,7 +17,11 @@ public sealed class PowerShell7Installer(PowerShell7Host host, IElevationService
         List<string> arguments = ["-Name", packageId, "-Confirm:$false",
             "-Scope", scope == PackageScope.Machine ? "AllUsers" : "CurrentUser"];
         if (action == PowerShellModuleAction.Uninstall)
+        {
+            if (version is not null)
+                arguments.AddRange(["-Version", version]);
             return ("Uninstall-PSResource", arguments);
+        }
 
         arguments.AddRange(["-Repository", repository, "-TrustRepository", "-AcceptLicense"]);
         if (action == PowerShellModuleAction.Upgrade)

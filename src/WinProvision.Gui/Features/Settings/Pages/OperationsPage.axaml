@@ -21,8 +21,8 @@
       <TextBlock Text="Variáveis de ambiente nas opções de instalação" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
       <s:ToggleCard CornerRadius="8" Text="Usar a sintaxe %VARIÁVEL% nos argumentos e locais personalizados" Unavailable="True"/>
       <TextBlock Text="Gerenciamento de atalhos" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
-      <s:ToggleCard CornerRadius="8,8,0,0" Text="Perguntar se devem ser excluídos os atalhos criados na área de trabalho" Unavailable="True"/>
-      <s:ToggleCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Perguntar sobre os atalhos criados no Menu Iniciar" Unavailable="True"/>
+      <s:ToggleCard CornerRadius="8,8,0,0" Text="Perguntar se devem ser excluídos os atalhos criados na área de trabalho" IsChecked="{Binding AskDesktopShortcuts}"/>
+      <s:ToggleCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Perguntar sobre os atalhos criados no Menu Iniciar" IsChecked="{Binding AskStartMenuShortcuts}"/>
       <TextBlock Text="Configurações relacionadas" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>
       <s:SettingsPageButton CornerRadius="8,8,0,0" Page="Updates" Icon="arrow_sync_20_regular" Text="Preferências de atualização de pacotes" UnderText="Frequência de verificação, instalação automática de atualizações etc."/>
       <s:SettingsPageButton CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Page="Administrator" Icon="shield_20_regular" Text="Direitos de administrador e outras configurações perigosas" UnderText="Reduza os avisos do UAC, eleve instalações por padrão, libere recursos perigosos etc."/>

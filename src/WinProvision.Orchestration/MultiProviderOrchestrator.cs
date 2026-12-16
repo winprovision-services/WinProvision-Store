@@ -280,7 +280,8 @@ public sealed class MultiProviderOrchestrator : IDisposable
         ArgumentNullException.ThrowIfNull(request);
         var run = new OperationRun("upgrade", request.Identity, description, request, null, cancellationToken);
         return MutateAsync(run,
-            (provider, sink, token) => InstallWithOptionsAsync(provider, request, PackageOperationKind.Update, run.Description.Name, sink, token),
+            (provider, sink, token) => InstallWithOptionsAsync(provider, request, PackageOperationKind.Update, run.Description.Name, sink, token,
+                run.Description.VersionBefore),
             progress, cancellationToken);
     }
 
@@ -299,7 +300,8 @@ public sealed class MultiProviderOrchestrator : IDisposable
 #pragma warning restore CA1068
 
     private async Task<OperationResult> InstallWithOptionsAsync(IPackageProvider provider, InstallRequest request,
-        PackageOperationKind kind, string name, IProgress<OperationProgress>? progress, CancellationToken cancellationToken)
+        PackageOperationKind kind, string name, IProgress<OperationProgress>? progress, CancellationToken cancellationToken,
+        string? versionBefore = null)
     {
         var update = kind == PackageOperationKind.Update;
         if (InstallOptions is not { } pipeline)
@@ -319,12 +321,29 @@ public sealed class MultiProviderOrchestrator : IDisposable
         if (update && options.UninstallBeforeUpdate)
         {
             // Como no UniGetUI: desinstala e instala a versão nova; se não desinstalar, nada é instalado.
+            // Antes de remover, confirma que o provedor ainda consegue fornecer o pacote.
+            if (provider is IPackageDetailsProvider catalog
+                && await catalog.GetDetailsAsync(resolved.Identity, cancellationToken).ConfigureAwait(false) is { IsSuccess: false } missing)
+            {
+                return OperationResult.Fail(missing.ErrorCode,
+                    $"{name} não foi desinstalado: não foi possível confirmar que ele pode ser instalado de novo. {missing.Message}");
+            }
+
             result = await provider.UninstallAsync(new UninstallRequest(resolved.Identity, resolved.Scope, resolved.Silent)
             {
                 RunElevated = resolved.RunElevated,
             }, progress, cancellationToken).ConfigureAwait(false);
             if (result.IsSuccess)
+            {
                 result = await provider.InstallAsync(resolved, progress, cancellationToken).ConfigureAwait(false);
+                if (result.Status == OperationStatus.Failed)
+                {
+                    result = result with
+                    {
+                        Message = $"{name} foi desinstalado, mas a nova instalação falhou: ele não está mais instalado. {result.Message}",
+                    };
+                }
+            }
         }
         else
         {
@@ -333,9 +352,27 @@ public sealed class MultiProviderOrchestrator : IDisposable
                 : provider.InstallAsync(resolved, progress, cancellationToken)).ConfigureAwait(false);
         }
 
+        if (result.IsSuccess && update && !options.UninstallBeforeUpdate && options.UninstallPreviousVersions)
+            await RemovePreviousVersionAsync(provider, resolved, versionBefore, progress, cancellationToken).ConfigureAwait(false);
         if (result.IsSuccess)
             await pipeline.RunAfterAsync(options, kind, progress, cancellationToken).ConfigureAwait(false);
         return result;
+    }
+
+    // WinGet já recebe --uninstall-previous e o Chocolatey substitui a versão; só os módulos PowerShell acumulam.
+    private static async Task RemovePreviousVersionAsync(IPackageProvider provider, InstallRequest request, string? version,
+        IProgress<OperationProgress>? progress, CancellationToken cancellationToken)
+    {
+        if (provider.ProviderId is not (ProviderIds.PowerShell7 or ProviderIds.WindowsPowerShell) || string.IsNullOrWhiteSpace(version))
+            return;
+
+        var removed = await provider.UninstallAsync(new UninstallRequest(request.Identity, request.Scope, request.Silent)
+        {
+            RunElevated = request.RunElevated,
+            Version = version,
+        }, progress, cancellationToken).ConfigureAwait(false);
+        if (!removed.IsSuccess)
+            progress?.Report(new OperationProgress("operation", null, $"A versão {version} não foi removida: {removed.Message}"));
     }
 
     private async Task<OperationResult> UninstallWithOptionsAsync(IPackageProvider provider, UninstallRequest request,

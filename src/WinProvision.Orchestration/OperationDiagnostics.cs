@@ -39,6 +39,9 @@ public static class OperationDiagnostics
                 var folder = await orchestrator.GetInstallLocationAsync(run.Identity, name, run.Description.VersionBefore ?? "").ConfigureAwait(false);
                 var blockers = await LockingProcessFinder.FindInFolderAsync(folder, run.Token).ConfigureAwait(false);
                 run.LockingProcesses = [.. blockers.Where(process => process.CanBeClosed)];
+                // Sem arquivo bloqueado detectado, procura o próprio app aberto pelo nome, como o UniGetUI.
+                if (run.LockingProcesses.Count == 0 && inUse)
+                    run.LockingProcesses = RunningByName(name, run.Identity.PackageId);
                 if (run.LockingProcesses.Count > 0)
                 {
                     var names = string.Join(", ", run.LockingProcesses.Select(process => process.DisplayName).Distinct().Take(4));
@@ -52,6 +55,29 @@ public static class OperationDiagnostics
         }
 
         return result with { Message = message };
+    }
+
+    private static List<LockingProcess> RunningByName(string name, string packageId)
+    {
+        var candidates = new[] { name, packageId[(packageId.LastIndexOf('.') + 1)..] }
+            .Where(candidate => candidate.Length > 0 && candidate.IndexOfAny([' ', '\\', '/', ':']) < 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+        var found = new List<LockingProcess>();
+        foreach (var candidate in candidates)
+        {
+            foreach (var process in System.Diagnostics.Process.GetProcessesByName(candidate))
+            {
+                using (process)
+                {
+                    if (process.Id == Environment.ProcessId)
+                        continue;
+                    var kind = process.MainWindowHandle != 0 ? LockingProcessKind.Window : LockingProcessKind.Console;
+                    found.Add(new LockingProcess(process.Id, process.ProcessName, kind));
+                }
+            }
+        }
+
+        return found;
     }
 
     public static bool IsHashMismatch(OperationResult result) =>

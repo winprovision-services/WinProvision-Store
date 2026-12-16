@@ -39,6 +39,11 @@ public sealed record AppSettings
 
     /// <summary>Quantas instalações, atualizações e remoções rodam ao mesmo tempo (1 a 20).</summary>
     public int ParallelOperations { get; set; } = 1;
+
+    /// <summary>Pergunta se devem ser excluídos os atalhos que uma instalação criou na área de trabalho.</summary>
+    public bool AskDeleteDesktopShortcuts { get; set; }
+
+    public bool AskDeleteStartMenuShortcuts { get; set; }
 }
 
 /// <summary>Extensões opcionais. Todas desligadas por padrão, como no UniGetUI; ligada, aparece no menu "Mais".</summary>

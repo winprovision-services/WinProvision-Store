@@ -1,0 +1,92 @@
+// Comportamento de DesktopShortcutsDatabase/StartMenuShortcutsDatabase do UniGetUI — Copyright (c) 2025 Martí Climent — MIT License.
+// Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-82).
+using WinProvision.Contracts.Settings;
+using WinProvision.Orchestration;
+
+namespace WinProvision.Gui.Features.Shortcuts;
+
+/// <summary>Compara os atalhos antes e depois de instalar ou atualizar e informa os novos.</summary>
+public sealed class ShortcutWatcher(
+    Func<Task<AppSettings?>> settings,
+    Action<IReadOnlyList<string>> created,
+    Func<bool, bool, IReadOnlyCollection<string>>? scan = null)
+{
+    private readonly Func<bool, bool, IReadOnlyCollection<string>> _scan = scan ?? Scan;
+
+    public void Track(OperationRun run)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        if (run.Action is not ("install" or "upgrade"))
+            return;
+
+        HashSet<string>? before = null;
+        void OnChanged(OperationRun changed)
+        {
+            if (changed.State == OperationRunState.Running)
+            {
+                // Antes de o trabalho começar: as pastas são lidas inteiras, sem esperar as preferências.
+                before ??= new HashSet<string>(_scan(true, true), StringComparer.OrdinalIgnoreCase);
+            }
+            else if (changed.IsFinished)
+            {
+                run.Changed -= OnChanged;
+                if (changed.State == OperationRunState.Succeeded && before is not null)
+                    _ = ReportAsync(before);
+            }
+        }
+
+        run.Changed += OnChanged;
+    }
+
+    /// <summary>Exclui os atalhos e devolve os que não puderam ser excluídos.</summary>
+    public static IReadOnlyList<string> Delete(IReadOnlyList<string> paths)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        var failed = new List<string>();
+        foreach (var path in paths)
+        {
+            try
+            {
+                File.Delete(path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                failed.Add(path);
+            }
+        }
+
+        return failed;
+    }
+
+    private async Task ReportAsync(HashSet<string> before)
+    {
+        var current = await settings();
+        if (current is null || !(current.AskDeleteDesktopShortcuts || current.AskDeleteStartMenuShortcuts))
+            return;
+
+        var added = _scan(current.AskDeleteDesktopShortcuts, current.AskDeleteStartMenuShortcuts)
+            .Where(path => !before.Contains(path))
+            .ToList();
+        if (added.Count > 0)
+            created(added);
+    }
+
+    private static List<string> Scan(bool desktop, bool startMenu)
+    {
+        List<Environment.SpecialFolder> folders = [];
+        if (desktop)
+            folders.AddRange([Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.CommonDesktopDirectory]);
+        if (startMenu)
+            folders.AddRange([Environment.SpecialFolder.StartMenu, Environment.SpecialFolder.CommonStartMenu]);
+
+        var found = new List<string>();
+        var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
+        foreach (var folder in folders.Select(Environment.GetFolderPath).Where(Directory.Exists))
+        {
+            found.AddRange(Directory.EnumerateFiles(folder, "*.lnk", options));
+            found.AddRange(Directory.EnumerateFiles(folder, "*.url", options));
+        }
+
+        return found;
+    }
+}

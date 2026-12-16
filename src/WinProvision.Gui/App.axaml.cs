@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using WinProvision.Gui.Features.Shortcuts;
 using WinProvision.Gui.Features.Notifications;
 using WinProvision.Gui.Features.Manual;
 using WinProvision.Gui.Features.Bundles;
@@ -45,6 +46,23 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+    }
+
+    private static async Task AskToDeleteShortcutsAsync(Avalonia.Controls.Window? window, IReadOnlyList<string> created)
+    {
+        if (window is null)
+            return;
+
+        var names = string.Join("\n", created.Select(path => "• " + path));
+        if (!await Shared.Dialogs.MessageDialog.ShowAsync(window, "Novos atalhos",
+                $"A instalação criou estes atalhos. Excluir?\n{names}", "Excluir"))
+        {
+            return;
+        }
+
+        var failed = ShortcutWatcher.Delete(created);
+        if (failed.Count > 0)
+            await Shared.Dialogs.MessageDialog.ShowAsync(window, "Novos atalhos", "Não foi possível excluir:\n" + string.Join("\n", failed));
     }
 
     private static async Task<IReadOnlyList<ScheduledTaskInfo>> ScheduledTasksAsync(GuiServices services) =>
@@ -103,6 +121,11 @@ public partial class App : Application
 
             var operationNotifier = new OperationNotifier(services.Notifications);
             orchestrator.OperationStarted += operationNotifier.Track;
+
+            var shortcuts = new ShortcutWatcher(
+                async () => (await services.Settings.LoadAsync()).Value,
+                created => Dispatcher.UIThread.Post(async () => await AskToDeleteShortcutsAsync(desktop.MainWindow, created)));
+            orchestrator.OperationStarted += shortcuts.Track;
 
             var viewModel = new MainWindowViewModel(
                 orchestrator,

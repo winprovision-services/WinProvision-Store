@@ -26,7 +26,10 @@ public sealed class WindowsPowerShellInstaller(WindowsPowerShellHost host, IElev
             case PowerShellModuleAction.Upgrade:
                 return ("Update-Module", arguments);
             default:
-                arguments.Add("-AllVersions");
+                if (version is null)
+                    arguments.Add("-AllVersions");
+                else
+                    arguments.AddRange(["-RequiredVersion", version]);
                 return ("Uninstall-Module", arguments);
         }
     }

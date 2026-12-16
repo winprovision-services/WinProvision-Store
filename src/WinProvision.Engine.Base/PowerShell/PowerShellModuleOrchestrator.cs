@@ -107,13 +107,13 @@ public abstract class PowerShellModuleOrchestrator : PackageProviderBase, IPacka
     {
         ArgumentNullException.ThrowIfNull(request);
         return ChangeAsync(PowerShellModuleAction.Uninstall, request.Identity, request.Scope, request.RunElevated,
-            null, request.ExtraArguments, progress, cancellationToken);
+            null, request.ExtraArguments, progress, cancellationToken, request.Version);
     }
 
     /// <summary>Updating or removing targets the scope the module was found in, so machine modules get elevation.</summary>
     private async Task<OperationResult> ChangeAsync(PowerShellModuleAction action, PackageIdentity identity, PackageScope scope,
         bool runElevated, string? customArguments, IReadOnlyList<string> extraArguments, IProgress<OperationProgress>? progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string? version = null)
     {
         if (Guard(identity) is { } blocked)
             return blocked;
@@ -124,7 +124,7 @@ public abstract class PowerShellModuleOrchestrator : PackageProviderBase, IPacka
         var found = installed.Value?.FirstOrDefault(package => string.Equals(package.Identity.PackageId, identity.PackageId, StringComparison.OrdinalIgnoreCase));
         var target = identity with { Source = identity.Source ?? found?.Identity.Source };
         return Complete(await _installer.ExecuteAsync(action, target, ScopeFor(scope, runElevated, found?.Scope),
-            null, customArguments, false, extraArguments, progress, cancellationToken).ConfigureAwait(false));
+            version, customArguments, false, extraArguments, progress, cancellationToken).ConfigureAwait(false));
     }
 
     /// <summary>Pré-lançamento e verificação do publicador, com o nome que cada edição usa.</summary>

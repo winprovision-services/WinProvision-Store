@@ -92,6 +92,9 @@ public sealed record UninstallRequest(
     /// <summary>Executa o provedor como administrador (UAC). Provedores sem suporte ignoram.</summary>
     public bool RunElevated { get; init; }
 
+    /// <summary>Remove só esta versão, quando o provedor mantém várias (módulos PowerShell); nulo remove o pacote.</summary>
+    public string? Version { get; init; }
+
     /// <summary>Remove também os dados do pacote, quando o provedor suportar.</summary>
     public bool RemoveData { get; init; }
 
