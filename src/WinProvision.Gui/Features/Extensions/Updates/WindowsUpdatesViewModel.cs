@@ -3,23 +3,37 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Extensions;
+using WinProvision.Gui.Shared.Controls;
 
 namespace WinProvision.Gui.Features.Extensions.Updates;
 
 /// <summary>Uma linha das extensões Windows Update e Drivers.</summary>
-public sealed partial class WindowsUpdateRow(WindowsUpdateItem item) : ObservableObject
+public sealed class WindowsUpdateRow : ExtensionItemViewModel
 {
-    public WindowsUpdateItem Item { get; } = item;
+    public WindowsUpdateRow(WindowsUpdateItem item)
+    {
+        Item = item;
+        Title = item.Title;
+        Subtitle = Describe(item);
+        ShowSelection = true;
+        IsSelected = !item.Optional;
+        Status = item.Optional ? "Opcional" : "";
+    }
 
-    public string Title => Item.Title;
+    public WindowsUpdateItem Item { get; }
 
-    public string Details { get; } = Describe(item);
-
-    [ObservableProperty]
-    private bool _isSelected = !item.Optional;
-
-    [ObservableProperty]
-    private string _status = item.Optional ? "Opcional" : "";
+    public string Status
+    {
+        get => StatusText;
+        set
+        {
+            StatusTone = value.StartsWith("Instalada", StringComparison.Ordinal) ? StatusBadgeSeverity.Success
+                : value.StartsWith("Falh", StringComparison.Ordinal) || value == "Não instalada" ? StatusBadgeSeverity.Error
+                : StatusBadgeSeverity.Info;
+            StatusText = value;
+            ShowProgress = value == "Instalando…";
+        }
+    }
 
     private static string Describe(WindowsUpdateItem item)
     {
@@ -43,7 +57,7 @@ public sealed partial class WindowsUpdateRow(WindowsUpdateItem item) : Observabl
 }
 
 /// <summary>Página comum às extensões baseadas no Windows Update Agent. Nada é consultado até o usuário pedir.</summary>
-public sealed partial class WindowsUpdatesViewModel : ObservableObject
+public sealed partial class WindowsUpdatesViewModel : ExtensionPageViewModelBase
 {
     private readonly IWindowsUpdateExtension _extension;
     private CancellationTokenSource? _scan;
@@ -52,23 +66,33 @@ public sealed partial class WindowsUpdatesViewModel : ObservableObject
     {
         _extension = extension ?? throw new ArgumentNullException(nameof(extension));
         Title = title;
-        Description = description;
+        Detail = description;
+        SearchPlaceholder = "Pesquisar atualizações";
+        StatusMessage = "Clique em \"Verificar\" para consultar o Windows Update.";
+        Actions.Add(new("Cancelar", CancelCommand));
+        Actions.Add(new("Instalar selecionadas", InstallCommand));
+        Actions.Add(new("Verificar", ScanCommand, IsPrimary: true));
+        AddFilters(
+            new("Todas"),
+            new("Recomendadas", row => row is WindowsUpdateRow { Item.Optional: false }),
+            new("Opcionais", row => row is WindowsUpdateRow { Item.Optional: true }));
+        _installOne = new AsyncRelayCommand<ExtensionItemViewModel>(InstallOneAsync, _ => !IsBusy);
     }
 
-    public string Title { get; }
+    private readonly AsyncRelayCommand<ExtensionItemViewModel> _installOne;
 
-    public string Description { get; }
+    protected override void OnBusyChanged(bool value)
+    {
+        ScanCommand.NotifyCanExecuteChanged();
+        InstallCommand.NotifyCanExecuteChanged();
+        CancelCommand.NotifyCanExecuteChanged();
+        _installOne.NotifyCanExecuteChanged();
+    }
+
+    private Task InstallOneAsync(ExtensionItemViewModel? item) =>
+        item is WindowsUpdateRow row ? InstallAsync([row]) : Task.CompletedTask;
 
     public ObservableCollection<WindowsUpdateRow> Rows { get; } = [];
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
-    [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
-    [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
-    private bool _isBusy;
-
-    [ObservableProperty]
-    private string _statusMessage = "Clique em \"Verificar\" para consultar o Windows Update.";
 
     private bool CanRun => !IsBusy;
 
@@ -90,7 +114,13 @@ public sealed partial class WindowsUpdatesViewModel : ObservableObject
 
             Rows.Clear();
             foreach (var item in found.Updates)
-                Rows.Add(new WindowsUpdateRow(item));
+                Rows.Add(new WindowsUpdateRow(item)
+                {
+                    Icon = IconRoot + "Icons/fluent/mcp/arrow_sync_20_regular.svg",
+                    ActionLabel = "Instalar",
+                    ItemActionCommand = _installOne,
+                });
+            SetItems(Rows);
 
             var summary = Rows.Count == 0 ? "Nenhuma atualização pendente." : $"{Rows.Count} atualização(ões) disponível(is).";
             StatusMessage = found.RebootPending ? summary + " Há um reinício pendente no Windows." : summary;
@@ -108,9 +138,10 @@ public sealed partial class WindowsUpdatesViewModel : ObservableObject
     private void Cancel() => _scan?.Cancel();
 
     [RelayCommand(CanExecute = nameof(CanRun))]
-    private async Task InstallAsync()
+    private Task InstallAsync() => InstallAsync([.. Rows.Where(row => row.IsSelected)]);
+
+    private async Task InstallAsync(List<WindowsUpdateRow> selected)
     {
-        var selected = Rows.Where(row => row.IsSelected).ToList();
         if (selected.Count == 0)
         {
             StatusMessage = "Marque ao menos uma atualização.";

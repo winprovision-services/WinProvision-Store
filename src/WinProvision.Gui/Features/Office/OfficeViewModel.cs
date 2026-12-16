@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Settings;
+using WinProvision.Gui.Shared.Controls;
 using WinProvision.Providers.Provisioning.Office;
 
 namespace WinProvision.Gui.Features.Office;
@@ -24,7 +25,7 @@ public sealed record OfficeActions(
 /// Motor da página Office: guarda as configurações gerais (as de "Opções de instalação") e monta um
 /// <see cref="OfficeDeploymentPlan"/> por produto para instalar, baixar ou exportar o <c>configuration.xml</c>.
 /// </summary>
-public sealed partial class OfficeViewModel : ObservableObject
+public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
 {
     private readonly OfficeActions _actions;
     private readonly Func<string, Task<bool>> _confirmInstall;
@@ -50,6 +51,77 @@ public sealed partial class OfficeViewModel : ObservableObject
         _toolUrl = _defaultToolUrl;
         _toolSha256 = _defaultToolSha256;
         CancelCommand = new RelayCommand(() => _running?.Cancel(), () => IsBusy);
+
+        Title = "Office";
+        SearchPlaceholder = "Pesquisar aplicativos do Office";
+        Actions.Add(new("Cancelar", CancelCommand));
+        Actions.Add(new("Baixar offline", new AsyncRelayCommand(DownloadSelectedAsync)));
+        Actions.Add(new("Exportar XML", new AsyncRelayCommand(ExportSelectedAsync)));
+        Actions.Add(new("Instalar seleção", new AsyncRelayCommand(() => InstallAsync(SelectedIds(), Mark)), IsPrimary: true));
+        _installOne = new AsyncRelayCommand<ExtensionItemViewModel>(item =>
+            item?.Source is string id ? InstallAsync([id], Mark) : Task.CompletedTask);
+        PublishApps();
+    }
+
+    private readonly AsyncRelayCommand<ExtensionItemViewModel> _installOne;
+    private List<ExtensionItemViewModel> _apps = [];
+
+    /// <summary>Seletores de arquivo, ligados pela view.</summary>
+    public Func<Task<string?>>? PickDownloadFolder { get; set; }
+
+    public Func<Task<string?>>? PickExportPath { get; set; }
+
+    public IReadOnlyList<string> SelectedIds() => [.. _apps.Where(row => row.IsSelected).Select(row => (string)row.Source!)];
+
+    partial void OnSelectedProductChanged(OfficeChoice value) => PublishApps();
+
+    partial void OnSelectedChannelChanged(OfficeChoice value) => PublishApps();
+
+    private void PublishApps()
+    {
+        // Durante a construção ainda falta o resto do estado.
+        if (_installOne is null)
+            return;
+
+        var selected = SelectedIds();
+        _apps =
+        [
+            .. AvailableApps().Select(app =>
+            {
+                var product = OfficeCatalog.Products.First(p => p.ProductId == (app.ProductId ?? SelectedProduct.Value));
+                return new ExtensionItemViewModel
+                {
+                    Source = app.Id,
+                    Icon = IconRoot + "Icons/fluent/mcp/apps_20_regular.svg",
+                    Title = app.Name,
+                    Subtitle = product.DisplayName,
+                    StatusText = app.ProductId is null ? ChannelFor(product.ProductId) : OfficeCatalog.DefaultChannel(product.ProductId),
+                    ShowSelection = true,
+                    IsSelected = selected.Contains(app.Id),
+                    ActionLabel = "Instalar",
+                    ItemActionCommand = _installOne,
+                };
+            }),
+        ];
+        SetItems(_apps);
+    }
+
+    private void Mark(string id, bool working)
+    {
+        foreach (var row in _apps.Where(row => (string)row.Source! == id))
+            row.ShowProgress = working;
+    }
+
+    private async Task DownloadSelectedAsync()
+    {
+        if (SelectedIds() is { Count: > 0 } ids && PickDownloadFolder is not null && await PickDownloadFolder() is { } folder)
+            await DownloadAsync(ids, folder, Mark);
+    }
+
+    private async Task ExportSelectedAsync()
+    {
+        if (SelectedIds() is { Count: > 0 } ids && PickExportPath is not null && await PickExportPath() is { } path)
+            await ExportAsync(ids, path);
     }
 
     private static readonly OfficeApp[] SeparateApps =
@@ -101,13 +173,7 @@ public sealed partial class OfficeViewModel : ObservableObject
     [ObservableProperty]
     private string _toolSha256;
 
-    [ObservableProperty]
-    private bool _isBusy;
-
-    [ObservableProperty]
-    private string _statusMessage = string.Empty;
-
-    partial void OnIsBusyChanged(bool value) => CancelCommand.NotifyCanExecuteChanged();
+    protected override void OnBusyChanged(bool value) => CancelCommand.NotifyCanExecuteChanged();
 
     public void Load(OfficeSettings settings)
     {

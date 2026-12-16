@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Extensions.AgentSkills;
+using WinProvision.Gui.Shared.Controls;
 
 namespace WinProvision.Gui.Features.Extensions.AgentSkills;
 
@@ -9,7 +10,7 @@ namespace WinProvision.Gui.Features.Extensions.AgentSkills;
 /// Página Agent Skills: skills (fontes, descobrir, instalar, atualizar, remover) e plugins dos agentes.
 /// Nada é consultado até o usuário pedir, e toda instalação ou remoção é confirmada.
 /// </summary>
-public sealed partial class AgentSkillsViewModel : ObservableObject
+public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
 {
     private readonly AgentSkillsService _service;
     private readonly Func<string, string, string, Task<bool>> _confirm;
@@ -24,6 +25,105 @@ public sealed partial class AgentSkillsViewModel : ObservableObject
         Providers = providers ?? throw new ArgumentNullException(nameof(providers));
         _confirm = confirm ?? throw new ArgumentNullException(nameof(confirm));
         _provider = providers.Count > 0 ? providers[0] : null;
+        Title = "Agent Skills";
+        SearchPlaceholder = "Pesquisar skills e plugins";
+        StatusMessage = "Nada é consultado até você pedir.";
+        Actions.Add(new("Instaladas", ListInstalledCommand));
+        Actions.Add(new("Atualizações", CheckUpdatesCommand));
+        Actions.Add(new("Descobrir", DiscoverCommand, IsPrimary: true));
+        AddFilters(
+            new("Skills", item => item.Source is SkillItem),
+            new("Plugins", item => item.Source is AgentPluginItem),
+            new("Marketplaces", item => item.Source is AgentPluginMarketplace));
+        _itemAction = new AsyncRelayCommand<ExtensionItemViewModel>(ItemActionAsync);
+    }
+
+    private readonly AsyncRelayCommand<ExtensionItemViewModel> _itemAction;
+
+    public bool IsSkillsTab => FilterIndex == 0;
+
+    public bool IsPluginsTab => FilterIndex == 1;
+
+    public bool IsMarketplacesTab => FilterIndex == 2;
+
+    protected override void OnFilterChanged()
+    {
+        OnPropertyChanged(nameof(IsSkillsTab));
+        OnPropertyChanged(nameof(IsPluginsTab));
+        OnPropertyChanged(nameof(IsMarketplacesTab));
+    }
+
+    protected override void OnCurrentSelected(ExtensionItemViewModel item)
+    {
+        switch (item.Source)
+        {
+            case SkillItem skill:
+                SelectedSkill = skill;
+                break;
+            case AgentPluginItem plugin:
+                SelectedPlugin = plugin;
+                break;
+            case AgentPluginMarketplace marketplace:
+                SelectedMarketplace = marketplace;
+                break;
+        }
+    }
+
+    private void Publish()
+    {
+        const string skillIcon = IconRoot + "Icons/fluent/mcp/document_20_regular.svg";
+        const string pluginIcon = IconRoot + "Icons/fluent/mcp/apps_20_regular.svg";
+        const string marketIcon = IconRoot + "Icons/fluent/mcp/globe_20_regular.svg";
+        SetItems(
+        [
+            .. Skills.Select(skill => new ExtensionItemViewModel
+            {
+                Source = skill,
+                Icon = skillIcon,
+                Title = skill.Name,
+                Subtitle = $"{skill.Provenance} — {skill.Description}",
+                StatusText = skill.HasUpdate ? "Atualização" : skill.IsInstalled ? "Instalada" : "",
+                StatusTone = skill.HasUpdate ? StatusBadgeSeverity.Warning : StatusBadgeSeverity.Success,
+                ActionLabel = skill.HasUpdate ? "Atualizar" : skill.IsInstalled ? "Remover" : "Instalar",
+                ItemActionCommand = _itemAction,
+            }),
+            .. Plugins.Select(plugin => new ExtensionItemViewModel
+            {
+                Source = plugin,
+                Icon = pluginIcon,
+                Title = plugin.Id,
+                Subtitle = plugin.Description,
+                StatusText = plugin.Status,
+                StatusTone = plugin.IsInstalled ? StatusBadgeSeverity.Success : StatusBadgeSeverity.Info,
+                ActionLabel = plugin.IsInstalled ? "Desinstalar" : "Instalar",
+                ItemActionCommand = _itemAction,
+            }),
+            .. Marketplaces.Select(marketplace => new ExtensionItemViewModel
+            {
+                Source = marketplace,
+                Icon = marketIcon,
+                Title = marketplace.Name,
+                Subtitle = marketplace.Source,
+                ActionLabel = marketplace.CanManage ? "Remover" : "",
+                ItemActionCommand = _itemAction,
+            }),
+        ]);
+    }
+
+    private Task ItemActionAsync(ExtensionItemViewModel? item)
+    {
+        if (item is null)
+            return Task.CompletedTask;
+
+        OnCurrentSelected(item);
+        return item.Source switch
+        {
+            SkillItem { HasUpdate: true } => UpdateSkillAsync(),
+            SkillItem { IsInstalled: true } => RemoveSkillAsync(),
+            SkillItem => InstallAsync(),
+            AgentPluginItem plugin => PluginActionAsync(plugin.IsInstalled ? "Uninstall" : "Install"),
+            _ => RemoveMarketplaceAsync(),
+        };
     }
 
     public ObservableCollection<SkillItem> Skills { get; } = [];
@@ -45,8 +145,6 @@ public sealed partial class AgentSkillsViewModel : ObservableObject
     [ObservableProperty] private AgentPluginItem? _selectedPlugin;
     [ObservableProperty] private AgentPluginMarketplace? _selectedMarketplace;
     [ObservableProperty] private string _marketplaceInput = "";
-    [ObservableProperty] private string _statusMessage = "Nada é consultado até você pedir.";
-    [ObservableProperty] private bool _isBusy;
 
     public bool PublicCatalog
     {
@@ -80,6 +178,7 @@ public sealed partial class AgentSkillsViewModel : ObservableObject
     {
         Plugins.Clear();
         Marketplaces.Clear();
+        Publish();
     }
 
     [RelayCommand]
@@ -124,6 +223,7 @@ public sealed partial class AgentSkillsViewModel : ObservableObject
         Skills.Clear();
         foreach (var item in items.OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase))
             Skills.Add(item with { IsInstalled = installed || update, HasUpdate = update });
+        Publish();
         StatusMessage = $"{Skills.Count} {noun}.";
     }
 
@@ -164,6 +264,7 @@ public sealed partial class AgentSkillsViewModel : ObservableObject
 
         await _service.PerformAsync(skill, SkillAction.Install, progress, token);
         Skills.Remove(skill);
+        Publish();
         StatusMessage = $"{skill.Name} instalada.";
     });
 
@@ -189,6 +290,7 @@ public sealed partial class AgentSkillsViewModel : ObservableObject
 
         await _service.PerformAsync(skill, SkillAction.Remove, progress, token);
         Skills.Remove(skill);
+        Publish();
         StatusMessage = $"{skill.Name} removida.";
     });
 
@@ -214,6 +316,7 @@ public sealed partial class AgentSkillsViewModel : ObservableObject
         Marketplaces.Clear();
         foreach (var marketplace in catalog.Marketplaces)
             Marketplaces.Add(marketplace);
+        Publish();
     }
 
     [RelayCommand]

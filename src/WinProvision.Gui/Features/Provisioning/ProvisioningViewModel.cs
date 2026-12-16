@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Execution;
 using WinProvision.Contracts.Operations;
+using WinProvision.Gui.Shared.Controls;
 using WinProvision.Providers.Provisioning.Orchestrator;
 
 namespace WinProvision.Gui.Features.Provisioning;
@@ -43,7 +44,7 @@ public delegate Task<OperationResult> ProfileRunner(ProvisioningProfile profile,
 /// Tela Provisionamento (BLOCO-35): abre, valida, edita pacotes, salva e executa um <see cref="ProvisioningProfile"/>.
 /// Os ajustes, a limpeza Appx e o Office são editados no JSON, e a tela mostra o resumo de cada seção.
 /// </summary>
-public sealed partial class ProvisioningViewModel : ObservableObject
+public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
 {
     /// <summary>Limite de leitura de um perfil (1 MB): perfis reais são pequenos; evita carregar arquivos grandes na RAM.</summary>
     public const long MaxProfileBytes = 1024 * 1024;
@@ -63,7 +64,25 @@ public sealed partial class ProvisioningViewModel : ObservableObject
         ValidateCommand = new RelayCommand(() => { ParseText(); });
         AddPackageCommand = new RelayCommand(AddPackage);
         RunCommand = new AsyncRelayCommand(() => RunAsync(), () => !IsBusy);
+        Title = "Provisionamento";
+        SearchPlaceholder = "Pesquisar pacotes do perfil";
+        StatusMessage = "Abra um perfil .json ou adicione pacotes.";
+        Actions.Add(new("Abrir", LoadCommand));
+        Actions.Add(new("Salvar", SaveCommand));
+        Actions.Add(new("Executar perfil", new AsyncRelayCommand(ConfirmAndRunAsync), IsPrimary: true));
+        _removeItem = new RelayCommand<ExtensionItemViewModel>(item => RemovePackage(item?.Source as ProfilePackageRow));
         SetProfile(new ProvisioningProfile(ProvisioningProfile.CurrentSchemaVersion));
+    }
+
+    private readonly RelayCommand<ExtensionItemViewModel> _removeItem;
+
+    /// <summary>A execução altera o sistema: a view confirma antes.</summary>
+    public Func<Task<bool>>? ConfirmRun { get; set; }
+
+    private async Task ConfirmAndRunAsync()
+    {
+        if (ConfirmRun is not null && await ConfirmRun())
+            await RunCommand.ExecuteAsync(null);
     }
 
     public ObservableCollection<ProfilePackageRow> Packages { get; }
@@ -100,13 +119,7 @@ public sealed partial class ProvisioningViewModel : ObservableObject
     [ObservableProperty]
     private string _newScope = "Default";
 
-    [ObservableProperty]
-    private string _statusMessage = "Abra um perfil .json ou adicione pacotes.";
-
-    [ObservableProperty]
-    private bool _isBusy;
-
-    partial void OnIsBusyChanged(bool value)
+    protected override void OnBusyChanged(bool value)
     {
         RunCommand.NotifyCanExecuteChanged();
     }
@@ -280,6 +293,17 @@ public sealed partial class ProvisioningViewModel : ObservableObject
         var tweaks = profile.Tweaks?.Count ?? 0;
         var appx = profile.AppxCleanup?.Packages.Count ?? 0;
         var office = profile.Office is null ? "não" : "sim";
+        SetItems(Packages.Select(row => new ExtensionItemViewModel
+        {
+            Source = row,
+            Icon = IconRoot + "Symbols/box_24_regular.svg",
+            Title = row.Id,
+            Subtitle = $"Versão: {row.Version} · Escopo: {row.Scope}",
+            StatusText = row.Provider,
+            ActionLabel = "Remover",
+            ItemActionCommand = _removeItem,
+        }));
         Summary = $"{Packages.Count} pacote(s) · {tweaks} ajuste(s) · remoção Appx: {appx} · Office: {office}";
+        Detail = Summary;
     }
 }

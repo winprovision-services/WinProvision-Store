@@ -2,18 +2,24 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Extensions;
+using WinProvision.Gui.Shared.Controls;
 
 namespace WinProvision.Gui.Features.Extensions.Git;
 
 /// <summary>Um clone principal acompanhado.</summary>
-public sealed partial class GitRepositoryRow(string path) : ObservableObject
+public sealed class GitRepositoryRow : ExtensionItemViewModel
 {
-    public string Path { get; } = path;
+    public GitRepositoryRow(string path)
+    {
+        Path = path;
+        Title = System.IO.Path.GetFileName(path.TrimEnd('\\', '/'));
+        Subtitle = path;
+        StatusText = "Não verificado";
+    }
 
-    public string Name { get; } = System.IO.Path.GetFileName(path.TrimEnd('\\', '/'));
+    public string Path { get; }
 
-    [ObservableProperty]
-    private string _stateText = "Não verificado";
+    public string Name => Title;
 
     public void Apply(GitRepositoryStatus status)
     {
@@ -29,15 +35,40 @@ public sealed partial class GitRepositoryRow(string path) : ObservableObject
             GitRepositoryState.NoUpstream => "Sem remoto para comparar",
             _ => "Erro: " + status.Error?.Split('\n')[0].Trim(),
         };
-        StateText = status.TrackingRef is { } tracking ? $"{text} · {tracking}" : text;
+        StatusTone = status.State switch
+        {
+            GitRepositoryState.UpToDate => StatusBadgeSeverity.Success,
+            GitRepositoryState.Behind or GitRepositoryState.Diverged or GitRepositoryState.HasLocalChanges => StatusBadgeSeverity.Warning,
+            GitRepositoryState.Ahead or GitRepositoryState.NotOnDefaultBranch or GitRepositoryState.DetachedHead
+                or GitRepositoryState.NoUpstream => StatusBadgeSeverity.Info,
+            _ => StatusBadgeSeverity.Error,
+        };
+        StatusText = status.TrackingRef is { } tracking ? $"{text} · {tracking}" : text;
     }
 }
 
 /// <summary>Uma worktree ligada ou um branch local do clone selecionado.</summary>
-public sealed record GitItemRow(string Kind, string Name, string Details, string? WorktreePath, string? Branch, bool CanRemove);
+public sealed class GitItemRow : ExtensionItemViewModel
+{
+    public GitItemRow(string kind, string name, string details, string? worktreePath, string? branch, bool canRemove)
+    {
+        Title = name;
+        Subtitle = details;
+        StatusText = kind;
+        WorktreePath = worktreePath;
+        Branch = branch;
+        CanRemove = canRemove;
+    }
+
+    public string? WorktreePath { get; }
+
+    public string? Branch { get; }
+
+    public bool CanRemove { get; }
+}
 
 /// <summary>Página Repositórios Git. Atualizar faz só fast-forward; remoções nunca são forçadas.</summary>
-public sealed partial class GitRepositoriesViewModel : ObservableObject
+public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBase
 {
     private readonly IGitRepositoriesExtension _git;
     private readonly Func<string, string, Task<bool>> _confirm;
@@ -46,7 +77,59 @@ public sealed partial class GitRepositoriesViewModel : ObservableObject
     {
         _git = git ?? throw new ArgumentNullException(nameof(git));
         _confirm = confirm ?? throw new ArgumentNullException(nameof(confirm));
+        Title = "Repositórios Git";
+        SearchPlaceholder = "Pesquisar repositórios";
+        Actions.Add(new("Verificar todos", CheckAllCommand));
+        Actions.Add(new("Atualizar (fast-forward)", UpdateAllCommand));
+        Actions.Add(new("Adicionar pasta", new AsyncRelayCommand(PickAndAddAsync), IsPrimary: true));
+        AddFilters(
+            new("Repositórios", item => item is GitRepositoryRow),
+            new("Worktrees e branches", item => item is GitItemRow));
+        _updateOne = new AsyncRelayCommand<ExtensionItemViewModel>(UpdateOneAsync);
+        _removeOne = new AsyncRelayCommand<ExtensionItemViewModel>(RemoveOneAsync);
     }
+
+    private readonly AsyncRelayCommand<ExtensionItemViewModel> _updateOne;
+    private readonly AsyncRelayCommand<ExtensionItemViewModel> _removeOne;
+
+    /// <summary>Seletor de pasta, ligado pela view.</summary>
+    public Func<Task<string?>>? PickFolder { get; set; }
+
+    private async Task PickAndAddAsync()
+    {
+        if (PickFolder is not null && await PickFolder() is { } path)
+            await AddFolderAsync(path);
+    }
+
+    private Task UpdateOneAsync(ExtensionItemViewModel? item) => item is GitRepositoryRow row
+        ? RunAsync(async () =>
+        {
+            var result = await _git.UpdateAsync(row.Path);
+            row.Apply(result.Status);
+            StatusMessage = result.Outcome == GitUpdateOutcome.Updated
+                ? $"{row.Name} atualizado."
+                : $"{row.Name} não precisou ou não permite fast-forward.";
+        })
+        : Task.CompletedTask;
+
+    private Task RemoveOneAsync(ExtensionItemViewModel? item)
+    {
+        if (item is not GitItemRow row)
+            return Task.CompletedTask;
+
+        SelectedItem = row;
+        return RemoveItemAsync();
+    }
+
+    protected override void OnCurrentSelected(ExtensionItemViewModel item)
+    {
+        if (item is GitRepositoryRow repository)
+            Selected = repository;
+        else if (item is GitItemRow row)
+            SelectedItem = row;
+    }
+
+    private void Publish() => SetItems(Repositories.Cast<ExtensionItemViewModel>().Concat(Items));
 
     public ObservableCollection<GitRepositoryRow> Repositories { get; } = [];
 
@@ -57,12 +140,6 @@ public sealed partial class GitRepositoriesViewModel : ObservableObject
 
     [ObservableProperty]
     private GitItemRow? _selectedItem;
-
-    [ObservableProperty]
-    private string _statusMessage = "";
-
-    [ObservableProperty]
-    private bool _isBusy;
 
     private bool _loaded;
 
@@ -163,6 +240,7 @@ public sealed partial class GitRepositoriesViewModel : ObservableObject
     private async Task LoadItemsAsync(GitRepositoryRow? row)
     {
         Items.Clear();
+        Publish();
         if (row is null)
             return;
 
@@ -172,13 +250,14 @@ public sealed partial class GitRepositoriesViewModel : ObservableObject
             return;
 
         Items.Clear();
+        var icon = IconRoot + "Symbols/branch_24_regular.svg";
         foreach (var tree in worktrees.Where(tree => !tree.IsMain))
         {
             var details = tree.IsLocked ? "travada"
                 : tree.HasLocalChanges ? "com alterações locais"
                 : tree.IsMerged ? "já no branch padrão"
                 : "com commits próprios";
-            Items.Add(new GitItemRow("Worktree", tree.Path, details, tree.Path, tree.Branch, !tree.IsLocked && !tree.HasLocalChanges));
+            Items.Add(new GitItemRow("Worktree", tree.Path, details, tree.Path, tree.Branch, !tree.IsLocked && !tree.HasLocalChanges) { Icon = icon });
         }
 
         foreach (var branch in branches)
@@ -189,8 +268,16 @@ public sealed partial class GitRepositoriesViewModel : ObservableObject
                 : branch.UpstreamGone ? "remoto apagado"
                 : "com commits próprios";
             Items.Add(new GitItemRow("Branch", branch.Name, details, null, branch.Name,
-                !branch.IsDefault && branch.WorktreePath is null));
+                !branch.IsDefault && branch.WorktreePath is null) { Icon = icon });
         }
+
+        foreach (var item in Items.Where(item => item.CanRemove))
+        {
+            item.ActionLabel = "Remover";
+            item.ItemActionCommand = _removeOne;
+        }
+
+        Publish();
     }
 
     private async Task ReloadAsync()
@@ -199,11 +286,18 @@ public sealed partial class GitRepositoriesViewModel : ObservableObject
         Repositories.Clear();
         foreach (var path in _git.LoadRepositories())
         {
-            var row = new GitRepositoryRow(path);
+            var row = new GitRepositoryRow(path)
+            {
+                Icon = IconRoot + "Symbols/branch_24_regular.svg",
+                ActionLabel = "Atualizar",
+                ItemActionCommand = _updateOne,
+            };
             Repositories.Add(row);
+            Publish();
             row.Apply(await _git.InspectAsync(path));
         }
 
+        Publish();
         StatusMessage = Repositories.Count == 0 ? "Adicione uma pasta com clones git." : $"{Repositories.Count} clone(s).";
     }
 

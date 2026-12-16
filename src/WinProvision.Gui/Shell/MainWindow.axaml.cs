@@ -30,6 +30,7 @@ using WinProvision.Gui.Features.Lan;
 using WinProvision.Gui.Features.Logs;
 using WinProvision.Gui.Features.More;
 using WinProvision.Gui.Features.Office;
+using WinProvision.Gui.Shared.Controls;
 using WinProvision.Gui.Features.Managers;
 using WinProvision.Gui.Features.Provisioning;
 using WinProvision.Gui.Features.Settings;
@@ -50,12 +51,12 @@ public partial class MainWindow : Window
         LogsView logsPage,
         SettingsView settingsPage,
         HistoryView historyPage,
-        WindowsUpdatesView windowsUpdatePage,
-        WindowsUpdatesView driversPage,
+        ExtensionPageShell windowsUpdatePage,
+        ExtensionPageShell driversPage,
         GitRepositoriesView gitRepositoriesPage,
         AgentSkillsView agentSkillsPage,
         MoreView morePage,
-        OfficeSoftwarePage officePage)
+        OfficeView officePage)
     {
         InitializeComponent();
         DataContextChanged += (_, _) => RegisterSearch();
@@ -84,20 +85,20 @@ public partial class MainWindow : Window
             (NavKeys.Updates, updatesPage),
             (NavKeys.Installed, installedPage),
             (NavKeys.Bundles, bundlesPage),
-            (NavKeys.Office, officePage),
+            (NavKeys.Office, officePage.Model.Search),
             (NavKeys.History, historyPage.Search),
             (NavKeys.Logs, logsPage.Search),
             (NavKeys.Managers, managersPage.Search),
             (NavKeys.Settings, settingsPage.Search),
-            (NavKeys.WindowsUpdate, windowsUpdatePage.Search),
-            (NavKeys.Drivers, driversPage.Search),
-            (NavKeys.GitRepositories, gitRepositoriesPage.Search),
-            (NavKeys.AgentSkills, agentSkillsPage.Search),
-            (NavKeys.Lan, lanPage.Search),
-            (NavKeys.Provisioning, provisioningPage.Search),
+            (NavKeys.WindowsUpdate, SearchOf(windowsUpdatePage)),
+            (NavKeys.Drivers, SearchOf(driversPage)),
+            (NavKeys.GitRepositories, SearchOf(gitRepositoriesPage)),
+            (NavKeys.AgentSkills, SearchOf(agentSkillsPage)),
+            (NavKeys.Lan, SearchOf(lanPage)),
+            (NavKeys.Provisioning, SearchOf(provisioningPage)),
             (NavKeys.More, morePage.Search),
         ];
-        foreach (var page in new AbstractPackagesPage[] { discoverPage, updatesPage, installedPage, bundlesPage, officePage })
+        foreach (var page in new AbstractPackagesPage[] { discoverPage, updatesPage, installedPage, bundlesPage })
             page.SearchFocusRequested += FocusSearchBox;
 
         this.GetObservable(BoundsProperty).SubscribeTo(bounds =>
@@ -116,6 +117,8 @@ public partial class MainWindow : Window
                 viewModel.Item(NavKeys.Discover).IsLoading = discover.IsLoading;
         };
     }
+
+    private static ISearchBoxPage SearchOf(Control page) => ((ExtensionPageViewModelBase)page.DataContext!).Search;
 
     private readonly (string Key, ISearchBoxPage Page)[] _searchPages;
     private MainWindowViewModel? _searchHost;

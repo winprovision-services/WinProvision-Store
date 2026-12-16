@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using WinProvision.Gui.Shared.Controls;
 using WinProvision.Platform.LanDistribution;
 
 namespace WinProvision.Gui.Features.Lan;
@@ -16,7 +17,7 @@ public sealed record LanPeerRow(string Alias, string Target, int Port)
 /// Tela LAN (BLOCO-35): descoberta de peers (LocalSend v2), modo <i>Serve</i> (pasta + PIN opcional) e envio/recebimento
 /// de instaladores. Toda a lógica de rede fica em <see cref="ILanDistributionService"/>; esta tela só valida a entrada.
 /// </summary>
-public sealed partial class LanViewModel : ObservableObject, IDisposable
+public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposable
 {
     private readonly ILanDistributionService _lan;
     private CancellationTokenSource? _serveCancellation;
@@ -33,6 +34,33 @@ public sealed partial class LanViewModel : ObservableObject, IDisposable
         StopServeCommand = new RelayCommand(StopServe, () => IsServing);
         SendCommand = new AsyncRelayCommand(() => SendAsync(), () => !IsBusy);
         PullCommand = new AsyncRelayCommand(() => PullAsync(), () => !IsBusy);
+
+        Title = "LAN";
+        SearchPlaceholder = "Pesquisar computadores na rede";
+        StatusMessage = "Pronto. Procure peers, compartilhe uma pasta ou envie arquivos.";
+        Actions.Add(new("Parar compartilhamento", StopServeCommand));
+        Actions.Add(new("Compartilhar pasta", StartServeCommand));
+        Actions.Add(new("Procurar", DiscoverCommand, IsPrimary: true));
+        _sendToPeer = new AsyncRelayCommand<ExtensionItemViewModel>(SendToPeerAsync);
+    }
+
+    private readonly AsyncRelayCommand<ExtensionItemViewModel> _sendToPeer;
+
+    private async Task SendToPeerAsync(ExtensionItemViewModel? item)
+    {
+        if (item?.Source is not LanPeerRow peer)
+            return;
+
+        SendTarget = peer.Target;
+        item.ShowProgress = true;
+        try
+        {
+            await SendAsync();
+        }
+        finally
+        {
+            item.ShowProgress = false;
+        }
     }
 
     public ObservableCollection<LanPeerRow> Peers { get; } = [];
@@ -83,13 +111,7 @@ public sealed partial class LanViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _pullOutDirectory;
 
-    [ObservableProperty]
-    private string _statusMessage = "Pronto. Procure peers, compartilhe uma pasta ou envie arquivos.";
-
-    [ObservableProperty]
-    private bool _isBusy;
-
-    partial void OnIsBusyChanged(bool value)
+    protected override void OnBusyChanged(bool value)
     {
         DiscoverCommand.NotifyCanExecuteChanged();
         StartServeCommand.NotifyCanExecuteChanged();
@@ -113,12 +135,23 @@ public sealed partial class LanViewModel : ObservableObject, IDisposable
             Peers.Clear();
             if (!result.IsSuccess || result.Value is null)
             {
+                SetItems([]);
                 StatusMessage = result.Message ?? "Falha na descoberta LAN.";
                 return;
             }
 
             foreach (var peer in result.Value)
                 Peers.Add(new LanPeerRow(peer.Info.Alias, peer.Address.ToString(), peer.Info.Port));
+
+            SetItems(Peers.Select(peer => new ExtensionItemViewModel
+            {
+                Source = peer,
+                Icon = IconRoot + "Symbols/phone_desktop_24_regular.svg",
+                Title = peer.Alias,
+                Subtitle = $"{peer.Target}:{peer.Port}",
+                ActionLabel = "Enviar",
+                ItemActionCommand = _sendToPeer,
+            }));
 
             StatusMessage = Peers.Count == 0
                 ? "Nenhum peer encontrado na rede local."
