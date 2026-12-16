@@ -1,6 +1,7 @@
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
 using WinProvision.Contracts.Providers;
+using WinProvision.Core.Diagnostics;
 using WinProvision.Engine.Base.Bundles;
 
 namespace WinProvision.Orchestration;
@@ -351,6 +352,11 @@ public sealed class MultiProviderOrchestrator : IDisposable
     private OperationResult Complete(OperationRun run, OperationResult result)
     {
         run.Finish(result);
+        var summary = $"{run.Action} {run.Identity.ProviderId}/{run.Identity.PackageId}: {result.Status}";
+        if (result.IsSuccess)
+            AppLog.Info(summary, "operation");
+        else
+            AppLog.Warn($"{summary} ({result.ErrorCode}) {result.Message}", "operation");
         _history.Add(run);
         return result;
     }

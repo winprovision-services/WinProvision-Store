@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace WinProvision.Platform.Logs;
+namespace WinProvision.Core.Diagnostics;
 
 /// <summary>
 /// Remove credenciais e caminhos de usuário de qualquer texto antes de exibir ou exportar: atribuições do tipo

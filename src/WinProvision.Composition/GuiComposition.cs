@@ -3,6 +3,7 @@ using WinProvision.Contracts.Notifications;
 using WinProvision.Contracts.Scheduling;
 using WinProvision.Contracts.Settings;
 using WinProvision.Orchestration;
+using WinProvision.Core.Diagnostics;
 using WinProvision.Core.Download;
 using WinProvision.Core.Elevation;
 using WinProvision.Core.Process;
@@ -76,19 +77,20 @@ public static class GuiComposition
         var tools = new ToolRegistry(toolsRoot, pins: ToolPins.Official);
         var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision");
         var settings = new JsonSettingsStore(Path.Combine(userData, "settings.json"));
+        var logDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "WinProvision", "Logs");
+        var logHub = new LogHub(logDirectory);
+        AppLog.Initialize(logHub.For(LogSources.App));
         var environment = new ExecutionEnvironment();
         var elevationModule = ElevationModule.Create(environment, tools, settings, () => Environment.UserInteractive);
         var processRunner = elevationModule.ProcessRunner;
         var elevation = elevationModule.Elevation;
-        var downloads = new DownloadService(tools, processRunner);
+        var downloads = logHub.Downloads(new DownloadService(tools, processRunner));
         var registryService = new WindowsRegistryService();
-
-        var logDirectory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "WinProvision", "Logs");
 
         // WinGet
         var winGetFiles = new SystemWinGetFileProbe();
-        var winGetClient = new WinGetClient(processRunner, tools, winGetFiles);
+        var winGetClient = new WinGetClient(logHub.Manager(LogSources.WinGet, processRunner), tools, winGetFiles);
         var winGet = new Lazy<WinGetOrchestrator>(() => new WinGetOrchestrator(
             winGetClient,
             new WinGetBootstrap(
@@ -108,7 +110,7 @@ public static class GuiComposition
 
         // Microsoft Store
         var storeFiles = new SystemStoreFileProbe();
-        var storeClient = new StoreClient(processRunner, storeFiles);
+        var storeClient = new StoreClient(logHub.Manager(LogSources.MicrosoftStore, processRunner), storeFiles);
         var storeIdentities = new StoreIdentityMap();
         var appxIndex = new InstalledAppxIndex(new RegistryAppxPackageSource());
         var store = new Lazy<StoreOrchestrator>(() => new StoreOrchestrator(
@@ -123,7 +125,7 @@ public static class GuiComposition
 
         // Chocolatey
         var chocoFiles = new SystemChocolateyFileProbe();
-        var chocoClient = new ChocolateyClient(processRunner, chocoFiles);
+        var chocoClient = new ChocolateyClient(logHub.Manager(LogSources.Chocolatey, processRunner), chocoFiles);
         var chocolatey = new Lazy<ChocolateyOrchestrator>(() => new ChocolateyOrchestrator(
             new ChocolateyBootstrap(chocoClient, chocoFiles, environment, downloads, ChocolateyPackageSource.Official),
             new ChocolateyCatalog(chocoClient, new NuGetLiteClient(new HttpClient())),

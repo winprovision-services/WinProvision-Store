@@ -1,3 +1,4 @@
+using WinProvision.Core.Diagnostics;
 using WinProvision.Contracts.Diagnostics;
 using WinProvision.Contracts.Operations;
 using WinProvision.Platform.Logs;

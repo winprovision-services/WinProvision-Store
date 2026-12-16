@@ -22,6 +22,7 @@ using WinProvision.Gui.Shared.Models;
 using WinProvision.Gui.Shared.Styles;
 using WinProvision.Gui.Shell;
 using WinProvision.Composition;
+using WinProvision.Core.Diagnostics;
 using WinProvision.Core.Storage;
 using WinProvision.Orchestration;
 using WinProvision.Platform.Icons;
@@ -53,6 +54,14 @@ public partial class App : Application
                 AppContext.BaseDirectory, () => ManagerPreferencesStore.Get(ProviderIds.WinGet).UsePinget);
             var orchestrator = services.Packages;
             _orchestrator = orchestrator;
+            AppLog.Info($"WinProvision {typeof(App).Assembly.GetName().Version} iniciado");
+            AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            {
+                if (e.ExceptionObject is Exception ex)
+                    AppLog.Error(ex, "unhandled");
+            };
+            TaskScheduler.UnobservedTaskException += (_, e) => AppLog.Error(e.Exception, "unobserved-task");
+            Dispatcher.UIThread.UnhandledException += (_, e) => AppLog.Error(e.Exception, "ui");
             orchestrator.IsProviderEnabled = id => !ManagerPreferencesStore.Get(id).Disabled;
             var iconCache = new BoundedIconCache(Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "icons"));
@@ -216,6 +225,7 @@ public partial class App : Application
             {
                 lanModel.Dispose();
                 orchestrator.Dispose();
+                AppLog.Info("WinProvision encerrado");
             };
         }
 

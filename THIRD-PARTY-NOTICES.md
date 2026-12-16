@@ -181,3 +181,11 @@ Arquivos: `src/WinProvision.Core/Elevation/**`. O binário é o fork MIT do **gs
 Porte adaptado de `ManualInstallHelper` (terminal com o comando pré-digitado), `StandaloneCommand` e da prévia de linha de
 comando de `InstallOptionsControl` — Copyright (c) 2025 Martí Climent — MIT License.
 Arquivos: `src/WinProvision.Gui/Features/Manual/`, `src/WinProvision.Gui/Shared/Dialogs/InstallOptionsForm.cs`.
+
+## BLOCO-52 — Sistema de logs padronizado
+
+Portado/adaptado de UniGetUI (https://github.com/Devolutions/UniGetUI), Copyright (c) 2025 Martí Climent, licença MIT:
+
+- `UniGetUI.Core.Logging.Logger` → `WinProvision.Core/Diagnostics/AppLog.cs` e `AppendLogWriter.cs`
+- `ManagerLogger` / `ProcessTaskLogger` → `WinProvision.Core/Diagnostics/ManagerTaskLog.cs`
+- Limites de `OperationHistoryStore` (1000 registros) → `WinProvision.Orchestration/OperationHistory.cs`

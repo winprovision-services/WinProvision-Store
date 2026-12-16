@@ -20,7 +20,17 @@ public static class LogSources
     public const string Interactive = "interactive";
     public const string Scheduler = "scheduler";
 
-    public static IReadOnlyList<string> Known { get; } = [SetupComplete, FirstLogon, Interactive, Scheduler];
+    /// <summary>Log do aplicativo gráfico.</summary>
+    public const string App = "app";
+
+    /// <summary>Um log por gerenciador (o nome coincide com o id do provedor) e um para os downloads.</summary>
+    public const string WinGet = "winget";
+    public const string MicrosoftStore = "msstore";
+    public const string Chocolatey = "chocolatey";
+    public const string Download = "download";
+
+    public static IReadOnlyList<string> Known { get; } =
+        [App, Interactive, SetupComplete, FirstLogon, Scheduler, WinGet, MicrosoftStore, Chocolatey, Download];
 }
 
 /// <summary>

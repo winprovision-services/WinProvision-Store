@@ -2,6 +2,7 @@
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-38).
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
+using WinProvision.Core.Diagnostics;
 
 namespace WinProvision.Orchestration;
 
@@ -21,6 +22,7 @@ public sealed record OperationDescription(string Name, string? VersionBefore = n
 public sealed class OperationRun : IDisposable
 {
     public const int MaxOutputLines = 500;
+    public const int MaxLineChars = 4096;
 
     private readonly Lock _gate = new();
     private readonly Queue<string> _output = new();
@@ -128,7 +130,8 @@ public sealed class OperationRun : IDisposable
     private void Append(string line)
     {
         LiveLine = line.Trim();
-        _output.Enqueue(line.TrimEnd());
+        var text = LogSanitizer.Sanitize(line.TrimEnd());
+        _output.Enqueue(text.Length > MaxLineChars ? text[..MaxLineChars] + "…" : text);
         while (_output.Count > MaxOutputLines)
             _output.Dequeue();
     }

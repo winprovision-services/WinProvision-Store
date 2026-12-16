@@ -58,7 +58,7 @@ public sealed class OperationHistory
     private readonly Lock _gate = new();
     private readonly List<OperationHistoryEntry> _entries = [];
 
-    public OperationHistory(int capacity = 200, TimeProvider? clock = null, string? filePath = null)
+    public OperationHistory(int capacity = 1000, TimeProvider? clock = null, string? filePath = null)
     {
         if (capacity < 1)
             throw new ArgumentOutOfRangeException(nameof(capacity), capacity, "A capacidade deve ser maior que zero.");

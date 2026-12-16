@@ -59,7 +59,7 @@ public static class CliHelp
         Diagnóstico e motores:
           winprovision doctor [--json]
           winprovision logs list [--json]
-          winprovision logs tail [--source setup-complete|first-logon|interactive|scheduler] [--level debug|info|warning|error] [--lines <n>] [--json]
+          winprovision logs tail [--source app|interactive|setup-complete|first-logon|scheduler|winget|msstore|chocolatey|download] [--level debug|info|warning|error] [--lines <n>] [--json]
           winprovision logs clear [--source <log>]
           winprovision logs export <caminho.zip> [--json]
           winprovision bootstrap [all|winget|msstore|choco|tools] [--force]
