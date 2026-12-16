@@ -1,5 +1,7 @@
 // Inicialização inspirada em UniGetUI.Avalonia.App — Copyright (c) 2025 Martí Climent — MIT License.
 // Reescrita mínima (sem serviços do UniGetUI.Core). Ver THIRD-PARTY-NOTICES.md (BLOCO-31).
+using System.Text;
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -56,7 +58,7 @@ public partial class App : Application
             var appOnScreen = true;
             var services = GuiComposition.Create(
                 AppContext.BaseDirectory, () => ManagerPreferencesStore.Get(ProviderIds.WinGet).UsePinget,
-                isAppOnScreen: () => Volatile.Read(ref appOnScreen));
+                isAppOnScreen: () => Volatile.Read(ref appOnScreen), decorateBackup: BundlesService.AttachSavedOptions);
             var orchestrator = services.Packages;
             _orchestrator = orchestrator;
             AppLog.Info($"WinProvision {typeof(App).Assembly.GetName().Version} iniciado");
@@ -126,9 +128,16 @@ public partial class App : Application
                 services.CloudBackup,
                 services.Scheduler,
                 services.CliExecutablePath,
-                message => MessageDialog.ShowAsync(settingsView, "Restaurar backup", message, "Restaurar"),
+                message => MessageDialog.ShowAsync(settingsView, "Redefinir configurações", message, "Redefinir"),
                 action => Dispatcher.UIThread.Post(action),
-                services.ElevationCache);
+                services.ElevationCache,
+                url => Process.Start(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true })?.Dispose(),
+                backups => BackupSelectionDialog.ShowAsync(settingsView, backups),
+                async contents =>
+                {
+                    viewModel.Navigate(NavKeys.Bundles);
+                    await bundles.OpenContentAsync(Encoding.UTF8.GetBytes(contents));
+                });
             settingsView.DataContext = settingsModel;
             settingsView.ManagersRequested += () =>
                 viewModel.Navigate(NavKeys.Managers);
@@ -248,6 +257,12 @@ public partial class App : Application
             // A lista de instalados também carrega junto com o app, como no UniGetUI.
             window.Opened += (_, _) => installed.ViewModel.TriggerReload();
             // E se repete de hora em hora (intervalo padrão do UniGetUI), sem interromper uma operação em andamento.
+            // Como no UniGetUI, os backups automáticos ativados são feitos a cada abertura.
+            window.Opened += (_, _) => _ = Task.Run(async () =>
+            {
+                var backup = await services.CloudBackup.RunAutomaticAsync(CancellationToken.None);
+                AppLog.Info("Backup automático: " + backup.Message);
+            });
             var updatesTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(1) };
             updatesTimer.Tick += (_, _) =>
             {

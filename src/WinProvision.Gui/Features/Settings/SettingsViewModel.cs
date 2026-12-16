@@ -3,6 +3,7 @@
 // As seções foram reescritas sobre os serviços do WinProvision (ISettingsStore, ISchedulerService, ICloudBackupService).
 // Ver THIRD-PARTY-NOTICES.md (BLOCO-36).
 using System.Collections.ObjectModel;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Operations;
@@ -77,13 +78,27 @@ public sealed partial class SettingsViewModel : ObservableObject
         new("machine", "Máquina"),
     ];
 
+    private const string CustomChoice = "custom";
+
+    private static readonly SettingsChoice[] MaxBackupChoices =
+    [
+        new("0", "Manter todos os backups"),
+        new("5", "Manter os últimos 5 backups"),
+        new("10", "Manter os últimos 10 backups"),
+        new("25", "Manter os últimos 25 backups"),
+        new("50", "Manter os últimos 50 backups"),
+        new(CustomChoice, "Personalizado..."),
+    ];
+
     private readonly ISettingsStore _settings;
     private readonly ICloudBackupService _cloud;
     private readonly ISchedulerService _scheduler;
     private readonly string _cliExecutablePath;
     private readonly Func<string, Task<bool>> _confirm;
     private readonly Action<Action> _onUiThread;
-    private string? _loadedClientId;
+    private readonly Action<Uri> _openUrl;
+    private readonly Func<IReadOnlyList<CloudBackupEntry>, Task<CloudBackupEntry?>> _chooseBackup;
+    private readonly Func<string, Task> _openBundle;
     private readonly IElevationCache? _elevationCache;
     private readonly SemaphoreSlim _saveGate = new(1, 1);
     private bool _autoSave;
@@ -94,7 +109,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(NotifyUpdates), nameof(NotifyErrors), nameof(NotifySuccess), nameof(NotifyProgress),
         nameof(LogMaxMegabytesText), nameof(LogBackupCountText), nameof(LanEnabled),
         nameof(ClearSuccessfulOperations), nameof(AutoUpdateEnabled), nameof(AutoUpdateIntervalText),
-        nameof(ReleaseApiUrlText), nameof(GitHubClientIdText),
+        nameof(ReleaseApiUrlText),
+        nameof(CloudBackupEnabled), nameof(LocalBackupEnabled), nameof(BackupTimestamping), nameof(LocalDirectoryText),
+        nameof(LocalFileNameText), nameof(SelectedMaxBackups), nameof(MaxBackupsCustomText),
         nameof(ProhibitElevation), nameof(CacheAdminOnce), nameof(CacheAdminPerBatch),
     ];
 
@@ -102,8 +119,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <param name="cloud">Backup em nuvem e local.</param>
     /// <param name="scheduler">Agendador de tarefas de manutenção.</param>
     /// <param name="cliExecutablePath">Caminho do <c>winprovision.exe</c> registrado nas tarefas agendadas.</param>
-    /// <param name="confirm">Confirmação explícita antes de restaurar (substitui configurações e perfis locais).</param>
-    /// <param name="onUiThread">Executa uma ação na thread da interface. Usado pelo fluxo do Device Flow, que pode notificar de outra thread.</param>
+    /// <param name="confirm">Confirmação explícita antes de redefinir as configurações.</param>
+    /// <param name="onUiThread">Executa uma ação na thread da interface. Usado pelo login, que pode notificar de outra thread.</param>
+    /// <param name="openUrl">Abre o navegador na página de autorização do GitHub.</param>
+    /// <param name="chooseBackup">Pergunta qual backup da nuvem restaurar; <c>null</c> cancela.</param>
+    /// <param name="openBundle">Abre o backup baixado em Coleções de pacotes.</param>
     public SettingsViewModel(
         ISettingsStore settings,
         ICloudBackupService cloud,
@@ -111,8 +131,16 @@ public sealed partial class SettingsViewModel : ObservableObject
         string cliExecutablePath,
         Func<string, Task<bool>> confirm,
         Action<Action>? onUiThread = null,
-        IElevationCache? elevationCache = null)
+        IElevationCache? elevationCache = null,
+        Action<Uri>? openUrl = null,
+        Func<IReadOnlyList<CloudBackupEntry>, Task<CloudBackupEntry?>>? chooseBackup = null,
+        Func<string, Task>? openBundle = null)
     {
+        _openUrl = openUrl ?? (_ => { });
+        _chooseBackup = chooseBackup ?? (_ => Task.FromResult<CloudBackupEntry?>(null));
+        _openBundle = openBundle ?? (_ => Task.CompletedTask);
+        MaxBackupsOptions = [.. MaxBackupChoices];
+        SelectedMaxBackups = MaxBackupsOptions[0];
         _elevationCache = elevationCache;
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _cloud = cloud ?? throw new ArgumentNullException(nameof(cloud));
@@ -133,20 +161,18 @@ public sealed partial class SettingsViewModel : ObservableObject
                 "Atualiza os pacotes instalados com o intervalo abaixo, respeitando a lista de ignorados.", ToggleScheduleAsync),
             new ScheduleRow(MaintenanceTaskKind.SelfUpdate, "Atualizar o WinProvision Store",
                 "Verifica e aplica novas versões do aplicativo nas releases do GitHub configuradas.", ToggleScheduleAsync),
-            new ScheduleRow(MaintenanceTaskKind.CloudBackup, "Backup automático em nuvem",
-                "Envia configurações, perfis e lista de pacotes ao Gist privado.", ToggleScheduleAsync),
+            new ScheduleRow(MaintenanceTaskKind.CloudBackup, "Backup automático de pacotes",
+                "Faz os backups (nuvem e local) ativados em Backup de pacotes.", ToggleScheduleAsync),
         ];
 
         ReleaseElevationCacheCommand = new AsyncRelayCommand(ReleaseElevationCacheAsync);
         LoadCommand = new AsyncRelayCommand(() => LoadAsync(), () => !IsBusy);
         SaveCommand = new AsyncRelayCommand(() => SaveAsync(), () => !IsBusy);
-        LoginWithTokenCommand = new AsyncRelayCommand(() => LoginWithTokenAsync(), () => !IsBusy);
-        LoginWithDeviceCommand = new AsyncRelayCommand(() => LoginWithDeviceAsync(), () => !IsBusy);
+        LoginCommand = new AsyncRelayCommand(() => LoginAsync(), () => !IsBusy);
         LogoutCommand = new AsyncRelayCommand(() => LogoutAsync(), () => !IsBusy);
-        PushGistCommand = new AsyncRelayCommand(() => PushGistAsync(), () => !IsBusy);
-        PullGistCommand = new AsyncRelayCommand(() => PullGistAsync(), () => !IsBusy);
-        LocalPushCommand = new AsyncRelayCommand(() => LocalPushAsync(), () => !IsBusy);
-        LocalPullCommand = new AsyncRelayCommand(() => LocalPullAsync(), () => !IsBusy);
+        CloudBackupNowCommand = new AsyncRelayCommand(() => CloudBackupNowAsync(), () => !IsBusy);
+        RestoreCloudCommand = new AsyncRelayCommand(() => RestoreCloudAsync(), () => !IsBusy);
+        LocalBackupNowCommand = new AsyncRelayCommand(() => LocalBackupNowAsync(), () => !IsBusy);
     }
 
     // ── Opções das listas suspensas ───────────────────────────────────────
@@ -178,19 +204,15 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public IAsyncRelayCommand SaveCommand { get; }
 
-    public IAsyncRelayCommand LoginWithTokenCommand { get; }
-
-    public IAsyncRelayCommand LoginWithDeviceCommand { get; }
+    public IAsyncRelayCommand LoginCommand { get; }
 
     public IAsyncRelayCommand LogoutCommand { get; }
 
-    public IAsyncRelayCommand PushGistCommand { get; }
+    public IAsyncRelayCommand CloudBackupNowCommand { get; }
 
-    public IAsyncRelayCommand PullGistCommand { get; }
+    public IAsyncRelayCommand RestoreCloudCommand { get; }
 
-    public IAsyncRelayCommand LocalPushCommand { get; }
-
-    public IAsyncRelayCommand LocalPullCommand { get; }
+    public IAsyncRelayCommand LocalBackupNowCommand { get; }
 
     // ── Pacotes ───────────────────────────────────────────────────────────
 
@@ -276,15 +298,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private string _releaseApiUrlText = string.Empty;
 
-    // ── Backup em nuvem ───────────────────────────────────────────────────
-
-    /// <summary>Client ID público do OAuth App (Device Flow). Não é segredo.</summary>
-    [ObservableProperty]
-    private string _gitHubClientIdText = string.Empty;
-
-    /// <summary>Verdadeiro depois de gravar um Client ID diferente do carregado: o login usa o valor de inicialização.</summary>
-    [ObservableProperty]
-    private bool _restartRequired;
+    // ── Backup em nuvem e local ───────────────────────────────────────────
 
     [ObservableProperty]
     private bool _isLoggedIn;
@@ -293,24 +307,44 @@ public sealed partial class SettingsViewModel : ObservableObject
     private string _cloudStatusText = "Verificando login...";
 
     [ObservableProperty]
-    private string _gistIdText = "Nenhum Gist criado ainda";
-
-    /// <summary>Token pessoal (PAT) digitado para entrar. Nunca é gravado em settings.json e é limpo após o uso.</summary>
-    [ObservableProperty]
-    private string _personalTokenInput = string.Empty;
+    private string _cloudSubtitle = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasDeviceCode))]
-    private string _deviceUserCode = string.Empty;
-
-    /// <summary>Verdadeiro enquanto o código do Device Flow está visível para o usuário.</summary>
-    public bool HasDeviceCode => !string.IsNullOrEmpty(DeviceUserCode);
+    private Bitmap? _avatar;
 
     [ObservableProperty]
-    private string _deviceVerificationUri = string.Empty;
+    private bool _cloudBackupEnabled;
 
     [ObservableProperty]
-    private string _localBackupPath = string.Empty;
+    private bool _localBackupEnabled;
+
+    [ObservableProperty]
+    private bool _backupTimestamping;
+
+    /// <summary>Pasta escolhida; vazio usa a padrão.</summary>
+    [ObservableProperty]
+    private string _localDirectoryText = string.Empty;
+
+    /// <summary>Pasta em uso, para exibição.</summary>
+    [ObservableProperty]
+    private string _localDirectoryLabel = string.Empty;
+
+    [ObservableProperty]
+    private string _localFileNameText = string.Empty;
+
+    public IReadOnlyList<SettingsChoice> MaxBackupsOptions { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCustomMaxBackups))]
+    private SettingsChoice _selectedMaxBackups = null!;
+
+    [ObservableProperty]
+    private string _maxBackupsCustomText = "0";
+
+    public bool IsCustomMaxBackups => SelectedMaxBackups.Value == CustomChoice;
+
+    /// <summary>Busca do nome e da foto da conta, feita em segundo plano.</summary>
+    public Task PendingAccount { get; private set; } = Task.CompletedTask;
 
     // ── Estado geral ──────────────────────────────────────────────────────
 
@@ -320,13 +354,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoadCommand))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    [NotifyCanExecuteChangedFor(nameof(LoginWithTokenCommand))]
-    [NotifyCanExecuteChangedFor(nameof(LoginWithDeviceCommand))]
+    [NotifyCanExecuteChangedFor(nameof(LoginCommand))]
     [NotifyCanExecuteChangedFor(nameof(LogoutCommand))]
-    [NotifyCanExecuteChangedFor(nameof(PushGistCommand))]
-    [NotifyCanExecuteChangedFor(nameof(PullGistCommand))]
-    [NotifyCanExecuteChangedFor(nameof(LocalPushCommand))]
-    [NotifyCanExecuteChangedFor(nameof(LocalPullCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CloudBackupNowCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RestoreCloudCommand))]
+    [NotifyCanExecuteChangedFor(nameof(LocalBackupNowCommand))]
     private bool _isBusy;
 
     // ── Carregamento ──────────────────────────────────────────────────────
@@ -346,7 +378,6 @@ public sealed partial class SettingsViewModel : ObservableObject
 
             ApplyToFields(loaded.Value);
             _autoSave = true;
-            RestartRequired = false;
             await RefreshCloudStatusAsync(cancellationToken);
             await RefreshSchedulesAsync(cancellationToken);
             StatusMessage = "Configurações carregadas.";
@@ -388,9 +419,15 @@ public sealed partial class SettingsViewModel : ObservableObject
         AutoUpdateIntervalText = settings.AutoUpdate.IntervalHours.ToString(System.Globalization.CultureInfo.InvariantCulture);
         ReleaseApiUrlText = settings.AutoUpdate.ReleaseApiUrl ?? string.Empty;
 
-        GitHubClientIdText = settings.CloudBackup.GitHubClientId ?? string.Empty;
-        _loadedClientId = settings.CloudBackup.GitHubClientId;
-        GistIdText = settings.CloudBackup.GistId ?? "Nenhum Gist criado ainda";
+        var backup = settings.CloudBackup;
+        CloudBackupEnabled = backup.CloudEnabled;
+        LocalBackupEnabled = backup.LocalEnabled;
+        BackupTimestamping = backup.Timestamping;
+        LocalDirectoryText = backup.LocalDirectory ?? string.Empty;
+        LocalFileNameText = backup.LocalFileName ?? string.Empty;
+        var max = backup.MaxLocalBackups.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        MaxBackupsCustomText = max;
+        SelectedMaxBackups = MaxBackupsOptions.FirstOrDefault(option => option.Value == max) ?? MaxBackupsOptions[^1];
         _autoSave = autoSave;
     }
 
@@ -455,9 +492,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         if (!TryParseInt(LogMaxMegabytesText, out var maxMegabytes) ||
             !TryParseInt(LogBackupCountText, out var backupCount) ||
-            !TryParseInt(AutoUpdateIntervalText, out var intervalHours))
+            !TryParseInt(AutoUpdateIntervalText, out var intervalHours) ||
+            !TryParseInt(IsCustomMaxBackups ? MaxBackupsCustomText : SelectedMaxBackups.Value, out var maxBackups))
         {
-            StatusMessage = "Use somente números inteiros nos campos de logs e de atualização.";
+            StatusMessage = "Use somente números inteiros nos campos de logs, de atualização e de backup.";
             return OperationResult.Fail(OperationErrorCode.InvalidArgument, StatusMessage);
         }
 
@@ -471,7 +509,6 @@ public sealed partial class SettingsViewModel : ObservableObject
                 return OperationResult.Fail(current.ErrorCode, StatusMessage);
             }
 
-            // Parte do valor recém-lido: preserva o Gist criado por um backup feito depois do carregamento.
             var baseline = current.Value;
             var updated = baseline with
             {
@@ -507,7 +544,12 @@ public sealed partial class SettingsViewModel : ObservableObject
                 },
                 CloudBackup = baseline.CloudBackup with
                 {
-                    GitHubClientId = NullIfBlank(GitHubClientIdText),
+                    CloudEnabled = CloudBackupEnabled,
+                    LocalEnabled = LocalBackupEnabled,
+                    Timestamping = BackupTimestamping,
+                    LocalDirectory = NullIfBlank(LocalDirectoryText),
+                    LocalFileName = NullIfBlank(LocalFileNameText),
+                    MaxLocalBackups = maxBackups,
                 },
             };
 
@@ -522,10 +564,9 @@ public sealed partial class SettingsViewModel : ObservableObject
             if (baseline.Elevation != updated.Elevation && _elevationCache is not null)
                 await _elevationCache.ReleaseAsync(cancellationToken);
 
-            RestartRequired = !string.Equals(_loadedClientId, updated.CloudBackup.GitHubClientId, StringComparison.Ordinal);
-            StatusMessage = RestartRequired
-                ? "Configurações salvas. Reinicie o WinProvision Store para usar o novo Client ID do GitHub."
-                : "Configurações salvas.";
+            LocalDirectoryLabel = updated.CloudBackup.LocalDirectory
+                ?? (await _cloud.StatusAsync(cancellationToken)).Value?.LocalDirectory ?? string.Empty;
+            StatusMessage = "Configurações salvas.";
             return saved;
         }
         finally
@@ -534,48 +575,17 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
-    // ── Backup em nuvem: login, Gist e backup local ───────────────────────
+    // ── Backup em nuvem e local ───────────────────────────────────────────
 
-    /// <summary>Entra com um token pessoal (PAT). O token é gravado somente no DPAPI e o campo é limpo.</summary>
-    public async Task LoginWithTokenAsync(CancellationToken cancellationToken = default)
-    {
-        var token = PersonalTokenInput.Trim();
-        if (token.Length == 0)
-        {
-            StatusMessage = "Informe um token pessoal do GitHub.";
-            return;
-        }
-
-        IsBusy = true;
-        try
-        {
-            var result = await _cloud.LoginWithTokenAsync(token, cancellationToken);
-            PersonalTokenInput = string.Empty;
-            StatusMessage = result.IsSuccess ? "Login no GitHub salvo neste computador." : result.Message ?? "Falha ao salvar o login.";
-            await RefreshCloudStatusAsync(cancellationToken);
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
-    /// <summary>Login pelo Device Flow: mostra o código e o endereço para o usuário autorizar no navegador.</summary>
-    public async Task LoginWithDeviceAsync(CancellationToken cancellationToken = default)
+    /// <summary>Login OAuth pelo navegador, como no UniGetUI.</summary>
+    public async Task LoginAsync(CancellationToken cancellationToken = default)
     {
         IsBusy = true;
         try
         {
-            var result = await _cloud.LoginWithDeviceAsync(prompt => _onUiThread(() =>
-            {
-                DeviceUserCode = prompt.UserCode;
-                DeviceVerificationUri = prompt.VerificationUri;
-                StatusMessage = $"Autorize o código {prompt.UserCode} em {prompt.VerificationUri} (expira em {(int)prompt.ExpiresIn.TotalMinutes} min).";
-            }), cancellationToken);
-
-            DeviceUserCode = string.Empty;
-            DeviceVerificationUri = string.Empty;
-            StatusMessage = result.IsSuccess ? "Login no GitHub concluído." : result.Message ?? "Falha no login do GitHub.";
+            StatusMessage = "Conclua o login no navegador...";
+            var result = await _cloud.LoginAsync(url => _onUiThread(() => _openUrl(url)), cancellationToken);
+            StatusMessage = result.Message ?? (result.IsSuccess ? "Login no GitHub concluído." : "Falha no login do GitHub.");
             await RefreshCloudStatusAsync(cancellationToken);
         }
         finally
@@ -600,15 +610,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
-    /// <summary>Envia o backup ao Gist privado (cria o Gist na primeira vez).</summary>
-    public async Task PushGistAsync(CancellationToken cancellationToken = default)
+    public async Task CloudBackupNowAsync(CancellationToken cancellationToken = default)
     {
         IsBusy = true;
         try
         {
-            var result = await _cloud.GistPushAsync(cancellationToken);
-            StatusMessage = result.Message ?? (result.IsSuccess ? "Backup enviado ao Gist." : "Falha ao enviar o backup.");
-            await RefreshCloudStatusAsync(cancellationToken);
+            var result = await _cloud.CloudBackupAsync(cancellationToken);
+            StatusMessage = result.Message ?? (result.IsSuccess ? "Backup enviado." : "Falha ao enviar o backup.");
         }
         finally
         {
@@ -616,24 +624,40 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// Restaura o Gist depois de confirmação explícita: a restauração substitui o perfil e as preferências locais.
-    /// Um snapshot de segurança é criado antes, pelo próprio serviço.
-    /// </summary>
-    public async Task PullGistAsync(CancellationToken cancellationToken = default)
+    /// <summary>Escolhe um backup da nuvem e o abre em Coleções de pacotes, onde o usuário revisa antes de instalar.</summary>
+    public async Task RestoreCloudAsync(CancellationToken cancellationToken = default)
     {
-        if (!await _confirm("Restaurar o backup do Gist substitui perfis e preferências deste computador. Um snapshot de segurança será criado antes. Continuar?"))
-        {
-            StatusMessage = "Restauração cancelada.";
-            return;
-        }
-
         IsBusy = true;
         try
         {
-            var result = await _cloud.GistPullAsync(cancellationToken);
-            StatusMessage = DescribeRestore(result);
-            await LoadAfterRestoreAsync(cancellationToken);
+            var listed = await _cloud.ListCloudBackupsAsync(cancellationToken);
+            if (!listed.IsSuccess || listed.Value is null)
+            {
+                StatusMessage = listed.Message ?? "Falha ao listar os backups.";
+                return;
+            }
+
+            if (listed.Value.Count == 0)
+            {
+                StatusMessage = "Nenhum backup encontrado nesta conta.";
+                return;
+            }
+
+            if (await _chooseBackup(listed.Value) is not { } chosen)
+            {
+                StatusMessage = "Restauração cancelada.";
+                return;
+            }
+
+            var contents = await _cloud.GetCloudBackupAsync(chosen.Key, cancellationToken);
+            if (!contents.IsSuccess || contents.Value is null)
+            {
+                StatusMessage = contents.Message ?? "Falha ao baixar o backup.";
+                return;
+            }
+
+            StatusMessage = $"Backup de {chosen.Key} carregado.";
+            await _openBundle(contents.Value);
         }
         finally
         {
@@ -641,48 +665,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
-    /// <summary>Grava o backup local no caminho informado.</summary>
-    public async Task LocalPushAsync(CancellationToken cancellationToken = default)
+    public async Task LocalBackupNowAsync(CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(LocalBackupPath))
-        {
-            StatusMessage = "Informe o caminho do arquivo de backup.";
-            return;
-        }
-
         IsBusy = true;
         try
         {
-            var result = await _cloud.LocalPushAsync(LocalBackupPath.Trim(), cancellationToken);
-            StatusMessage = result.IsSuccess ? result.Message ?? "Backup local gravado." : result.Message ?? "Falha ao gravar o backup local.";
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
-    /// <summary>Restaura um backup local depois de confirmação explícita, com a mesma proteção do Gist.</summary>
-    public async Task LocalPullAsync(CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrWhiteSpace(LocalBackupPath))
-        {
-            StatusMessage = "Informe o caminho do arquivo de backup.";
-            return;
-        }
-
-        if (!await _confirm("Restaurar o backup local substitui perfis e preferências deste computador. Um snapshot de segurança será criado antes. Continuar?"))
-        {
-            StatusMessage = "Restauração cancelada.";
-            return;
-        }
-
-        IsBusy = true;
-        try
-        {
-            var result = await _cloud.LocalPullAsync(LocalBackupPath.Trim(), cancellationToken);
-            StatusMessage = DescribeRestore(result);
-            await LoadAfterRestoreAsync(cancellationToken);
+            await PendingSave;
+            var result = await _cloud.LocalBackupAsync(cancellationToken);
+            StatusMessage = result.Message ?? (result.IsSuccess ? "Backup local gravado." : "Falha ao gravar o backup local.");
         }
         finally
         {
@@ -761,27 +751,42 @@ public sealed partial class SettingsViewModel : ObservableObject
             return;
         }
 
+        LocalDirectoryLabel = status.Value.LocalDirectory;
         IsLoggedIn = status.Value.LoggedIn;
-        CloudStatusText = IsLoggedIn ? "Conectado ao GitHub" : "Não conectado";
-        if (string.IsNullOrEmpty(LocalBackupPath))
-            LocalBackupPath = status.Value.DefaultLocalBackupPath;
+        if (!IsLoggedIn)
+        {
+            Avatar = null;
+            CloudStatusText = "Estado atual: não conectado";
+            CloudSubtitle = status.Value.LoginAvailable
+                ? "Entre para habilitar o backup na nuvem"
+                : "O login do GitHub não está configurado neste build";
+            return;
+        }
 
-        GistIdText = status.Value.GistId ?? "Nenhum Gist criado ainda";
+        CloudStatusText = status.Value.Login is { Length: > 0 } login ? $"Conectado como @{login}" : "Conectado ao GitHub";
+        CloudSubtitle = "Os backups são enviados a um Gist privado da sua conta";
+        PendingAccount = LoadAccountAsync(cancellationToken);
     }
 
-    private async Task LoadAfterRestoreAsync(CancellationToken cancellationToken)
+    private async Task LoadAccountAsync(CancellationToken cancellationToken)
     {
-        var reloaded = await _settings.LoadAsync(cancellationToken);
-        if (reloaded.IsSuccess && reloaded.Value is not null)
-            ApplyToFields(reloaded.Value);
-    }
+        var account = await _cloud.GetAccountAsync(cancellationToken);
+        if (!IsLoggedIn || !account.IsSuccess || account.Value is null)
+            return;
 
-    private static string DescribeRestore(OperationResult<RestoreOutcome> result)
-    {
-        if (!result.IsSuccess || result.Value is null)
-            return result.Message ?? "Falha na restauração.";
-
-        return $"Restaurado: {result.Value.ProfileCount} perfil(is). Snapshot de segurança em {result.Value.SnapshotPath}.";
+        CloudStatusText = $"Conectado como {account.Value.DisplayName} (@{account.Value.Login})";
+        if (account.Value.Avatar is { Length: > 0 } bytes)
+        {
+            try
+            {
+                using var stream = new MemoryStream(bytes);
+                Avatar = new Bitmap(stream);
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                Avatar = null; // a foto é só enfeite
+            }
+        }
     }
 
     private static bool TryParseInt(string raw, out int value) =>

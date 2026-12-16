@@ -9,11 +9,12 @@ namespace WinProvision.Composition;
 /// Ponte entre o backup em nuvem e os provedores para a GUI (BLOCO-36). Espelha <c>CliPackageBackupSource</c>: a raiz de
 /// composição é a única que conhece o orquestrador e o módulo de backup ao mesmo tempo.
 /// </summary>
-internal sealed class GuiPackageBackupSource(MultiProviderOrchestrator packages) : IBackupPackageSource
+internal sealed class GuiPackageBackupSource(MultiProviderOrchestrator packages, Func<PackageBundle, PackageBundle>? decorate) : IBackupPackageSource
 {
     public async Task<OperationResult<PackageBundle>> SnapshotPackagesAsync(CancellationToken cancellationToken)
     {
         var snapshot = await packages.SnapshotBundleAsync(null, cancellationToken).ConfigureAwait(false);
-        return OperationResults.Ok(new PackageBundle(snapshot.Items));
+        var bundle = new PackageBundle(snapshot.Items);
+        return OperationResults.Ok(decorate?.Invoke(bundle) ?? bundle);
     }
 }

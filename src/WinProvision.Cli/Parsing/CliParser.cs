@@ -72,7 +72,7 @@ public static class CliParser
         ["logs"] = ["source", "level", "lines", "json"],
         ["schedule"] = ["interval", "background", "json"],
         ["self-update"] = ["check", "apply", "json"],
-        ["backup"] = ["file", "pat", "json"],
+        ["backup"] = ["name", "json"],
         ["lan"] = ["to", "from", "out", "dir", "port", "pin", "json"],
     };
 
@@ -84,7 +84,7 @@ public static class CliParser
     private static readonly string[] PhaseValues = ["setup-complete", "first-logon", "interactive"];
     private static readonly string[] BootstrapTargets = ["all", "winget", "msstore", "choco", "tools"];
     private static readonly string[] SourceActions = ["list", "add", "remove", "reset"];
-    private static readonly string[] LocalBackupActions = ["push", "pull", "list", "status"];
+    private static readonly string[] LocalBackupActions = ["push", "list", "status"];
     private static readonly string[] GistBackupActions = ["login", "logout", "push", "pull", "list", "status"];
 
     public static CliArguments Parse(IReadOnlyList<string> args)
@@ -298,11 +298,8 @@ public static class CliParser
                 throw new CliUsageException($"ação '{action}' indisponível para 'backup {target}'. Use {string.Join(", ", actions)}.");
 
             subcommand = $"{target} {action}";
-            if (options.ContainsKey("pat") && subcommand != "gist login")
-                throw new CliUsageException("--pat só se aplica a 'backup gist login'.");
-
-            if (options.ContainsKey("file") && target != "local")
-                throw new CliUsageException("--file só se aplica a 'backup local'.");
+            if (options.ContainsKey("name") && subcommand != "gist pull")
+                throw new CliUsageException("--name só se aplica a 'backup gist pull'.");
 
             if (rest.Count > 0)
                 throw new CliUsageException($"argumentos inesperados para 'backup {subcommand}': {string.Join(' ', rest)}.");

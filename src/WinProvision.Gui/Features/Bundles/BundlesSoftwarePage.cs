@@ -195,6 +195,12 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
             return;
         }
 
+        await OpenContentAsync(bytes);
+    }
+
+    /// <summary>Abre uma coleção já lida (arquivo ou backup da nuvem), com o relatório de segurança.</summary>
+    public async Task OpenContentAsync(ReadOnlyMemory<byte> bytes)
+    {
         if (!await ConfirmDiscardAsync())
             return;
 

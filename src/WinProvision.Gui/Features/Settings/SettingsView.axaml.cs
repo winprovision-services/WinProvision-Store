@@ -1,10 +1,7 @@
 // Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License.
 // Pilha de navegação de SettingsBasePage. Ver THIRD-PARTY-NOTICES.md (BLOCO-44).
-using System.Diagnostics;
-using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
 using WinProvision.Gui.Features.Settings.Pages;
 using WinProvision.Gui.Shared.Controls.Settings;
@@ -27,7 +24,6 @@ public partial class SettingsView : UserControl
         Frame.PageTransition = new PageSlide(TimeSpan.FromMilliseconds(150), PageSlide.SlideAxis.Horizontal);
         AddHandler(SettingsPageButton.NavigateEvent, OnNavigate);
         BackButton.Click += (_, _) => GoBack();
-        RestartButton.Click += (_, _) => Restart();
         DataContextChanged += (_, _) =>
         {
             foreach (var page in _pages.Values)
@@ -117,13 +113,4 @@ public partial class SettingsView : UserControl
         "Experimental" => "Configurações experimentais",
         _ => "Configurações do WinProvision Store",
     };
-
-    private static void Restart()
-    {
-        if (Environment.ProcessPath is not { } path)
-            return;
-
-        Process.Start(new ProcessStartInfo(path) { UseShellExecute = false })?.Dispose();
-        (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
-    }
 }

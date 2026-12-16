@@ -1,30 +1,20 @@
+// Porte adaptado de UniGetUI (GitHubCloudBackupService) — Copyright (c) 2025 Martí Climent — MIT License.
+// Ver THIRD-PARTY-NOTICES.md.
 using System.Text;
-using System.Text.Json;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Settings;
 using WinProvision.Engine.Base.Bundles;
 
 namespace WinProvision.Platform.CloudBackup;
 
-/// <summary>Onde o módulo guarda seus arquivos locais.</summary>
-/// <param name="SnapshotDirectory">Snapshots de segurança com rotação (<see cref="LocalBackupManager"/>).</param>
-/// <param name="ProfilesDirectory">Perfis de provisionamento (<c>profile-*.json</c>) incluídos no backup.</param>
-/// <param name="RestoreDirectory">Destino do <c>packages.ubundle</c> restaurado; a instalação segue por <c>winprovision import</c>.</param>
-/// <param name="DefaultLocalBackupPath">Caminho padrão do backup local quando <c>--file</c> não é informado.</param>
-public sealed record CloudBackupLocations(
-    string SnapshotDirectory,
-    string ProfilesDirectory,
-    string RestoreDirectory,
-    string DefaultLocalBackupPath);
+/// <param name="LoggedIn">Há um token salvo neste computador.</param>
+/// <param name="LoginAvailable">O build tem as credenciais do OAuth App.</param>
+public sealed record CloudBackupStatus(bool LoggedIn, bool LoginAvailable, string? Login, string LocalDirectory);
 
-/// <summary>Resultado de uma restauração: onde ficou o pacote de programas e qual snapshot de segurança foi criado.</summary>
-public sealed record RestoreOutcome(string PackagesBundlePath, int ProfileCount, string SnapshotPath);
+public sealed record GitHubAccount(string Login, string DisplayName, byte[]? Avatar);
 
-/// <summary>Estado local do backup em nuvem (sem consultar a rede).</summary>
-public sealed record CloudBackupStatus(bool LoggedIn, string? GistId, string DefaultLocalBackupPath);
-
-/// <summary>Arquivo de um Gist de backup.</summary>
-public sealed record GistFileInfo(string Name, long SizeBytes);
+/// <summary>Backup de um computador dentro do Gist.</summary>
+public sealed record CloudBackupEntry(string Key, long SizeBytes);
 
 /// <summary>Fonte do inventário de pacotes. Implementada pela raiz de composição, que é a única que conhece os provedores.</summary>
 public interface IBackupPackageSource
@@ -32,57 +22,60 @@ public interface IBackupPackageSource
     Task<OperationResult<PackageBundle>> SnapshotPackagesAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>Operações do backup em nuvem e local, expostas à CLI e ao agendador.</summary>
+/// <summary>Login no GitHub e backup da lista de pacotes (nuvem e local), como no UniGetUI.</summary>
 public interface ICloudBackupService
 {
     Task<OperationResult<CloudBackupStatus>> StatusAsync(CancellationToken cancellationToken);
 
-    Task<OperationResult> LoginWithDeviceAsync(Action<DeviceAuthorizationPrompt> onPrompt, CancellationToken cancellationToken);
-
-    Task<OperationResult> LoginWithTokenAsync(string token, CancellationToken cancellationToken);
+    Task<OperationResult> LoginAsync(Action<Uri> openBrowser, CancellationToken cancellationToken);
 
     Task<OperationResult> LogoutAsync(CancellationToken cancellationToken);
 
-    Task<OperationResult<string>> GistPushAsync(CancellationToken cancellationToken);
+    Task<OperationResult<GitHubAccount>> GetAccountAsync(CancellationToken cancellationToken);
 
-    Task<OperationResult<RestoreOutcome>> GistPullAsync(CancellationToken cancellationToken);
+    Task<OperationResult<string>> CloudBackupAsync(CancellationToken cancellationToken);
 
-    Task<OperationResult<IReadOnlyList<GistFileInfo>>> GistListAsync(CancellationToken cancellationToken);
+    Task<OperationResult<IReadOnlyList<CloudBackupEntry>>> ListCloudBackupsAsync(CancellationToken cancellationToken);
 
-    Task<OperationResult<string>> LocalPushAsync(string path, CancellationToken cancellationToken);
+    /// <summary>Conteúdo <c>.ubundle</c> de um backup da nuvem; quem chama decide o que instalar.</summary>
+    Task<OperationResult<string>> GetCloudBackupAsync(string key, CancellationToken cancellationToken);
 
-    Task<OperationResult<RestoreOutcome>> LocalPullAsync(string path, CancellationToken cancellationToken);
+    Task<OperationResult<string>> LocalBackupAsync(CancellationToken cancellationToken);
 
-    Task<OperationResult<IReadOnlyList<SnapshotInfo>>> LocalListAsync(CancellationToken cancellationToken);
+    Task<OperationResult<IReadOnlyList<LocalBackupInfo>>> ListLocalBackupsAsync(CancellationToken cancellationToken);
+
+    /// <summary>Faz os backups que o usuário ativou (nuvem, local ou ambos).</summary>
+    Task<OperationResult> RunAutomaticAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>
-/// Backup de configurações, perfis e lista de pacotes para um Gist privado do GitHub ou para um arquivo local.
-/// O token do GitHub fica só no <see cref="ISecureSettingsStore"/> (DPAPI) e nunca entra no pacote. Antes de qualquer
-/// restauração, o estado atual é gravado em um snapshot local com rotação; se a aplicação falhar, o snapshot é reaplicado.
+/// O backup é só a lista de pacotes em formato <c>.ubundle</c>. Na nuvem, um Gist privado guarda um arquivo por
+/// computador e usuário. O token fica apenas no <see cref="ISecureSettingsStore"/> (DPAPI).
 /// </summary>
 public sealed class CloudBackupService(
     ISettingsStore settings,
     ISecureSettingsStore secrets,
     IBackupPackageSource packages,
-    GitHubGistClient gists,
-    GitHubDeviceAuthClient deviceAuth,
-    LocalBackupManager snapshots,
-    CloudBackupLocations locations,
-    string appVersion,
-    Func<DateTimeOffset>? clock = null) : ICloudBackupService
+    GitHubApiClient api,
+    GitHubOAuthLogin oauth,
+    string defaultLocalDirectory,
+    string? deviceName = null,
+    Func<DateTime>? clock = null) : ICloudBackupService
 {
-    /// <summary>Nome do segredo com o token do GitHub (no DPAPI).</summary>
     public const string TokenSecretName = "github.token";
+    public const string LoginSecretName = "github.login";
 
-    /// <summary>Limite por arquivo enviado ao Gist: a API não devolve conteúdo acima de 1 MB.</summary>
-    public const int MaxGistFileBytes = 900 * 1024;
+    private const string GistDescriptionKey = "@[WINPROVISION_BACKUP_V1]";
+    private const string GistDescription = "WinProvision package backups - DO NOT RENAME OR MODIFY " + GistDescriptionKey;
+    private const string PackagesKey = "@[PACKAGES]";
+    private const string ReadMeFile = "- WinProvision Package Backups";
+    private const string ReadMe = "Este Gist guarda os backups de pacotes do WinProvision Store.\n"
+        + "NÃO altere os arquivos nem a descrição.\n";
 
-    public const int MaxProfileBytes = 256 * 1024;
-    public const int MaxLocalBackupBytes = 16 * 1024 * 1024;
-    private const string GistDescription = "WinProvision - backup de configurações e pacotes";
+    /// <summary>A API não devolve o conteúdo de arquivos de Gist acima de 1 MB.</summary>
+    private const int MaxGistFileBytes = 900 * 1024;
 
-    private DateTimeOffset Now() => clock?.Invoke() ?? DateTimeOffset.UtcNow;
+    private readonly string _deviceKey = (deviceName ?? Environment.MachineName + "\\" + Environment.UserName).Replace(" ", string.Empty);
 
     public async Task<OperationResult<CloudBackupStatus>> StatusAsync(CancellationToken cancellationToken)
     {
@@ -90,235 +83,202 @@ public sealed class CloudBackupService(
         if (!token.IsSuccess)
             return OperationResults.Fail<CloudBackupStatus>(token.ErrorCode, token.Message ?? "segredos indisponíveis.");
 
-        var loaded = await LoadSettingsAsync(cancellationToken).ConfigureAwait(false);
-        if (!loaded.IsSuccess || loaded.Value is null)
-            return OperationResults.Fail<CloudBackupStatus>(loaded.ErrorCode, loaded.Message ?? "configurações indisponíveis.");
-
+        var login = await secrets.GetSecretAsync(LoginSecretName, cancellationToken).ConfigureAwait(false);
+        var preferences = await PreferencesAsync(cancellationToken).ConfigureAwait(false);
         return OperationResults.Ok(new CloudBackupStatus(
-            !string.IsNullOrEmpty(token.Value), loaded.Value.CloudBackup.GistId, locations.DefaultLocalBackupPath));
+            !string.IsNullOrEmpty(token.Value), oauth.IsConfigured, login.Value, LocalDirectory(preferences)));
     }
 
-    public async Task<OperationResult> LoginWithDeviceAsync(Action<DeviceAuthorizationPrompt> onPrompt, CancellationToken cancellationToken)
+    public async Task<OperationResult> LoginAsync(Action<Uri> openBrowser, CancellationToken cancellationToken)
     {
-        var token = await deviceAuth.RunAsync(onPrompt, cancellationToken).ConfigureAwait(false);
+        var token = await oauth.RunAsync(openBrowser, cancellationToken).ConfigureAwait(false);
         if (!token.IsSuccess || token.Value is null)
             return OperationResult.Fail(token.ErrorCode, token.Message ?? "falha no login do GitHub.");
 
-        return await SaveTokenAsync(token.Value, cancellationToken).ConfigureAwait(false);
-    }
+        var user = await api.GetUserAsync(token.Value, cancellationToken).ConfigureAwait(false);
+        if (!user.IsSuccess || user.Value?.Login is not { Length: > 0 } login)
+            return OperationResult.Fail(user.ErrorCode, user.Message ?? "o GitHub não informou a conta.");
 
-    public Task<OperationResult> LoginWithTokenAsync(string token, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrWhiteSpace(token))
-            return Task.FromResult(OperationResult.Fail(OperationErrorCode.InvalidArgument, "o token informado está vazio."));
+        var stored = await secrets.SetSecretAsync(TokenSecretName, token.Value, cancellationToken).ConfigureAwait(false);
+        if (!stored.IsSuccess)
+            return stored;
 
-        return SaveTokenAsync(token.Trim(), cancellationToken);
+        await secrets.SetSecretAsync(LoginSecretName, login, cancellationToken).ConfigureAwait(false);
+        return OperationResult.Ok($"login concluído na conta '{login}'.");
     }
 
     public async Task<OperationResult> LogoutAsync(CancellationToken cancellationToken)
     {
+        await secrets.RemoveSecretAsync(LoginSecretName, cancellationToken).ConfigureAwait(false);
         var removed = await secrets.RemoveSecretAsync(TokenSecretName, cancellationToken).ConfigureAwait(false);
         return removed.IsSuccess
             ? OperationResult.Ok("login removido deste computador; o Gist de backup não foi apagado.")
             : removed;
     }
 
-    public async Task<OperationResult<string>> GistPushAsync(CancellationToken cancellationToken)
+    public async Task<OperationResult<GitHubAccount>> GetAccountAsync(CancellationToken cancellationToken)
     {
         var token = await RequireTokenAsync(cancellationToken).ConfigureAwait(false);
-        if (!token.IsSuccess || token.Value is null)
-            return OperationResults.Fail<string>(token.ErrorCode, token.Message ?? "login indisponível.");
+        if (!token.IsSuccess)
+            return OperationResults.Fail<GitHubAccount>(token.ErrorCode, token.Message!);
 
-        var payload = await BuildPayloadAsync(cancellationToken).ConfigureAwait(false);
-        if (!payload.IsSuccess || payload.Value is null)
-            return OperationResults.Fail<string>(payload.ErrorCode, payload.Message ?? "não foi possível montar o backup.");
+        var user = await api.GetUserAsync(token.Value!, cancellationToken).ConfigureAwait(false);
+        if (!user.IsSuccess || user.Value?.Login is not { Length: > 0 } login)
+            return OperationResults.Fail<GitHubAccount>(user.ErrorCode, user.Message ?? "o GitHub não informou a conta.");
 
-        foreach (var (name, content) in payload.Value)
+        var avatar = user.Value.AvatarUrl is { } url ? await api.GetAvatarAsync(url, cancellationToken).ConfigureAwait(false) : null;
+        var name = string.IsNullOrWhiteSpace(user.Value.Name) ? login : user.Value.Name;
+        return OperationResults.Ok(new GitHubAccount(login, name, avatar));
+    }
+
+    public async Task<OperationResult<string>> CloudBackupAsync(CancellationToken cancellationToken)
+    {
+        var token = await RequireTokenAsync(cancellationToken).ConfigureAwait(false);
+        if (!token.IsSuccess)
+            return token;
+
+        var bundle = await BundleAsync(cancellationToken).ConfigureAwait(false);
+        if (!bundle.IsSuccess)
+            return bundle;
+
+        if (Encoding.UTF8.GetByteCount(bundle.Value!) > MaxGistFileBytes)
+            return OperationResults.Fail<string>(OperationErrorCode.InvalidArgument,
+                $"a lista de pacotes passa de {MaxGistFileBytes / 1024} KB, o limite do Gist.");
+
+        var found = await FindGistAsync(token.Value!, cancellationToken).ConfigureAwait(false);
+        if (!found.IsSuccess)
+            return OperationResults.Fail<string>(found.ErrorCode, found.Message!);
+
+        var gistId = found.Value?.Id;
+        if (gistId is null)
         {
-            if (Encoding.UTF8.GetByteCount(content) > MaxGistFileBytes)
-                return OperationResults.Fail<string>(OperationErrorCode.InvalidArgument,
-                    $"o arquivo '{name}' excede o limite de {MaxGistFileBytes / 1024} KB do Gist.");
-        }
-
-        var loaded = await LoadSettingsAsync(cancellationToken).ConfigureAwait(false);
-        if (!loaded.IsSuccess || loaded.Value is null)
-            return OperationResults.Fail<string>(loaded.ErrorCode, loaded.Message ?? "configurações indisponíveis.");
-
-        var gistId = loaded.Value.CloudBackup.GistId;
-        GistDto? existing = null;
-        if (gistId is not null)
-        {
-            var fetched = await gists.GetAsync(token.Value, gistId, cancellationToken).ConfigureAwait(false);
-            if (!fetched.IsSuccess)
-                return OperationResults.Fail<string>(fetched.ErrorCode, fetched.Message ?? "falha ao consultar o Gist.");
-
-            existing = fetched.Value; // nulo quando o Gist foi apagado: cria um novo abaixo
-        }
-
-        string savedId;
-        if (existing is null)
-        {
-            var created = await gists.CreateAsync(token.Value,
-                new GistWriteRequest(GistDescription, Public: false, ToGistFiles(payload.Value, stale: [])), cancellationToken).ConfigureAwait(false);
+            var created = await api.CreateGistAsync(token.Value!,
+                new GistWriteRequest(GistDescription, false, new() { [ReadMeFile] = new(ReadMe) }), cancellationToken).ConfigureAwait(false);
             if (!created.IsSuccess || created.Value?.Id is not { Length: > 0 } createdId)
                 return OperationResults.Fail<string>(created.ErrorCode, created.Message ?? "falha ao criar o Gist de backup.");
 
-            savedId = createdId;
-        }
-        else
-        {
-            // Arquivos gerenciados que sumiram do backup (ex.: perfil apagado) são removidos do Gist; os alheios ficam.
-            var stale = new List<string>();
-            if (existing.Files is not null)
-            {
-                foreach (var name in existing.Files.Keys)
-                {
-                    if (CloudBackupPayload.IsOwnedFile(name) && !payload.Value.ContainsKey(name))
-                        stale.Add(name);
-                }
-            }
-
-            var updated = await gists.UpdateAsync(token.Value, gistId!,
-                new GistWriteRequest(GistDescription, Public: null, ToGistFiles(payload.Value, stale)), cancellationToken).ConfigureAwait(false);
-            if (!updated.IsSuccess)
-                return OperationResults.Fail<string>(updated.ErrorCode, updated.Message ?? "falha ao atualizar o Gist de backup.");
-
-            savedId = gistId!;
+            gistId = createdId;
         }
 
-        if (loaded.Value.CloudBackup.GistId != savedId)
-        {
-            var saved = await settings.SaveAsync(loaded.Value with { CloudBackup = new CloudBackupSettings { GistId = savedId } }, cancellationToken)
-                .ConfigureAwait(false);
-            if (!saved.IsSuccess)
-                return OperationResults.Fail<string>(saved.ErrorCode, saved.Message ?? "backup enviado, mas o identificador do Gist não foi gravado.");
-        }
-
-        return OperationResults.Ok(savedId, "backup enviado ao Gist privado.");
+        var key = $"{PackagesKey} {_deviceKey}";
+        var updated = await api.EditGistAsync(token.Value!, gistId,
+            new GistWriteRequest(GistDescription, null, new() { [key] = new(bundle.Value!) }), cancellationToken).ConfigureAwait(false);
+        return updated.IsSuccess
+            ? OperationResults.Ok(_deviceKey, "backup enviado ao Gist privado.")
+            : OperationResults.Fail<string>(updated.ErrorCode, updated.Message!);
     }
 
-    public async Task<OperationResult<RestoreOutcome>> GistPullAsync(CancellationToken cancellationToken)
+    public async Task<OperationResult<IReadOnlyList<CloudBackupEntry>>> ListCloudBackupsAsync(CancellationToken cancellationToken)
     {
         var token = await RequireTokenAsync(cancellationToken).ConfigureAwait(false);
-        if (!token.IsSuccess || token.Value is null)
-            return OperationResults.Fail<RestoreOutcome>(token.ErrorCode, token.Message ?? "login indisponível.");
+        if (!token.IsSuccess)
+            return OperationResults.Fail<IReadOnlyList<CloudBackupEntry>>(token.ErrorCode, token.Message!);
 
-        var loaded = await LoadSettingsAsync(cancellationToken).ConfigureAwait(false);
-        if (!loaded.IsSuccess || loaded.Value is null)
-            return OperationResults.Fail<RestoreOutcome>(loaded.ErrorCode, loaded.Message ?? "configurações indisponíveis.");
+        var found = await FindGistAsync(token.Value!, cancellationToken).ConfigureAwait(false);
+        if (!found.IsSuccess)
+            return OperationResults.Fail<IReadOnlyList<CloudBackupEntry>>(found.ErrorCode, found.Message!);
 
-        if (loaded.Value.CloudBackup.GistId is not { Length: > 0 } gistId)
-            return OperationResults.Fail<RestoreOutcome>(OperationErrorCode.InvalidArgument,
-                "nenhum Gist de backup configurado: execute 'backup gist push' antes.");
-
-        var fetched = await gists.GetAsync(token.Value, gistId, cancellationToken).ConfigureAwait(false);
-        if (!fetched.IsSuccess)
-            return OperationResults.Fail<RestoreOutcome>(fetched.ErrorCode, fetched.Message ?? "falha ao consultar o Gist.");
-        if (fetched.Value?.Files is null)
-            return OperationResults.Fail<RestoreOutcome>(OperationErrorCode.CatalogError, "Gist de backup não encontrado.");
-
-        var files = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (name, file) in fetched.Value.Files)
-        {
-            if (file.Truncated || file.Content is null)
-                return OperationResults.Fail<RestoreOutcome>(OperationErrorCode.CatalogError,
-                    $"o arquivo '{name}' do Gist é grande demais para restaurar.");
-
-            files[name] = file.Content;
-        }
-
-        return await RestoreAsync(files, cancellationToken).ConfigureAwait(false);
-    }
-
-    public async Task<OperationResult<IReadOnlyList<GistFileInfo>>> GistListAsync(CancellationToken cancellationToken)
-    {
-        var token = await RequireTokenAsync(cancellationToken).ConfigureAwait(false);
-        if (!token.IsSuccess || token.Value is null)
-            return OperationResults.Fail<IReadOnlyList<GistFileInfo>>(token.ErrorCode, token.Message ?? "login indisponível.");
-
-        var loaded = await LoadSettingsAsync(cancellationToken).ConfigureAwait(false);
-        if (!loaded.IsSuccess || loaded.Value is null)
-            return OperationResults.Fail<IReadOnlyList<GistFileInfo>>(loaded.ErrorCode, loaded.Message ?? "configurações indisponíveis.");
-
-        if (loaded.Value.CloudBackup.GistId is not { Length: > 0 } gistId)
-            return OperationResults.Ok<IReadOnlyList<GistFileInfo>>([]);
-
-        var fetched = await gists.GetAsync(token.Value, gistId, cancellationToken).ConfigureAwait(false);
-        if (!fetched.IsSuccess)
-            return OperationResults.Fail<IReadOnlyList<GistFileInfo>>(fetched.ErrorCode, fetched.Message ?? "falha ao consultar o Gist.");
-
-        var remoteFiles = fetched.Value?.Files ?? new Dictionary<string, GistFileDto>(StringComparer.Ordinal);
-        IReadOnlyList<GistFileInfo> listed = remoteFiles
-            .Select(entry => new GistFileInfo(entry.Key, entry.Value.Size))
-            .OrderBy(info => info.Name, StringComparer.Ordinal)
+        IReadOnlyList<CloudBackupEntry> entries = (found.Value?.Files ?? [])
+            .Where(file => file.Key.StartsWith(PackagesKey, StringComparison.Ordinal))
+            .Select(file => new CloudBackupEntry(file.Key[PackagesKey.Length..].Trim(), file.Value.Size))
+            .OrderBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        return OperationResults.Ok(listed);
+        return OperationResults.Ok(entries);
     }
 
-    public async Task<OperationResult<string>> LocalPushAsync(string path, CancellationToken cancellationToken)
+    public async Task<OperationResult<string>> GetCloudBackupAsync(string key, CancellationToken cancellationToken)
     {
-        if (!TryFullPath(path, out var fullPath))
-            return OperationResults.Fail<string>(OperationErrorCode.InvalidArgument, "caminho de backup inválido.");
+        var token = await RequireTokenAsync(cancellationToken).ConfigureAwait(false);
+        if (!token.IsSuccess)
+            return token;
 
-        var payload = await BuildPayloadAsync(cancellationToken).ConfigureAwait(false);
-        if (!payload.IsSuccess || payload.Value is null)
-            return OperationResults.Fail<string>(payload.ErrorCode, payload.Message ?? "não foi possível montar o backup.");
+        var found = await FindGistAsync(token.Value!, cancellationToken).ConfigureAwait(false);
+        if (!found.IsSuccess)
+            return OperationResults.Fail<string>(found.ErrorCode, found.Message!);
 
+        if (found.Value?.Id is not { Length: > 0 } gistId)
+            return OperationResults.Fail<string>(OperationErrorCode.CatalogError, "nenhum backup encontrado nesta conta.");
+
+        var full = await api.GetGistAsync(token.Value!, gistId, cancellationToken).ConfigureAwait(false);
+        if (!full.IsSuccess)
+            return OperationResults.Fail<string>(full.ErrorCode, full.Message!);
+
+        if (full.Value?.Files?.GetValueOrDefault($"{PackagesKey} {key}") is not { Content: { } content, Truncated: false })
+            return OperationResults.Fail<string>(OperationErrorCode.CatalogError, $"backup '{key}' não encontrado ou grande demais.");
+
+        return PackageBundleCodec.Parse(Encoding.UTF8.GetBytes(content)).IsSuccess
+            ? OperationResults.Ok(content)
+            : OperationResults.Fail<string>(OperationErrorCode.CatalogError, $"o backup '{key}' não é uma coleção de pacotes válida.");
+    }
+
+    public async Task<OperationResult<string>> LocalBackupAsync(CancellationToken cancellationToken)
+    {
+        var bundle = await BundleAsync(cancellationToken).ConfigureAwait(false);
+        if (!bundle.IsSuccess)
+            return bundle;
+
+        var preferences = await PreferencesAsync(cancellationToken).ConfigureAwait(false);
+        var directory = LocalDirectory(preferences);
+        var fileName = string.IsNullOrWhiteSpace(preferences.LocalFileName) ? LocalBackupManager.DefaultFileName() : preferences.LocalFileName;
         try
         {
-            await LocalBackupManager.WriteAtomicAsync(fullPath, new LocalBackupDocument(CloudBackupPayload.SchemaVersion, payload.Value), cancellationToken)
-                .ConfigureAwait(false);
+            var path = await LocalBackupManager.SaveAsync(directory, fileName, preferences.Timestamping, bundle.Value!,
+                clock?.Invoke() ?? DateTime.Now, cancellationToken).ConfigureAwait(false);
+            if (preferences.Timestamping)
+                LocalBackupManager.ApplyRetention(directory, fileName, preferences.MaxLocalBackups);
+
+            return OperationResults.Ok(path, $"backup local gravado em {path}.");
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             return OperationResults.Fail<string>(OperationErrorCode.Unknown, $"não foi possível gravar o backup: {ex.Message}");
         }
-
-        return OperationResults.Ok(fullPath, $"backup local gravado em {fullPath}.");
     }
 
-    public async Task<OperationResult<RestoreOutcome>> LocalPullAsync(string path, CancellationToken cancellationToken)
+    public async Task<OperationResult<IReadOnlyList<LocalBackupInfo>>> ListLocalBackupsAsync(CancellationToken cancellationToken)
     {
-        if (!TryFullPath(path, out var fullPath) || !File.Exists(fullPath))
-            return OperationResults.Fail<RestoreOutcome>(OperationErrorCode.InvalidArgument, "arquivo de backup local não encontrado.");
+        var preferences = await PreferencesAsync(cancellationToken).ConfigureAwait(false);
+        return OperationResults.Ok(LocalBackupManager.List(LocalDirectory(preferences)));
+    }
 
-        if (new FileInfo(fullPath).Length > MaxLocalBackupBytes)
-            return OperationResults.Fail<RestoreOutcome>(OperationErrorCode.InvalidArgument, "arquivo de backup maior que o limite.");
+    public async Task<OperationResult> RunAutomaticAsync(CancellationToken cancellationToken)
+    {
+        var preferences = await PreferencesAsync(cancellationToken).ConfigureAwait(false);
+        var done = new List<string>();
+        OperationResult? failure = null;
 
-        LocalBackupDocument? document;
-        try
+        if (preferences.LocalEnabled)
         {
-            var bytes = await File.ReadAllBytesAsync(fullPath, cancellationToken).ConfigureAwait(false);
-            document = JsonSerializer.Deserialize(bytes, CloudBackupJsonContext.Default.LocalBackupDocument);
+            var local = await LocalBackupAsync(cancellationToken).ConfigureAwait(false);
+            if (local.IsSuccess)
+                done.Add("local");
+            else
+                failure = OperationResult.Fail(local.ErrorCode, local.Message ?? "falha no backup local.");
         }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+
+        if (preferences.CloudEnabled)
         {
-            return OperationResults.Fail<RestoreOutcome>(OperationErrorCode.CatalogError, "arquivo de backup inválido.");
+            var token = await secrets.GetSecretAsync(TokenSecretName, cancellationToken).ConfigureAwait(false);
+            if (!string.IsNullOrEmpty(token.Value))
+            {
+                var cloud = await CloudBackupAsync(cancellationToken).ConfigureAwait(false);
+                if (cloud.IsSuccess)
+                    done.Add("nuvem");
+                else
+                    failure = OperationResult.Fail(cloud.ErrorCode, cloud.Message ?? "falha no backup em nuvem.");
+            }
         }
 
-        if (document is null || document.Files is null)
-            return OperationResults.Fail<RestoreOutcome>(OperationErrorCode.CatalogError, "arquivo de backup inválido.");
-
-        return await RestoreAsync(document.Files, cancellationToken).ConfigureAwait(false);
+        return failure ?? OperationResult.Ok(done.Count == 0 ? "nenhum backup automático a fazer." : $"backup feito: {string.Join(" e ", done)}.");
     }
 
-    public Task<OperationResult<IReadOnlyList<SnapshotInfo>>> LocalListAsync(CancellationToken cancellationToken)
+    private string LocalDirectory(CloudBackupSettings preferences) =>
+        string.IsNullOrWhiteSpace(preferences.LocalDirectory) ? defaultLocalDirectory : preferences.LocalDirectory;
+
+    private async Task<CloudBackupSettings> PreferencesAsync(CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(OperationResults.Ok<IReadOnlyList<SnapshotInfo>>(snapshots.List()));
-    }
-
-    private async Task<OperationResult> SaveTokenAsync(string token, CancellationToken cancellationToken)
-    {
-        var account = await gists.GetLoginAsync(token, cancellationToken).ConfigureAwait(false);
-        if (!account.IsSuccess || account.Value is null)
-            return OperationResult.Fail(account.ErrorCode, account.Message ?? "o GitHub recusou o token.");
-
-        var stored = await secrets.SetSecretAsync(TokenSecretName, token, cancellationToken).ConfigureAwait(false);
-        if (!stored.IsSuccess)
-            return stored;
-
-        return OperationResult.Ok($"login concluído na conta '{account.Value}'.");
+        var loaded = await settings.LoadAsync(cancellationToken).ConfigureAwait(false);
+        return loaded.Value?.CloudBackup ?? new CloudBackupSettings();
     }
 
     private async Task<OperationResult<string>> RequireTokenAsync(CancellationToken cancellationToken)
@@ -328,180 +288,28 @@ public sealed class CloudBackupService(
             return OperationResults.Fail<string>(token.ErrorCode, token.Message ?? "segredos indisponíveis.");
 
         return string.IsNullOrEmpty(token.Value)
-            ? OperationResults.Fail<string>(OperationErrorCode.InvalidArgument, "nenhum login no GitHub: execute 'backup gist login'.")
+            ? OperationResults.Fail<string>(OperationErrorCode.InvalidArgument, "entre com o GitHub para usar o backup em nuvem.")
             : OperationResults.Ok(token.Value);
     }
 
-    private async Task<OperationResult<AppSettings>> LoadSettingsAsync(CancellationToken cancellationToken)
+    private async Task<OperationResult<string>> BundleAsync(CancellationToken cancellationToken)
     {
-        var loaded = await settings.LoadAsync(cancellationToken).ConfigureAwait(false);
-        return loaded.IsSuccess && loaded.Value is not null
-            ? OperationResults.Ok(loaded.Value)
-            : OperationResults.Fail<AppSettings>(loaded.ErrorCode, loaded.Message ?? "configurações indisponíveis.");
-    }
-
-    /// <summary>Monta o mapa de arquivos do backup atual. Preferências saem sem o identificador do Gist.</summary>
-    private async Task<OperationResult<Dictionary<string, string>>> BuildPayloadAsync(CancellationToken cancellationToken)
-    {
-        var loaded = await LoadSettingsAsync(cancellationToken).ConfigureAwait(false);
-        if (!loaded.IsSuccess || loaded.Value is null)
-            return OperationResults.Fail<Dictionary<string, string>>(loaded.ErrorCode, loaded.Message ?? "configurações indisponíveis.");
-
-        var portable = loaded.Value with { CloudBackup = new CloudBackupSettings() };
-        var files = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            [CloudBackupPayload.SettingsFile] = JsonSerializer.Serialize(portable, CloudBackupJsonContext.Default.AppSettings),
-        };
-
         var bundle = await packages.SnapshotPackagesAsync(cancellationToken).ConfigureAwait(false);
         if (!bundle.IsSuccess || bundle.Value is null)
-            return OperationResults.Fail<Dictionary<string, string>>(bundle.ErrorCode, bundle.Message ?? "inventário de pacotes indisponível.");
+            return OperationResults.Fail<string>(bundle.ErrorCode, bundle.Message ?? "inventário de pacotes indisponível.");
 
-        using (var buffer = new MemoryStream())
-        {
-            PackageBundleCodec.Write(buffer, bundle.Value, BundleFormat.UniGetUI);
-            files[CloudBackupPayload.PackagesFile] = Encoding.UTF8.GetString(buffer.ToArray());
-        }
-
-        foreach (var (name, content) in ReadProfiles())
-            files[CloudBackupPayload.ProfilePrefix + name + CloudBackupPayload.ProfileSuffix] = content;
-
-        var manifest = new BackupManifest(
-            CloudBackupPayload.SchemaVersion,
-            Now(),
-            appVersion,
-            files.ToDictionary(entry => entry.Key, entry => CloudBackupPayload.Sha256Hex(entry.Value), StringComparer.Ordinal));
-        files[CloudBackupPayload.ManifestFile] = JsonSerializer.Serialize(manifest, CloudBackupJsonContext.Default.BackupManifest);
-        return OperationResults.Ok(files);
+        using var buffer = new MemoryStream();
+        PackageBundleCodec.Write(buffer, bundle.Value, BundleFormat.UniGetUI);
+        return OperationResults.Ok(Encoding.UTF8.GetString(buffer.ToArray()));
     }
 
-    private IEnumerable<(string Name, string Content)> ReadProfiles()
+    /// <summary>O Gist é reconhecido pela marca na descrição. Conta sem backup resulta em <c>Ok(null)</c>.</summary>
+    private async Task<OperationResult<GistDto?>> FindGistAsync(string token, CancellationToken cancellationToken)
     {
-        if (!Directory.Exists(locations.ProfilesDirectory))
-            yield break;
-
-        foreach (var path in Directory.EnumerateFiles(locations.ProfilesDirectory, "*.json"))
-        {
-            var name = Path.GetFileNameWithoutExtension(path);
-            if (!CloudBackupPayload.IsValidProfileName(name) || new FileInfo(path).Length > MaxProfileBytes)
-                continue;
-
-            yield return (name, File.ReadAllText(path, Encoding.UTF8));
-        }
+        var listed = await api.ListGistsAsync(token, cancellationToken).ConfigureAwait(false);
+        return listed.IsSuccess
+            ? OperationResults.Ok(listed.Value!.FirstOrDefault(gist =>
+                gist.Description?.EndsWith(GistDescriptionKey, StringComparison.Ordinal) == true))
+            : OperationResults.Fail<GistDto?>(listed.ErrorCode, listed.Message!);
     }
-
-    /// <summary>
-    /// Restaura um backup verificado. Ordem: verificar tudo → snapshot do estado atual → aplicar. Se a aplicação falhar,
-    /// reaplica o snapshot, de modo que a máquina volta ao estado anterior.
-    /// </summary>
-    private async Task<OperationResult<RestoreOutcome>> RestoreAsync(IReadOnlyDictionary<string, string> files, CancellationToken cancellationToken)
-    {
-        var verified = CloudBackupPayload.Verify(files);
-        if (!verified.IsSuccess)
-            return OperationResults.Fail<RestoreOutcome>(verified.ErrorCode, verified.Message ?? "backup inválido.");
-
-        if (CloudBackupPayload.ParseSettings(files[CloudBackupPayload.SettingsFile]) is null)
-            return OperationResults.Fail<RestoreOutcome>(OperationErrorCode.CatalogError, "settings.json do backup é inválido.");
-
-        var current = await BuildPayloadAsync(cancellationToken).ConfigureAwait(false);
-        if (!current.IsSuccess || current.Value is null)
-            return OperationResults.Fail<RestoreOutcome>(current.ErrorCode,
-                $"snapshot de segurança indisponível; nada foi alterado. {current.Message}");
-
-        var currentSettings = await LoadSettingsAsync(cancellationToken).ConfigureAwait(false);
-        var gistId = currentSettings.Value?.CloudBackup.GistId;
-
-        string snapshotPath;
-        try
-        {
-            snapshotPath = await snapshots.CreateSnapshotAsync(new LocalBackupDocument(CloudBackupPayload.SchemaVersion, current.Value), Now(), cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return OperationResults.Fail<RestoreOutcome>(OperationErrorCode.Unknown,
-                $"não foi possível gravar o snapshot de segurança; nada foi alterado: {ex.Message}");
-        }
-
-        var applied = await ApplyAsync(files, gistId, cancellationToken).ConfigureAwait(false);
-        if (!applied.IsSuccess)
-        {
-            var rollback = await ApplyAsync(current.Value, gistId, cancellationToken).ConfigureAwait(false);
-            var tail = rollback.IsSuccess
-                ? "o estado anterior foi reaplicado a partir do snapshot."
-                : $"o rollback falhou; o snapshot está em {snapshotPath}.";
-            return OperationResults.Fail<RestoreOutcome>(applied.ErrorCode, $"{applied.Message} {tail}");
-        }
-
-        var profileCount = files.Keys.Count(name => CloudBackupPayload.TryGetProfileName(name, out _));
-        return OperationResults.Ok(new RestoreOutcome(
-            Path.Combine(locations.RestoreDirectory, CloudBackupPayload.PackagesFile), profileCount, snapshotPath));
-    }
-
-    /// <summary>Grava preferências (sem sobrescrever o Gist local), perfis e o pacote de programas.</summary>
-    private async Task<OperationResult> ApplyAsync(IReadOnlyDictionary<string, string> files, string? gistId, CancellationToken cancellationToken)
-    {
-        var parsed = CloudBackupPayload.ParseSettings(files[CloudBackupPayload.SettingsFile]);
-        if (parsed is null)
-            return OperationResult.Fail(OperationErrorCode.CatalogError, "settings.json inválido.");
-
-        var saved = await settings.SaveAsync(parsed with { CloudBackup = new CloudBackupSettings { GistId = gistId } }, cancellationToken)
-            .ConfigureAwait(false);
-        if (!saved.IsSuccess)
-            return saved;
-
-        try
-        {
-            foreach (var (name, content) in files)
-            {
-                if (!CloudBackupPayload.TryGetProfileName(name, out var profileName))
-                    continue;
-
-                await LocalBackupManager.WriteTextAtomicAsync(
-                    Path.Combine(locations.ProfilesDirectory, profileName + CloudBackupPayload.ProfileSuffix), content, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-
-            await LocalBackupManager.WriteTextAtomicAsync(
-                Path.Combine(locations.RestoreDirectory, CloudBackupPayload.PackagesFile),
-                files[CloudBackupPayload.PackagesFile], cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return OperationResult.Fail(OperationErrorCode.Unknown, $"falha ao gravar arquivos restaurados: {ex.Message}");
-        }
-
-        return OperationResult.Ok();
-    }
-
-    private static Dictionary<string, GistContentDto?> ToGistFiles(IReadOnlyDictionary<string, string> files, IEnumerable<string> stale)
-    {
-        var result = new Dictionary<string, GistContentDto?>(StringComparer.Ordinal);
-        foreach (var (name, content) in files)
-            result[name] = new GistContentDto(content);
-
-        // Valor nulo no PATCH remove o arquivo do Gist.
-        foreach (var name in stale)
-            result[name] = null;
-
-        return result;
-    }
-
-    private static bool TryFullPath(string path, out string fullPath)
-    {
-        fullPath = string.Empty;
-        if (string.IsNullOrWhiteSpace(path))
-            return false;
-
-        try
-        {
-            fullPath = Path.GetFullPath(path);
-            return true;
-        }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
-        {
-            return false;
-        }
-    }
-
 }

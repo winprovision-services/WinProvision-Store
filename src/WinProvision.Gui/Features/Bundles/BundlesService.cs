@@ -56,6 +56,20 @@ public sealed class BundlesService(MultiProviderOrchestrator orchestrator)
     public Task<OperationResult> DownloadInstallerAsync(PackageIdentity identity, string directory, CancellationToken cancellationToken) =>
         orchestrator.DownloadInstallerAsync(identity, directory, cancellationToken);
 
+    /// <summary>Inclui no backup as opções de instalação salvas de cada pacote, como no UniGetUI.</summary>
+    public static PackageBundle AttachSavedOptions(PackageBundle bundle)
+    {
+        ArgumentNullException.ThrowIfNull(bundle);
+        var entries = bundle.Entries.Select(entry =>
+        {
+            var row = new PackageRow(new PackageIdentity(entry.ProviderId, entry.PackageId, entry.Source),
+                entry.Name ?? entry.PackageId, entry.Version ?? "");
+            var options = ToJson(InstallOptionsStore.Load(row), []);
+            return options.Count == 0 ? entry : entry with { InstallationOptions = options.ToJsonString() };
+        }).ToList();
+        return new PackageBundle(entries) { Incompatible = bundle.Incompatible };
+    }
+
     /// <summary>Lê um arquivo sem alterar a coleção, com o relatório de segurança do que ele pede.</summary>
     public static OperationResult<PendingBundle> Read(ReadOnlyMemory<byte> utf8Json)
     {

@@ -1,93 +1,119 @@
+// Porte adaptado de UniGetUI (LocalBackupManager) — Copyright (c) 2025 Martí Climent — MIT License.
+// Ver THIRD-PARTY-NOTICES.md.
 using System.Globalization;
 using System.Text;
-using System.Text.Json;
 
 namespace WinProvision.Platform.CloudBackup;
 
-/// <summary>Informação de um snapshot local de segurança.</summary>
-public sealed record SnapshotInfo(string Name, string Path, DateTimeOffset CreatedAt, long SizeBytes);
+public sealed record LocalBackupInfo(string Name, string Path, DateTimeOffset CreatedAt, long SizeBytes);
 
-/// <summary>
-/// Snapshots locais de segurança com rotação. Antes de qualquer restauração, o estado atual é gravado aqui; mantém
-/// apenas os <see cref="MaxSnapshots"/> mais recentes para proteger o SSD.
-/// </summary>
-public sealed class LocalBackupManager(string snapshotDirectory)
+/// <summary>Arquivos <c>.ubundle</c> do backup local: nome, data no nome e limite de cópias.</summary>
+public static class LocalBackupManager
 {
-    public const int MaxSnapshots = 5;
-    public const string SnapshotPrefix = "snapshot-";
-    private const string SnapshotSuffix = ".json";
-    private const string TimestampFormat = "yyyyMMdd'T'HHmmssfff'Z'";
+    public const string Extension = ".ubundle";
+    private const string TimestampFormat = "yyyy-MM-dd HH-mm-ss";
+    private const int MaxSequence = 100;
 
-    /// <summary>Pasta onde os snapshots são guardados.</summary>
-    public string Directory { get; } = snapshotDirectory;
+    public static string DefaultFileName() => $"{Environment.MachineName} pacotes instalados";
 
-    /// <summary>Grava o documento como novo snapshot e remove os mais antigos além de <see cref="MaxSnapshots"/>.</summary>
-    public async Task<string> CreateSnapshotAsync(LocalBackupDocument document, DateTimeOffset now, CancellationToken cancellationToken)
+    /// <summary>
+    /// Sem data, há um único arquivo, substituído a cada backup. Com data, cada backup cria um arquivo novo e nunca
+    /// sobrescreve outro.
+    /// </summary>
+    public static async Task<string> SaveAsync(
+        string directory, string fileName, bool timestamping, string contents, DateTime now, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(document);
-        System.IO.Directory.CreateDirectory(Directory);
-
-        var name = SnapshotPrefix + now.UtcDateTime.ToString(TimestampFormat, CultureInfo.InvariantCulture) + SnapshotSuffix;
-        var path = Path.Combine(Directory, name);
-        await WriteAtomicAsync(path, document, cancellationToken).ConfigureAwait(false);
-
-        foreach (var stale in List().Skip(MaxSnapshots))
-            File.Delete(stale.Path);
-
-        return path;
-    }
-
-    /// <summary>Snapshots existentes, do mais recente para o mais antigo.</summary>
-    public IReadOnlyList<SnapshotInfo> List()
-    {
-        if (!System.IO.Directory.Exists(Directory))
-            return [];
-
-        return System.IO.Directory.EnumerateFiles(Directory, SnapshotPrefix + "*" + SnapshotSuffix)
-            .Select(path => new FileInfo(path))
-            .OrderByDescending(info => info.Name, StringComparer.Ordinal)
-            .Select(info => new SnapshotInfo(info.Name, info.FullName, info.LastWriteTimeUtc, info.Length))
-            .ToList();
-    }
-
-    /// <summary>Escrita atômica: arquivo temporário na mesma pasta e troca pelo destino.</summary>
-    public static async Task WriteAtomicAsync(string path, LocalBackupDocument document, CancellationToken cancellationToken)
-    {
-        var directory = Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(directory))
-            System.IO.Directory.CreateDirectory(directory);
-
-        var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
-        try
+        Directory.CreateDirectory(directory);
+        var bytes = Encoding.UTF8.GetBytes(contents);
+        if (!timestamping)
         {
-            var bytes = JsonSerializer.SerializeToUtf8Bytes(document, CloudBackupJsonContext.Default.LocalBackupDocument);
-            await File.WriteAllBytesAsync(temporary, bytes, cancellationToken).ConfigureAwait(false);
-            File.Move(temporary, path, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(temporary))
+            var path = Path.Combine(directory, fileName + Extension);
+            var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
+            try
+            {
+                await File.WriteAllBytesAsync(temporary, bytes, cancellationToken).ConfigureAwait(false);
+                File.Move(temporary, path, overwrite: true);
+            }
+            finally
+            {
                 File.Delete(temporary);
+            }
+
+            return path;
         }
+
+        var stem = $"{fileName} {now.ToString(TimestampFormat, CultureInfo.InvariantCulture)}";
+        for (var sequence = 1; sequence <= MaxSequence; sequence++)
+        {
+            var path = Path.Combine(directory, sequence == 1 ? stem + Extension : $"{stem} ({sequence}){Extension}");
+            if (File.Exists(path))
+                continue;
+
+            await using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
+            return path;
+        }
+
+        throw new IOException($"não há nome livre para o backup \"{stem}\" em {directory}.");
     }
 
-    /// <summary>Escrita atômica de texto simples (usada para os arquivos restaurados).</summary>
-    public static async Task WriteTextAtomicAsync(string path, string content, CancellationToken cancellationToken)
+    /// <summary>Apaga os mais antigos além de <paramref name="keep"/>. Só toca nos arquivos com o nome e a data esperados.</summary>
+    public static int ApplyRetention(string directory, string fileName, int keep)
     {
-        var directory = Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(directory))
-            System.IO.Directory.CreateDirectory(directory);
+        if (keep <= 0 || !Directory.Exists(directory))
+            return 0;
 
-        var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
-        try
+        var deleted = 0;
+        var old = Directory.EnumerateFiles(directory, "*" + Extension)
+            .Select(path => (Path: path, Identity: Identity(Path.GetFileName(path), fileName)))
+            .Where(backup => backup.Identity is not null)
+            .OrderByDescending(backup => backup.Identity!.Value.Timestamp)
+            .ThenByDescending(backup => backup.Identity!.Value.Sequence)
+            .Skip(keep);
+        foreach (var backup in old)
         {
-            await File.WriteAllBytesAsync(temporary, Encoding.UTF8.GetBytes(content), cancellationToken).ConfigureAwait(false);
-            File.Move(temporary, path, overwrite: true);
+            try
+            {
+                File.Delete(backup.Path);
+                deleted++;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // fica para a próxima limpeza
+            }
         }
-        finally
+
+        return deleted;
+    }
+
+    public static IReadOnlyList<LocalBackupInfo> List(string directory) =>
+        Directory.Exists(directory)
+            ? Directory.EnumerateFiles(directory, "*" + Extension)
+                .Select(path => new FileInfo(path))
+                .OrderByDescending(info => info.LastWriteTimeUtc)
+                .Select(info => new LocalBackupInfo(info.Name, info.FullName, info.LastWriteTimeUtc, info.Length))
+                .ToList()
+            : [];
+
+    private static (DateTime Timestamp, int Sequence)? Identity(string name, string fileName)
+    {
+        var prefix = fileName + " ";
+        if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || !name.EndsWith(Extension, StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var value = name[prefix.Length..^Extension.Length];
+        var sequence = 1;
+        if (value.EndsWith(')'))
         {
-            if (File.Exists(temporary))
-                File.Delete(temporary);
+            var separator = value.LastIndexOf(" (", StringComparison.Ordinal);
+            if (separator < 0 || !int.TryParse(value[(separator + 2)..^1], NumberStyles.None, CultureInfo.InvariantCulture, out sequence))
+                return null;
+
+            value = value[..separator];
         }
+
+        return DateTime.TryParseExact(value, TimestampFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var timestamp)
+            ? (timestamp, sequence)
+            : null;
     }
 }

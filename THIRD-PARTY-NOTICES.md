@@ -202,3 +202,9 @@ Portado/adaptado de UniGetUI (https://github.com/Devolutions/UniGetUI), Copyrigh
 
 - `WindowsAppNotificationBridge` e `AvaloniaOperationRegistry` (quando e o que notificar) → `Platform.Notifications` e `WinProvision.Gui/Features/Notifications/OperationNotifier.cs`
 - `Notifications` (página de configurações) → `WinProvision.Gui/Features/Settings/Pages/NotificationsPage.axaml`
+
+## Login, Gist e backup (UniGetUI)
+
+Portado de UniGetUI (MIT, Copyright (c) 2025 Martí Climent): `GitHubAuthService`, `GHAuthApiRunner`,
+`GitHubApiClient`, `GitHubCloudBackupService`, `LocalBackupManager`, `BackupViewModel` e `Backup.axaml`, em
+`src/Platform/Platform.CloudBackup` e na página Backup de pacotes da GUI. Licença MIT reproduzida acima.

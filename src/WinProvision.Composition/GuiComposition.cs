@@ -12,6 +12,7 @@ using WinProvision.Core.Storage;
 using WinProvision.Core.Tools;
 using WinProvision.Core.WindowsApi;
 using WinProvision.Engine.Base.NuGet;
+using WinProvision.Engine.Base.Bundles;
 using WinProvision.Platform.CloudBackup;
 using WinProvision.Platform.LanDistribution;
 using WinProvision.Platform.Logs;
@@ -69,7 +70,8 @@ public sealed record GuiServices(
 /// </summary>
 public static class GuiComposition
 {
-    public static GuiServices Create(string appDirectory, Func<bool>? preferPinget = null, Func<bool>? isAppOnScreen = null)
+    public static GuiServices Create(string appDirectory, Func<bool>? preferPinget = null, Func<bool>? isAppOnScreen = null,
+        Func<PackageBundle, PackageBundle>? decorateBackup = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(appDirectory);
 
@@ -167,24 +169,17 @@ public static class GuiComposition
             clock: null,
             runners: []);
 
-        // Backup em nuvem (BLOCO-25): token no DPAPI, client_id do OAuth do settings.json (ou variável de ambiente).
+        // Backup em nuvem (BLOCO-25): token no DPAPI, credenciais do OAuth embutidas no build do settings.json (ou variável de ambiente).
         var backupHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
         var secrets = new DpapiSecureSettingsStore(Path.Combine(userData, "secure.dat"), new DpapiDataProtector());
-        var backupLocations = new CloudBackupLocations(
-            SnapshotDirectory: Path.Combine(userData, "backups", "snapshots"),
-            ProfilesDirectory: Path.Combine(userData, "profiles"),
-            RestoreDirectory: Path.Combine(userData, "restore"),
-            DefaultLocalBackupPath: Path.Combine(userData, "backups", "winprovision-backup.json"));
-        var clientId = ResolveGitHubClientId(settings);
+        var gitHub = GitHubApiClient.ForGitHub(backupHttp);
         var cloudBackup = new CloudBackupService(
             settings,
             secrets,
-            new GuiPackageBackupSource(packages),
-            new GitHubGistClient(backupHttp, new Uri("https://api.github.com/")),
-            new GitHubDeviceAuthClient(backupHttp, clientId, new Uri("https://github.com/")),
-            new LocalBackupManager(backupLocations.SnapshotDirectory),
-            backupLocations,
-            typeof(GuiComposition).Assembly.GetName().Version?.ToString() ?? "0.0.0");
+            new GuiPackageBackupSource(packages, decorateBackup),
+            gitHub,
+            new GitHubOAuthLogin(gitHub, GitHubOAuthCredentials.FromBuildOrEnvironment()),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "WinProvision"));
 
         return new GuiServices(
             packages,
@@ -218,20 +213,5 @@ public static class GuiComposition
         return cost is not null && cost.NetworkCostType
             is Windows.Networking.Connectivity.NetworkCostType.Fixed
             or Windows.Networking.Connectivity.NetworkCostType.Variable;
-    }
-
-    /// <summary>
-    /// Variável <c>WINPROVISION_GITHUB_CLIENT_ID</c> tem prioridade; sem ela, usa <c>backup.githubClientId</c>. Ausência
-    /// de ambos resulta em cadeia vazia, o que mantém o login por Device Flow desabilitado com mensagem clara.
-    /// </summary>
-    private static string ResolveGitHubClientId(JsonSettingsStore settings)
-    {
-        var fromEnvironment = Environment.GetEnvironmentVariable("WINPROVISION_GITHUB_CLIENT_ID");
-        if (!string.IsNullOrWhiteSpace(fromEnvironment))
-            return fromEnvironment.Trim();
-
-        // Leitura curta e sem contexto de sincronização: não bloqueia a thread da interface.
-        var loaded = Task.Run(() => settings.LoadAsync()).GetAwaiter().GetResult();
-        return loaded.IsSuccess && loaded.Value is not null ? loaded.Value.CloudBackup.GitHubClientId ?? string.Empty : string.Empty;
     }
 }

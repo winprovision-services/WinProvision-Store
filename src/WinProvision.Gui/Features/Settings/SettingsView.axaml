@@ -14,12 +14,6 @@
       </Button>
       <TextBlock x:Name="TitleText" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" Margin="40,0,0,0"/>
     </Grid>
-    <Border Grid.Row="1" Classes="warning-banner" CornerRadius="8" Margin="16,0,16,8" Padding="4" IsVisible="{Binding RestartRequired}">
-      <Grid ColumnDefinitions="*,Auto" Margin="8,6">
-        <TextBlock Text="Reinicie o WinProvision Store para aplicar as alterações" VerticalAlignment="Center" Margin="0,0,16,0"/>
-        <Button x:Name="RestartButton" Grid.Column="1" Content="Reiniciar o WinProvision Store"/>
-      </Grid>
-    </Border>
     <TransitioningContentControl x:Name="Frame" Grid.Row="2" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" ClipToBounds="True"/>
     <TextBlock Grid.Row="3" Text="{Binding StatusMessage}" Opacity="0.7" TextWrapping="Wrap" Margin="40,4,40,8"/>
   </Grid>

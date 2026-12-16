@@ -177,23 +177,17 @@ public static class CliComposition
             Path.Combine(userData, "update"),
             notifications);
 
-        // Backup em nuvem/local (BLOCO-25). Token no DPAPI; o Gist é privado; client_id do OAuth vem do ambiente ou de settings.
+        // Backup em nuvem/local (BLOCO-25). Token no DPAPI; o Gist é privado; credenciais do OAuth embutidas no build vem do ambiente ou de settings.
         var backupHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
         var secrets = new DpapiSecureSettingsStore(Path.Combine(userData, "secure.dat"), new DpapiDataProtector());
-        var backupLocations = new CloudBackupLocations(
-            SnapshotDirectory: Path.Combine(userData, "backups", "snapshots"),
-            ProfilesDirectory: Path.Combine(userData, "profiles"),
-            RestoreDirectory: Path.Combine(userData, "restore"),
-            DefaultLocalBackupPath: Path.Combine(userData, "backups", "winprovision-backup.json"));
+        var gitHub = GitHubApiClient.ForGitHub(backupHttp);
         var cloudBackup = new CloudBackupService(
             settings,
             secrets,
             new CliPackageBackupSource(packages),
-            new GitHubGistClient(backupHttp, new Uri("https://api.github.com/")),
-            new GitHubDeviceAuthClient(backupHttp, ResolveSetting("WINPROVISION_GITHUB_CLIENT_ID", settings, s => s.CloudBackup.GitHubClientId) ?? string.Empty, new Uri("https://github.com/")),
-            new LocalBackupManager(backupLocations.SnapshotDirectory),
-            backupLocations,
-            typeof(CliComposition).Assembly.GetName().Version?.ToString() ?? "0.0.0");
+            gitHub,
+            new GitHubOAuthLogin(gitHub, GitHubOAuthCredentials.FromBuildOrEnvironment()),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "WinProvision"));
         var cloudBackupRunner = new CloudBackupRunner(cloudBackup);
 
         var scheduler = new SchedulerService(

@@ -78,3 +78,16 @@ Diferente do UniGetUI (onde `GitHubCloudBackupService`, `MaintenanceScheduler`, 
   - Expor na CLI: `winprovision backup [local|gist] [login|logout|push|pull|list|status] [--file <caminho>] [--json]`.
 - **Validação**: Testes com HTTP mockado do GitHub Gist API + Device Flow, preservação de segredos fora do backup, rollback local e auditoria final `dotnet test` + `dotnet publish` NativeAOT (`IlcTreatWarningsAsErrors=true`).
 - **Commit**: `[BLOCO-25] Implementar Platform.CloudBackup via GitHub Gist, backup local e fechar plataforma v2`
+
+## `BLOCO-59` — Login, Gist e backup iguais aos do UniGetUI (substitui o desenho do `BLOCO-25`)
+
+- **Login**: OAuth pelo navegador, com retorno em `http://127.0.0.1:58642/`, escopos `read:user gist`. Sem Device Flow e sem PAT. Token no DPAPI.
+- **Nuvem**: um Gist privado, reconhecido pela descrição, com um arquivo `.ubundle` por computador e usuário. Restaurar abre a lista em Coleções de pacotes.
+- **Local**: arquivos `.ubundle` em `Documentos\WinProvision` (ou pasta escolhida), com data opcional no nome e limite de cópias.
+- **Automático**: os backups ativados rodam ao abrir o aplicativo e na tarefa agendada `CloudBackup`.
+- O backup não inclui mais configurações nem perfis de provisionamento.
+
+### OAuth App (obrigatório para o login)
+
+1. Crie um OAuth App em <https://github.com/settings/developers> com *Authorization callback URL* `http://127.0.0.1:58642/`.
+2. Antes do build ou publish, defina `WINPROVISION_GITHUB_CLIENT_ID` e `WINPROVISION_GITHUB_CLIENT_SECRET`. Os valores são embutidos no binário e não vão para o repositório. As mesmas variáveis, definidas na execução, têm prioridade.

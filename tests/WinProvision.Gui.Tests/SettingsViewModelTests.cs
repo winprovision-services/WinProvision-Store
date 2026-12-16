@@ -42,7 +42,17 @@ public sealed class SettingsViewModelTests : IDisposable
             _confirmations.Add(message);
             return Task.FromResult(_confirmAnswer);
         },
-        action => action());
+        action => action(),
+        openUrl: _openedUrls.Add,
+        chooseBackup: backups => Task.FromResult(_confirmAnswer ? backups[0] : null),
+        openBundle: contents =>
+        {
+            _openedBundles.Add(contents);
+            return Task.CompletedTask;
+        });
+
+    private readonly List<Uri> _openedUrls = [];
+    private readonly List<string> _openedBundles = [];
 
     [Fact]
     public async Task LoadFillsFieldsFromStoredSettingsAndCloudStatus()
@@ -51,7 +61,7 @@ public sealed class SettingsViewModelTests : IDisposable
         {
             Packages = new PackageSettings { DefaultSource = "msstore", DefaultScope = "user", IgnoredPackages = ["Git.Git", "Microsoft.PowerToys"] },
             Logs = new LogSettings { MaxMegabytes = 7, BackupCount = 3 },
-            CloudBackup = new CloudBackupSettings { GistId = "abc123", GitHubClientId = "Iv1.test" },
+            CloudBackup = new CloudBackupSettings { Timestamping = true, MaxLocalBackups = 7 },
         };
         await _store.SaveAsync(saved);
         _cloud.LoggedIn = true;
@@ -65,10 +75,12 @@ public sealed class SettingsViewModelTests : IDisposable
         Assert.Equal("Git.Git, Microsoft.PowerToys", vm.IgnoredPackagesText);
         Assert.Equal("7", vm.LogMaxMegabytesText);
         Assert.Equal("3", vm.LogBackupCountText);
-        Assert.Equal("abc123", vm.GistIdText);
+        Assert.True(vm.BackupTimestamping);
+        Assert.True(vm.IsCustomMaxBackups);
+        Assert.Equal("7", vm.MaxBackupsCustomText);
+        await vm.PendingAccount;
         Assert.True(vm.IsLoggedIn);
-        Assert.Equal("Conectado ao GitHub", vm.CloudStatusText);
-        Assert.False(vm.RestartRequired);
+        Assert.Equal("Conectado como Octo (@octocat)", vm.CloudStatusText);
 
         var packages = vm.Schedules.Single(row => row.Kind == MaintenanceTaskKind.AutoUpdatePackages);
         Assert.True(packages.Enabled);
@@ -89,9 +101,9 @@ public sealed class SettingsViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task SaveWritesEditedValuesAndKeepsTheGistCreatedByBackup()
+    public async Task SaveWritesEditedValues()
     {
-        await _store.SaveAsync(new AppSettings { CloudBackup = new CloudBackupSettings { GistId = "deadbeef" } });
+        await _store.SaveAsync(new AppSettings());
 
         var vm = NewViewModel();
         await vm.LoadAsync();
@@ -100,6 +112,8 @@ public sealed class SettingsViewModelTests : IDisposable
         vm.LogMaxMegabytesText = "9";
         vm.LanEnabled = true;
         vm.NotificationsEnabled = false;
+        vm.CloudBackupEnabled = true;
+        vm.SelectedMaxBackups = vm.MaxBackupsOptions.Single(option => option.Value == "10");
 
         var result = await vm.SaveAsync();
 
@@ -110,7 +124,8 @@ public sealed class SettingsViewModelTests : IDisposable
         Assert.Equal(9, reloaded.Logs.MaxMegabytes);
         Assert.True(reloaded.Lan.Enabled);
         Assert.False(reloaded.Notifications.Enabled);
-        Assert.Equal("deadbeef", reloaded.CloudBackup.GistId);
+        Assert.True(reloaded.CloudBackup.CloudEnabled);
+        Assert.Equal(10, reloaded.CloudBackup.MaxLocalBackups);
     }
 
     [Fact]
@@ -138,104 +153,6 @@ public sealed class SettingsViewModelTests : IDisposable
 
         Assert.False(result.IsSuccess);
         Assert.False(File.Exists(_store.FilePath));
-    }
-
-    [Fact]
-    public async Task ChangingTheGitHubClientIdAsksForRestart()
-    {
-        var vm = NewViewModel();
-        await vm.LoadAsync();
-        vm.GitHubClientIdText = "Iv1.novo";
-
-        var result = await vm.SaveAsync();
-
-        Assert.True(result.IsSuccess, result.Message);
-        Assert.True(vm.RestartRequired);
-        Assert.Contains("Reinicie", vm.StatusMessage);
-    }
-
-    [Fact]
-    public async Task PullFromGistWithoutConfirmationDoesNotRestore()
-    {
-        _confirmAnswer = false;
-        var vm = NewViewModel();
-
-        await vm.PullGistAsync();
-
-        Assert.Single(_confirmations);
-        Assert.Equal(0, _cloud.GistPulls);
-        Assert.Equal("Restauração cancelada.", vm.StatusMessage);
-    }
-
-    [Fact]
-    public async Task PullFromGistAfterConfirmationRestoresAndReportsSnapshot()
-    {
-        var vm = NewViewModel();
-
-        await vm.PullGistAsync();
-
-        Assert.Equal(1, _cloud.GistPulls);
-        Assert.Contains("Snapshot de segurança", vm.StatusMessage);
-        Assert.Contains("2 perfil", vm.StatusMessage);
-    }
-
-    [Fact]
-    public async Task LocalPullRequiresAPathAndConfirmation()
-    {
-        var vm = NewViewModel();
-        await vm.LoadAsync();
-        vm.LocalBackupPath = string.Empty;
-
-        await vm.LocalPullAsync();
-        Assert.Equal(0, _cloud.LocalPulls);
-        Assert.Equal("Informe o caminho do arquivo de backup.", vm.StatusMessage);
-
-        vm.LocalBackupPath = Path.Combine(_root, "backup.json");
-        _confirmAnswer = false;
-        await vm.LocalPullAsync();
-        Assert.Equal(0, _cloud.LocalPulls);
-        Assert.Single(_confirmations);
-    }
-
-    [Fact]
-    public async Task DeviceLoginShowsTheCodeWhileWaitingAndClearsItAfterwards()
-    {
-        var vm = NewViewModel();
-        string? codeSeenDuringLogin = null;
-        _cloud.OnDevicePrompt = () => codeSeenDuringLogin = vm.DeviceUserCode;
-
-        await vm.LoginWithDeviceAsync();
-
-        Assert.Equal("ABCD-1234", codeSeenDuringLogin);
-        Assert.Equal("ABCD-1234", _cloud.LastPrompt?.UserCode);
-        Assert.Equal(string.Empty, vm.DeviceUserCode);
-        Assert.False(vm.HasDeviceCode);
-        Assert.Equal("Login no GitHub concluído.", vm.StatusMessage);
-    }
-
-    [Fact]
-    public async Task TokenLoginStoresTheTokenAndClearsTheInput()
-    {
-        var vm = NewViewModel();
-        vm.PersonalTokenInput = "  ghp_exemplo  ";
-
-        await vm.LoginWithTokenAsync();
-
-        Assert.Equal("ghp_exemplo", _cloud.LastToken);
-        Assert.Equal(string.Empty, vm.PersonalTokenInput);
-        Assert.True(vm.IsLoggedIn);
-    }
-
-    [Fact]
-    public async Task EmptyTokenIsNotSent()
-    {
-        var vm = NewViewModel();
-        vm.PersonalTokenInput = "   ";
-
-        await vm.LoginWithTokenAsync();
-
-        Assert.Null(_cloud.LastToken);
-        Assert.Equal("Informe um token pessoal do GitHub.", vm.StatusMessage);
     }
 
     [Fact]
@@ -296,36 +213,54 @@ public sealed class SettingsViewModelTests : IDisposable
         Assert.Equal("Ativa nas preferências, mas ausente no Agendador", row.StatusText);
     }
 
+    [Fact]
+    public async Task LoginOpensTheBrowserAndShowsTheAccount()
+    {
+        var vm = NewViewModel();
+
+        await vm.LoginAsync();
+        await vm.PendingAccount;
+
+        Assert.Equal("github.com", Assert.Single(_openedUrls).Host);
+        Assert.True(vm.IsLoggedIn);
+        Assert.Equal("Conectado como Octo (@octocat)", vm.CloudStatusText);
+
+        await vm.LogoutAsync();
+        Assert.False(vm.IsLoggedIn);
+    }
+
+    [Fact]
+    public async Task RestoreOpensTheChosenBackupAsABundle()
+    {
+        var vm = NewViewModel();
+
+        await vm.RestoreCloudAsync();
+
+        Assert.Equal(["bundle de PC"], _openedBundles);
+    }
+
+    [Fact]
+    public async Task CancelledRestoreOpensNothing()
+    {
+        _confirmAnswer = false;
+        var vm = NewViewModel();
+
+        await vm.RestoreCloudAsync();
+
+        Assert.Empty(_openedBundles);
+        Assert.Equal("Restauração cancelada.", vm.StatusMessage);
+    }
+
     private sealed class FakeCloud : ICloudBackupService
     {
         public bool LoggedIn { get; set; }
 
-        public int GistPulls { get; private set; }
-
-        public int LocalPulls { get; private set; }
-
-        public string? LastToken { get; private set; }
-
-        public DeviceAuthorizationPrompt? LastPrompt { get; private set; }
-
-        /// <summary>Gancho chamado durante o Device Flow, para observar o código exibido enquanto o login aguarda.</summary>
-        public Action? OnDevicePrompt { get; set; }
-
         public Task<OperationResult<CloudBackupStatus>> StatusAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(OperationResults.Ok(new CloudBackupStatus(LoggedIn, "abc123", @"C:\tmp\backup.json")));
+            Task.FromResult(OperationResults.Ok(new CloudBackupStatus(LoggedIn, true, "octocat", @"C:\tmp")));
 
-        public Task<OperationResult> LoginWithDeviceAsync(Action<DeviceAuthorizationPrompt> onPrompt, CancellationToken cancellationToken)
+        public Task<OperationResult> LoginAsync(Action<Uri> openBrowser, CancellationToken cancellationToken)
         {
-            LastPrompt = new DeviceAuthorizationPrompt("ABCD-1234", "https://github.com/login/device", TimeSpan.FromMinutes(15));
-            onPrompt(LastPrompt);
-            OnDevicePrompt?.Invoke();
-            LoggedIn = true;
-            return Task.FromResult(OperationResult.Ok("ok"));
-        }
-
-        public Task<OperationResult> LoginWithTokenAsync(string token, CancellationToken cancellationToken)
-        {
-            LastToken = token;
+            openBrowser(new Uri("https://github.com/login/oauth/authorize"));
             LoggedIn = true;
             return Task.FromResult(OperationResult.Ok("ok"));
         }
@@ -336,29 +271,26 @@ public sealed class SettingsViewModelTests : IDisposable
             return Task.FromResult(OperationResult.Ok("ok"));
         }
 
-        public Task<OperationResult<string>> GistPushAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(OperationResults.Ok("abc123", "backup enviado ao Gist privado."));
+        public Task<OperationResult<GitHubAccount>> GetAccountAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(OperationResults.Ok(new GitHubAccount("octocat", "Octo", null)));
 
-        public Task<OperationResult<RestoreOutcome>> GistPullAsync(CancellationToken cancellationToken)
-        {
-            GistPulls++;
-            return Task.FromResult(OperationResults.Ok(new RestoreOutcome(@"C:\tmp\packages.ubundle", 2, @"C:\tmp\snap-1.json")));
-        }
+        public Task<OperationResult<string>> CloudBackupAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(OperationResults.Ok("PC", "backup enviado ao Gist privado."));
 
-        public Task<OperationResult<IReadOnlyList<GistFileInfo>>> GistListAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(OperationResults.Ok<IReadOnlyList<GistFileInfo>>([]));
+        public Task<OperationResult<IReadOnlyList<CloudBackupEntry>>> ListCloudBackupsAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(OperationResults.Ok<IReadOnlyList<CloudBackupEntry>>([new("PC", 10)]));
 
-        public Task<OperationResult<string>> LocalPushAsync(string path, CancellationToken cancellationToken) =>
-            Task.FromResult(OperationResults.Ok(path, "backup local gravado."));
+        public Task<OperationResult<string>> GetCloudBackupAsync(string key, CancellationToken cancellationToken) =>
+            Task.FromResult(OperationResults.Ok("bundle de " + key));
 
-        public Task<OperationResult<RestoreOutcome>> LocalPullAsync(string path, CancellationToken cancellationToken)
-        {
-            LocalPulls++;
-            return Task.FromResult(OperationResults.Ok(new RestoreOutcome(@"C:\tmp\packages.ubundle", 1, @"C:\tmp\snap-2.json")));
-        }
+        public Task<OperationResult<string>> LocalBackupAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(OperationResults.Ok(@"C:\tmp\a.ubundle", "backup local gravado."));
 
-        public Task<OperationResult<IReadOnlyList<SnapshotInfo>>> LocalListAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(OperationResults.Ok<IReadOnlyList<SnapshotInfo>>([]));
+        public Task<OperationResult<IReadOnlyList<LocalBackupInfo>>> ListLocalBackupsAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(OperationResults.Ok<IReadOnlyList<LocalBackupInfo>>([]));
+
+        public Task<OperationResult> RunAutomaticAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(OperationResult.Ok());
     }
 
     private sealed class FakeScheduler : ISchedulerService

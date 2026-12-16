@@ -67,15 +67,27 @@ public static class SettingCatalog
         Define("elevation.cachePerBatch", "Pede o UAC uma vez por lote de operações: true ou false.",
             s => s.Elevation.CachePerBatch, ParseBool,
             (s, v) => s with { Elevation = s.Elevation with { CachePerBatch = v } }, FormatBool),
-        Define("cloudBackup.gistId","Identificador do Gist de backup (hexadecimal). Vazio limpa o valor.",
-            s => s.CloudBackup.GistId, ParseGistId,
-            (s, v) => s with { CloudBackup = s.CloudBackup with { GistId = v } }, v => v ?? string.Empty),
         Define("update.releaseApiUrl", "URL HTTPS de releases/latest do GitHub para self-update. Vazio limpa o valor.",
             s => s.AutoUpdate.ReleaseApiUrl, ParseReleaseApiUrl,
             (s, v) => s with { AutoUpdate = s.AutoUpdate with { ReleaseApiUrl = v } }, v => v ?? string.Empty),
-        Define("backup.githubClientId", "Client ID público do OAuth App (Device Flow) para login no GitHub. Vazio limpa o valor.",
-            s => s.CloudBackup.GitHubClientId, ParseGitHubClientId,
-            (s, v) => s with { CloudBackup = s.CloudBackup with { GitHubClientId = v } }, v => v ?? string.Empty),
+        Define("backup.cloudEnabled", "Backup automático da lista de pacotes no Gist: true ou false.",
+            s => s.CloudBackup.CloudEnabled, ParseBool,
+            (s, v) => s with { CloudBackup = s.CloudBackup with { CloudEnabled = v } }, FormatBool),
+        Define("backup.localEnabled", "Backup local automático da lista de pacotes: true ou false.",
+            s => s.CloudBackup.LocalEnabled, ParseBool,
+            (s, v) => s with { CloudBackup = s.CloudBackup with { LocalEnabled = v } }, FormatBool),
+        Define("backup.directory", "Pasta do backup local. Vazio usa a pasta padrão.",
+            s => s.CloudBackup.LocalDirectory, ParseBackupDirectory,
+            (s, v) => s with { CloudBackup = s.CloudBackup with { LocalDirectory = v } }, v => v ?? string.Empty),
+        Define("backup.fileName", "Nome do arquivo de backup, sem extensão. Vazio usa o nome padrão.",
+            s => s.CloudBackup.LocalFileName, ParseBackupFileName,
+            (s, v) => s with { CloudBackup = s.CloudBackup with { LocalFileName = v } }, v => v ?? string.Empty),
+        Define("backup.timestamping", "Um arquivo por backup, com data no nome: true ou false.",
+            s => s.CloudBackup.Timestamping, ParseBool,
+            (s, v) => s with { CloudBackup = s.CloudBackup with { Timestamping = v } }, FormatBool),
+        Define("backup.maxCount", "Backups com data mantidos (0 mantém todos, até 1000).",
+            s => s.CloudBackup.MaxLocalBackups, v => ParseInt("backup.maxCount", v, 0, 1000),
+            (s, v) => s with { CloudBackup = s.CloudBackup with { MaxLocalBackups = v } }, FormatInt),
     ];
 
     public static IReadOnlyList<SettingDefinition> All => Definitions;
@@ -179,18 +191,6 @@ public static class SettingCatalog
         return OperationResults.Ok(items.ToArray());
     }
 
-    private static OperationResult<string?> ParseGistId(string raw)
-    {
-        var value = raw.Trim();
-        if (value.Length == 0)
-            return OperationResults.Ok<string?>(null);
-
-        var isHex = value.Length <= 64 && value.All(Uri.IsHexDigit);
-        return isHex
-            ? OperationResults.Ok<string?>(value)
-            : OperationResults.Fail<string?>(OperationErrorCode.InvalidArgument, "use hexadecimal, com até 64 caracteres.");
-    }
-
     private static OperationResult<string?> ParseReleaseApiUrl(string raw)
     {
         var value = raw.Trim();
@@ -202,17 +202,26 @@ public static class SettingCatalog
             : OperationResults.Fail<string?>(OperationErrorCode.InvalidArgument, "use uma URL HTTPS absoluta.");
     }
 
-    private static OperationResult<string?> ParseGitHubClientId(string raw)
+    private static OperationResult<string?> ParseBackupDirectory(string raw)
     {
         var value = raw.Trim();
         if (value.Length == 0)
             return OperationResults.Ok<string?>(null);
 
-        // Client IDs do GitHub são alfanuméricos (ex.: Iv1.xxxx); aceita-se também '.', '_' e '-' por segurança.
-        var isValid = value.Length <= 64 && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-');
-        return isValid
+        return Path.IsPathFullyQualified(value)
             ? OperationResults.Ok<string?>(value)
-            : OperationResults.Fail<string?>(OperationErrorCode.InvalidArgument, "use um client ID alfanumérico, com até 64 caracteres.");
+            : OperationResults.Fail<string?>(OperationErrorCode.InvalidArgument, "use um caminho completo de pasta.");
+    }
+
+    private static OperationResult<string?> ParseBackupFileName(string raw)
+    {
+        var value = raw.Trim();
+        if (value.Length == 0)
+            return OperationResults.Ok<string?>(null);
+
+        return value.Length <= 100 && value.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
+            ? OperationResults.Ok<string?>(value)
+            : OperationResults.Fail<string?>(OperationErrorCode.InvalidArgument, "use um nome de arquivo válido, com até 100 caracteres.");
     }
 
     private static string FormatBool(bool value) => value ? "true" : "false";

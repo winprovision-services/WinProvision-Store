@@ -107,15 +107,24 @@ public sealed record LogSettings
     public int BackupCount { get; set; } = 1;
 }
 
-/// <summary>Backup em nuvem via GitHub Gist (BLOCO-25). O token OAuth/PAT não entra aqui.</summary>
+/// <summary>Backup da lista de pacotes (nuvem e local). O token do GitHub não entra aqui.</summary>
 public sealed record CloudBackupSettings
 {
-    /// <summary>Identificador do Gist privado usado no backup; <c>null</c> quando ainda não criado.</summary>
-    public string? GistId { get; set; }
+    /// <summary>Envia o backup ao Gist automaticamente.</summary>
+    public bool CloudEnabled { get; set; }
 
-    /// <summary>
-    /// Client ID público do OAuth App com Device Flow (chave <c>backup.githubClientId</c>). Não é segredo. A variável
-    /// <c>WINPROVISION_GITHUB_CLIENT_ID</c>, quando definida, tem prioridade.
-    /// </summary>
-    public string? GitHubClientId { get; set; }
+    /// <summary>Grava o backup local automaticamente.</summary>
+    public bool LocalEnabled { get; set; }
+
+    /// <summary>Pasta do backup local; <c>null</c> usa <c>Documentos\WinProvision</c>.</summary>
+    public string? LocalDirectory { get; set; }
+
+    /// <summary>Nome do arquivo sem extensão; <c>null</c> usa o nome do computador.</summary>
+    public string? LocalFileName { get; set; }
+
+    /// <summary>Um arquivo por backup, com data e hora no nome.</summary>
+    public bool Timestamping { get; set; }
+
+    /// <summary>Quantos backups com data manter; 0 mantém todos.</summary>
+    public int MaxLocalBackups { get; set; }
 }

@@ -44,7 +44,9 @@ public sealed class SettingsStoreTests : IDisposable
             ("notifications.level", "errors"),
             ("logs.maxMegabytes", "12"),
             ("logs.backupCount", "3"),
-            ("cloudBackup.gistId", "0123ABCdef"));
+            ("backup.cloudEnabled", "true"),
+            ("backup.timestamping", "true"),
+            ("backup.maxCount", "10"));
 
         var saved = await store.SaveAsync(settings);
         var loaded = await store.LoadAsync();
@@ -163,24 +165,13 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public void CatalogRejectsBadChoicesBooleansAndGistIds()
+    public void CatalogRejectsBadChoicesAndBooleans()
     {
         var settings = new AppSettings();
 
         Assert.False(TryApply(settings, "packages.defaultSource", "scoop").IsSuccess);
         Assert.False(TryApply(settings, "notifications.enabled", "talvez").IsSuccess);
-        Assert.False(TryApply(settings, "cloudBackup.gistId", "não-é-hex").IsSuccess);
         Assert.False(TryApply(settings, "packages.ignored", "pacote com espaço").IsSuccess);
-    }
-
-    [Fact]
-    public void EmptyGistIdClearsTheValue()
-    {
-        var withGist = Apply(new AppSettings(), ("cloudBackup.gistId", "abc123"));
-
-        var cleared = Apply(withGist, ("cloudBackup.gistId", ""));
-
-        Assert.Null(cleared.CloudBackup.GistId);
     }
 
     [Fact]
@@ -191,18 +182,18 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public void ReleaseApiUrlAndGitHubClientIdAcceptValidValuesAndClearOnEmpty()
+    public void ReleaseApiUrlAndBackupKeysAcceptValidValuesAndClearOnEmpty()
     {
         var settings = Apply(new AppSettings(),
             ("update.releaseApiUrl", "https://api.github.com/repos/owner/repo/releases/latest"),
-            ("backup.githubClientId", "Iv1.abc123"));
+            ("backup.fileName", "meus pacotes"));
 
         Assert.Equal("https://api.github.com/repos/owner/repo/releases/latest", settings.AutoUpdate.ReleaseApiUrl);
-        Assert.Equal("Iv1.abc123", settings.CloudBackup.GitHubClientId);
+        Assert.Equal("meus pacotes", settings.CloudBackup.LocalFileName);
 
-        var cleared = Apply(settings, ("update.releaseApiUrl", ""), ("backup.githubClientId", "  "));
+        var cleared = Apply(settings, ("update.releaseApiUrl", ""), ("backup.fileName", "  "));
         Assert.Null(cleared.AutoUpdate.ReleaseApiUrl);
-        Assert.Null(cleared.CloudBackup.GitHubClientId);
+        Assert.Null(cleared.CloudBackup.LocalFileName);
     }
 
     [Fact]
@@ -212,8 +203,8 @@ public sealed class SettingsStoreTests : IDisposable
 
         Assert.False(TryApply(settings, "update.releaseApiUrl", "http://api.github.com/releases/latest").IsSuccess);
         Assert.False(TryApply(settings, "update.releaseApiUrl", "/relativo/latest").IsSuccess);
-        Assert.False(TryApply(settings, "backup.githubClientId", "id com espaço").IsSuccess);
-        Assert.False(TryApply(settings, "backup.githubClientId", new string('a', 65)).IsSuccess);
+        Assert.False(TryApply(settings, "backup.fileName", "a/b").IsSuccess);
+        Assert.False(TryApply(settings, "backup.directory", "relativa").IsSuccess);
     }
 
     [Fact]
@@ -222,14 +213,14 @@ public sealed class SettingsStoreTests : IDisposable
         var store = new JsonSettingsStore(SettingsFile);
         var settings = Apply(new AppSettings(),
             ("update.releaseApiUrl", "https://example.invalid/latest"),
-            ("backup.githubClientId", "Iv1.xyz"));
+            ("backup.fileName", "xyz"));
 
         Assert.True((await store.SaveAsync(settings)).IsSuccess);
         var loaded = await store.LoadAsync();
 
         Assert.True(loaded.IsSuccess);
         Assert.Equal("https://example.invalid/latest", loaded.Value!.AutoUpdate.ReleaseApiUrl);
-        Assert.Equal("Iv1.xyz", loaded.Value.CloudBackup.GitHubClientId);
+        Assert.Equal("xyz", loaded.Value.CloudBackup.LocalFileName);
     }
 
     private static AppSettings Apply(AppSettings start, params (string Key, string Value)[] changes)
