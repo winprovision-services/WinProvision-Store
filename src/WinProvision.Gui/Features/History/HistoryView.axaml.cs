@@ -1,5 +1,7 @@
 // Porte adaptado de UniGetUI.Avalonia.Views.Pages.LogPages.OperationHistoryPage — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-38).
+using WinProvision.Gui.Shared;
+using WinProvision.Gui.Shared.Search;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -13,6 +15,11 @@ namespace WinProvision.Gui.Features.History;
 
 public partial class HistoryView : UserControl
 {
+    private ISearchBoxPage? _search;
+
+    public ISearchBoxPage Search => _search ??= new PageSearch("Pesquisar histórico de operações",
+        query => (DataContext as HistoryViewModel)?.SetFilter(query));
+
     public HistoryView()
     {
         InitializeComponent();

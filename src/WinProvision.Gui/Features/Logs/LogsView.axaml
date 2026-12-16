@@ -29,7 +29,7 @@
     </Grid>
 
     <!-- Linhas já sanitizadas pelo leitor (sem tokens nem caminhos de usuário) -->
-    <ListBox Grid.Row="2" ItemsSource="{Binding Entries}" FontFamily="Consolas">
+    <ListBox Grid.Row="2" x:Name="LogList" ItemsSource="{Binding Entries}" FontFamily="Consolas">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="diag:LogEntry">
           <TextBlock TextWrapping="Wrap" FontSize="12">

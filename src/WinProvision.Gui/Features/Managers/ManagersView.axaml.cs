@@ -1,5 +1,7 @@
 // Porte adaptado de UniGetUI.Avalonia (ManagersHomepage, PackageManagerPage, SourceManagerCard) — Copyright (c) 2025
 // Martí Climent — MIT License. Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-45).
+using WinProvision.Gui.Shared;
+using WinProvision.Gui.Shared.Search;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -18,6 +20,10 @@ namespace WinProvision.Gui.Features.Managers;
 /// <summary>Página Gerenciadores: lista com chave e estado, e uma página de preferências por gerenciador.</summary>
 public partial class ManagersView : UserControl
 {
+    private ViewSearch.Panels? _search;
+
+    public ISearchBoxPage Search => _search ??= new ViewSearch.Panels("Pesquisar gerenciadores", () => [Body]);
+
     private const string Icons = "avares://WinProvision.Gui/Assets/Icons/fluent/";
     private ManagerHealthRow? _open;
     private Action? _refreshOpen;
@@ -76,6 +82,8 @@ public partial class ManagersView : UserControl
             card.Click += (_, _) => Open(row);
             Body.Children.Add(card);
         }
+
+        _search?.Refresh();
     }
 
     /// <summary>Abre as preferências de um gerenciador pelo id do provedor.</summary>
@@ -182,6 +190,7 @@ public partial class ManagersView : UserControl
         logs.IsClickEnabled = true;
         logs.Click += (_, _) => model.OpenLogs();
         Body.Children.Add(logs);
+        _search?.Refresh();
     }
 
     private static void AddInstallDefaults(StackPanel panel, string id)

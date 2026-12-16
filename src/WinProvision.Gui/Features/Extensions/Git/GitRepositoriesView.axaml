@@ -14,7 +14,7 @@
       <Button Content="Tirar da lista" Command="{Binding RemoveFromListCommand}"/>
     </StackPanel>
 
-    <ListBox Grid.Row="2" ItemsSource="{Binding Repositories}" SelectedItem="{Binding Selected}">
+    <ListBox Grid.Row="2" x:Name="RepositoryList" ItemsSource="{Binding Repositories}" SelectedItem="{Binding Selected}">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:GitRepositoryRow">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">

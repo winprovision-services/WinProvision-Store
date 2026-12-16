@@ -16,19 +16,22 @@ public interface IEnterLeaveListener
     void OnLeave();
 }
 
-/// <summary>Página que expõe a caixa de busca global da janela principal.</summary>
+/// <summary>
+/// Página pesquisável pela caixa da barra de título. Cada página guarda a própria consulta e decide o que fazer
+/// com ela; o shell só troca o texto e o marcador de posição ao navegar (como no UniGetUI).
+/// </summary>
 public interface ISearchBoxPage
 {
-    string QueryBackup { get; set; }
     string SearchBoxPlaceholder { get; }
-    void FocusPackageList();
-    void FilterPackages();
-}
 
-/// <summary>Página que recebe a consulta enviada pela busca global da janela (Enter na barra superior).</summary>
-public interface IGlobalSearchTarget
-{
-    void SubmitGlobalSearch(string query);
+    /// <summary>Consulta da página. Atribuir filtra enquanto se digita.</summary>
+    string SearchQuery { get; set; }
+
+    /// <summary>Enter ou botão de busca.</summary>
+    void SubmitSearch();
+
+    /// <summary>A própria página mudou a consulta (digitar na lista, por exemplo).</summary>
+    event Action? SearchQueryChanged;
 }
 
 /// <summary>Página que hospeda o painel de detalhes lateral.</summary>

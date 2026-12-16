@@ -130,7 +130,6 @@ public partial class App : Application
 
             var viewModel = new MainWindowViewModel(
                 orchestrator,
-                discover,
                 action => Dispatcher.UIThread.Post(action),
                 async () => (await services.Settings.LoadAsync()).Value?.KeepSuccessfulOperations ?? false);
 

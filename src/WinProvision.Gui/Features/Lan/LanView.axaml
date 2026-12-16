@@ -14,7 +14,7 @@
           <TextBlock Text="Peers na rede local" FontWeight="SemiBold" VerticalAlignment="Center"/>
           <Button Grid.Column="1" Content="Procurar" Command="{Binding DiscoverCommand}"/>
         </Grid>
-        <ListBox ItemsSource="{Binding Peers}" MinHeight="100">
+        <ListBox x:Name="PeerList" ItemsSource="{Binding Peers}" MinHeight="100">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:LanPeerRow">
               <TextBlock Text="{Binding Summary}" Margin="0,4"/>

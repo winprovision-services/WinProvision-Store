@@ -652,13 +652,29 @@ public abstract partial class AbstractPackagesPage : UserControl,
 
     public virtual void OnLeave() { }
 
-    public string QueryBackup
+    public string SearchBoxPlaceholder => ViewModel.SearchBoxPlaceholder;
+
+    public string SearchQuery
     {
-        get => ViewModel.QueryBackup;
-        set => ViewModel.QueryBackup = value;
+        get => ViewModel.GlobalQueryText;
+        set => ViewModel.GlobalQueryText = value;
     }
 
-    public string SearchBoxPlaceholder => ViewModel.SearchBoxPlaceholder;
+    public event Action? SearchQueryChanged;
+
+    public void SubmitSearch()
+    {
+        // Descobrir consulta os provedores; as demais páginas só filtram a lista já carregada.
+        if (ViewModel.MegaQueryBoxEnabled)
+        {
+            ViewModel.MegaQueryText = ViewModel.GlobalQueryText;
+            ViewModel.SubmitSearch();
+        }
+        else
+        {
+            ViewModel.FilterPackages();
+        }
+    }
 
     private void MegaQueryBlock_KeyDown(object? sender, KeyEventArgs e)
     {

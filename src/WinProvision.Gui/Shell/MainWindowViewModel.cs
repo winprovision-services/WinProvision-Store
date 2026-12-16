@@ -23,7 +23,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private static readonly TimeSpan ClearSuccessfulDelay = TimeSpan.FromSeconds(5);
 
     private readonly MultiProviderOrchestrator _orchestrator;
-    private readonly IGlobalSearchTarget? _globalSearchTarget;
+    private readonly Dictionary<string, ISearchBoxPage> _searchPages = [];
+    private bool _syncingSearch;
 
     private readonly Action<Action> _dispatch;
     private readonly Func<Task<bool>> _keepSuccessful;
@@ -32,7 +33,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public MainWindowViewModel(
         MultiProviderOrchestrator orchestrator,
-        IGlobalSearchTarget? globalSearchTarget = null,
         Action<Action>? dispatch = null,
         Func<Task<bool>>? keepSuccessful = null,
         Func<TimeSpan, Task>? delay = null)
@@ -42,7 +42,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _delay = delay ?? Task.Delay;
         _actions = new OperationActions(orchestrator);
         _orchestrator = orchestrator;
-        _globalSearchTarget = globalSearchTarget;
         // Barra lateral como no UniGetUI: páginas móveis no topo; Configurações, Gerenciadores e "Mais" no rodapé.
         // As páginas enviadas a "Mais" viram blocos naquela página; Histórico e Logs são ferramentas fixas dela.
         NavItem[] main =
@@ -285,6 +284,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (!IsDocked)
             IsNavExpanded = false;
 
+        ShowSearchOf(newValue.Key);
         NavigationChanged?.Invoke(newValue);
     }
 
@@ -328,13 +328,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsAgentSkillsSelected))]
     [NotifyPropertyChangedFor(nameof(IsGitRepositoriesSelected))]
     [NotifyPropertyChangedFor(nameof(IsOfficeSelected))]
-    [NotifyPropertyChangedFor(nameof(GlobalSearchPlaceholder))]
     [NotifyPropertyChangedFor(nameof(IsPlaceholderSelected))]
     private NavItem _selectedNav;
 
-    /// <summary>Texto da busca global (barra superior). Enter envia à página Descobrir.</summary>
+    /// <summary>Texto da caixa da barra de título: sempre a consulta da página aberta.</summary>
     [ObservableProperty]
     private string _globalQueryText = "";
+
+    partial void OnGlobalQueryTextChanged(string value)
+    {
+        if (!_syncingSearch && CurrentSearch is { } page)
+            page.SearchQuery = value ?? "";
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SidebarWidth))]
@@ -367,11 +372,34 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public string TitleBarText { get; } = "WinProvision Store";
 
-    public string GlobalSearchPlaceholder =>
-        IsHistorySelected ? "Pesquisar histórico de operações" : "Pesquisar pacotes";
+    private ISearchBoxPage? CurrentSearch => _searchPages.GetValueOrDefault(SelectedNav.Key);
 
-    /// <summary>A busca global está sempre ativa: envia a consulta à página Descobrir (BLOCO-32c).</summary>
-    public bool GlobalSearchEnabled { get; } = true;
+    public string GlobalSearchPlaceholder => CurrentSearch?.SearchBoxPlaceholder ?? "";
+
+    public bool GlobalSearchEnabled => CurrentSearch is not null;
+
+    /// <summary>Liga a busca de uma página à caixa da barra de título.</summary>
+    public void RegisterSearchPage(string key, ISearchBoxPage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        _searchPages[key] = page;
+        page.SearchQueryChanged += () =>
+        {
+            if (SelectedNav.Key == key)
+                ShowSearchOf(key);
+        };
+        if (SelectedNav.Key == key)
+            ShowSearchOf(key);
+    }
+
+    private void ShowSearchOf(string key)
+    {
+        _syncingSearch = true;
+        GlobalQueryText = _searchPages.GetValueOrDefault(key)?.SearchQuery ?? "";
+        _syncingSearch = false;
+        OnPropertyChanged(nameof(GlobalSearchPlaceholder));
+        OnPropertyChanged(nameof(GlobalSearchEnabled));
+    }
 
     public bool IsDiscoverSelected => SelectedNav.Key == NavKeys.Discover;
 
@@ -443,15 +471,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Seleciona uma seção, vinda da barra lateral ou do menu "Mais".</summary>
     public void SelectNav(NavItem item) => SelectedNav = item;
 
-    /// <summary>Enter na busca global: abre a página Descobrir e envia a consulta digitada.</summary>
-    public void SubmitGlobalSearch()
-    {
-        if (_globalSearchTarget is null)
-            return;
-
-        Navigate(NavKeys.Discover);
-        _globalSearchTarget.SubmitGlobalSearch(GlobalQueryText.Trim());
-    }
+    /// <summary>Enter (ou o botão) na caixa: a página aberta executa a própria busca.</summary>
+    public void SubmitGlobalSearch() => CurrentSearch?.SubmitSearch();
 
     [RelayCommand]
     private void ToggleSidebar() => IsNavExpanded = !IsNavExpanded;

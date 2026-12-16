@@ -15,7 +15,7 @@
       <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="120" VerticalAlignment="Center"/>
     </StackPanel>
 
-    <ListBox Grid.Row="3" ItemsSource="{Binding Rows}">
+    <ListBox Grid.Row="3" x:Name="UpdateList" ItemsSource="{Binding Rows}">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:WindowsUpdateRow">
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">

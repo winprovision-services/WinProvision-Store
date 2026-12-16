@@ -20,7 +20,7 @@
       <!-- Pacotes do perfil: adicionar e remover. -->
       <StackPanel Spacing="8">
         <TextBlock Text="Pacotes" FontWeight="SemiBold"/>
-        <ListBox ItemsSource="{Binding Packages}" MinHeight="120">
+        <ListBox x:Name="PackageList" ItemsSource="{Binding Packages}" MinHeight="120">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:ProfilePackageRow">
               <Grid ColumnDefinitions="*,Auto" Margin="0,4">

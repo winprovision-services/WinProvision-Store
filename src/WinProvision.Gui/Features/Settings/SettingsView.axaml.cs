@@ -1,5 +1,7 @@
 // Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License.
 // Pilha de navegação de SettingsBasePage. Ver THIRD-PARTY-NOTICES.md (BLOCO-44).
+using WinProvision.Gui.Shared;
+using WinProvision.Gui.Shared.Search;
 using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -12,6 +14,11 @@ namespace WinProvision.Gui.Features.Settings;
 /// <summary>Página Configurações. Os dados ficam em <see cref="SettingsViewModel"/>; aqui só a navegação interna.</summary>
 public partial class SettingsView : UserControl
 {
+    private ViewSearch.Panels? _search;
+
+    public ISearchBoxPage Search => _search ??= new ViewSearch.Panels("Pesquisar configurações",
+        () => [ViewSearch.PanelOf(Frame.Content)]);
+
     private const string Home = "Home";
 
     private readonly Dictionary<string, UserControl> _pages = [];
@@ -89,6 +96,7 @@ public partial class SettingsView : UserControl
         Frame.IsTransitionReversed = !forward;
         Frame.Content = page;
         TitleText.Text = Title(name);
+        _search?.Refresh();
     }
 
     private static UserControl Create(string name) => name switch

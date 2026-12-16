@@ -135,19 +135,31 @@ public sealed class DiscoverPageTests : IDisposable
     }
 
     [Fact]
-    public void GlobalSearchOpensDiscoverAndForwardsTrimmedQuery()
+    public void SearchBoxBelongsToTheCurrentPage()
     {
         using var orchestrator = new MultiProviderOrchestrator(new ProviderRegistry());
-        var target = new RecordingSearchTarget();
-        var viewModel = new MainWindowViewModel(orchestrator, target);
-        viewModel.SelectedNav = viewModel.NavItems[1];
-        viewModel.GlobalQueryText = "  7zip  ";
+        var viewModel = new MainWindowViewModel(orchestrator);
+        var discover = new RecordingSearchPage("Descobrir");
+        var updates = new RecordingSearchPage("Atualizações");
+        viewModel.RegisterSearchPage(NavKeys.Discover, discover);
+        viewModel.RegisterSearchPage(NavKeys.Updates, updates);
 
+        viewModel.GlobalQueryText = "7zip";
+        viewModel.Navigate(NavKeys.Updates);
+        Assert.Equal("", viewModel.GlobalQueryText);
+        Assert.Equal("Atualizações", viewModel.GlobalSearchPlaceholder);
+
+        viewModel.GlobalQueryText = "git";
         viewModel.SubmitGlobalSearch();
+        Assert.Equal(NavKeys.Updates, viewModel.SelectedNav.Key);
+        Assert.Equal(["git"], updates.Submitted);
+        Assert.Empty(discover.Submitted);
 
-        Assert.Equal("Discover", viewModel.SelectedNav.Key);
-        Assert.True(viewModel.IsDiscoverSelected);
-        Assert.Equal(["7zip"], target.Queries);
+        viewModel.Navigate(NavKeys.Discover);
+        Assert.Equal("7zip", viewModel.GlobalQueryText);
+
+        viewModel.Navigate(NavKeys.Logs);
+        Assert.False(viewModel.GlobalSearchEnabled);
     }
 
     private static ProviderRegistry RegistryWith(IPackageProvider provider)
@@ -157,11 +169,17 @@ public sealed class DiscoverPageTests : IDisposable
         return registry;
     }
 
-    private sealed class RecordingSearchTarget : IGlobalSearchTarget
+    private sealed class RecordingSearchPage(string placeholder) : ISearchBoxPage
     {
-        public List<string> Queries { get; } = [];
+        public List<string> Submitted { get; } = [];
 
-        public void SubmitGlobalSearch(string query) => Queries.Add(query);
+        public string SearchBoxPlaceholder => placeholder;
+
+        public string SearchQuery { get; set; } = "";
+
+        public event Action? SearchQueryChanged { add { } remove { } }
+
+        public void SubmitSearch() => Submitted.Add(SearchQuery);
     }
 
     private sealed class FakeProvider(string providerId) : IPackageProvider

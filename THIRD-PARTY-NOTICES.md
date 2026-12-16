@@ -269,3 +269,7 @@ Portado de UniGetUI (MIT, Copyright (c) 2025 Martí Climent): `DownloadOperation
 `Reboot/PendingRebootStore` e `SystemRestartService`, `SourceOperations`, menu e selos de `OperationViewModel`,
 prioridade de operações em segundo plano, fechamento do app em execução, reinstalação ao atualizar, remoção de
 versões anteriores e o rastreio de atalhos (`DesktopShortcutsDatabase` e `StartMenuShortcutsDatabase`).
+
+## BLOCO-88 — Busca por página
+
+Adaptado de UniGetUI (MIT, Copyright (c) 2025 Martí Climent): `ISearchBoxPage` e a troca de consulta e marcador ao navegar (`MainWindowViewModel`) → `WinProvision.Gui/Shared/Search/`, `Shared/Interfaces/PageInterfaces.cs` e `Shell/MainWindowViewModel.cs`.

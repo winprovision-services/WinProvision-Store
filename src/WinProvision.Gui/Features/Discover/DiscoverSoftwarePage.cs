@@ -15,7 +15,7 @@ using WinProvision.Gui.Shared.Models;
 
 namespace WinProvision.Gui.Features.Discover;
 
-public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTarget
+public sealed class DiscoverSoftwarePage : AbstractPackagesPage
 {
     private const string Symbols = "avares://WinProvision.Gui/Assets/Symbols/";
 
@@ -43,13 +43,6 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
         MainSubtitle_StillLoading = "Pesquisando nos provedores",
         NoMatches_BackgroundText = "Nenhum pacote encontrado para esta busca",
     };
-
-    /// <summary>Envia a consulta da busca global à página e executa a pesquisa.</summary>
-    public void SubmitGlobalSearch(string query)
-    {
-        ViewModel.MegaQueryText = query ?? "";
-        ViewModel.SubmitSearch();
-    }
 
     protected override PageRecipe CreateRecipe() => new()
     {

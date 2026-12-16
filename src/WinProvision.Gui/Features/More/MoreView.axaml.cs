@@ -4,6 +4,8 @@
 // ferramentas e rodapé com versão, atualizações e sair. Notas de versão e ajuda abrem no GitHub.
 using System.Collections.Specialized;
 using System.Diagnostics;
+using WinProvision.Gui.Shared;
+using WinProvision.Gui.Shared.Search;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
@@ -23,6 +25,11 @@ namespace WinProvision.Gui.Features.More;
 
 public partial class MoreView : UserControl, INavigationDropTarget
 {
+    private ViewSearch.Panels? _search;
+
+    public ISearchBoxPage Search => _search ??= new ViewSearch.Panels("Pesquisar páginas e ferramentas",
+        () => [PageTiles, ToolTiles]);
+
     private const double DragThreshold = 6d;
     private const double TileSpacing = 8;
     private const string Repository = "https://github.com/winprovision-services/WinProvision-Store";
@@ -100,6 +107,7 @@ public partial class MoreView : UserControl, INavigationDropTarget
         foreach (var page in _viewModel?.MoreNavItems.ToArray() ?? [])
             PageTiles.Children.Add(TileFor(page));
         UpdateEmptyState();
+        _search?.Refresh();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

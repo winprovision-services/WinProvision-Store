@@ -20,6 +20,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using WinProvision.Gui.Shared.Extensions;
+using WinProvision.Gui.Shared;
 using Avalonia.VisualTree;
 using WinProvision.Gui.Features.History;
 using WinProvision.Gui.Features.Bundles;
@@ -57,6 +58,7 @@ public partial class MainWindow : Window
         OfficeSoftwarePage officePage)
     {
         InitializeComponent();
+        DataContextChanged += (_, _) => RegisterSearch();
         DiscoverPageHost.Content = discoverPage;
         UpdatesPageHost.Content = updatesPage;
         InstalledPageHost.Content = installedPage;
@@ -74,7 +76,29 @@ public partial class MainWindow : Window
         OfficePageHost.Content = officePage;
 
         HistoryPageHost.Content = historyPage;
-        _historyPage = historyPage;
+
+        // Busca por página: cada uma entrega a sua; a caixa da barra de título é uma só.
+        _searchPages =
+        [
+            (NavKeys.Discover, discoverPage),
+            (NavKeys.Updates, updatesPage),
+            (NavKeys.Installed, installedPage),
+            (NavKeys.Bundles, bundlesPage),
+            (NavKeys.Office, officePage),
+            (NavKeys.History, historyPage.Search),
+            (NavKeys.Logs, logsPage.Search),
+            (NavKeys.Managers, managersPage.Search),
+            (NavKeys.Settings, settingsPage.Search),
+            (NavKeys.WindowsUpdate, windowsUpdatePage.Search),
+            (NavKeys.Drivers, driversPage.Search),
+            (NavKeys.GitRepositories, gitRepositoriesPage.Search),
+            (NavKeys.AgentSkills, agentSkillsPage.Search),
+            (NavKeys.Lan, lanPage.Search),
+            (NavKeys.Provisioning, provisioningPage.Search),
+            (NavKeys.More, morePage.Search),
+        ];
+        foreach (var page in new AbstractPackagesPage[] { discoverPage, updatesPage, installedPage, bundlesPage, officePage })
+            page.SearchFocusRequested += FocusSearchBox;
 
         this.GetObservable(BoundsProperty).SubscribeTo(bounds =>
         {
@@ -93,7 +117,24 @@ public partial class MainWindow : Window
         };
     }
 
-    private readonly HistoryView _historyPage;
+    private readonly (string Key, ISearchBoxPage Page)[] _searchPages;
+    private MainWindowViewModel? _searchHost;
+
+    private void RegisterSearch()
+    {
+        if (DataContext is not MainWindowViewModel viewModel || ReferenceEquals(_searchHost, viewModel))
+            return;
+
+        _searchHost = viewModel;
+        foreach (var (key, page) in _searchPages)
+            viewModel.RegisterSearchPage(key, page);
+    }
+
+    private void FocusSearchBox()
+    {
+        GlobalSearchBox.Focus();
+        GlobalSearchBox.CaretIndex = GlobalSearchBox.Text?.Length ?? 0;
+    }
 
     private const double SearchTextWidth = 320;
     private const double SearchButtonWidth = 38;
@@ -297,10 +338,6 @@ public partial class MainWindow : Window
     private void GlobalSearchBox_TextChanged(object? sender, TextChangedEventArgs e)
     {
         GlobalSearchClearButton.IsVisible = !string.IsNullOrEmpty(GlobalSearchBox.Text);
-        // No histórico, como no UniGetUI, a busca global filtra a lista enquanto se digita.
-        if (DataContext is MainWindowViewModel { IsHistorySelected: true }
-            && _historyPage.DataContext is HistoryViewModel history)
-            history.SetFilter(GlobalSearchBox.Text);
     }
 
     private void SubmitGlobalSearch() => (DataContext as MainWindowViewModel)?.SubmitGlobalSearch();
