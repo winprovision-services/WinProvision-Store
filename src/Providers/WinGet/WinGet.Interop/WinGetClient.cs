@@ -46,6 +46,9 @@ public sealed class WinGetClient
 
     private static readonly TimeSpan DefaultCommandTimeout = TimeSpan.FromMinutes(10);
 
+    /// <summary>Limite de instalar, baixar e reparar: matar um instalador no meio deixa a máquina quebrada.</summary>
+    public static readonly TimeSpan InstallTimeout = TimeSpan.FromHours(2);
+
     private readonly IProcessRunner _processRunner;
     private readonly IToolLocator _tools;
     private readonly IWinGetFileProbe _files;
@@ -102,11 +105,19 @@ public sealed class WinGetClient
     /// Runs an arbitrary verified process through the shared <see cref="IProcessRunner"/> and maps its outcome.
     /// Used by the Bootstrap for the repair script, so every child process goes through the same streaming and timeout rules.
     /// </summary>
-    public async Task<OperationResult<WinGetCommandResult>> RunProcessAsync(
+    public Task<OperationResult<WinGetCommandResult>> RunProcessAsync(
         string fileName,
         IReadOnlyList<string> arguments,
         Action<string>? onOutput = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        RunProcessAsync(fileName, arguments, onOutput, null, cancellationToken);
+
+    public async Task<OperationResult<WinGetCommandResult>> RunProcessAsync(
+        string fileName,
+        IReadOnlyList<string> arguments,
+        Action<string>? onOutput,
+        TimeSpan? timeout,
+        CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         ArgumentNullException.ThrowIfNull(arguments);
@@ -118,7 +129,7 @@ public sealed class WinGetClient
                 new ProcessRunOptions(
                     fileName,
                     arguments,
-                    Timeout: DefaultCommandTimeout,
+                    Timeout: timeout ?? DefaultCommandTimeout,
                     OnStandardOutput: onOutput,
                     OnStandardError: onOutput),
                 cancellationToken).ConfigureAwait(false);

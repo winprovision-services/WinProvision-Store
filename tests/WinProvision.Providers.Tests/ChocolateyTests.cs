@@ -30,7 +30,11 @@ internal sealed class FakeChocolateyFiles : IChocolateyFileProbe
 
     public List<string> DeletedDirectories { get; } = [];
 
+    public bool Trusted { get; set; } = true;
+
     public bool FileExists(string path) => ExistingFiles.Contains(path);
+
+    public bool IsTrustedExecutable(string path) => Trusted;
 
     public void CreateDirectory(string path) => CreatedDirectories.Add(path);
 
@@ -171,6 +175,20 @@ public sealed class ChocolateyTests
         Assert.Equal(OperationStatus.Failed, result.Status);
         Assert.Equal(OperationErrorCode.ProcessNonZeroExit, result.ErrorCode);
         Assert.Equal(1, result.NativeExitCode);
+    }
+
+    [Fact]
+    public async Task UntrustedChocoIsNeverExecuted()
+    {
+        var files = new FakeChocolateyFiles { Trusted = false };
+        files.ExistingFiles.Add(files.ChocoExecutable);
+        var runner = new FakeProcessRunner(_ => Ok());
+        var components = Build(files, runner, PrivilegeLevel.Administrator);
+
+        var result = await components.Installer.InstallAsync(new InstallRequest(new PackageIdentity(ProviderId, "git")));
+
+        Assert.Equal(OperationErrorCode.ProviderUnavailable, result.ErrorCode);
+        Assert.Empty(runner.Calls);
     }
 
     [Fact]

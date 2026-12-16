@@ -73,7 +73,7 @@ public static class GuiComposition
         ArgumentException.ThrowIfNullOrWhiteSpace(appDirectory);
 
         var toolsRoot = Path.Combine(appDirectory, "Tools");
-        var tools = new ToolRegistry(toolsRoot);
+        var tools = new ToolRegistry(toolsRoot, pins: ToolPins.Official);
         var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision");
         var settings = new JsonSettingsStore(Path.Combine(userData, "settings.json"));
         var environment = new ExecutionEnvironment();

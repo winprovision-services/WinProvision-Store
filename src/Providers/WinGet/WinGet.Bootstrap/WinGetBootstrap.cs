@@ -135,6 +135,7 @@ public sealed class WinGetBootstrap : IEngineBootstrap
             PowerShellPath,
             ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded],
             line => progress?.Report(new OperationProgress(ProgressStage, Message: line)),
+            WinGetClient.InstallTimeout,
             cancellationToken).ConfigureAwait(false);
 
         if (run.Value is null)

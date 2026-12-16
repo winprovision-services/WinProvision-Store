@@ -171,7 +171,7 @@ public sealed class ChocolateyInstaller
                 progress?.Report(new OperationProgress(Stage, Message: line));
         }
 
-        var run = await _client.RunProcessAsync(fileName, launchArguments, Forward, null, cancellationToken).ConfigureAwait(false);
+        var run = await _client.RunProcessAsync(fileName, launchArguments, Forward, null, ChocolateyClient.InstallTimeout, cancellationToken).ConfigureAwait(false);
         if (run.Value is null)
             return OperationResult.Fail(run.ErrorCode, run.Message ?? "Falha ao executar o Chocolatey.", run.NativeExitCode);
 

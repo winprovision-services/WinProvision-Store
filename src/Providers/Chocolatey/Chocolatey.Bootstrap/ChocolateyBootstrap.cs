@@ -159,6 +159,11 @@ public sealed class ChocolateyBootstrap : IEngineBootstrap
         if (state.Privilege == PrivilegeLevel.StandardUser)
             return OperationResult.ElevationRequired("Instalar o Chocolatey exige privilégios de administrador ou SYSTEM.");
 
+        if (_client.HasUntrustedExecutable())
+            return OperationResult.Fail(
+                OperationErrorCode.ProviderUnavailable,
+                "Há um choco.exe sem assinatura válida da Chocolatey Software; ele não será executado nem sobrescrito. Verifique a pasta de instalação.");
+
         if (_package is null)
             return OperationResult.Fail(
                 OperationErrorCode.ProviderUnavailable,
@@ -191,6 +196,7 @@ public sealed class ChocolateyBootstrap : IEngineBootstrap
             ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded],
             line => progress?.Report(new OperationProgress(ProgressStage, Message: line)),
             environment,
+            ChocolateyClient.InstallTimeout,
             cancellationToken).ConfigureAwait(false);
 
         ResetWorkArea(work);

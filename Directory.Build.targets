@@ -1,0 +1,14 @@
+<Project>
+  <!-- Desenvolvimento: Tools/ ao lado da CLI e da GUI também no build. No publish, o alvo da CLI escolhe pelo RID. -->
+  <Target Name="WinProvisionCopyDevTools" AfterTargets="Build"
+          Condition="('$(MSBuildProjectName)' == 'WinProvision.Cli' Or '$(MSBuildProjectName)' == 'WinProvision.Gui') And '$(RuntimeIdentifier)' == ''">
+    <PropertyGroup>
+      <_DevToolsRid>win-x64</_DevToolsRid>
+      <_DevToolsRid Condition="'$(PROCESSOR_ARCHITECTURE)' == 'ARM64'">win-arm64</_DevToolsRid>
+    </PropertyGroup>
+    <ItemGroup>
+      <_DevToolFiles Include="$(MSBuildThisFileDirectory)Tools\**\tool.json;$(MSBuildThisFileDirectory)Tools\**\LICENSE*;$(MSBuildThisFileDirectory)Tools\**\NOTICE*;$(MSBuildThisFileDirectory)Tools\**\$(_DevToolsRid)\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_DevToolFiles)" DestinationFiles="@(_DevToolFiles->'$(OutDir)Tools\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

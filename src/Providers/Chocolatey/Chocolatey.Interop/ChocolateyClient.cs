@@ -31,6 +31,9 @@ public sealed class ChocolateyClient
 
     private static readonly TimeSpan DefaultCommandTimeout = TimeSpan.FromMinutes(15);
 
+    /// <summary>Limite de instalar, atualizar e desinstalar: matar um instalador no meio deixa a máquina quebrada.</summary>
+    public static readonly TimeSpan InstallTimeout = TimeSpan.FromHours(2);
+
     private readonly IProcessRunner _processRunner;
     private readonly IChocolateyFileProbe _files;
 
@@ -40,12 +43,15 @@ public sealed class ChocolateyClient
         _files = files ?? throw new ArgumentNullException(nameof(files));
     }
 
-    /// <summary>Full path of <c>choco.exe</c> under the Chocolatey install folder, or null when it is not installed.</summary>
-    public string? ResolveChocoExecutable()
-    {
-        var candidate = Path.Combine(_files.InstallDirectory, "bin", ExecutableName);
-        return _files.FileExists(candidate) ? candidate : null;
-    }
+    /// <summary>Full path of a signed <c>choco.exe</c> under the Chocolatey install folder, or null when there is none.</summary>
+    public string? ResolveChocoExecutable() =>
+        _files.FileExists(CandidatePath) && _files.IsTrustedExecutable(CandidatePath) ? CandidatePath : null;
+
+    /// <summary>True when a <c>choco.exe</c> exists but its signature does not prove it is the official one.</summary>
+    public bool HasUntrustedExecutable() =>
+        _files.FileExists(CandidatePath) && !_files.IsTrustedExecutable(CandidatePath);
+
+    private string CandidatePath => Path.Combine(_files.InstallDirectory, "bin", ExecutableName);
 
     /// <summary>Runs <c>choco.exe</c> with the given arguments, streaming each output line through <paramref name="onOutput"/>.</summary>
     public async Task<OperationResult<ChocolateyCommandResult>> RunChocoAsync(
@@ -66,12 +72,21 @@ public sealed class ChocolateyClient
     /// Runs an arbitrary process through the shared runner and maps its outcome. Used for <c>choco.exe</c>, the gsudo
     /// elevator and the bootstrap script, so every child process shares the same streaming and timeout rules.
     /// </summary>
-    public async Task<OperationResult<ChocolateyCommandResult>> RunProcessAsync(
+    public Task<OperationResult<ChocolateyCommandResult>> RunProcessAsync(
         string fileName,
         IReadOnlyList<string> arguments,
         Action<string>? onOutput = null,
         IReadOnlyDictionary<string, string>? environmentVariables = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        RunProcessAsync(fileName, arguments, onOutput, environmentVariables, null, cancellationToken);
+
+    public async Task<OperationResult<ChocolateyCommandResult>> RunProcessAsync(
+        string fileName,
+        IReadOnlyList<string> arguments,
+        Action<string>? onOutput,
+        IReadOnlyDictionary<string, string>? environmentVariables,
+        TimeSpan? timeout,
+        CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         ArgumentNullException.ThrowIfNull(arguments);
@@ -83,7 +98,7 @@ public sealed class ChocolateyClient
                 new ProcessRunOptions(
                     fileName,
                     arguments,
-                    Timeout: DefaultCommandTimeout,
+                    Timeout: timeout ?? DefaultCommandTimeout,
                     EnvironmentVariables: environmentVariables,
                     OnStandardOutput: onOutput,
                     OnStandardError: onOutput),

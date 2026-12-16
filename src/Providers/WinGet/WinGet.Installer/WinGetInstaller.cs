@@ -121,7 +121,7 @@ public sealed class WinGetInstaller
             arguments.AddRange(["--source", identity.Source.Trim()]);
         arguments.AddRange(["--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"]);
 
-        var run = await _client.RunProcessAsync(executable, arguments, null, cancellationToken).ConfigureAwait(false);
+        var run = await _client.RunProcessAsync(executable, arguments, null, WinGetClient.InstallTimeout, cancellationToken).ConfigureAwait(false);
         if (run.Value is null)
             return OperationResult.Fail(run.ErrorCode, run.Message ?? "Falha ao executar o WinGet.", run.NativeExitCode);
 
@@ -301,7 +301,7 @@ public sealed class WinGetInstaller
 
         for (var attempt = 0; ; attempt++)
         {
-            var run = await _client.RunProcessAsync(executable, arguments, Forward, cancellationToken).ConfigureAwait(false);
+            var run = await _client.RunProcessAsync(executable, arguments, Forward, WinGetClient.InstallTimeout, cancellationToken).ConfigureAwait(false);
             if (run.Value is null)
                 return OperationResult.Fail(run.ErrorCode, run.Message ?? "Falha ao executar o WinGet.", run.NativeExitCode);
 
