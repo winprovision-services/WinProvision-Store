@@ -28,6 +28,7 @@ using WinProvision.Gui.Features.Installed;
 using WinProvision.Gui.Features.Lan;
 using WinProvision.Gui.Features.Logs;
 using WinProvision.Gui.Features.More;
+using WinProvision.Gui.Features.Office;
 using WinProvision.Gui.Features.Managers;
 using WinProvision.Gui.Features.Provisioning;
 using WinProvision.Gui.Features.Settings;
@@ -52,7 +53,8 @@ public partial class MainWindow : Window
         WindowsUpdatesView driversPage,
         GitRepositoriesView gitRepositoriesPage,
         AgentSkillsView agentSkillsPage,
-        MoreView morePage)
+        MoreView morePage,
+        OfficeView officePage)
     {
         InitializeComponent();
         DiscoverPageHost.Content = discoverPage;
@@ -69,6 +71,7 @@ public partial class MainWindow : Window
         AgentSkillsPageHost.Content = agentSkillsPage;
         SettingsPageHost.Content = settingsPage;
         MorePageHost.Content = morePage;
+        OfficePageHost.Content = officePage;
 
         HistoryPageHost.Content = historyPage;
         _historyPage = historyPage;

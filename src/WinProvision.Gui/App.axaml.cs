@@ -20,6 +20,7 @@ using WinProvision.Gui.Features.Installed;
 using WinProvision.Gui.Features.Lan;
 using WinProvision.Gui.Features.Logs;
 using WinProvision.Gui.Features.More;
+using WinProvision.Gui.Features.Office;
 using WinProvision.Gui.Features.Managers;
 using WinProvision.Gui.Features.Provisioning;
 using WinProvision.Gui.Features.Settings;
@@ -245,6 +246,17 @@ public partial class App : Application
                 (title, message, button) => MessageDialog.ShowAsync(skillsView, title, message, button));
             skillsView.DataContext = skillsModel;
 
+            // Office (BLOCO-86): o motor do BLOCO-85, pelo mesmo orquestrador da CLI.
+            var officeView = new OfficeView();
+            var officeModel = new OfficeViewModel(
+                new OfficeActions(
+                    (tool, plan, progress, ct) => services.Provisioning.InstallOfficeAsync(tool, plan, progress, ct),
+                    (tool, plan, folder, progress, ct) => services.Provisioning.DownloadOfficeAsync(tool, plan, folder, progress, ct)),
+                message => MessageDialog.ShowAsync(officeView, "Instalar o Office", message, "Instalar"),
+                Environment.GetEnvironmentVariable("WINPROVISION_ODT_URL"),
+                Environment.GetEnvironmentVariable("WINPROVISION_ODT_SHA256"));
+            officeView.DataContext = officeModel;
+
             var window = new MainWindow(
                 discover,
                 updates,
@@ -266,7 +278,8 @@ public partial class App : Application
             new WindowsUpdatesView { DataContext = driversModel },
             gitView,
                     skillsView,
-                    new MoreView { DataContext = viewModel })
+                    new MoreView { DataContext = viewModel },
+                    officeView)
             { DataContext = viewModel };
 
             // BLOCO-53: consumo só durante o processamento (memória liberada ao terminar, EcoQoS se minimizado).
@@ -281,6 +294,7 @@ public partial class App : Application
             governor.Watch(lanModel, () => lanModel.IsBusy || lanModel.IsServing);
             governor.Watch(logsModel, () => logsModel.IsBusy);
             governor.Watch(managersModel, () => managersModel.IsBusy);
+            governor.Watch(officeModel, () => officeModel.IsBusy);
             governor.Watch(provisioningModel, () => provisioningModel.IsBusy);
             governor.Watch(settingsModel, () => settingsModel.IsBusy);
             governor.Watch(() => viewModel.Operations.Any(item => !item.Run.IsFinished) || updatesService.IsBusy);

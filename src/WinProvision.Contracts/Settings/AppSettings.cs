@@ -61,6 +61,8 @@ public sealed record ExtensionSettings
 
     public bool Lan { get; set; }
 
+    public bool Office { get; set; }
+
     /// <summary>Extensões fixadas pelos blocos 65/66. Só é lida enquanto <see cref="NavigationSettings.More"/> for nulo.</summary>
     public string Pinned { get; set; } = "";
 }

@@ -182,6 +182,10 @@
                                 Grid.Row="0"
                                 IsVisible="{Binding IsGitRepositoriesSelected}"/>
 
+                <ContentControl x:Name="OfficePageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsOfficeSelected}"/>
+
                 <!-- Configurações (BLOCO-36): preferências, agendamento e backup em nuvem. -->
                 <ContentControl x:Name="SettingsPageHost"
                                 Grid.Row="0"

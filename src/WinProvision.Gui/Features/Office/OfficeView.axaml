@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Office"
+             xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             xmlns:c="using:WinProvision.Gui.Shared.Controls"
+             x:Class="WinProvision.Gui.Features.Office.OfficeView"
+             x:DataType="vm:OfficeViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="0,0,0,24">
+      <TextBlock Text="Office" FontSize="22" FontWeight="SemiBold" Margin="44,16,4,4"/>
+      <TextBlock Text="Instale o Microsoft Office com o Office Deployment Tool oficial." Opacity="0.7" TextWrapping="Wrap" Margin="44,0,4,0"/>
+      <StackPanel IsEnabled="{Binding !IsBusy}">
+      <TextBlock Text="Instalação" FontSize="14" FontWeight="SemiBold" Margin="44,24,4,8"/>
+      <s:ComboCard CornerRadius="8,8,0,0" Text="Produto" ItemsSource="{Binding Products}" SelectedItem="{Binding SelectedProduct}">
+        <s:ComboCard.HeaderIcon><c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/apps_20_regular.svg" Width="20" Height="20"/></s:ComboCard.HeaderIcon>
+      </s:ComboCard>
+      <s:ComboCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Arquitetura" ItemsSource="{Binding Architectures}" SelectedItem="{Binding SelectedArchitecture}">
+        <s:ComboCard.HeaderIcon><c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/settings_20_regular.svg" Width="20" Height="20"/></s:ComboCard.HeaderIcon>
+      </s:ComboCard>
+      <s:ComboCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Canal de atualização" ItemsSource="{Binding Channels}" SelectedItem="{Binding SelectedChannel}">
+        <s:ComboCard.HeaderIcon><c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/arrow_sync_20_regular.svg" Width="20" Height="20"/></s:ComboCard.HeaderIcon>
+      </s:ComboCard>
+      <s:ComboCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Idioma" ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}">
+        <s:ComboCard.HeaderIcon><c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/globe_20_regular.svg" Width="20" Height="20"/></s:ComboCard.HeaderIcon>
+      </s:ComboCard>
+      <TextBlock Text="Aplicativos" FontSize="14" FontWeight="SemiBold" Margin="44,24,4,8"/>
+      <ItemsControl ItemsSource="{Binding Apps}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:OfficeAppToggle">
+            <s:ToggleCard Margin="0,0,0,2" Header="{Binding Id}" IsChecked="{Binding IsIncluded}">
+              <s:ToggleCard.HeaderIcon><c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/document_20_regular.svg" Width="20" Height="20"/></s:ToggleCard.HeaderIcon>
+            </s:ToggleCard>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Text="Opções" FontSize="14" FontWeight="SemiBold" Margin="44,24,4,8"/>
+      <s:ToggleCard CornerRadius="8,8,0,0" Text="Remover versões antigas (MSI)" IsChecked="{Binding RemoveMsi}">
+        <s:ToggleCard.HeaderIcon><c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/archive_20_regular.svg" Width="20" Height="20"/></s:ToggleCard.HeaderIcon>
+      </s:ToggleCard>
+      <s:ToggleCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Manter o Office atualizado" IsChecked="{Binding UpdatesEnabled}">
+        <s:ToggleCard.HeaderIcon><c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/arrow_sync_circle_20_regular.svg" Width="20" Height="20"/></s:ToggleCard.HeaderIcon>
+      </s:ToggleCard>
+      <TextBlock Text="Office Deployment Tool (necessário para instalar e baixar)" FontSize="14" FontWeight="SemiBold" Margin="44,24,4,8"/>
+      <s:TextCard CornerRadius="8,8,0,0" Text="Endereço (HTTPS)" Value="{Binding ToolUrl}">
+        <s:TextCard.HeaderIcon><c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/link_20_regular.svg" Width="20" Height="20"/></s:TextCard.HeaderIcon>
+      </s:TextCard>
+      <s:TextCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="SHA-256" Value="{Binding ToolSha256}">
+        <s:TextCard.HeaderIcon><c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/shield_20_regular.svg" Width="20" Height="20"/></s:TextCard.HeaderIcon>
+      </s:TextCard>
+      <TextBlock Text="Ações" FontSize="14" FontWeight="SemiBold" Margin="44,24,4,8"/>
+      <s:ButtonCard CornerRadius="8,8,0,0" Text="Instalar o Office" ButtonText="Instalar" Command="{Binding InstallCommand}">
+        <s:ButtonCard.HeaderIcon><c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/play_20_regular.svg" Width="20" Height="20"/></s:ButtonCard.HeaderIcon>
+      </s:ButtonCard>
+      <s:ButtonCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Baixar offline (cache/LAN)" ButtonText="Baixar Offline" ButtonClick="Download_Click">
+        <s:ButtonCard.HeaderIcon><c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/cloud_20_regular.svg" Width="20" Height="20"/></s:ButtonCard.HeaderIcon>
+      </s:ButtonCard>
+      <s:ButtonCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Exportar configuration.xml" ButtonText="Exportar" ButtonClick="Export_Click">
+        <s:ButtonCard.HeaderIcon><c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/code_20_regular.svg" Width="20" Height="20"/></s:ButtonCard.HeaderIcon>
+      </s:ButtonCard>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="12" Margin="44,12,4,0" IsVisible="{Binding IsBusy}">
+        <ProgressBar IsIndeterminate="True" Width="160" VerticalAlignment="Center"/>
+        <Button Content="Cancelar" Command="{Binding CancelCommand}"/>
+      </StackPanel>
+      <TextBlock Text="{Binding StatusMessage}" Opacity="0.75" TextWrapping="Wrap" Margin="44,12,4,0"/>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
