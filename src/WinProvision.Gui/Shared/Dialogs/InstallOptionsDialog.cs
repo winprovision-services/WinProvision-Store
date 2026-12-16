@@ -4,6 +4,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using WinProvision.Gui.Features.Manual;
 using WinProvision.Gui.Shared.Models;
 
 namespace WinProvision.Gui.Shared.Dialogs;
@@ -13,7 +14,7 @@ public static class InstallOptionsDialog
     /// <summary>Devolve as opções escolhidas, ou <c>null</c> se o usuário cancelar.</summary>
     /// <param name="allowVersion">Mostra o campo de versão exata (instalação); falso para atualizações.</param>
     public static async Task<PackageInstallOptions?> ShowAsync(Control anchor, PackageRow package, bool allowVersion, string confirmLabel,
-        PackageInstallOptions? initial = null)
+        PackageInstallOptions? initial = null, ManualOperationKind kind = ManualOperationKind.Install)
     {
         ArgumentNullException.ThrowIfNull(anchor);
         ArgumentNullException.ThrowIfNull(package);
@@ -31,6 +32,8 @@ public static class InstallOptionsDialog
         var form = new InstallOptionsForm(allowVersion);
         // Com opções iniciais (item de coleção), a escolha volta a quem chamou e não é salva por pacote.
         form.Write(initial ?? InstallOptionsStore.Load(package));
+
+        form.AddManualSection(window, package, kind);
 
         var cancel = new Button { Content = "Cancelar", MinWidth = 96 };
         cancel.Click += (_, _) => window.Close(null);

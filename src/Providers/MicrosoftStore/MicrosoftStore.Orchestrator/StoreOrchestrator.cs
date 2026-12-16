@@ -22,7 +22,7 @@ namespace WinProvision.Providers.MicrosoftStore.Orchestrator;
 /// </list>
 /// Installed-package listings are cached in the shared snapshot and invalidated after every mutation.
 /// </summary>
-public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, IPackageLocationProvider, IPackageManagerInfoProvider
+public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, IPackageLocationProvider, IPackageManagerInfoProvider, IPackageManualCommandProvider
 {
     public const string Id = StoreIdentity.ProviderId;
 
@@ -124,6 +124,40 @@ public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, I
         CancellationToken cancellationToken = default) =>
         _inventory.ListUpgradesAsync(cancellationToken);
 
+    public OperationResult<string> BuildInstallCommand(InstallRequest request, bool update)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var id = request.Identity.PackageId.Trim();
+        if (!IsStore(request.Identity) || id is "" or ['-', ..])
+            return OperationResults.Fail<string>(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor Microsoft Store.");
+        if (RejectUnsupportedOptions(request.Scope, request.Version) is { } unsupported)
+            return OperationResults.Fail<string>(unsupported.ErrorCode, unsupported.Message ?? "Opção não suportada.");
+
+        return ManualCommandLine.Format("store", update ? ["update", id, "--apply"] : ["install", id]);
+    }
+
+    public OperationResult<string> BuildUninstallCommand(UninstallRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (!IsStore(request.Identity))
+            return OperationResults.Fail<string>(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor Microsoft Store.");
+
+        return FindMsix(request.Identity.PackageId.Trim()) is { } msix
+            ? ManualCommandLine.Format("Remove-AppxPackage", ["-Package", msix.FullName])
+            : OperationResults.Fail<string>(OperationErrorCode.PackageNotFound, NotMsixMessage(request.Identity.PackageId.Trim()));
+    }
+
+    private InstalledAppxPackage? FindMsix(string productId)
+    {
+        _appx.Invalidate();
+        string? family = _identities.FamilyForProductId(productId)
+            ?? (StoreIdentity.IsPackageFamilyName(productId) ? productId : null);
+        return family is null ? null : _appx.Find([family], null, null);
+    }
+
+    private static string NotMsixMessage(string productId) =>
+        $"'{productId}' não é um pacote MSIX instalado para este usuário. Apps Win32 da Microsoft Store não podem ser removidos por aqui; use as Configurações do Windows.";
+
     /// <summary>Installs a Store product. Skips the work when the same product is already installed.</summary>
     public async Task<OperationResult> InstallAsync(
         InstallRequest request,
@@ -172,17 +206,9 @@ public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, I
             return blocked;
 
         var productId = request.Identity.PackageId.Trim();
-        _appx.Invalidate();
-
-        string? family = _identities.FamilyForProductId(productId)
-            ?? (StoreIdentity.IsPackageFamilyName(productId) ? productId : null);
-        InstalledAppxPackage? msix = family is null ? null : _appx.Find([family], null, null);
+        var msix = FindMsix(productId);
         if (msix is null)
-        {
-            return OperationResult.Fail(
-                OperationErrorCode.PackageNotFound,
-                $"'{productId}' não é um pacote MSIX instalado para este usuário. Apps Win32 da Microsoft Store não podem ser removidos por aqui; use as Configurações do Windows.");
-        }
+            return OperationResult.Fail(OperationErrorCode.PackageNotFound, NotMsixMessage(productId));
 
         return Complete(await _installer.UninstallAsync(msix.FullName, progress, cancellationToken).ConfigureAwait(false));
     }

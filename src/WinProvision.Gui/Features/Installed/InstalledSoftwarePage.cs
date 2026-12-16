@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
+using WinProvision.Gui.Features.Manual;
 using WinProvision.Gui.Features.Updates;
 using WinProvision.Gui.Shared;
 using WinProvision.Gui.Shared.Dialogs;
@@ -94,7 +95,7 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
             () => SelectedItem is { } package && !IsLocal(package));
         vm.AddToolbarSeparator();
         EnableWhen(vm.AddToolbarButton(Symbols + "window_console_20_regular.svg", "Desinstalação manual",
-            () => _ = ManualUninstallAsync(SelectedItem)), () => SelectedItem is { } package && !IsLocal(package));
+            () => _ = ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Uninstall)), () => SelectedItem is { } package && !IsLocal(package));
         vm.AddToolbarSeparator();
         EnableWhen(vm.AddToolbarButton(Symbols + "info_20_regular.svg", "Detalhes do pacote",
             () => _ = ShowDetailsForPackage(SelectedItem), showLabel: false), () => HasSelectedItem);
@@ -116,7 +117,7 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
         uninstall.Header = ShortcutHeader("Desinstalar", MainActionShortcut);
         _menuOptions = Item("", Symbols + "options_20_regular.svg", () => ShowInstallationOptionsForPackage(SelectedItem));
         _menuOptions.Header = ShortcutHeader("Opções de desinstalação", OptionsShortcut);
-        _menuManual = Item("Desinstalação manual", Symbols + "window_console_20_regular.svg", () => ManualUninstallAsync(SelectedItem));
+        _menuManual = Item("Desinstalação manual", Symbols + "window_console_20_regular.svg", () => ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Uninstall));
         _menuOpenLocation = Item("Abrir local de instalação", "folder_open_16_regular.svg", () => OpenInstallLocationAsync(SelectedItem));
         _menuAsAdmin = Item("Desinstalar como administrador", Symbols + "shield_20_regular.svg", () => UninstallAsync(Focused(), AsAdmin));
         _menuInteractive = Item("Desinstalação interativa", Symbols + "cursor_click_20_regular.svg", () => UninstallAsync(Focused(), Interactive));
@@ -262,7 +263,8 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
         if (package is null || IsLocal(package))
             return;
 
-        var options = await InstallOptionsDialog.ShowAsync(this, package, allowVersion: false, confirmLabel: "Desinstalar");
+        var options = await InstallOptionsDialog.ShowAsync(this, package, allowVersion: false, confirmLabel: "Desinstalar",
+            kind: ManualOperationKind.Uninstall);
         if (options is not null && await ConfirmUninstallAsync([package]))
             await FinishAsync("desinstalação(ões)", await _service.UninstallAsync(package, options, CancellationToken.None));
     }
@@ -274,7 +276,7 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
 
     private static bool IsLocal(PackageRow row) => row.Identity.ProviderId == "winget" && row.Identity.Source is null;
 
-    private static bool SupportsAdmin(PackageRow row) => row.Identity.ProviderId is "winget" or "choco";
+    private static bool SupportsAdmin(PackageRow row) => row.Identity.ProviderId is "winget" or "chocolatey";
 
     private static bool CanDownload(PackageRow row) => row.Identity.ProviderId == "winget" && !IsLocal(row);
 
@@ -405,32 +407,6 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
     {
         if (await ManageIgnoredUpdatesDialog.ShowAsync(this, _updates.Ignored))
             UpdatesChanged?.Invoke();
-    }
-
-    /// <summary>Copia o comando de desinstalação do provedor e mostra as instruções.</summary>
-    private async Task ManualUninstallAsync(PackageRow? package)
-    {
-        if (package is null || IsLocal(package))
-            return;
-
-        var command = package.Identity.ProviderId switch
-        {
-            "winget" => $"winget uninstall --id {package.Id} --exact",
-            "msstore" => $"winget uninstall --id {package.Id} --exact --source msstore",
-            "choco" => $"choco uninstall {package.Id}",
-            _ => null,
-        };
-        if (command is null)
-        {
-            await MessageDialog.ShowAsync(this, "Desinstalação manual", "Este provedor não oferece desinstalação manual por comando.");
-            return;
-        }
-
-        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-        if (clipboard is not null)
-            await clipboard.SetTextAsync(command);
-        await MessageDialog.ShowAsync(this, "Desinstalação manual",
-            (clipboard is null ? "Execute no terminal:" : "O comando foi copiado. Execute-o no terminal:") + $"\n\n{command}");
     }
 
     private static MenuItem Item(string header, string? icon, Func<Task> action)

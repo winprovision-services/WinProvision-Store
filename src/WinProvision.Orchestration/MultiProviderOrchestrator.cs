@@ -125,6 +125,25 @@ public sealed class MultiProviderOrchestrator : IDisposable
         return await downloader.DownloadInstallerAsync(identity, directory, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Comando para rodar a instalação (ou atualização) à mão; respeita o gerenciador desativado.</summary>
+    public Task<OperationResult<string>> BuildManualInstallCommandAsync(InstallRequest request, bool update)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return BuildManualAsync(request.Identity, provider => provider.BuildInstallCommand(request, update));
+    }
+
+    public Task<OperationResult<string>> BuildManualUninstallCommandAsync(UninstallRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return BuildManualAsync(request.Identity, provider => provider.BuildUninstallCommand(request));
+    }
+
+    private Task<OperationResult<string>> BuildManualAsync(
+        PackageIdentity identity, Func<IPackageManualCommandProvider, OperationResult<string>> build) =>
+        Task.Run(() => _registry.Resolve(identity.ProviderId).Value is IPackageManualCommandProvider provider
+            ? build(provider)
+            : OperationResults.Fail<string>(OperationErrorCode.NotSupported, "Este provedor não oferece operação manual por comando."));
+
     /// <summary>Pasta de instalação do pacote; nulo quando o provedor não sabe informar.</summary>
     public Task<string?> GetInstallLocationAsync(PackageIdentity identity, string name, string version) =>
         Task.Run(() => _registry.Resolve(identity.ProviderId).Value is IPackageLocationProvider locator

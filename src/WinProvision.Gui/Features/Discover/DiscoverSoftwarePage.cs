@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
+using WinProvision.Gui.Features.Manual;
 using WinProvision.Engine.Base.Bundles;
 using WinProvision.Gui.Features.Bundles;
 using WinProvision.Gui.Shared;
@@ -80,7 +81,7 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
             () => _ = ShowInstallationOptionsForPackage(SelectedItem)), () => HasSelectedItem);
         vm.AddToolbarSeparator();
         EnableWhen(vm.AddToolbarButton(Symbols + "window_console_20_regular.svg", "Instalação manual",
-            () => _ = ManualInstallAsync(SelectedItem)), () => HasSelectedItem);
+            () => _ = ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Install)), () => HasSelectedItem);
         vm.AddToolbarSeparator();
         EnableWhen(vm.AddToolbarButton(Symbols + "info_20_regular.svg", "Detalhes do pacote",
             () => _ = ShowDetailsForPackage(SelectedItem), showLabel: false), () => HasSelectedItem);
@@ -221,7 +222,7 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
                     () => SelectedItem is { } package ? InstallAsync([package]) : Task.CompletedTask),
                 new Separator(),
                 Item("Opções de instalação", "options_20_regular", () => ShowInstallationOptionsForPackage(SelectedItem)),
-                Item("Instalação manual", "window_console_20_regular", () => ManualInstallAsync(SelectedItem)),
+                Item("Instalação manual", "window_console_20_regular", () => ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Install)),
                 new Separator(),
                 Item("Instalar como administrador", "shield_20_regular",
                     () => Install(new PackageInstallOptions { RunElevated = true })),
@@ -296,37 +297,4 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
         }
     }
 
-    /// <summary>Copia o comando de instalação manual do provedor e mostra as instruções.</summary>
-    private async Task ManualInstallAsync(PackageRow? package)
-    {
-        if (package is null)
-            return;
-
-        var command = ManualInstallCommand(package);
-        if (command is null)
-        {
-            await MessageDialog.ShowAsync(this, "Instalação manual",
-                "Este provedor não oferece instalação manual por comando.");
-            return;
-        }
-
-        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-        if (clipboard is not null)
-        {
-            await clipboard.SetTextAsync(command);
-            await MessageDialog.ShowAsync(this, "Instalação manual",
-                $"O comando foi copiado. Execute-o no terminal:\n\n{command}");
-            return;
-        }
-
-        await MessageDialog.ShowAsync(this, "Instalação manual", $"Execute no terminal:\n\n{command}");
-    }
-
-    private static string? ManualInstallCommand(PackageRow package) => package.Identity.ProviderId switch
-    {
-        "winget" => $"winget install --id {package.Id} --exact",
-        "msstore" => $"winget install --id {package.Id} --exact --source msstore",
-        "choco" => $"choco install {package.Id}",
-        _ => null,
-    };
 }

@@ -18,6 +18,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
+using WinProvision.Gui.Features.Manual;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
 using WinProvision.Gui.Shared.Controls;
@@ -85,6 +86,15 @@ public partial class PackageDetailsView : UserControl
 
         _form = new InstallOptionsForm(actions.AllowVersion);
         _form.Write(InstallOptionsStore.Load(package));
+        if (actions.ShowInstallOptions)
+        {
+            _form.AddManualSection(this, package, actions.Role switch
+            {
+                PackageDetailsRole.Update => ManualOperationKind.Update,
+                PackageDetailsRole.Uninstall => ManualOperationKind.Uninstall,
+                _ => ManualOperationKind.Install,
+            });
+        }
         Find<ContentControl>("InstallOptionsHolder").Content = _form.Content;
         Find<Border>("InstallOptionsBorder").IsVisible = actions.ShowInstallOptions;
         _mainAction.IsEnabled = actions.RunMainAction is not null;
@@ -337,7 +347,7 @@ public partial class PackageDetailsView : UserControl
 
         var flyout = new MenuFlyout();
         flyout.Items.Add(Item(adminLabel, winget, options => options with { RunElevated = true }));
-        flyout.Items.Add(Item(interactiveLabel, winget || provider == "choco", options => options with { Silent = false }));
+        flyout.Items.Add(Item(interactiveLabel, winget || provider == "chocolatey", options => options with { Silent = false }));
         flyout.Items.Add(Item(extraLabel, winget, options => uninstall
             ? options with { RemoveData = true }
             : options with { CustomArguments = ((options.CustomArguments ?? "") + " --ignore-security-hash").Trim() }));
@@ -466,7 +476,7 @@ public partial class PackageDetailsView : UserControl
 
         AddRow(text, "Tipo de instalador", Pending(details?.InstallerType));
         AddUrlRow(text, "URL do instalador", details?.InstallerUrl);
-        AddRow(text, provider == "choco" ? "SHA512 do instalador" : "SHA256 do instalador", Pending(details?.InstallerSha256));
+        AddRow(text, provider == "chocolatey" ? "SHA512 do instalador" : "SHA256 do instalador", Pending(details?.InstallerSha256));
 
         text.StartLine();
         if (_actions.DownloadInstaller is not null && provider == "winget" && details?.InstallerUrl is not null)

@@ -21,7 +21,7 @@ namespace WinProvision.Providers.WinGet.Orchestrator;
 /// </list>
 /// Installed-package listings are cached in the shared snapshot and invalidated after every mutation.
 /// </summary>
-public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider, IPackageInstallerDownloader, IPackageLocationProvider, IPackageManagerInfoProvider
+public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider, IPackageInstallerDownloader, IPackageLocationProvider, IPackageManagerInfoProvider, IPackageManualCommandProvider
 {
     public const string Id = WinGetCatalog.ProviderId;
 
@@ -152,6 +152,30 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
 
     public Task<OperationResult> ResetSourcesAsync(CancellationToken cancellationToken = default) =>
         _catalog.ResetSourcesAsync(cancellationToken);
+
+    public OperationResult<string> BuildInstallCommand(InstallRequest request, bool update)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return Manual(update ? WinGetInstallAction.Upgrade : WinGetInstallAction.Install, request.Identity,
+            request.Scope, request.Silent, request.Version, request.CustomArguments, request.Force);
+    }
+
+    public OperationResult<string> BuildUninstallCommand(UninstallRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return Manual(WinGetInstallAction.Uninstall, request.Identity, request.Scope, request.Silent,
+            purge: request.RemoveData);
+    }
+
+    private static OperationResult<string> Manual(WinGetInstallAction action, PackageIdentity identity, PackageScope scope,
+        bool silent, string? version = null, string? customArguments = null, bool force = false, bool purge = false)
+    {
+        if (!IsWinGet(identity) || identity.PackageId.Trim() is "" or ['-', ..])
+            return OperationResults.Fail<string>(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor WinGet.");
+
+        var arguments = WinGetInstaller.BuildArguments(action, identity, scope, silent, version, customArguments, force);
+        return ManualCommandLine.Format("winget", purge ? [.. arguments, "--purge"] : arguments);
+    }
 
     /// <summary>Installs a package. Skips the work when the same package (and requested version) is already installed.</summary>
     public async Task<OperationResult> InstallAsync(

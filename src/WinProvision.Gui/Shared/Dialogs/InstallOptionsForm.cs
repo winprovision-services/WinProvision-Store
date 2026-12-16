@@ -3,9 +3,12 @@
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md.
 // Não é cópia literal: o controle original depende de perfis e opções por gerenciador do UniGetUI.Core,
 // que o WinProvision não modela. Aqui ficam só as opções que o motor de fato aceita (InstallRequest).
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using WinProvision.Contracts.Packages;
+using WinProvision.Gui.Features.Manual;
 using WinProvision.Gui.Shared.Models;
 
 namespace WinProvision.Gui.Shared.Dialogs;
@@ -43,7 +46,56 @@ public sealed class InstallOptionsForm
         form.Children.Add(_force);
         form.Children.Add(Labeled("Argumentos personalizados", _arguments));
 
+        _form = form;
         Content = form;
+    }
+
+    private readonly StackPanel _form;
+
+    /// <summary>
+    /// Prévia da linha de comando e botão de operação manual, como no diálogo de opções do UniGetUI. A prévia
+    /// acompanha as opções; o botão usa as que estão na tela, salvas ou não.
+    /// </summary>
+    public void AddManualSection(Control anchor, PackageRow package, ManualOperationKind kind)
+    {
+        ArgumentNullException.ThrowIfNull(anchor);
+        ArgumentNullException.ThrowIfNull(package);
+
+        var preview = new SelectableTextBlock
+        {
+            FontFamily = new Avalonia.Media.FontFamily("Cascadia Mono,Consolas"),
+            FontSize = 13,
+            TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+        };
+        var manual = new Button { Content = ManualOperations.Label(kind), HorizontalAlignment = HorizontalAlignment.Right };
+        manual.Click += (_, _) => _ = ManualOperations.LaunchAsync(anchor, package, Read(), kind);
+
+        var latest = 0;
+        async Task RefreshAsync()
+        {
+            var current = ++latest;
+            var command = await ManualOperations.BuildCommandAsync(package, Read(), kind);
+            if (current != latest)
+                return;
+            preview.Text = command.Value ?? command.Message;
+            manual.IsEnabled = command.Value is not null;
+        }
+
+        void Watch(Control control, AvaloniaProperty property) => control.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == property)
+                _ = RefreshAsync();
+        };
+        if (_version is not null)
+            Watch(_version, TextBox.TextProperty);
+        Watch(_scope, SelectingItemsControl.SelectedIndexProperty);
+        Watch(_silent, ToggleButton.IsCheckedProperty);
+        Watch(_force, ToggleButton.IsCheckedProperty);
+        Watch(_arguments, TextBox.TextProperty);
+
+        _form.Children.Add(Labeled("Linha de comando", preview));
+        _form.Children.Add(manual);
+        _ = RefreshAsync();
     }
 
     /// <summary>Controle pronto para ser colocado em qualquer janela ou expander.</summary>

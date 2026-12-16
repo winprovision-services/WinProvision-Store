@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using WinProvision.Gui.Features.Manual;
 using WinProvision.Gui.Features.Bundles;
 using WinProvision.Gui.Features.Discover;
 using WinProvision.Gui.Features.History;
@@ -55,6 +56,7 @@ public partial class App : Application
             orchestrator.IsProviderEnabled = id => !ManagerPreferencesStore.Get(id).Disabled;
             var iconCache = new BoundedIconCache(Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "icons"));
+            ManualOperations.Orchestrator = orchestrator;
             var discover = new DiscoverSoftwarePage(new DiscoverPackagesService(orchestrator, iconCache));
 
             // Atualizações (BLOCO-33): ignorar uma versão grava em ignored-updates.json, ao lado do cache de ícones.

@@ -175,3 +175,9 @@ Comportamento adaptado de **UniGetUI** (MIT) — Copyright (c) 2025 Martí Clime
 (`UniGetUI.Core.Tools/Tools.cs`), modo "piped" quando o Windows recusa a troca de token
 (`ElevatorTokenSwitchFallback.cs`), proibição de elevação e tela "Direitos de administrador".
 Arquivos: `src/WinProvision.Core/Elevation/**`. O binário é o fork MIT do **gsudo** (Gerardo Grignoli) em `Tools/gsudo`.
+
+## UniGetUI — Operações manuais (BLOCO-47)
+
+Porte adaptado de `ManualInstallHelper` (terminal com o comando pré-digitado), `StandaloneCommand` e da prévia de linha de
+comando de `InstallOptionsControl` — Copyright (c) 2025 Martí Climent — MIT License.
+Arquivos: `src/WinProvision.Gui/Features/Manual/`, `src/WinProvision.Gui/Shared/Dialogs/InstallOptionsForm.cs`.

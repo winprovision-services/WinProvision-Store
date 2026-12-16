@@ -19,7 +19,7 @@ namespace WinProvision.Providers.Chocolatey.Orchestrator;
 /// <item>Installed listings are cached in the shared snapshot and invalidated after every mutation.</item>
 /// </list>
 /// </summary>
-public sealed class ChocolateyOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider, IPackageLocationProvider, IPackageManagerInfoProvider
+public sealed class ChocolateyOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider, IPackageLocationProvider, IPackageManagerInfoProvider, IPackageManualCommandProvider
 {
     public const string Id = ChocolateyIdentity.ProviderId;
 
@@ -137,6 +137,29 @@ public sealed class ChocolateyOrchestrator : PackageProviderBase, IPackageProvid
     }
 
     /// <summary>Installs a package. Skips the work when the same package (and version, if given) is already installed.</summary>
+    public OperationResult<string> BuildInstallCommand(InstallRequest request, bool update)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return Manual(update ? ChocolateyInstallAction.Upgrade : ChocolateyInstallAction.Install, request.Identity,
+            request.Version, request.CustomArguments, request.Force, request.Silent);
+    }
+
+    public OperationResult<string> BuildUninstallCommand(UninstallRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return Manual(ChocolateyInstallAction.Uninstall, request.Identity, silent: request.Silent);
+    }
+
+    private OperationResult<string> Manual(ChocolateyInstallAction action, PackageIdentity identity,
+        string? version = null, string? customArguments = null, bool force = false, bool silent = true)
+    {
+        if (Guard(identity) is not null || !ChocolateyIdentity.IsValidArgument(identity.PackageId))
+            return OperationResults.Fail<string>(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor Chocolatey.");
+
+        return ManualCommandLine.Format("choco",
+            ChocolateyInstaller.BuildArguments(action, identity, version, customArguments, force, silent));
+    }
+
     public async Task<OperationResult> InstallAsync(
         InstallRequest request,
         IProgress<OperationProgress>? progress = null,

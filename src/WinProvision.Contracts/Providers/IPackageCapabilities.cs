@@ -36,6 +36,17 @@ public interface IPackageInstallerDownloader
     Task<OperationResult> DownloadInstallerAsync(PackageIdentity identity, string directory, CancellationToken cancellationToken = default);
 }
 
+/// <summary>
+/// Optional capability: the command a user can type in PowerShell to run an operation by hand. It mirrors what the
+/// provider would run, without the elevator. Never executes anything. May read the registry: call off the UI thread.
+/// </summary>
+public interface IPackageManualCommandProvider
+{
+    OperationResult<string> BuildInstallCommand(InstallRequest request, bool update);
+
+    OperationResult<string> BuildUninstallCommand(UninstallRequest request);
+}
+
 /// <summary>Optional capability: resolves the folder where an installed package lives.</summary>
 public interface IPackageLocationProvider
 {

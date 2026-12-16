@@ -1,6 +1,7 @@
 // Porte adaptado de UniGetUI.Avalonia.Views.SoftwarePages.SoftwareUpdatesPage — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md.
 // Mesma barra de ferramentas, menu de botão e menu de contexto, ligados ao motor do WinProvision Store.
+using WinProvision.Gui.Features.Manual;
 using WinProvision.Core.Storage;
 using System.Diagnostics;
 using Avalonia.Controls;
@@ -90,7 +91,7 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
             () => _ = ShowInstallationOptionsForPackage(SelectedItem), showLabel: false), () => HasSelectedItem);
         vm.AddToolbarSeparator();
         EnableWhen(vm.AddToolbarButton(Symbols + "window_console_20_regular.svg", "Atualização manual",
-            () => _ = ManualUpdateAsync(SelectedItem)), () => HasSelectedItem);
+            () => _ = ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Update)), () => HasSelectedItem);
         vm.AddToolbarSeparator();
         EnableWhen(vm.AddToolbarButton(Symbols + "info_20_regular.svg", "Detalhes do pacote",
             () => _ = ShowDetailsForPackage(SelectedItem), showLabel: false), () => HasSelectedItem);
@@ -140,7 +141,7 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
                 update,
                 new Separator(),
                 options,
-                Item("Atualização manual", Symbols + "window_console_20_regular.svg", () => ManualUpdateAsync(SelectedItem)),
+                Item("Atualização manual", Symbols + "window_console_20_regular.svg", () => ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Update)),
                 _menuOpenLocation,
                 new Separator(),
                 _menuAsAdmin,
@@ -173,7 +174,7 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
 
         // O que cada gerenciador suporta: a Microsoft Store não tem elevação, modo interativo nem hash; só o WinGet baixa.
         var provider = package.Identity.ProviderId;
-        _menuAsAdmin.IsEnabled = _menuInteractive.IsEnabled = _menuSkipHash.IsEnabled = provider is "winget" or "choco";
+        _menuAsAdmin.IsEnabled = _menuInteractive.IsEnabled = _menuSkipHash.IsEnabled = provider is "winget" or "chocolatey";
         _menuDownload.IsEnabled = provider == "winget";
         _menuOpenLocation.IsEnabled = false;
         _ = UpdateInstallLocationAvailabilityAsync(package);
@@ -251,7 +252,8 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
         if (package is null)
             return;
 
-        var options = await InstallOptionsDialog.ShowAsync(this, package, allowVersion: false, confirmLabel: "Atualizar");
+        var options = await InstallOptionsDialog.ShowAsync(this, package, allowVersion: false, confirmLabel: "Atualizar",
+            kind: ManualOperationKind.Update);
         if (options is not null)
             await UpgradeWithOptionsAsync(package, options);
     }
@@ -269,7 +271,7 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
         var argument = row.Identity.ProviderId switch
         {
             "winget" => "--ignore-security-hash",
-            "choco" => "--ignore-checksums",
+            "chocolatey" => "--ignore-checksums",
             _ => null,
         };
         return argument is null ? options : options with { CustomArguments = $"{options.CustomArguments} {argument}".Trim() };
@@ -376,31 +378,5 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
     {
         if (await ManageIgnoredUpdatesDialog.ShowAsync(this, _service.Ignored))
             ViewModel.TriggerReload();
-    }
-
-    /// <summary>Copia o comando de atualização do provedor e mostra as instruções.</summary>
-    private async Task ManualUpdateAsync(PackageRow? package)
-    {
-        if (package is null)
-            return;
-
-        var command = package.Identity.ProviderId switch
-        {
-            "winget" => $"winget upgrade --id {package.Id} --exact",
-            "msstore" => $"winget upgrade --id {package.Id} --exact --source msstore",
-            "choco" => $"choco upgrade {package.Id}",
-            _ => null,
-        };
-        if (command is null)
-        {
-            await MessageDialog.ShowAsync(this, "Atualização manual", "Este provedor não oferece atualização manual por comando.");
-            return;
-        }
-
-        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-        if (clipboard is not null)
-            await clipboard.SetTextAsync(command);
-        await MessageDialog.ShowAsync(this, "Atualização manual",
-            (clipboard is null ? "Execute no terminal:" : "O comando foi copiado. Execute-o no terminal:") + $"\n\n{command}");
     }
 }
