@@ -103,7 +103,8 @@ public sealed class UpdatesPackagesService(
     public async Task<IReadOnlyList<PackageOperationOutcome>> UpgradeAsync(
         List<PackageRow> rows,
         CancellationToken cancellationToken,
-        Func<PackageRow, InstallOptions, InstallOptions>? adjust = null)
+        Func<PackageRow, InstallOptions, InstallOptions>? adjust = null,
+        bool background = false)
     {
         ArgumentNullException.ThrowIfNull(rows);
 
@@ -121,7 +122,7 @@ public sealed class UpdatesPackagesService(
                     options = adjust(row, options);
                 row.State = PackageRowState.Processing;
                 var result = await orchestrator.UpgradeAsync(options.ToInstallRequest(row), null, cancellationToken,
-                    new OperationDescription(row.Name, row.Version, row.NewVersion));
+                    new OperationDescription(row.Name, row.Version, row.NewVersion) { Background = background });
                 row.State = PackageRowState.Idle;
                 outcomes.Add(new PackageOperationOutcome(row, result));
             }

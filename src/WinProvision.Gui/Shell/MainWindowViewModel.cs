@@ -10,6 +10,7 @@ using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Settings;
 using WinProvision.Gui.Shared;
 using WinProvision.Orchestration;
+using WinProvision.Core.Storage;
 
 namespace WinProvision.Gui.Shell;
 
@@ -483,6 +484,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public void RunNext(OperationItemViewModel item) => _orchestrator.RunNext(item.Run);
 
     public void RunLast(OperationItemViewModel item) => _orchestrator.RunLast(item.Run);
+
+    /// <summary>Motor das operações, para as ações do cartão (detalhes, opções, pasta).</summary>
+    public MultiProviderOrchestrator Orchestrator => _orchestrator;
+
+    /// <summary>Regras de atualizações ignoradas; nulo esconde a ação no cartão.</summary>
+    public IgnoredUpdatesStore? IgnoredUpdates { get; set; }
 
     private PendingRebootStore? _pendingReboots;
 

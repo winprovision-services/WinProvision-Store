@@ -32,6 +32,16 @@ public sealed partial class OperationItemViewModel : ObservableObject
 
     public string Title { get; }
 
+    /// <summary>Selos do UniGetUI: como a operação foi pedida.</summary>
+    public string Badges => string.Join(" · ", new[]
+    {
+        Run.Install?.RunElevated == true || Run.Uninstall?.RunElevated == true ? "Administrador" : null,
+        Run.Install?.Silent == false || Run.Uninstall?.Silent == false ? "Interativa" : null,
+        Run.Install?.SkipHashCheck == true ? "Sem verificar hash" : null,
+    }.OfType<string>());
+
+    public bool HasBadges => Badges.Length > 0;
+
     public string IconPath { get; }
 
     public bool IsQueued => _state == OperationRunState.Queued;

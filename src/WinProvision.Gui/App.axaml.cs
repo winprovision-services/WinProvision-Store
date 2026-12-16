@@ -110,6 +110,7 @@ public partial class App : Application
                 action => Dispatcher.UIThread.Post(action),
                 async () => (await services.Settings.LoadAsync()).Value?.KeepSuccessfulOperations ?? false);
 
+            viewModel.IgnoredUpdates = ignoredUpdates;
             viewModel.PendingReboots = orchestrator.PendingReboots = new PendingRebootStore(Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "pending-reboots.json"));
 

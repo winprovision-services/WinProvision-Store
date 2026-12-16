@@ -6,6 +6,9 @@
 using System.Diagnostics;
 using WinProvision.Gui.Shared.Dialogs;
 using WinProvision.Orchestration;
+using WinProvision.Core.Storage;
+using WinProvision.Gui.Shared.Models;
+using WinProvision.Gui.Features.Manual;
 using System.IO;
 using Avalonia.Platform.Storage;
 using WinProvision.Gui.Features.Extensions.AgentSkills;
@@ -204,7 +207,54 @@ public partial class MainWindow : Window
                     "arrow_repeat_all_16_regular.svg", () => viewModel.ToggleRetryAfterRestart(item));
         }
 
+        if (item.Run.Action is "install" or "upgrade" or "uninstall")
+            AddPackageItems(flyout, viewModel, item.Run);
+
         flyout.ShowAt(button);
+    }
+
+    /// <summary>Itens do pacote no menu do cartão: detalhes, opções, pasta e ignorar atualizações.</summary>
+    private void AddPackageItems(MenuFlyout flyout, MainWindowViewModel viewModel, OperationRun run)
+    {
+        var orchestrator = viewModel.Orchestrator;
+        var row = new PackageRow(run.Identity, run.Description.Name, run.Description.VersionBefore ?? "", run.Description.VersionAfter);
+        var (role, kind, confirm) = run.Action switch
+        {
+            "upgrade" => (PackageDetailsRole.Update, ManualOperationKind.Update, "Salvar"),
+            "uninstall" => (PackageDetailsRole.Uninstall, ManualOperationKind.Uninstall, "Salvar"),
+            _ => (PackageDetailsRole.Install, ManualOperationKind.Install, "Salvar"),
+        };
+
+        flyout.Items.Add(new Separator());
+        flyout.Items.Add(OperationMenu.Item("Detalhes do pacote", "document_search_20_regular.svg",
+            () => _ = PackageDetailsDialog.ShowAsync(this, row,
+                new PackageDetailsActions(role, ShowInstallOptions: false, RunMainAction: null, LoadDetails: orchestrator.GetDetailsAsync))));
+        flyout.Items.Add(OperationMenu.Item("Opções de instalação", "document_search_20_regular.svg",
+            () => _ = InstallOptionsDialog.ShowAsync(this, row, confirm, kind: kind)));
+        flyout.Items.Add(OperationMenu.Item("Abrir local de instalação", "document_search_20_regular.svg", async () =>
+        {
+            var folder = await orchestrator.GetInstallLocationAsync(row.Identity, row.Name, row.Version);
+            if (folder is null)
+                await MessageDialog.ShowAsync(this, row.Name, "Não foi possível descobrir onde o pacote está instalado.");
+            else
+                await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(folder));
+        }));
+
+        if (run.Action == "upgrade" && run.State == OperationRunState.Failed && viewModel.IgnoredUpdates is { } ignored)
+        {
+            flyout.Items.Add(OperationMenu.Item("Ignorar atualizações deste pacote", "dismiss_16_regular.svg", async () =>
+            {
+                try
+                {
+                    ignored.Set([new IgnoredUpdate(IgnoredUpdatesStore.KeyFor(row.Identity.ProviderId, row.Identity.Source, row.Id),
+                        row.Name, row.Id, row.Identity.Source ?? row.Identity.ProviderId, IgnoredUpdatesStore.AllVersions)]);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    await MessageDialog.ShowAsync(this, row.Name, "Não foi possível salvar: " + ex.Message);
+                }
+            }));
+        }
     }
 
     private async void Restart_Click(object? sender, RoutedEventArgs e)

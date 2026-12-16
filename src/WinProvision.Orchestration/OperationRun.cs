@@ -21,6 +21,9 @@ public sealed record OperationDescription(string Name, string? VersionBefore = n
 {
     /// <summary>Programas a fechar, já na vez da operação, antes de executá-la.</summary>
     public IReadOnlyList<LockingProcess>? CloseFirst { get; init; }
+
+    /// <summary>Iniciada pelo app (atualização automática): espera atrás do que o usuário pedir.</summary>
+    public bool Background { get; init; }
 }
 
 /// <summary>Uma mutação em andamento: estado, saída capturada e cancelamento. Os eventos podem vir de qualquer thread.</summary>

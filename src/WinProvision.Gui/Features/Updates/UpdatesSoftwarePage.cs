@@ -64,7 +64,8 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
     };
 
     /// <summary>Instalação automática: atualiza as linhas informadas e recarrega a lista.</summary>
-    public Task UpdatePackagesAsync(List<PackageRow> rows) => RunUpgradeAsync(rows);
+    /// <summary>Usado pela atualização automática: entra na fila atrás dos pedidos do usuário.</summary>
+    public Task UpdatePackagesAsync(List<PackageRow> rows) => RunUpgradeAsync(rows, background: true);
 
     protected override void GenerateToolBar(PackagesPageViewModel vm)
     {
@@ -290,10 +291,10 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
     }
 
     private async Task RunUpgradeAsync(
-        List<PackageRow> rows, Func<PackageRow, InstallOptions, InstallOptions>? adjust = null)
+        List<PackageRow> rows, Func<PackageRow, InstallOptions, InstallOptions>? adjust = null, bool background = false)
     {
         if (rows.Count > 0)
-            await FinishAsync("atualização(ões)", await _service.UpgradeAsync(rows, CancellationToken.None, adjust));
+            await FinishAsync("atualização(ões)", await _service.UpgradeAsync(rows, CancellationToken.None, adjust, background));
     }
 
     // Todas as linhas vêm marcadas: desinstalar exige confirmação.

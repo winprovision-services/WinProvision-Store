@@ -49,7 +49,9 @@ internal sealed class OperationQueue
         Task granted;
         lock (_gate)
         {
-            _waiting.Add(entry);
+            // O que o usuário pede passa na frente do que o app iniciou sozinho, como no UniGetUI.
+            var background = run.Description.Background ? -1 : _waiting.FindIndex(item => item.Run.Description.Background);
+            _waiting.Insert(background < 0 ? _waiting.Count : background, entry);
             Pump();
             granted = entry.Granted.Task;
         }
