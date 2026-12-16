@@ -23,11 +23,11 @@ public sealed class MainWindowViewModelTests
         var vm = new MainWindowViewModel(orchestrator);
 
         Assert.Equal(
-            ["Discover", "Updates", "Installed", "Bundles", "Provisioning", "Settings", "Managers", "More", "Lan", "History", "Logs"],
+            ["Discover", "Updates", "Installed", "Bundles", "Settings", "Managers", "More", "Lan", "History", "Logs"],
             AllSections(vm).Select(item => item.Key).ToArray());
 
         Assert.Equal(
-            ["BLOCO-32", "BLOCO-33", "BLOCO-33", "BLOCO-34", "BLOCO-35", "BLOCO-36", "BLOCO-35", "BLOCO-67", "BLOCO-35", "BLOCO-38", "BLOCO-35"],
+            ["BLOCO-32", "BLOCO-33", "BLOCO-33", "BLOCO-34", "BLOCO-36", "BLOCO-35", "BLOCO-67", "BLOCO-35", "BLOCO-38", "BLOCO-35"],
             AllSections(vm).Select(item => item.PlannedBlock).ToArray());
     }
 
@@ -42,6 +42,7 @@ public sealed class MainWindowViewModelTests
         vm.NavigationLayoutChanged += value => saved = value;
 
         vm.SetExtensions(new() { GitRepositories = true, WindowsUpdate = true });
+        Assert.DoesNotContain(vm.NavItems.Concat(vm.MoreNavItems), item => item.Key == "Provisioning");
 
         Assert.Equal(main, vm.NavItems.Select(item => item.Key).ToArray());
         Assert.Equal(["WindowsUpdate", "GitRepositories", .. more], vm.MoreNavItems.Select(item => item.Key).ToArray());
@@ -88,7 +89,7 @@ public sealed class MainWindowViewModelTests
         vm.ReorderNavigationPages([.. vm.NavItems.Reverse()]);
         vm.SetUpdatesCount(3);
 
-        Assert.Equal(["Provisioning", "Bundles", "Installed", "Discover"], vm.NavItems.Select(item => item.Key).ToArray());
+        Assert.Equal(["Bundles", "Installed", "Discover"], vm.NavItems.Select(item => item.Key).ToArray());
         Assert.Equal(["Updates", "Lan"], vm.MoreNavItems.Select(item => item.Key).ToArray());
         Assert.True(vm.MoreItem.HasBadge);
 
@@ -98,11 +99,11 @@ public sealed class MainWindowViewModelTests
         Assert.Equal(["Updates", "Lan"], other.MoreNavItems.Select(item => item.Key).ToArray());
 
         vm.PinPageToSidebar(vm.Item("Updates"), 1);
-        Assert.Equal(["Provisioning", "Updates", "Bundles", "Installed", "Discover"], vm.NavItems.Select(item => item.Key).ToArray());
+        Assert.Equal(["Bundles", "Updates", "Installed", "Discover"], vm.NavItems.Select(item => item.Key).ToArray());
 
         vm.ResetNavigationPages();
-        Assert.Equal(["Discover", "Updates", "Installed", "Bundles", "Provisioning"], vm.NavItems.Select(item => item.Key).ToArray());
-        Assert.False(vm.MoreNavItems.Any(item => item.Key == "Updates"));
+        Assert.Equal(["Discover", "Updates", "Installed", "Bundles"], vm.NavItems.Select(item => item.Key).ToArray());
+        Assert.DoesNotContain(vm.MoreNavItems, item => item.Key == "Updates");
     }
 
     [Fact]

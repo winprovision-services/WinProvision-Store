@@ -50,7 +50,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
             new(NavKeys.Updates, "Atualizações de Software", Symbol("arrow_sync_24_regular.svg"), "BLOCO-33"),
             new(NavKeys.Installed, "Pacotes Instalados", Symbol("phone_desktop_24_regular.svg"), "BLOCO-33"),
             new(NavKeys.Bundles, "Coleção de Pacotes", Symbol("box_arrow_up_24_regular.svg"), "BLOCO-34"),
-            new(NavKeys.Provisioning, "Provisionamento", Symbol("document_24_regular.svg"), "BLOCO-35"),
         ];
         // Extensões: fora do menu até serem ativadas em Configurações > Extensões (BLOCO-65).
         _extensionItems =
@@ -59,6 +58,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             new(NavKeys.Drivers, "Drivers", Symbol("phone_desktop_24_regular.svg"), "BLOCO-63"),
             new(NavKeys.AgentSkills, "Agent Skills", Symbol("document_24_regular.svg"), "BLOCO-64"),
             new(NavKeys.GitRepositories, "Repositórios Git", Symbol("box_arrow_up_24_regular.svg"), "BLOCO-63"),
+            new(NavKeys.Provisioning, "Provisionamento", Symbol("document_24_regular.svg"), "BLOCO-35"),
         ];
         _movable = [.. main, .. _extensionItems, new NavItem(NavKeys.Lan, "LAN", Icon("globe_20_regular.svg"), "BLOCO-35")];
         NavItems = new ObservableCollection<NavItem>(main);
@@ -123,7 +123,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     public static bool IsExtensionKey(string key) =>
-        key is NavKeys.WindowsUpdate or NavKeys.Drivers or NavKeys.AgentSkills or NavKeys.GitRepositories;
+        key is NavKeys.WindowsUpdate or NavKeys.Drivers or NavKeys.AgentSkills or NavKeys.GitRepositories or NavKeys.Provisioning;
+
+    /// <summary>Há extensão desligada, ou seja, ainda há página para acrescentar.</summary>
+    public bool HasDisabledExtensions => !_extensionItems.All(IsEnabled);
 
     public bool IsMovable(NavItem item) => _movable.Contains(item);
 
@@ -210,6 +213,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         NavKeys.Drivers => _enabledExtensions.Drivers,
         NavKeys.AgentSkills => _enabledExtensions.AgentSkills,
         NavKeys.GitRepositories => _enabledExtensions.GitRepositories,
+        NavKeys.Provisioning => _enabledExtensions.Provisioning,
         _ => true,
     };
 

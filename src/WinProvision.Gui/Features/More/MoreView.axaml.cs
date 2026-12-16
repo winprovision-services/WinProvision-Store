@@ -118,7 +118,7 @@ public partial class MoreView : UserControl, INavigationDropTarget
         if (!empty || _viewModel is null)
             return;
 
-        var extensionsOff = _viewModel.AvailablePages.Count(page => MainWindowViewModel.IsExtensionKey(page.Key)) < 4;
+        var extensionsOff = _viewModel.HasDisabledExtensions;
         BrowseExtensionsButton.IsVisible = extensionsOff;
         EmptyPagesTitle.Text = extensionsOff ? "Adicionar mais páginas" : "Mantenha o menu de navegação curto";
         EmptyPagesText.Text = extensionsOff

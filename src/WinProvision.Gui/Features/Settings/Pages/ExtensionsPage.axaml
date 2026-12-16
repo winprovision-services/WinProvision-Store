@@ -11,7 +11,8 @@
       <s:ToggleCard CornerRadius="8,8,0,0" Text="Windows Update" Description="Busca e instala atualizações do sistema oferecidas pela Microsoft." IsChecked="{Binding WindowsUpdateEnabled}"/>
       <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Drivers" Description="Busca e instala atualizações de drivers oferecidas pelo Windows Update." IsChecked="{Binding DriversEnabled}"/>
       <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Agent Skills" Description="Descubra e gerencie skills e plugins de agentes de IA para código." IsChecked="{Binding AgentSkillsEnabled}"/>
-      <s:ToggleCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Repositórios Git" Description="Mantenha seus clones git atualizados e limpe worktrees e branches que sobraram." IsChecked="{Binding GitRepositoriesEnabled}"/>
+      <s:ToggleCard CornerRadius="0" BorderThickness="1,0,1,1" Text="Repositórios Git" Description="Mantenha seus clones git atualizados e limpe worktrees e branches que sobraram." IsChecked="{Binding GitRepositoriesEnabled}"/>
+      <s:ToggleCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Provisionamento" Description="Aplique perfis que instalam pacotes e configuram o computador." IsChecked="{Binding ProvisioningEnabled}"/>
     </StackPanel>
   </ScrollViewer>
 </UserControl>
