@@ -274,45 +274,44 @@ public abstract partial class AbstractPackagesPage : UserControl,
     /// <summary>Define o ícone e o texto do botão principal.</summary>
     protected void SetMainButton(string fileName, string label, Action onClick)
     {
-        MainToolbarButtonIcon.Path = FluentIcon(fileName);
-        MainToolbarButtonText.Text = label;
-        AutomationProperties.SetName(MainToolbarButton, label);
-        MainToolbarButton.Click += (_, _) => onClick();
+        Toolbar.MainToolbarButtonIcon.Path = FluentIcon(fileName);
+        Toolbar.MainToolbarButtonText.Text = label;
+        AutomationProperties.SetName(Toolbar.MainToolbarButton, label);
+        Toolbar.MainToolbarButton.Click += (_, _) => onClick();
     }
 
-    protected void SetMainButtonDropdown(MenuFlyout flyout) => MainToolbarButtonDropdown.Flyout = flyout;
+    protected void SetMainButtonDropdown(MenuFlyout flyout) => Toolbar.MainToolbarButtonDropdown.Flyout = flyout;
 
     protected void SetPageOptions(Control control) => PageOptions.Content = control;
 
     protected void SetMainButtonState(bool enabled, bool showDropdown = true)
     {
-        MainToolbarButton.IsEnabled = enabled;
-        MainToolbarButtonDropdown.IsVisible = showDropdown;
+        Toolbar.MainToolbarButton.IsEnabled = enabled;
+        Toolbar.MainToolbarButtonDropdown.IsVisible = showDropdown;
         // Sem a metade do dropdown, o botão principal arredonda também os cantos da direita
-        MainToolbarButton.CornerRadius = showDropdown ? new CornerRadius(4, 0, 0, 4) : new CornerRadius(4);
-        MainToolbarButton.Classes.Set("standalone", !showDropdown);
+        Toolbar.MainToolbarButton.CornerRadius = showDropdown ? new CornerRadius(4, 0, 0, 4) : new CornerRadius(4);
+        Toolbar.MainToolbarButton.Classes.Set("standalone", !showDropdown);
     }
 
     // ─── Barra de ferramentas e overflow ──────────────────────────────────────
 
     private void InitializeToolbarOverflow()
     {
-        ToolBar.OverflowControl = ToolbarOverflowButton;
-        ToolBar.LabelCollapseRequested = ViewModel.SetToolbarLabelsCollapsed;
+        Toolbar.ToolBar.OverflowControl = Toolbar.ToolbarOverflowButton;
 
-        ToolBar.Children.Remove(ToolbarOverflowButton);
+        Toolbar.ToolBar.Children.Remove(Toolbar.ToolbarOverflowButton);
         foreach (var entry in ViewModel.ToolbarEntries)
-            ToolBar.Children.Add(entry.Control);
-        ToolBar.Children.Add(ToolbarOverflowButton);
+            Toolbar.ToolBar.Children.Add(entry.Control);
+        Toolbar.ToolBar.Children.Add(Toolbar.ToolbarOverflowButton);
 
         _toolbarOverflowFlyout.Opening += (_, _) => PopulateToolbarOverflowFlyout();
-        ToolbarOverflowButton.Flyout = _toolbarOverflowFlyout;
+        Toolbar.ToolbarOverflowButton.Flyout = _toolbarOverflowFlyout;
     }
 
     private void PopulateToolbarOverflowFlyout()
     {
         var items = new List<Control>();
-        foreach (var control in ToolBar.OverflowedItems)
+        foreach (var control in Toolbar.ToolBar.OverflowedItems)
         {
             var entry = ViewModel.ToolbarEntries.FirstOrDefault(e => ReferenceEquals(e.Control, control));
             if (entry is null) continue;
@@ -330,7 +329,7 @@ public abstract partial class AbstractPackagesPage : UserControl,
                 IsEnabled = control.IsEnabled,
             };
             if (entry.InvokeAt is { } invokeAt)
-                item.Click += (_, _) => Dispatcher.UIThread.Post(() => invokeAt(ToolbarOverflowButton));
+                item.Click += (_, _) => Dispatcher.UIThread.Post(() => invokeAt(Toolbar.ToolbarOverflowButton));
             else if (entry.Invoke is { } invoke)
                 item.Click += (_, _) => invoke();
             items.Add(item);
@@ -400,8 +399,8 @@ public abstract partial class AbstractPackagesPage : UserControl,
     /// <summary>Habilita o botão principal e seu dropdown só com pelo menos um pacote marcado.</summary>
     protected void EnableMainButtonWhenPackagesChecked()
     {
-        EnableWhen(MainToolbarButton, () => HasCheckedPackages);
-        EnableWhen(MainToolbarButtonDropdown, () => HasCheckedPackages);
+        EnableWhen(Toolbar.MainToolbarButton, () => HasCheckedPackages);
+        EnableWhen(Toolbar.MainToolbarButtonDropdown, () => HasCheckedPackages);
     }
 
     protected void RefreshSelectionGates()
@@ -430,7 +429,7 @@ public abstract partial class AbstractPackagesPage : UserControl,
     private void SyncFiltersButtonName()
     {
         string state = ViewModel.IsFilterPaneOpen ? T("Open") : T("Closed");
-        AutomationProperties.SetName(ToggleFiltersButton, $"{T("Filters")}, {state}");
+        AutomationProperties.SetName(Toolbar.ToggleFiltersButton, $"{T("Filters")}, {state}");
     }
 
     private void SyncOrderByButtonName()

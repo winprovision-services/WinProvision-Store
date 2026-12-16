@@ -73,6 +73,7 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
     - **AbstractPackagesPage (BLOCO-32b)**, MIT — Copyright (c) 2025 Martí Climent:
       - `src/WinProvision.Gui/Shared/AbstractPackagesPage.axaml` ← `Views/SoftwarePages/AbstractPackagesPage.axaml` (ícones trocados por Microsoft Fluent, MIT; `t:Translate` mantido).
       - `src/WinProvision.Gui/Shared/Controls/FilterPane.axaml` ← painel de filtros do mesmo `AbstractPackagesPage.axaml`, extraído em controle próprio (BLOCO-69).
+      - `src/WinProvision.Gui/Shared/Controls/PageToolbar.axaml` ← barra superior do mesmo `AbstractPackagesPage.axaml`, extraída em controle próprio (BLOCO-70).
       - `src/WinProvision.Gui/Shared/AbstractPackagesPage.axaml.cs` ← `AbstractPackagesPage.axaml.cs` e `src/WinProvision.Gui/Shared/AbstractPackagesPage.DetailsPane.cs` ← `AbstractPackagesPage.DetailsPane.cs` (sem MainWindow, Settings, exportação CSV, copiar link e PackageDetailsWindow).
       - `src/WinProvision.Gui/Shared/Interfaces/PageInterfaces.cs`: interfaces de atalhos, ciclo de vida e busca (reescritas; contrato mínimo).
       - `src/WinProvision.Gui/Shared/Controls/ToolbarOverflowPanel.cs` e `PackageRowControls.cs`: controles usados pelo XAML, reescritos (overflow de barra; marcadores de carregamento de ícone/valor ainda sem comportamento).

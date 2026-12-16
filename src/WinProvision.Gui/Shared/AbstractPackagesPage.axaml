@@ -79,31 +79,6 @@
       <Style Selector="DataGrid#PackageList DataGridColumnHeader:pressed /template/ Grid#PART_ColumnHeaderRoot">
          <Setter Property="Background" Value="Transparent"/>
       </Style>
-      <!-- Toolbar buttons: flat, no background/border in normal state (WinUI AppBarButton style) -->
-      <Style Selector="#ToolbarRow Button">
-         <Setter Property="Background" Value="Transparent"/>
-         <Setter Property="BorderThickness" Value="0"/>
-      </Style>
-      <Style Selector="#ToolbarRow ToggleButton">
-         <Setter Property="Background" Value="Transparent"/>
-         <Setter Property="BorderThickness" Value="0"/>
-      </Style>
-      <!-- Main package action: filled but intentionally borderless, matching the old
-           WinUI toolbar treatment. The two halves still read as one fused control. -->
-      <Style Selector="Button#MainToolbarButton">
-         <Setter Property="Background" Value="{DynamicResource SettingsCardBackground}"/>
-         <Setter Property="BorderThickness" Value="0"/>
-      </Style>
-      <Style Selector="Button#MainToolbarButtonDropdown">
-         <Setter Property="Background" Value="{DynamicResource SettingsCardBackground}"/>
-         <Setter Property="BorderThickness" Value="0"/>
-      </Style>
-      <Style Selector="StackPanel#MainActionPanel">
-         <Setter Property="Grid.Column" Value="1"/>
-      </Style>
-      <Style Selector="Button#MainToolbarButtonDropdown Path">
-         <Setter Property="Stroke" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
-      </Style>
       <!-- Render the three-state "Select all" checkbox's indeterminate glyph as a dash instead of a square -->
       <Style Selector="CheckBox:indeterminate /template/ Path#CheckGlyph">
          <Setter Property="Data" Value="M0,0 H10 V2 H0 Z"/>
@@ -150,20 +125,6 @@
       </Style>
       <Style Selector="Window.mac-glass DataGrid#PackageList DataGridRow:selected controls|SvgIcon">
          <Setter Property="Foreground" Value="{DynamicResource MacAccentForeground}"/>
-      </Style>
-      <!-- Toolbar on the glass look: icon-only Filters; the main action's chevron uses the accent content colour. -->
-      <Style Selector="Window.mac-glass ToggleButton#ToggleFiltersButton TextBlock">
-         <Setter Property="IsVisible" Value="False"/>
-      </Style>
-      <!-- Apple: one prominent action, on the trailing side of the toolbar. -->
-      <Style Selector="Window.mac-glass StackPanel#MainActionPanel">
-         <Setter Property="Grid.Column" Value="3"/>
-      </Style>
-      <Style Selector="Window.mac-glass Button#MainToolbarButton">
-         <Setter Property="Margin" Value="0,0,1,0"/>
-      </Style>
-      <Style Selector="Window.mac-glass Button#MainToolbarButtonDropdown Path">
-         <Setter Property="Stroke" Value="{DynamicResource MacAccentForeground}"/>
       </Style>
       <Style Selector="Window.mac-glass DataGridColumnHeader">
          <Setter Property="Background" Value="Transparent"/>
@@ -246,85 +207,7 @@
         </Grid>
 
         <!-- ==================== TOOLBAR ROW ==================== -->
-        <Grid Name="ToolbarRow"
-              Grid.Row="1"
-              ColumnDefinitions="Auto,Auto,*,Auto"
-              ColumnSpacing="4"
-              Margin="0">
-
-            <!-- Filters toggle — MinWidth tracks the filter pane width so action buttons stay aligned
-                 with the package list when the pane is open, and collapse next to the Filters button when closed. -->
-            <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,8,0"
-                        MinWidth="{Binding FilterPaneColumnWidth}">
-                <!-- Animate the reserved width so opening/closing the filter pane slides the
-                     action buttons into place instead of snapping them sideways. -->
-                <StackPanel.Transitions>
-                    <Transitions>
-                        <DoubleTransition Property="MinWidth" Duration="0:0:0.2" Easing="CubicEaseOut"/>
-                    </Transitions>
-                </StackPanel.Transitions>
-                <ToggleButton x:Name="ToggleFiltersButton"
-                              Classes="filter-toggle"
-                              Height="40"
-                              Padding="10,4"
-                              CornerRadius="4"
-                              automation:AutomationProperties.Name="{t:Translate Filters}"
-                              IsChecked="{Binding IsFilterPaneOpen, Mode=TwoWay}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/filter_20_regular.svg" Width="20" Height="20" VerticalAlignment="Center"/>
-                        <TextBlock Text="{t:Translate Filters}" FontSize="12" FontWeight="Medium" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </ToggleButton>
-            </StackPanel>
-
-            <!-- Main action button + dropdown (moved to the trailing column on the macOS glass look) -->
-            <StackPanel x:Name="MainActionPanel" Orientation="Horizontal">
-                <Button x:Name="MainToolbarButton"
-                        Height="40"
-                        Margin="-9,0,1,0"
-                        CornerRadius="4,0,0,4">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <controls:SvgIcon x:Name="MainToolbarButtonIcon"
-                                          Width="20" Height="20"
-                                          VerticalAlignment="Center"/>
-                        <TextBlock x:Name="MainToolbarButtonText"
-                                   FontSize="12"
-                                   FontWeight="SemiBold"
-                                   VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-                <Button x:Name="MainToolbarButtonDropdown"
-                        Width="32"
-                        Height="40"
-                        Padding="4"
-                        automation:AutomationProperties.Name="{t:Translate More}"
-                        CornerRadius="0,4,4,0">
-                    <Path Data="M 0,0 L 4,4 L 8,0"
-                          StrokeThickness="1.5"
-                          StrokeJoin="Miter"
-                          Fill="Transparent"
-                          HorizontalAlignment="Center" VerticalAlignment="Center"
-                          automation:AutomationProperties.AccessibilityView="Raw"/>
-                </Button>
-            </StackPanel>
-
-            <!-- Toolbar (AppBarButtons added by subclass) -->
-            <controls:ToolbarOverflowPanel x:Name="ToolBar"
-                                           Grid.Column="2"
-                                           Spacing="4"
-                                           ClipToBounds="True">
-                <Button x:Name="ToolbarOverflowButton"
-                        Width="40" Height="40"
-                        Padding="0"
-                        CornerRadius="4"
-                        automation:AutomationProperties.Name="{t:Translate More options}">
-                    <TextBlock Text="···" FontSize="20"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Margin="0,-4,0,0"/>
-                </Button>
-            </controls:ToolbarOverflowPanel>
-
-        </Grid>
+        <controls:PageToolbar x:Name="Toolbar" Grid.Row="1"/>
 
         <!-- ==================== MAIN CONTENT (filter pane + package list) ==================== -->
         <ContentControl x:Name="PageOptions" Grid.Row="2"/>

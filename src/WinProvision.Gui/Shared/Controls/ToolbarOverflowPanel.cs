@@ -1,29 +1,22 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Threading;
 
 namespace WinProvision.Gui.Shared.Controls;
 
 /// <summary>
-/// Barra de ferramentas horizontal. Os itens que não cabem na largura são movidos para
-/// <see cref="OverflowedItems"/> (recolhidos a largura zero) e o botão <see cref="OverflowControl"/>
-/// aparece para abrir o menu com eles. Quando há overflow, pede para recolher os rótulos.
+/// Barra de ferramentas horizontal. Os itens mantêm os rótulos; os que não cabem na largura vão para
+/// <see cref="OverflowedItems"/> e o botão <see cref="OverflowControl"/> aparece para abrir o menu com eles.
 /// </summary>
 public sealed class ToolbarOverflowPanel : Panel
 {
     public static readonly StyledProperty<double> SpacingProperty =
         AvaloniaProperty.Register<ToolbarOverflowPanel, double>(nameof(Spacing));
 
-    /// <summary>
-    /// Folga de largura exigida para mostrar os rótulos de novo depois de recolhê-los. Sem ela, recolher
-    /// os rótulos libera espaço, o overflow some, os rótulos voltam e a barra alterna sem parar
-    /// (a UI trava, com CPU alta, ao abrir uma página cuja barra fica no limite de largura).
-    /// </summary>
-    private const double LabelExpandMargin = 80;
+    // Fora da área visível: um botão com largura própria continuaria desenhado por cima do primeiro item
+    // se fosse apenas arranjado com largura zero.
+    private static readonly Point Hidden = new(-10000, 0);
 
     private readonly List<Control> _overflowed = [];
-    private bool _labelsCollapsed;
-    private double _widthAtLabelCollapse;
 
     public double Spacing
     {
@@ -32,8 +25,6 @@ public sealed class ToolbarOverflowPanel : Panel
     }
 
     public Control? OverflowControl { get; set; }
-
-    public Action<bool>? LabelCollapseRequested { get; set; }
 
     public IReadOnlyList<Control> OverflowedItems => _overflowed;
 
@@ -67,18 +58,32 @@ public sealed class ToolbarOverflowPanel : Panel
 
         _overflowed.Clear();
         double x = 0;
+        // Depois do primeiro item que não cabe, todos os seguintes vão para o menu: a ordem é mantida.
+        bool full = false;
+        Control? trailingSeparator = null;
+        double trailingSeparatorX = 0;
         foreach (var child in items)
         {
             double w = child.DesiredSize.Width;
-            if (overflow && x + w > budget)
+            full |= overflow && x + w > budget;
+            if (full)
             {
                 _overflowed.Add(child);
-                child.Arrange(new Rect(0, 0, 0, finalSize.Height));
+                child.Arrange(new Rect(Hidden, child.DesiredSize));
                 continue;
             }
 
             child.Arrange(new Rect(x, 0, w, finalSize.Height));
+            trailingSeparator = child is Separator ? child : null;
+            trailingSeparatorX = x;
             x += w + Spacing;
+        }
+
+        // Um separador sem nada depois dele não fica ao lado do botão "···".
+        if (full && trailingSeparator is not null)
+        {
+            trailingSeparator.Arrange(new Rect(Hidden, trailingSeparator.DesiredSize));
+            x = trailingSeparatorX;
         }
 
         if (OverflowControl is not null)
@@ -86,23 +91,7 @@ public sealed class ToolbarOverflowPanel : Panel
             if (overflow)
                 OverflowControl.Arrange(new Rect(x, 0, OverflowControl.DesiredSize.Width, finalSize.Height));
             else
-                OverflowControl.Arrange(new Rect(0, 0, 0, finalSize.Height));
-        }
-
-        // Histerese: recolhe ao estourar; só volta a mostrar os rótulos com folga em relação à largura
-        // em que foram recolhidos.
-        bool collapse = overflow && !_labelsCollapsed;
-        bool expand = !overflow && _labelsCollapsed
-            && finalSize.Width >= _widthAtLabelCollapse + LabelExpandMargin;
-        if (collapse || expand)
-        {
-            _labelsCollapsed = collapse;
-            if (collapse)
-                _widthAtLabelCollapse = finalSize.Width;
-            var callback = LabelCollapseRequested;
-            bool requested = collapse;
-            if (callback is not null)
-                Dispatcher.UIThread.Post(() => callback(requested));
+                OverflowControl.Arrange(new Rect(Hidden, OverflowControl.DesiredSize));
         }
 
         return finalSize;

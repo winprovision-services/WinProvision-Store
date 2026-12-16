@@ -40,7 +40,6 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     private readonly Func<string, CancellationToken, Task<IReadOnlyList<PackageRow>>>? _loadRows;
     private readonly Func<string, CancellationToken, IAsyncEnumerable<IReadOnlyList<PackageRow>>>? _streamRows;
     private readonly List<PackageWrapper> _wrappedPackages = new();
-    private readonly List<TextBlock> _collapsibleToolbarLabels = new();
     private readonly Dictionary<string, bool> _rememberedSourceSelection = new(StringComparer.Ordinal);
     private readonly HashSet<string> _expandedProviders = new(StringComparer.Ordinal);
     private readonly HashSet<string> _hiddenColumns = new(StringComparer.Ordinal);
@@ -49,7 +48,6 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     private readonly bool _showsPrices;
     private CancellationTokenSource? _loadCts;
     private string _searchQuery = "";
-    private bool _toolbarLabelsCollapsed;
     private bool _suppressSelectionRecompute;
     private bool _loadFailed;
     private readonly bool _showLastLoadTime;
@@ -240,10 +238,8 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
                 Text = label,
                 FontSize = 12,
                 VerticalAlignment = VerticalAlignment.Center,
-                IsVisible = !_toolbarLabelsCollapsed,
             };
             content.Children.Add(labelBlock);
-            _collapsibleToolbarLabels.Add(labelBlock);
         }
 
         var button = new Button
@@ -253,6 +249,13 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
             CornerRadius = new CornerRadius(4),
             Content = content,
         };
+        // Botão só com ícone: quadrado, na mesma medida dos demais.
+        if (!showLabel)
+        {
+            button.Width = 40;
+            button.Padding = default;
+            button.HorizontalContentAlignment = HorizontalAlignment.Center;
+        }
         ToolTip.SetTip(button, label);
         AutomationProperties.SetName(button, label);
         button.Click += (_, _) => onClick();
@@ -264,21 +267,6 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     {
         if (index < 0 || index > ToolbarEntries.Count) ToolbarEntries.Add(entry);
         else ToolbarEntries.Insert(index, entry);
-    }
-
-    public void RegisterCollapsibleToolbarLabel(TextBlock label)
-    {
-        label.IsVisible = !_toolbarLabelsCollapsed;
-        _collapsibleToolbarLabels.Add(label);
-    }
-
-    /// <summary>Recolhe os rótulos da barra em telas estreitas (somente ícones).</summary>
-    public void SetToolbarLabelsCollapsed(bool collapsed)
-    {
-        if (_toolbarLabelsCollapsed == collapsed) return;
-        _toolbarLabelsCollapsed = collapsed;
-        foreach (var label in _collapsibleToolbarLabels)
-            label.IsVisible = !collapsed;
     }
 
     /// <summary>Adiciona um separador vertical à barra.</summary>
