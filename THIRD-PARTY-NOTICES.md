@@ -189,3 +189,9 @@ Portado/adaptado de UniGetUI (https://github.com/Devolutions/UniGetUI), Copyrigh
 - `UniGetUI.Core.Logging.Logger` → `WinProvision.Core/Diagnostics/AppLog.cs` e `AppendLogWriter.cs`
 - `ManagerLogger` / `ProcessTaskLogger` → `WinProvision.Core/Diagnostics/ManagerTaskLog.cs`
 - Limites de `OperationHistoryStore` (1000 registros) → `WinProvision.Orchestration/OperationHistory.cs`
+
+## BLOCO-53 — Consumo ocioso (CPU e RAM)
+
+Portado/adaptado de UniGetUI (https://github.com/Devolutions/UniGetUI), Copyright (c) 2025 Martí Climent, licença MIT:
+
+- `IdleMemoryTrimmer`, `MemoryTrimmer` e `BackgroundEfficiencyMode` → `WinProvision.Core/WindowsApi/ProcessIdleResources.cs` e `WinProvision.Gui/Shared/IdleResourceGovernor.cs`

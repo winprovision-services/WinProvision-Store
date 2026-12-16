@@ -18,6 +18,7 @@ LocalFree
 SHQueryUserNotificationState
 QUERY_USER_NOTIFICATION_STATE
 GetCurrentProcess
+SetProcessWorkingSetSize
 SetPriorityClass
 PROCESS_CREATION_FLAGS
 SetProcessInformation

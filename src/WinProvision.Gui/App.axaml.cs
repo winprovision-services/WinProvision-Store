@@ -24,6 +24,7 @@ using WinProvision.Gui.Shell;
 using WinProvision.Composition;
 using WinProvision.Core.Diagnostics;
 using WinProvision.Core.Storage;
+using WinProvision.Core.WindowsApi;
 using WinProvision.Orchestration;
 using WinProvision.Platform.Icons;
 
@@ -153,6 +154,28 @@ public partial class App : Application
                         action => Dispatcher.UIThread.Post(action)),
                 })
             { DataContext = viewModel };
+
+            // BLOCO-53: consumo só durante o processamento (memória liberada ao terminar, EcoQoS se minimizado).
+            var governor = new IdleResourceGovernor(
+                ProcessIdleResources.TrimMemory, ProcessIdleResources.SetEfficiencyMode);
+            foreach (var page in new[] { discover.ViewModel, updates.ViewModel, installed.ViewModel, bundles.ViewModel })
+                governor.Watch(page, () => page.IsLoading);
+            governor.Watch(lanModel, () => lanModel.IsBusy || lanModel.IsServing);
+            governor.Watch(logsModel, () => logsModel.IsBusy);
+            governor.Watch(managersModel, () => managersModel.IsBusy);
+            governor.Watch(provisioningModel, () => provisioningModel.IsBusy);
+            governor.Watch(settingsModel, () => settingsModel.IsBusy);
+            governor.Watch(() => viewModel.Operations.Any(item => !item.Run.IsFinished) || updatesService.IsBusy);
+            orchestrator.OperationStarted += run =>
+            {
+                run.Changed += _ => Dispatcher.UIThread.Post(governor.Refresh);
+                Dispatcher.UIThread.Post(governor.Refresh);
+            };
+            window.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == Window.WindowStateProperty || e.Property == Visual.IsVisibleProperty)
+                    governor.SetOnScreen(window.IsVisible && window.WindowState != WindowState.Minimized);
+            };
 
             // Badge de atualizações e carregamento da página ao entrar nela.
             updates.UpdatesCountChanged += viewModel.SetUpdatesCount;
