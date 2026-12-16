@@ -128,6 +128,34 @@ public sealed class UpdatesInstalledTests : IDisposable
     }
 
     [Fact]
+    public async Task UninstallThenReinstallRemovesFirstAndClearsTheRowMark()
+    {
+        var provider = new FakeProvider("fake");
+        using var orchestrator = new MultiProviderOrchestrator(RegistryWith(provider));
+        var service = new InstalledPackagesService(orchestrator, new BoundedIconCache(_root));
+        var row = new PackageRow(new PackageIdentity("fake", "x", "winget"), "X", "2.0");
+
+        var outcomes = await service.UninstallThenReinstallAsync(row, CancellationToken.None);
+
+        Assert.True(Assert.Single(outcomes).Result.IsSuccess);
+        Assert.Single(provider.Uninstalls);
+        Assert.Equal(PackageRowState.Idle, row.State);
+    }
+
+    [Fact]
+    public void AddingToTheBundleDoesNotRepeatPackages()
+    {
+        using var orchestrator = new MultiProviderOrchestrator(new ProviderRegistry());
+        var service = new WinProvision.Gui.Features.Bundles.BundlesService(orchestrator);
+        var row = new PackageRow(new PackageIdentity("fake", "x", "winget"), "X", "2.0");
+
+        service.Add([row]);
+        service.Add([row]);
+
+        Assert.Single(service.Rows);
+    }
+
+    [Fact]
     public void IgnoredStoreRoundTripsThroughDisk()
     {
         var path = Path.Combine(_root, "ignored.json");

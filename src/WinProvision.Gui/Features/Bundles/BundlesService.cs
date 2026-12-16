@@ -54,6 +54,14 @@ public sealed class BundlesService(MultiProviderOrchestrator orchestrator)
         return _rows.Count;
     }
 
+    /// <summary>Acrescenta linhas à coleção atual ("Adicionar seleção à coleção"), sem repetir pacotes.</summary>
+    public void Add(IEnumerable<PackageRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var keys = _rows.Select(row => row.RowKey).ToHashSet(StringComparer.Ordinal);
+        _rows = [.. _rows, .. rows.Where(row => keys.Add(row.RowKey)).Select(row => new PackageRow(row.Identity, row.Name, row.Version))];
+    }
+
     /// <summary>Gera o conteúdo do bundle para as linhas dadas. Devolve também quantas entradas o formato winget omitiu.</summary>
     public static (byte[] Bytes, int Skipped) Serialize(IEnumerable<PackageRow> rows, BundleFormat format)
     {

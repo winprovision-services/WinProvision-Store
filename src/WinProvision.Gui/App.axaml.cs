@@ -59,7 +59,9 @@ public partial class App : Application
             var ignoredUpdates = new IgnoredUpdatesStore(Path.Combine(appData, "ignored-updates.json"));
             var updatesService = new UpdatesPackagesService(orchestrator, ignoredUpdates, iconCache);
             var updates = new UpdatesSoftwarePage(updatesService);
-            var installed = new InstalledSoftwarePage(new InstalledPackagesService(orchestrator, iconCache));
+            var installed = new InstalledSoftwarePage(new InstalledPackagesService(orchestrator, iconCache), updatesService);
+            // Ignorar ou atualizar pela página Instalados muda o que a página Atualizações mostra.
+            installed.UpdatesChanged += () => updates.ViewModel.TriggerReload();
 
             var autoInstaller = new UpdatesAutoInstaller(
                 services.Settings, updates.UpdatePackagesAsync, services.DeferAutoUpdates, services.Notifications);
@@ -72,7 +74,14 @@ public partial class App : Application
                 async () => (await services.Settings.LoadAsync()).Value?.KeepSuccessfulOperations ?? false);
 
             // Coleções (BLOCO-34): abrir, salvar e instalar em lote pelo orquestrador.
-            var bundles = new BundlesSoftwarePage(new BundlesService(orchestrator));
+            var bundlesService = new BundlesService(orchestrator);
+            var bundles = new BundlesSoftwarePage(bundlesService);
+            installed.AddToBundleRequested += rows =>
+            {
+                bundlesService.Add(rows);
+                bundles.ViewModel.TriggerReload();
+                viewModel.SelectedNav = viewModel.NavItems.First(item => item.Key == "Bundles");
+            };
 
             // Provisionamento, Gerenciadores, LAN e Logs (BLOCO-35), sempre sobre os serviços compostos.
             var provisioningModel = new ProvisioningViewModel((profile, phase, ct) =>
@@ -143,6 +152,8 @@ public partial class App : Application
             desktop.MainWindow = window;
             // Como no UniGetUI, a verificação de atualizações começa junto com o app (e alimenta o badge).
             window.Opened += (_, _) => updates.ViewModel.TriggerReload();
+            // A lista de instalados também carrega junto com o app, como no UniGetUI.
+            window.Opened += (_, _) => installed.ViewModel.TriggerReload();
             // E se repete de hora em hora (intervalo padrão do UniGetUI), sem interromper uma operação em andamento.
             var updatesTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(1) };
             updatesTimer.Tick += (_, _) =>
