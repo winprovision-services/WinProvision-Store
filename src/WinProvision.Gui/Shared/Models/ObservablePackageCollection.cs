@@ -21,6 +21,8 @@ public sealed class ObservablePackageCollection : ObservableCollection<PackageWr
         ReleaseDate,
         InstallerHost,
         Price,
+        /// <summary>Mantém a ordem de chegada das linhas.</summary>
+        Relevance,
     }
 
     private bool _ascending = true;
@@ -61,6 +63,9 @@ public sealed class ObservablePackageCollection : ObservableCollection<PackageWr
     /// <summary>Devolve os itens informados na ordem atual, sem alterar a coleção.</summary>
     public List<PackageWrapper> ApplyToList(IEnumerable<PackageWrapper> items)
     {
+        if (CurrentSorter == Sorter.Relevance)
+            return _ascending ? items.ToList() : items.Reverse().ToList();
+
         var comparer = StringComparer.CurrentCultureIgnoreCase;
         var key = KeyFor(CurrentSorter);
 

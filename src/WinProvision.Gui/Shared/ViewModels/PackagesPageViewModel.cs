@@ -33,9 +33,12 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     public const string ReleaseDateColumn = "ReleaseDate";
     public const string PriceColumn = "Price";
 
+    public const int RelevanceSortIndex = 9;
+
     private const string IconFolder = "avares://WinProvision.Gui/Assets/Icons/fluent/mcp/";
 
     private readonly Func<string, CancellationToken, Task<IReadOnlyList<PackageRow>>>? _loadRows;
+    private readonly Func<string, CancellationToken, IAsyncEnumerable<IReadOnlyList<PackageRow>>>? _streamRows;
     private readonly List<PackageWrapper> _wrappedPackages = new();
     private readonly List<TextBlock> _collapsibleToolbarLabels = new();
     private readonly Dictionary<string, bool> _rememberedSourceSelection = new(StringComparer.Ordinal);
@@ -69,6 +72,12 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
         _showsPrices = data.ShowsPrices;
         _loadRows = data.LoadRows;
         _showLastLoadTime = data.ShowLastLoadTime;
+        _streamRows = data.StreamRows;
+        if (_streamRows is not null)
+        {
+            _sortFieldIndex = RelevanceSortIndex;
+            FilteredPackages.SortBy(ObservablePackageCollection.Sorter.Relevance);
+        }
         NoPackagesIconPath = data.NoPackages_IconPath is { } emptyIcon ? ResolveIcon(emptyIcon) : "";
         NoPackagesText = Or(data.NoPackages_BackgroundText, "Nenhum pacote encontrado");
         NoMatchesText = Or(data.NoMatches_BackgroundText, "Nenhum resultado corresponde aos critérios");
@@ -424,7 +433,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     /// <summary>Consulta a fonte de linhas. Uma nova chamada cancela a anterior.</summary>
     public async Task ReloadAsync()
     {
-        if (_loadRows is null) return;
+        if (_loadRows is null && _streamRows is null) return;
 
         _loadCts?.Cancel();
         _loadCts?.Dispose();
@@ -435,9 +444,22 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
         UpdateFilteredState(_searchQuery);
         try
         {
-            var rows = await _loadRows(_searchQuery, cts.Token);
-            if (cts.IsCancellationRequested) return;
-            ReplaceRows(rows);
+            if (_streamRows is not null)
+            {
+                // As linhas da busca anterior saem já, para não se misturarem com a chegada em partes.
+                ReplaceRows([]);
+                await foreach (var partial in _streamRows(_searchQuery, cts.Token))
+                {
+                    if (cts.IsCancellationRequested) return;
+                    ReplaceRows(partial);
+                }
+            }
+            else
+            {
+                var rows = await _loadRows!(_searchQuery, cts.Token);
+                if (cts.IsCancellationRequested) return;
+                ReplaceRows(rows);
+            }
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
@@ -503,6 +525,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
         6 => "Data de lançamento",
         7 => "Host do instalador",
         8 => "Preço",
+        RelevanceSortIndex => "Relevância",
         _ => "Nome",
     };
 
@@ -516,6 +539,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
         6 => ObservablePackageCollection.Sorter.ReleaseDate,
         7 => ObservablePackageCollection.Sorter.InstallerHost,
         8 => ObservablePackageCollection.Sorter.Price,
+        RelevanceSortIndex => ObservablePackageCollection.Sorter.Relevance,
         _ => ObservablePackageCollection.Sorter.Name,
     };
 
@@ -812,6 +836,9 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     // ─── Comandos do XAML (menus de ordenação, fontes e cabeçalho) ────────────
     private void SetSortField(int index) => SortFieldIndex = index;
 
+    public bool RelevanceSortAvailable => _streamRows is not null;
+
+    public RelayCommand SortByRelevanceCommand { get; private set; } = null!;
     public RelayCommand SortByNameCommand { get; private set; } = null!;
     public RelayCommand SortByIdCommand { get; private set; } = null!;
     public RelayCommand SortByVersionCommand { get; private set; } = null!;
@@ -837,6 +864,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
 
     private void InitializeCommands()
     {
+        SortByRelevanceCommand = new(() => SetSortField(RelevanceSortIndex));
         SortByNameCommand = new(() => SetSortField(0));
         SortByIdCommand = new(() => SetSortField(1));
         SortByVersionCommand = new(() => SetSortField(2));

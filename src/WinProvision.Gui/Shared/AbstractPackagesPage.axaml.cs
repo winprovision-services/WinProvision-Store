@@ -58,6 +58,7 @@ public abstract partial class AbstractPackagesPage : UserControl,
         OrderByReleaseDate_Menu.IsVisible = ViewModel.ReleaseDateColumnVisible;
         OrderByInstallerHost_Menu.IsVisible = ViewModel.InstallerHostColumnVisible;
         OrderByPrice_Menu.IsVisible = ViewModel.PriceColumnVisible;
+        OrderByRelevance_Menu.IsVisible = ViewModel.RelevanceSortAvailable;
         PopulateColumnsSubmenu();
         if (OrderByButton.Flyout is MenuFlyout orderByFlyout)
             orderByFlyout.Opening += (_, _) => PopulateColumnsSubmenu();
@@ -464,6 +465,7 @@ public abstract partial class AbstractPackagesPage : UserControl,
 
     private void UpdateSortMenuChecks()
     {
+        OrderByRelevance_Menu.Icon = Check(ViewModel.SortFieldIndex == PackagesPageViewModel.RelevanceSortIndex);
         OrderByName_Menu.Icon = Check(ViewModel.SortFieldIndex == 0);
         OrderById_Menu.Icon = Check(ViewModel.SortFieldIndex == 1);
         OrderByVersion_Menu.Icon = Check(ViewModel.SortFieldIndex == 2);

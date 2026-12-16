@@ -42,7 +42,7 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
         DisableAutomaticPackageLoadOnStart = true,
         DisableFilterOnQueryChange = true,
         MegaQueryBlockEnabled = true,
-        LoadRows = (query, cancellationToken) => service.SearchAsync(query, cancellationToken),
+        StreamRows = service.SearchByPriorityAsync,
         NoPackages_BackgroundText = "Procure por pacotes para começar",
         NoPackages_SubtitleText_Base = "Os resultados de todos os provedores aparecem aqui",
         MainSubtitle_StillLoading = "Pesquisando nos provedores",

@@ -1,5 +1,6 @@
 // Serviço da página Descobrir (BLOCO-32c): busca e instalação pelo MultiProviderOrchestrator, com o cache de ícones.
 // Mantém a página sem conhecer provedores: ela só recebe linhas (PackageRow) e resultados de instalação.
+using System.Runtime.CompilerServices;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
 using WinProvision.Gui.Shared.Models;
@@ -19,24 +20,43 @@ public sealed class DiscoverPackagesService(MultiProviderOrchestrator orchestrat
     public const int SearchLimit = 1000;
 
     /// <summary>
-    /// Busca a consulta em todos os provedores. Consulta vazia não chama provedor nenhum.
-    /// Resultados parciais são exibidos; só lança quando nenhum provedor respondeu com resultados e algum falhou.
+    /// Busca um provedor por vez (WinGet, Microsoft Store, Chocolatey) e entrega a lista acumulada a cada resposta.
+    /// Consulta vazia não chama provedor nenhum.
+    /// Só lança quando nenhum provedor devolveu resultados e algum falhou.
     /// </summary>
-    public async Task<IReadOnlyList<PackageRow>> SearchAsync(string query, CancellationToken cancellationToken)
+    public async IAsyncEnumerable<IReadOnlyList<PackageRow>> SearchByPriorityAsync(
+        string query,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var text = (query ?? "").Trim();
         if (text.Length == 0)
-            return [];
+            yield break;
 
-        var aggregated = await orchestrator.SearchAsync(text, SearchLimit, cancellationToken: cancellationToken);
-        if (aggregated.Items.Count == 0 && aggregated.Failures.Count > 0)
+        var rows = new List<PackageRow>();
+        ProviderFailure? failure = null;
+        await foreach (var batch in orchestrator.SearchByPriorityAsync(text, SearchLimit, cancellationToken: cancellationToken))
         {
-            var first = aggregated.Failures[0];
-            throw new InvalidOperationException(
-                $"Falha na busca em '{first.ProviderId}': {first.Result.Message ?? first.Result.ErrorCode.ToString()}");
+            failure ??= batch.Failures.Count > 0 ? batch.Failures[0] : null;
+            if (batch.Items.Count == 0)
+                continue;
+
+            rows.AddRange(batch.Items.Select(ToRow));
+            yield return rows.ToList();
         }
 
-        return aggregated.Items.Select(ToRow).ToList();
+        if (rows.Count == 0 && failure is not null)
+            throw new InvalidOperationException(
+                $"Falha na busca em '{failure.ProviderId}': {failure.Result.Message ?? failure.Result.ErrorCode.ToString()}");
+    }
+
+    /// <summary>A mesma busca, devolvendo só a lista final.</summary>
+    public async Task<IReadOnlyList<PackageRow>> SearchAsync(string query, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<PackageRow> rows = [];
+        await foreach (var batch in SearchByPriorityAsync(query, cancellationToken))
+            rows = batch;
+
+        return rows;
     }
 
     /// <summary>Instala uma linha com as opções escolhidas no diálogo (BLOCO-34).</summary>

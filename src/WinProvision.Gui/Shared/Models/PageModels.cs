@@ -42,6 +42,12 @@ public struct PackagesPageData
     /// <summary>Consulta as linhas da página para a consulta informada (vazia = listar tudo).</summary>
     public Func<string, CancellationToken, Task<IReadOnlyList<PackageRow>>>? LoadRows { get; set; }
 
+    /// <summary>
+    /// Alternativa a <see cref="LoadRows"/>: cada item é a lista acumulada até ali. Essas páginas abrem ordenadas por
+    /// relevância, que é a ordem em que as linhas chegam.
+    /// </summary>
+    public Func<string, CancellationToken, IAsyncEnumerable<IReadOnlyList<PackageRow>>>? StreamRows { get; set; }
+
     public string PageName { get; set; }
     public string PageTitle { get; set; }
     public string IconName { get; set; }

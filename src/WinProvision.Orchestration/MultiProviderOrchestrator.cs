@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
 using WinProvision.Contracts.Providers;
@@ -60,6 +61,39 @@ public sealed class MultiProviderOrchestrator : IDisposable
             result => result.Identity,
             providerTimeout ?? DefaultProviderTimeout,
             cancellationToken);
+
+    /// <summary>Ordem de relevância da busca; provedores fora da lista vêm depois.</summary>
+    private static readonly string[] SearchPriority = [ProviderIds.WinGet, ProviderIds.MicrosoftStore, ProviderIds.Chocolatey];
+
+    /// <summary>
+    /// Busca um provedor por vez, na ordem de relevância, cada um com o próprio timeout. Entrega o resultado de cada
+    /// provedor assim que ele termina, para a tela não esperar pelo mais lento.
+    /// </summary>
+    public async IAsyncEnumerable<AggregatedResult<PackageSearchResult>> SearchByPriorityAsync(
+        string query,
+        int limit = 25,
+        TimeSpan? providerTimeout = null,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        var providerIds = _registry.ProviderIds
+            .Where(id => IsProviderEnabled?.Invoke(id) != false)
+            .OrderBy(id => Array.IndexOf(SearchPriority, id.ToLowerInvariant()) is var rank and >= 0 ? rank : SearchPriority.Length)
+            .ToList();
+
+        foreach (var id in providerIds)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var outcome = await QueryProviderAsync<PackageSearchResult>(
+                id,
+                (provider, token) => provider.SearchAsync(query, limit, token),
+                providerTimeout ?? DefaultProviderTimeout,
+                cancellationToken).ConfigureAwait(false);
+
+            var items = outcome.Items.DistinctBy(result => result.Identity.PackageId, StringComparer.OrdinalIgnoreCase).ToList();
+            List<ProviderFailure> failures = outcome.Result.IsSuccess ? [] : [new(id, outcome.Result)];
+            yield return new AggregatedResult<PackageSearchResult>(items, failures);
+        }
+    }
 
     /// <summary>Lista os pacotes instalados de todos os provedores, sem duplicatas.</summary>
     public Task<AggregatedResult<InstalledPackage>> GetInstalledAsync(

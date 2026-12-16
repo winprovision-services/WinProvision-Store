@@ -91,6 +91,31 @@ public sealed class DiscoverPageTests : IDisposable
     }
 
     [Fact]
+    public async Task SearchDeliversProvidersOneAtATimeInRelevanceOrder()
+    {
+        var registry = new ProviderRegistry();
+        foreach (var id in new[] { "chocolatey", "msstore", "winget" })
+        {
+            var provider = new FakeProvider(id)
+            {
+                SearchResults = [new PackageSearchResult(new PackageIdentity(id, "pkg"), id, "1.0")],
+            };
+            registry.Register(id, () => provider);
+        }
+
+        using var orchestrator = new MultiProviderOrchestrator(registry);
+        var service = new DiscoverPackagesService(orchestrator, new BoundedIconCache(_iconRoot));
+
+        var batches = new List<string[]>();
+        await foreach (var rows in service.SearchByPriorityAsync("pkg", CancellationToken.None))
+            batches.Add(rows.Select(row => row.Name).ToArray());
+
+        Assert.Equal(3, batches.Count);
+        Assert.Equal(["winget"], batches[0]);
+        Assert.Equal(["winget", "msstore", "chocolatey"], batches[2]);
+    }
+
+    [Fact]
     public async Task InstallSelectionRunsEachPackageInOrder()
     {
         var provider = new FakeProvider("fake");
