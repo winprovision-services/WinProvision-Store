@@ -9,6 +9,12 @@ public sealed record ChocolateyCommandResult(int ExitCode, string StandardOutput
 {
     public bool Succeeded => ExitCode == 0;
 
+    /// <summary>
+    /// Para listagens: com os códigos de saída estendidos ligados, o choco sai com 2 quando há atualizações
+    /// ou quando nada foi encontrado, e isso não é falha (regra portada do UniGetUI).
+    /// </summary>
+    public bool ListingSucceeded => ExitCode is 0 or 2;
+
     /// <summary>Failure envelope for a non-zero exit code, naming the operation.</summary>
     public OperationResult Failure(string operation) =>
         OperationResult.Fail(OperationErrorCode.ProcessNonZeroExit, FailureMessage(operation), ExitCode);

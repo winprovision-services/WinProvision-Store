@@ -134,6 +134,37 @@ public sealed class ChocolateyTests
         Assert.Equal("1.95.0", results[1].Version);
     }
 
+    [Theory]
+    [InlineData(25, "--page-size=25")]
+    [InlineData(100, "--page-size=100")]
+    [InlineData(1000, null)]
+    public async Task SearchNeverAsksChocoForMoreThanItsPageCeiling(int limit, string? expected)
+    {
+        var files = new FakeChocolateyFiles();
+        files.ExistingFiles.Add(files.ChocoExecutable);
+        var runner = new FakeProcessRunner(_ => Ok("git|2.47.1\n"));
+
+        var result = await Build(files, runner, PrivilegeLevel.StandardUser).Catalog.SearchAsync("git", limit);
+
+        Assert.True(result.IsSuccess);
+        var call = Assert.Single(runner.Calls);
+        Assert.Equal(expected, call.Arguments.SingleOrDefault(a => a.StartsWith("--page-size", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task ListingsAcceptEnhancedExitCodeTwo()
+    {
+        var files = new FakeChocolateyFiles();
+        files.ExistingFiles.Add(files.ChocoExecutable);
+        var runner = new FakeProcessRunner(_ => new ProcessRunResult(2, "git|2.45.1|2.47.1|false\n", string.Empty, TimedOut: false));
+        var components = Build(files, runner, PrivilegeLevel.StandardUser);
+
+        var upgrades = await components.Inventory.ListUpgradesAsync();
+
+        Assert.True(upgrades.IsSuccess);
+        Assert.Single(upgrades.Value!);
+    }
+
     [Fact]
     public void BuildArgumentsForInstallIncludesVersionParamsAndNonInteractiveFlags()
     {

@@ -14,6 +14,9 @@ public sealed class ChocolateyCatalog
 {
     public const int MaxSearchLimit = 1000;
 
+    /// <summary>Maior <c>--page-size</c> que o <c>choco search</c> aceita; acima disso ele sai com código 1.</summary>
+    public const int MaxChocoPageSize = 100;
+
     /// <summary>Community feed used for version listing (OData V2, the same source <c>choco</c> uses).</summary>
     public static readonly NuGetFeed CommunityFeed = new("https://community.chocolatey.org/api/v2/", NuGetFeedKind.V2);
 
@@ -44,17 +47,21 @@ public sealed class ChocolateyCatalog
                 OperationErrorCode.InvalidArgument,
                 $"O limite de resultados deve estar entre 1 e {MaxSearchLimit}.");
 
-        var run = await _client.RunChocoAsync(
-            ["search", term, "--limit-output", $"--page-size={limit.ToString(CultureInfo.InvariantCulture)}", "--no-progress"],
-            null,
-            cancellationToken).ConfigureAwait(false);
+        // Acima do teto do choco, o pedido vai sem paginação (como o UniGetUI, que traz todos os resultados)
+        // e o corte no limite é feito aqui.
+        List<string> arguments = ["search", term, "--limit-output", "--no-progress"];
+        if (limit <= MaxChocoPageSize)
+            arguments.Add($"--page-size={limit.ToString(CultureInfo.InvariantCulture)}");
+
+        var run = await _client.RunChocoAsync(arguments, null, cancellationToken).ConfigureAwait(false);
 
         if (run.Value is null)
             return OperationResults.Fail<IReadOnlyList<PackageSearchResult>>(run.ErrorCode, run.Message ?? "Falha na busca do Chocolatey.", run.NativeExitCode);
-        if (!run.Value.Succeeded)
+        if (!run.Value.ListingSucceeded)
             return run.Value.FailureFor<IReadOnlyList<PackageSearchResult>>("search");
 
-        return OperationResults.Ok(ChocolateyCatalogParser.ParseLimitOutput(run.Value.StandardOutput));
+        var results = ChocolateyCatalogParser.ParseLimitOutput(run.Value.StandardOutput);
+        return OperationResults.Ok<IReadOnlyList<PackageSearchResult>>([.. results.Take(limit)]);
     }
 
     /// <summary>Every version the community feed offers for one package, highest first.</summary>
