@@ -120,7 +120,8 @@ public abstract class PowerShellModuleOrchestrator : PackageProviderBase, IPacka
 
         var installed = await GetInstalledAsync(cancellationToken).ConfigureAwait(false);
         var found = installed.Value?.FirstOrDefault(package => string.Equals(package.Identity.PackageId, identity.PackageId, StringComparison.OrdinalIgnoreCase));
-        return Complete(await _installer.ExecuteAsync(action, identity, ScopeFor(scope, runElevated, found?.Scope),
+        var target = identity with { Source = identity.Source ?? found?.Identity.Source };
+        return Complete(await _installer.ExecuteAsync(action, target, ScopeFor(scope, runElevated, found?.Scope),
             null, customArguments, false, progress, cancellationToken).ConfigureAwait(false));
     }
 

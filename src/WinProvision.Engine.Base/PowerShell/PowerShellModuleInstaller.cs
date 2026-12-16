@@ -28,7 +28,7 @@ public abstract class PowerShellModuleInstaller
 
     /// <summary>Cmdlet name and its arguments, unquoted. Pure.</summary>
     public abstract (string Cmdlet, IReadOnlyList<string> Arguments) BuildCommand(
-        PowerShellModuleAction action, string packageId, PackageScope scope, string? version, bool force);
+        PowerShellModuleAction action, string packageId, PackageScope scope, string repository, string? version, bool force);
 
     /// <summary>Validates every value of the request before it can reach a command line.</summary>
     public OperationResult<(string Cmdlet, IReadOnlyList<string> Arguments)> Plan(
@@ -47,7 +47,13 @@ public abstract class PowerShellModuleInstaller
         if (custom is null)
             return Invalid("Os argumentos personalizados só aceitam parâmetros e valores simples do PowerShell.");
 
-        var (cmdlet, arguments) = BuildCommand(action, id, scope, pinned, force);
+        // Always name the repository: without it the cmdlets also query every other registered one (PowerShell 7.4+
+        // registers MicrosoftArtifactRegistry, which answers "Not Found" for gallery modules).
+        var repository = string.IsNullOrWhiteSpace(identity.Source) ? "PSGallery" : identity.Source.Trim();
+        if (!PowerShellSyntax.IsValidSourceName(repository))
+            return Invalid("O nome do repositório é inválido.");
+
+        var (cmdlet, arguments) = BuildCommand(action, id, scope, repository, pinned, force);
         return OperationResults.Ok<(string, IReadOnlyList<string>)>((cmdlet, [.. arguments, .. custom]));
 
         static OperationResult<(string, IReadOnlyList<string>)> Invalid(string message) =>

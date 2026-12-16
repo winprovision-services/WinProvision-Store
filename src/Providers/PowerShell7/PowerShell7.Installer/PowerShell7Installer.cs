@@ -12,14 +12,14 @@ public sealed class PowerShell7Installer(PowerShell7Host host, IElevationService
     : PowerShellModuleInstaller(host, elevation)
 {
     public override (string Cmdlet, IReadOnlyList<string> Arguments) BuildCommand(
-        PowerShellModuleAction action, string packageId, PackageScope scope, string? version, bool force)
+        PowerShellModuleAction action, string packageId, PackageScope scope, string repository, string? version, bool force)
     {
         List<string> arguments = ["-Name", packageId, "-Confirm:$false",
             "-Scope", scope == PackageScope.Machine ? "AllUsers" : "CurrentUser"];
         if (action == PowerShellModuleAction.Uninstall)
             return ("Uninstall-PSResource", arguments);
 
-        arguments.AddRange(["-TrustRepository", "-AcceptLicense"]);
+        arguments.AddRange(["-Repository", repository, "-TrustRepository", "-AcceptLicense"]);
         if (action == PowerShellModuleAction.Upgrade)
         {
             arguments.Add("-Force");

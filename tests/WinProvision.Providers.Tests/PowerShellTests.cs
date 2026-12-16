@@ -1,11 +1,13 @@
 using System.Net;
 using System.Text;
+using WinProvision.Contracts.Execution;
 using WinProvision.Contracts.Packages;
 using WinProvision.Core.Elevation;
 using WinProvision.Core.Process;
 using WinProvision.Engine.Base.Bundles;
 using WinProvision.Engine.Base.NuGet;
 using WinProvision.Engine.Base.PowerShell;
+using WinProvision.Providers.PowerShell.Bootstrap;
 using WinProvision.Providers.PowerShell.Installer;
 using WinProvision.Providers.PowerShell.Interop;
 using WinProvision.Providers.PowerShell7.Bootstrap;
@@ -100,11 +102,44 @@ public sealed class PowerShellTests
         var update = windows.Plan(PowerShellModuleAction.Upgrade, Module, PackageScope.User).Value;
         var modern = core.Plan(PowerShellModuleAction.Install, Module, PackageScope.Machine).Value;
 
-        Assert.Equal("Install-Module -Name 'Pester' -Force -Confirm:$false -Scope 'CurrentUser' -RequiredVersion '5.7.1' -AllowClobber",
+        Assert.Equal("Install-Module -Name 'Pester' -Force -Confirm:$false -Repository 'PSGallery' -Scope 'CurrentUser' -RequiredVersion '5.7.1' -AllowClobber",
             PowerShellModuleInstaller.BuildScript(install.Cmdlet, install.Arguments));
         Assert.DoesNotContain("-Scope", update.Arguments);
         Assert.Equal("Install-PSResource", modern.Cmdlet);
+        Assert.Contains("PSGallery", modern.Arguments);
         Assert.Contains("AllUsers", modern.Arguments);
+    }
+
+    private sealed class StandardUser : IExecutionEnvironment
+    {
+        public ExecutionContextInfo GetCurrent(ExecutionPhase? phase = null) =>
+            new(ExecutionPhase.Interactive, PrivilegeLevel.StandardUser, true, "x64");
+    }
+
+    [Fact]
+    public async Task BootstrapIsNotReadyWithoutTheNuGetProvider()
+    {
+        var root = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            foreach (var pin in WindowsPowerShellBootstrap.Pins)
+            {
+                Directory.CreateDirectory(Path.Combine(root, pin.Name));
+                File.WriteAllText(Path.Combine(root, pin.Name, pin.Name + ".psd1"), "@{}");
+            }
+
+            var bootstrap = new WindowsPowerShellBootstrap(new WindowsPowerShellHost(new NoProcess()), new StandardUser(),
+                new HttpClient(), () => [root], () => [root]);
+            Assert.Equal("NuGetProviderMissing", (await bootstrap.CheckHealthAsync()).Message);
+
+            var provider = Directory.CreateDirectory(Path.Combine(root, "nuget", "2.8.5.208")).FullName;
+            File.WriteAllText(Path.Combine(provider, "Microsoft.PackageManagement.NuGetProvider.dll"), "");
+            Assert.True((await bootstrap.CheckHealthAsync()).Value);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
     }
 
     [Fact]

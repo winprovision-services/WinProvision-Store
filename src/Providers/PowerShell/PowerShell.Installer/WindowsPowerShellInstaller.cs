@@ -12,14 +12,14 @@ public sealed class WindowsPowerShellInstaller(WindowsPowerShellHost host, IElev
     : PowerShellModuleInstaller(host, elevation)
 {
     public override (string Cmdlet, IReadOnlyList<string> Arguments) BuildCommand(
-        PowerShellModuleAction action, string packageId, PackageScope scope, string? version, bool force)
+        PowerShellModuleAction action, string packageId, PackageScope scope, string repository, string? version, bool force)
     {
         List<string> arguments = ["-Name", packageId, "-Force", "-Confirm:$false"];
         switch (action)
         {
             case PowerShellModuleAction.Install:
                 // Only Install-Module accepts -Scope.
-                arguments.AddRange(["-Scope", scope == PackageScope.Machine ? "AllUsers" : "CurrentUser"]);
+                arguments.AddRange(["-Repository", repository, "-Scope", scope == PackageScope.Machine ? "AllUsers" : "CurrentUser"]);
                 if (version is not null)
                     arguments.AddRange(["-RequiredVersion", version]);
                 return ("Install-Module", arguments);
