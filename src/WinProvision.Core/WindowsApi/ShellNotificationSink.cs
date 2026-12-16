@@ -24,6 +24,7 @@ public sealed partial class ShellNotificationSink(TimeSpan visibleFor) : IUserNo
     private const uint NiifInfo = 0x1;
     private const uint NiifWarning = 0x2;
     private const uint NiifError = 0x3;
+    private const uint NiifNoSound = 0x10;
     private const uint IconId = 1;
     private const int TipCapacity = 128;
     private const int InfoCapacity = 256;
@@ -81,7 +82,8 @@ public sealed partial class ShellNotificationSink(TimeSpan visibleFor) : IUserNo
             hWnd = GetDesktopWindow(),
             uFlags = NifIcon | NifTip | NifInfo,
             hIcon = LoadIconW(0, IdiApplication),
-            dwInfoFlags = MapFlags(notification.Severity),
+            dwInfoFlags = MapFlags(notification.Severity)
+                | (notification.Category == NotificationCategory.OperationProgress ? NiifNoSound : 0),
         };
 
         WriteFixed(ref data.szTip, TipCapacity, "WinProvision");

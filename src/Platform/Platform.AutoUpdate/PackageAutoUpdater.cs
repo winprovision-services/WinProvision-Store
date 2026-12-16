@@ -103,7 +103,8 @@ public sealed class PackageAutoUpdater(
             "Atualizações de pacotes",
             $"{applied} atualizado(s), {failed} com falha.",
             severity,
-            NotificationTag);
+            NotificationTag,
+            Category: failed == 0 ? NotificationCategory.Updates : NotificationCategory.OperationError);
 
         await notifications.NotifyAsync(notification, cancellationToken).ConfigureAwait(false);
     }

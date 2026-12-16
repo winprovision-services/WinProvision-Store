@@ -54,8 +54,9 @@ public sealed class UpdatesAutoInstaller(
         if (signature == _lastNotified)
             return;
 
-        _lastNotified = signature;
-        await NotifyAsync("Atualizações disponíveis", Describe(rows));
+        // Só memoriza o que foi exibido: com a janela na tela, o aviso ainda vale na próxima verificação.
+        if (await NotifyAsync("Atualizações disponíveis", Describe(rows)))
+            _lastNotified = signature;
     }
 
     private static string Signature(PackageRow row) => row.RowKey + "@" + row.NewVersionString;
@@ -63,9 +64,13 @@ public sealed class UpdatesAutoInstaller(
     private static string Describe(IReadOnlyList<PackageRow> rows) =>
         rows.Count == 1 ? rows[0].Name : $"{rows.Count} pacotes: {string.Join(", ", rows.Take(3).Select(row => row.Name))}";
 
-    private async Task NotifyAsync(string title, string message)
+    private async Task<bool> NotifyAsync(string title, string message)
     {
-        if (notifications is not null)
-            await notifications.NotifyAsync(new AppNotification(title, message, NotificationSeverity.Info, NotificationTag));
+        if (notifications is null)
+            return false;
+
+        var result = await notifications.NotifyAsync(new AppNotification(
+            title, message, NotificationSeverity.Info, NotificationTag, Category: NotificationCategory.Updates));
+        return result.Value == NotificationOutcome.Delivered;
     }
 }

@@ -69,7 +69,7 @@ public sealed record GuiServices(
 /// </summary>
 public static class GuiComposition
 {
-    public static GuiServices Create(string appDirectory, Func<bool>? preferPinget = null)
+    public static GuiServices Create(string appDirectory, Func<bool>? preferPinget = null, Func<bool>? isAppOnScreen = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(appDirectory);
 
@@ -202,7 +202,8 @@ public static class GuiComposition
                 settings,
                 environment,
                 new UserNotificationStateProbe(),
-                new ShellNotificationSink(TimeSpan.FromSeconds(8))),
+                new ShellNotificationSink(TimeSpan.FromSeconds(8)),
+                isAppOnScreen),
             ShouldDeferAutoUpdates);
     }
 

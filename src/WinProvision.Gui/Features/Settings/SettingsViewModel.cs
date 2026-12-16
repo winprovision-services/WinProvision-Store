@@ -77,12 +77,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         new("machine", "Máquina"),
     ];
 
-    private static readonly SettingsChoice[] LevelChoices =
-    [
-        new("all", "Todos os eventos"),
-        new("errors", "Somente erros"),
-    ];
-
     private readonly ISettingsStore _settings;
     private readonly ICloudBackupService _cloud;
     private readonly ISchedulerService _scheduler;
@@ -97,7 +91,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     private static readonly HashSet<string> PersistedProperties =
     [
         nameof(SelectedSource), nameof(SelectedScope), nameof(IgnoredPackagesText), nameof(NotificationsEnabled),
-        nameof(SelectedLevel), nameof(LogMaxMegabytesText), nameof(LogBackupCountText), nameof(LanEnabled),
+        nameof(NotifyUpdates), nameof(NotifyErrors), nameof(NotifySuccess), nameof(NotifyProgress),
+        nameof(LogMaxMegabytesText), nameof(LogBackupCountText), nameof(LanEnabled),
         nameof(ClearSuccessfulOperations), nameof(AutoUpdateEnabled), nameof(AutoUpdateIntervalText),
         nameof(ReleaseApiUrlText), nameof(GitHubClientIdText),
         nameof(ProhibitElevation), nameof(CacheAdminOnce), nameof(CacheAdminPerBatch),
@@ -129,10 +124,8 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         SourceOptions = [.. SourceChoices];
         ScopeOptions = [.. ScopeChoices];
-        LevelOptions = [.. LevelChoices];
         SelectedSource = SourceOptions[0];
         SelectedScope = ScopeOptions[0];
-        SelectedLevel = LevelOptions[0];
 
         Schedules =
         [
@@ -161,8 +154,6 @@ public sealed partial class SettingsViewModel : ObservableObject
     public IReadOnlyList<SettingsChoice> SourceOptions { get; }
 
     public IReadOnlyList<SettingsChoice> ScopeOptions { get; }
-
-    public IReadOnlyList<SettingsChoice> LevelOptions { get; }
 
     public ObservableCollection<ScheduleRow> Schedules { get; }
 
@@ -219,7 +210,16 @@ public sealed partial class SettingsViewModel : ObservableObject
     private bool _notificationsEnabled = true;
 
     [ObservableProperty]
-    private SettingsChoice _selectedLevel;
+    private bool _notifyUpdates = true;
+
+    [ObservableProperty]
+    private bool _notifyErrors = true;
+
+    [ObservableProperty]
+    private bool _notifySuccess;
+
+    [ObservableProperty]
+    private bool _notifyProgress;
 
     [ObservableProperty]
     private string _logMaxMegabytesText = "5";
@@ -367,7 +367,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         IgnoredPackagesText = string.Join(", ", settings.Packages.IgnoredPackages);
 
         NotificationsEnabled = settings.Notifications.Enabled;
-        SelectedLevel = LevelOptions.First(option => option.Value == settings.Notifications.Level);
+        // O antigo nível "errors" (CLI) aparece aqui como apenas o aviso de falhas ligado.
+        var errorsOnly = string.Equals(settings.Notifications.Level, "errors", StringComparison.OrdinalIgnoreCase);
+        NotifyUpdates = !errorsOnly && settings.Notifications.Updates;
+        NotifyErrors = settings.Notifications.Errors;
+        NotifySuccess = !errorsOnly && settings.Notifications.Success;
+        NotifyProgress = !errorsOnly && settings.Notifications.Progress;
 
         LogMaxMegabytesText = settings.Logs.MaxMegabytes.ToString(System.Globalization.CultureInfo.InvariantCulture);
         LogBackupCountText = settings.Logs.BackupCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -479,7 +484,11 @@ public sealed partial class SettingsViewModel : ObservableObject
                 Notifications = baseline.Notifications with
                 {
                     Enabled = NotificationsEnabled,
-                    Level = SelectedLevel.Value,
+                    Level = "all",
+                    Updates = NotifyUpdates,
+                    Errors = NotifyErrors,
+                    Success = NotifySuccess,
+                    Progress = NotifyProgress,
                 },
                 Logs = baseline.Logs with { MaxMegabytes = maxMegabytes, BackupCount = backupCount },
                 Lan = baseline.Lan with { Enabled = LanEnabled },

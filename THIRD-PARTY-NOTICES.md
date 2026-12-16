@@ -195,3 +195,10 @@ Portado/adaptado de UniGetUI (https://github.com/Devolutions/UniGetUI), Copyrigh
 Portado/adaptado de UniGetUI (https://github.com/Devolutions/UniGetUI), Copyright (c) 2025 Martí Climent, licença MIT:
 
 - `IdleMemoryTrimmer`, `MemoryTrimmer` e `BackgroundEfficiencyMode` → `WinProvision.Core/WindowsApi/ProcessIdleResources.cs` e `WinProvision.Gui/Shared/IdleResourceGovernor.cs`
+
+## BLOCO-55 — Notificações
+
+Portado/adaptado de UniGetUI (https://github.com/Devolutions/UniGetUI), Copyright (c) 2025 Martí Climent, licença MIT:
+
+- `WindowsAppNotificationBridge` e `AvaloniaOperationRegistry` (quando e o que notificar) → `Platform.Notifications` e `WinProvision.Gui/Features/Notifications/OperationNotifier.cs`
+- `Notifications` (página de configurações) → `WinProvision.Gui/Features/Settings/Pages/NotificationsPage.axaml`

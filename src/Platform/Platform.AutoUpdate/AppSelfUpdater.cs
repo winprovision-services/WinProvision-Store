@@ -190,7 +190,8 @@ public sealed class AppSelfUpdater(
                 "WinProvision atualizado",
                 $"A versão {release.Version} será aplicada ao encerrar o processo atual.",
                 NotificationSeverity.Success,
-                NotificationTag), cancellationToken).ConfigureAwait(false);
+                NotificationTag,
+                Category: NotificationCategory.Updates), cancellationToken).ConfigureAwait(false);
         }
 
         return scheduled;

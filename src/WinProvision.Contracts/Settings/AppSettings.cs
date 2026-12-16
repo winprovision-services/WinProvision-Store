@@ -83,6 +83,18 @@ public sealed record NotificationSettings
 
     /// <summary><c>all</c> notifica todos os eventos; <c>errors</c> apenas falhas.</summary>
     public string Level { get; set; } = "all";
+
+    /// <summary>Avisa sobre atualizações disponíveis ou aplicadas.</summary>
+    public bool Updates { get; set; } = true;
+
+    /// <summary>Avisa quando uma operação falha.</summary>
+    public bool Errors { get; set; } = true;
+
+    /// <summary>Avisa quando as operações terminam com sucesso. Desligado para não incomodar.</summary>
+    public bool Success { get; set; }
+
+    /// <summary>Aviso silencioso quando começam operações. Desligado para não incomodar.</summary>
+    public bool Progress { get; set; }
 }
 
 /// <summary>Limites do log em arquivo para proteger o SSD (BLOCO-21).</summary>

@@ -20,7 +20,8 @@ public static class NotificationPolicy
     public static NotificationOutcome Decide(
         NotificationEnvironment environment,
         NotificationSettings settings,
-        NotificationSeverity severity)
+        NotificationSeverity severity,
+        NotificationCategory category = NotificationCategory.General)
     {
         ArgumentNullException.ThrowIfNull(environment);
         ArgumentNullException.ThrowIfNull(settings);
@@ -35,10 +36,26 @@ public static class NotificationPolicy
             && severity != NotificationSeverity.Error)
             return NotificationOutcome.SuppressedBySettings;
 
+        if (!IsCategoryEnabled(settings, category))
+            return NotificationOutcome.SuppressedBySettings;
+
         return IsFocusState(environment.UserState)
             ? NotificationOutcome.SuppressedByUserState
             : NotificationOutcome.Delivered;
     }
+
+    private static bool IsCategoryEnabled(NotificationSettings settings, NotificationCategory category) => category switch
+    {
+        NotificationCategory.Updates => settings.Updates,
+        NotificationCategory.OperationError => settings.Errors,
+        NotificationCategory.OperationSuccess => settings.Success,
+        NotificationCategory.OperationProgress => settings.Progress,
+        _ => true,
+    };
+
+    /// <summary>Janela em que uma notificação idêntica não se repete.</summary>
+    public static TimeSpan RepetitionWindow(NotificationCategory category) =>
+        category == NotificationCategory.Updates ? TimeSpan.FromHours(12) : TimeSpan.FromMinutes(1);
 
     /// <summary>Tela cheia, apresentação e "ocupado" pedem silêncio; os demais estados permitem a notificação.</summary>
     public static bool IsFocusState(UserNotificationState state) => state is

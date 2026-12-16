@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using WinProvision.Gui.Features.Notifications;
 using WinProvision.Gui.Features.Manual;
 using WinProvision.Gui.Features.Bundles;
 using WinProvision.Gui.Features.Discover;
@@ -51,8 +52,11 @@ public partial class App : Application
         {
             // Raiz de composição da GUI (GuiComposition): provedores reais, orquestrador, gestão de motores,
             // provisionamento, LAN e logs. Os provedores só são criados no primeiro uso.
+            // Notificações só quando a janela está minimizada ou oculta, como no UniGetUI.
+            var appOnScreen = true;
             var services = GuiComposition.Create(
-                AppContext.BaseDirectory, () => ManagerPreferencesStore.Get(ProviderIds.WinGet).UsePinget);
+                AppContext.BaseDirectory, () => ManagerPreferencesStore.Get(ProviderIds.WinGet).UsePinget,
+                isAppOnScreen: () => Volatile.Read(ref appOnScreen));
             var orchestrator = services.Packages;
             _orchestrator = orchestrator;
             AppLog.Info($"WinProvision {typeof(App).Assembly.GetName().Version} iniciado");
@@ -81,6 +85,9 @@ public partial class App : Application
             var autoInstaller = new UpdatesAutoInstaller(
                 services.Settings, updates.UpdatePackagesAsync, services.DeferAutoUpdates, services.Notifications);
             updates.PackagesLoaded += rows => _ = autoInstaller.HandleAsync(rows);
+
+            var operationNotifier = new OperationNotifier(services.Notifications);
+            orchestrator.OperationStarted += operationNotifier.Track;
 
             var viewModel = new MainWindowViewModel(
                 orchestrator,
@@ -174,7 +181,11 @@ public partial class App : Application
             window.PropertyChanged += (_, e) =>
             {
                 if (e.Property == Window.WindowStateProperty || e.Property == Visual.IsVisibleProperty)
-                    governor.SetOnScreen(window.IsVisible && window.WindowState != WindowState.Minimized);
+                {
+                    var onScreen = window.IsVisible && window.WindowState != WindowState.Minimized;
+                    Volatile.Write(ref appOnScreen, onScreen);
+                    governor.SetOnScreen(onScreen);
+                }
             };
 
             // Badge de atualizações e carregamento da página ao entrar nela.
