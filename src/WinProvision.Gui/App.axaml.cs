@@ -160,7 +160,12 @@ public partial class App : Application
 
             // Provisionamento, Gerenciadores, LAN e Logs (BLOCO-35), sempre sobre os serviços compostos.
             var provisioningModel = new ProvisioningViewModel((profile, phase, ct) =>
-                services.Provisioning.ApplyAsync(profile, phase, cancellationToken: ct));
+                services.Provisioning.ApplyAsync(profile, phase, cancellationToken: ct),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "Profiles"),
+                Environment.GetEnvironmentVariable("WINPROVISION_ODT_URL") is { Length: > 0 } odtUrl
+                    && Environment.GetEnvironmentVariable("WINPROVISION_ODT_SHA256") is { Length: > 0 } odtHash
+                    ? new WinProvision.Providers.Provisioning.Orchestrator.ProfileOffice("O365ProPlusRetail", odtUrl, odtHash)
+                    : null);
             var managersModel = new ManagersViewModel(services.Engines, orchestrator);
             var lanModel = new LanViewModel(
                 services.Lan,

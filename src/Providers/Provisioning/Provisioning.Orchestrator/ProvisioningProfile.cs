@@ -13,7 +13,8 @@ public sealed record ProvisioningProfile(
     List<ProfileTweak>? Tweaks = null,
     ProfileAppxCleanup? AppxCleanup = null,
     ProfileOffice? Office = null,
-    List<ProfilePackage>? Packages = null)
+    List<ProfilePackage>? Packages = null,
+    string? Name = null)
 {
     public const int CurrentSchemaVersion = 1;
 

@@ -1,4 +1,7 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Execution;
@@ -41,8 +44,8 @@ public sealed class ProfilePackageRow
 public delegate Task<OperationResult> ProfileRunner(ProvisioningProfile profile, ExecutionPhase phase, CancellationToken cancellationToken);
 
 /// <summary>
-/// Tela Provisionamento (BLOCO-35): abre, valida, edita pacotes, salva e executa um <see cref="ProvisioningProfile"/>.
-/// Os ajustes, a limpeza Appx e o Office são editados no JSON, e a tela mostra o resumo de cada seção.
+/// Tela Provisionamento (BLOCO-35, BLOCO-100): biblioteca de perfis com as abas Perfis, Pacotes e Histórico.
+/// Os ajustes, a limpeza Appx e o Office são editados no JSON, e a aba Pacotes mostra o resumo de cada seção.
 /// </summary>
 public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
 {
@@ -52,37 +55,319 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
     // Vocabulário do perfil (mesmo de ProvisioningRouting, que é interno ao domínio de provisionamento).
     private static readonly string[] KnownProfileProviders = ["winget", "msstore", "choco", "winps", "pwsh"];
 
-    private readonly ProfileRunner _runner;
-    private ProvisioningProfile? _current;
+    private const string Symbols = IconRoot + "Symbols/";
+    private const int MaxHistory = 50;
 
-    public ProvisioningViewModel(ProfileRunner runner)
+    private readonly ProfileRunner _runner;
+    private readonly string? _directory;
+    private readonly List<ProfileEntry> _profiles = [];
+    private readonly Dictionary<ProfileEntry, ExtensionItemViewModel> _cards = [];
+    private readonly List<ProfileRun> _history = [];
+    private readonly RelayCommand<ExtensionItemViewModel> _removeItem;
+    private readonly AsyncRelayCommand<ExtensionItemViewModel> _cardAction;
+    private ProvisioningProfile? _current;
+    private ProfileEntry? _selected;
+
+    public ProvisioningViewModel(ProfileRunner runner, string? profilesDirectory = null, ProfileOffice? office = null)
     {
         _runner = runner ?? throw new ArgumentNullException(nameof(runner));
+        _directory = profilesDirectory;
         Packages = [];
         LoadCommand = new AsyncRelayCommand(() => LoadAsync(FilePath));
         SaveCommand = new AsyncRelayCommand(() => SaveAsync(FilePath), () => _current is not null);
         ValidateCommand = new RelayCommand(() => { ParseText(); });
         AddPackageCommand = new RelayCommand(AddPackage);
         RunCommand = new AsyncRelayCommand(() => RunAsync(), () => !IsBusy);
-        Title = "Provisionamento";
-        SearchPlaceholder = "Pesquisar pacotes do perfil";
-        StatusMessage = "Abra um perfil .json ou adicione pacotes.";
-        Actions.Add(new("Abrir", LoadCommand));
-        Actions.Add(new("Salvar", SaveCommand));
-        Actions.Add(new("Executar perfil", new AsyncRelayCommand(ConfirmAndRunAsync), IsPrimary: true));
+        ImportCommand = new AsyncRelayCommand(ImportAsync);
         _removeItem = new RelayCommand<ExtensionItemViewModel>(item => RemovePackage(item?.Source as ProfilePackageRow));
-        SetProfile(new ProvisioningProfile(ProvisioningProfile.CurrentSchemaVersion));
-    }
+        _cardAction = new AsyncRelayCommand<ExtensionItemViewModel>(CardActionAsync);
 
-    private readonly RelayCommand<ExtensionItemViewModel> _removeItem;
+        Title = "Provisionamento";
+        SearchPlaceholder = "Pesquisar perfis e pacotes";
+        Actions.Add(new("Importar JSON", ImportCommand, icon: IconRoot + "Icons/fluent/mcp/arrow_import_20_regular.svg"));
+        Actions.Add(new("Aplicar perfil", new AsyncRelayCommand(ConfirmAndRunAsync), IsPrimary: true,
+            icon: IconRoot + "Icons/fluent/mcp/play_20_regular.svg"));
+        MenuActions.Add(new("Abrir pasta de perfis", new RelayCommand(OpenProfilesFolder)));
+        AddFilters(
+            new("Perfis", item => item.Source is ProfileEntry),
+            new("Pacotes", item => item.Source is ProfilePackageRow),
+            new("Histórico", item => item.Source is ProfileRun));
+
+        LoadLibrary(office);
+        LoadHistory();
+        Select(_profiles[0]);
+    }
 
     /// <summary>A execução altera o sistema: a view confirma antes.</summary>
     public Func<Task<bool>>? ConfirmRun { get; set; }
 
+    /// <summary>Seletor de arquivo da view; devolve <c>null</c> se o usuário cancelar.</summary>
+    public Func<Task<string?>>? PickFile { get; set; }
+
+    public IAsyncRelayCommand ImportCommand { get; }
+
+    public IReadOnlyList<ProfileEntry> Profiles => _profiles;
+
+    public ProfileEntry? SelectedProfile => _selected;
+
+    public bool IsPackagesTab => FilterIndex == 1;
+
+    public bool IsHistoryEmpty => FilterIndex == 2 && _history.Count == 0;
+
+    public string Header =>
+        $"{_profiles.Count} {(_profiles.Count == 1 ? "perfil disponível" : "perfis disponíveis")} • Modo: WinGet + GSudo";
+
+    protected override void OnFilterChanged()
+    {
+        OnPropertyChanged(nameof(IsPackagesTab));
+        OnPropertyChanged(nameof(IsHistoryEmpty));
+    }
+
+    protected override void OnCurrentSelected(ExtensionItemViewModel item)
+    {
+        if (item.Source is ProfileEntry entry && entry != _selected && !IsBusy)
+            Select(entry);
+    }
+
+    /// <summary>Torna o perfil o atual: os pacotes, o JSON e o "Aplicar perfil" passam a valer para ele.</summary>
+    public void Select(ProfileEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        _selected = entry;
+        FilePath = entry.Path;
+        SetProfile(entry.Profile);
+    }
+
+    private async Task CardActionAsync(ExtensionItemViewModel? item)
+    {
+        if (item?.Source is not ProfileEntry entry || IsBusy)
+            return;
+
+        Select(entry);
+        if (IsEditable(entry))
+            SelectFilter(Filters[1]);
+        else
+            await ConfirmAndRunAsync();
+    }
+
     private async Task ConfirmAndRunAsync()
     {
-        if (ConfirmRun is not null && await ConfirmRun())
+        if (!IsBusy && ConfirmRun is not null && await ConfirmRun())
             await RunCommand.ExecuteAsync(null);
+    }
+
+    private async Task ImportAsync()
+    {
+        if (IsBusy || PickFile is null || await PickFile() is not { Length: > 0 } source)
+            return;
+
+        await LoadAsync(source);
+        if (_directory is null || _selected is null || _selected.Path != source)
+            return;
+
+        // Copia para a biblioteca, para o perfil continuar na lista na próxima abertura.
+        var target = Path.Combine(_directory, _selected.Key + ".json");
+        try
+        {
+            Directory.CreateDirectory(_directory);
+            await File.WriteAllTextAsync(target, ProvisioningProfileCodec.Serialize(_selected.Profile));
+            _selected.Path = FilePath = target;
+            StatusMessage = $"Perfil {_selected.Name} importado.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            StatusMessage = $"Perfil carregado, mas não copiado para a biblioteca: {ex.Message}";
+        }
+    }
+
+    private void OpenProfilesFolder()
+    {
+        if (_directory is null)
+            return;
+
+        try
+        {
+            Directory.CreateDirectory(_directory);
+            Process.Start(new ProcessStartInfo(_directory) { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
+        {
+            StatusMessage = ex.Message;
+        }
+    }
+
+    private void LoadLibrary(ProfileOffice? office)
+    {
+        foreach (var (key, profile) in BuiltInProfiles.Create(office))
+            Upsert(key, profile, _directory is null ? "" : Path.Combine(_directory, key + ".json"));
+
+        if (_directory is null || !Directory.Exists(_directory))
+            return;
+
+        foreach (var path in Directory.EnumerateFiles(_directory, "*.json").Order(StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                if (new FileInfo(path).Length <= MaxProfileBytes
+                    && ProvisioningProfileCodec.Parse(File.ReadAllText(path)).Value is { } profile)
+                    Upsert(Path.GetFileNameWithoutExtension(path), profile, path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Um arquivo ilegível não esconde os demais.
+            }
+        }
+    }
+
+    private ProfileEntry Upsert(string key, ProvisioningProfile profile, string path)
+    {
+        var entry = _profiles.Find(item => item.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+        if (entry is null)
+        {
+            _profiles.Add(entry = new ProfileEntry(key, profile, path));
+        }
+        else
+        {
+            entry.Profile = profile;
+            entry.Path = path;
+        }
+
+        return entry;
+    }
+
+    private static bool IsEditable(ProfileEntry entry) =>
+        entry.Key == BuiltInProfiles.Office || entry.Profile.Office is not null;
+
+    private ExtensionItemViewModel Card(ProfileEntry entry)
+    {
+        if (!_cards.TryGetValue(entry, out var card))
+        {
+            var icon = IsEditable(entry) ? "profile_office_24.svg"
+                : entry.Profile.Tweaks is { Count: > 0 } ? "profile_laptop_24.svg"
+                : "profile_checklist_24.svg";
+            _cards[entry] = card = new ExtensionItemViewModel
+            {
+                Source = entry,
+                Icon = Symbols + icon,
+                ItemActionCommand = _cardAction,
+                ActionLabel = IsEditable(entry) ? "Editar" : "Aplicar",
+                ActionIcon = Symbols + (IsEditable(entry) ? "edit_20_regular.svg" : "open_24_regular.svg"),
+            };
+        }
+
+        card.Title = entry.Name;
+        card.Subtitle = Describe(entry);
+        (card.StatusText, card.StatusTone) = Badge(entry);
+        return card;
+    }
+
+    private (string Text, StatusBadgeSeverity Tone) Badge(ProfileEntry entry) => entry switch
+    {
+        _ when entry == _selected => ("Selecionado", StatusBadgeSeverity.Info),
+        _ when entry.Profile.Office is not null => ("Pronto", StatusBadgeSeverity.Success),
+        { Key: BuiltInProfiles.Office } => ("Pendente", StatusBadgeSeverity.Warning),
+        { Key: BuiltInProfiles.Essentials } => ("Padrão", StatusBadgeSeverity.Info),
+        _ => ("", StatusBadgeSeverity.Info),
+    };
+
+    private static string Describe(ProfileEntry entry)
+    {
+        var profile = entry.Profile;
+        var packages = profile.Packages ?? [];
+        var modules = packages.Count(package => package.Provider is "pwsh" or "winps");
+        var apps = packages.Count - modules;
+        var first = apps == 1 ? "1 pacote" : $"{apps} pacotes";
+        if (profile.Tweaks is { Count: > 0 })
+            first += $" ({string.Join(", ", packages.Take(4).Select(package => package.Id == "7zip.7zip" ? "7-Zip" : package.Id.Split('.')[^1]))})";
+
+        var parts = new List<string> { first };
+        if (modules > 0)
+            parts.Add(modules == 1 ? "1 módulo PowerShell" : $"{modules} módulos PowerShell");
+        if (profile.Tweaks is { Count: > 0 } tweaks)
+            parts.Add(tweaks.Count == 1 ? "1 ajuste do Windows" : $"{tweaks.Count} ajustes do Windows");
+
+        if (profile.Office is not null)
+            parts.Add("Office vinculado");
+        else if (entry.Key == BuiltInProfiles.Office)
+            parts.Add("Office ainda não vinculado");
+        else if (profile.Tweaks is not { Count: > 0 })
+            parts.Add(profile.IsEmpty ? "Vazio" : "Pronto para aplicar");
+
+        return string.Join(" • ", parts);
+    }
+
+    private void Publish()
+    {
+        SetItems(
+        [
+            .. _profiles.Select(Card),
+            .. Packages.Select(row => new ExtensionItemViewModel
+            {
+                Source = row,
+                Icon = Symbols + "box_24_regular.svg",
+                Title = row.Id,
+                Subtitle = $"Versão: {row.Version} · Escopo: {row.Scope}",
+                StatusText = row.Provider,
+                ActionLabel = "Remover",
+                ItemActionCommand = _removeItem,
+            }),
+            .. _history.Select(run => new ExtensionItemViewModel
+            {
+                Source = run,
+                Icon = Symbols + "history_24_regular.svg",
+                Title = run.Profile,
+                Subtitle = $"{run.When} • {run.Result}",
+            }),
+        ]);
+        OnPropertyChanged(nameof(Header));
+        OnPropertyChanged(nameof(IsHistoryEmpty));
+    }
+
+    private string? HistoryPath => _directory is null ? null : Path.Combine(_directory, "history.log");
+
+    private void LoadHistory()
+    {
+        if (HistoryPath is not { } path || !File.Exists(path))
+            return;
+
+        try
+        {
+            foreach (var line in File.ReadLines(path).Take(MaxHistory))
+            {
+                if (line.Split('\t') is [var when, var profile, var result])
+                    _history.Add(new ProfileRun(when, profile, result));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            StatusMessage = ex.Message;
+        }
+    }
+
+    private void Record(string result)
+    {
+        static string Clean(string text) => text.ReplaceLineEndings(" ").Replace('\t', ' ');
+
+        _history.Insert(0, new ProfileRun(
+            DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture),
+            Clean(_selected?.Name ?? "Perfil"),
+            Clean(result)));
+        if (_history.Count > MaxHistory)
+            _history.RemoveAt(MaxHistory);
+        Publish();
+
+        if (HistoryPath is not { } path)
+            return;
+
+        try
+        {
+            Directory.CreateDirectory(_directory!);
+            File.WriteAllLines(path, _history.Select(run => $"{run.When}\t{run.Profile}\t{run.Result}"));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            StatusMessage = $"{result} O histórico não foi gravado: {ex.Message}";
+        }
     }
 
     public ObservableCollection<ProfilePackageRow> Packages { get; }
@@ -151,8 +436,7 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
             return;
         }
 
-        FilePath = path;
-        SetProfile(parsed.Value);
+        Select(Upsert(Path.GetFileNameWithoutExtension(path), parsed.Value, path));
         StatusMessage = $"Perfil carregado de {path}.";
     }
 
@@ -168,6 +452,8 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
             return;
         }
 
+        if (_directory is not null && Path.GetDirectoryName(path.Trim()) == _directory)
+            Directory.CreateDirectory(_directory);
         await File.WriteAllTextAsync(path.Trim(), ProvisioningProfileCodec.Serialize(_current), cancellationToken);
         FilePath = path.Trim();
         StatusMessage = $"Perfil salvo em {FilePath}.";
@@ -248,9 +534,11 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
         {
             StatusMessage = "Executando o perfil...";
             var result = await _runner(_current, ExecutionPhase.Interactive, cancellationToken);
-            StatusMessage = result.IsSuccess
+            var message = result.IsSuccess
                 ? "Perfil executado com sucesso."
                 : result.Message ?? "Falha ao executar o perfil.";
+            StatusMessage = message;
+            Record(message);
         }
         finally
         {
@@ -293,17 +581,9 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
         var tweaks = profile.Tweaks?.Count ?? 0;
         var appx = profile.AppxCleanup?.Packages.Count ?? 0;
         var office = profile.Office is null ? "não" : "sim";
-        SetItems(Packages.Select(row => new ExtensionItemViewModel
-        {
-            Source = row,
-            Icon = IconRoot + "Symbols/box_24_regular.svg",
-            Title = row.Id,
-            Subtitle = $"Versão: {row.Version} · Escopo: {row.Scope}",
-            StatusText = row.Provider,
-            ActionLabel = "Remover",
-            ItemActionCommand = _removeItem,
-        }));
         Summary = $"{Packages.Count} pacote(s) · {tweaks} ajuste(s) · remoção Appx: {appx} · Office: {office}";
-        Detail = Summary;
+        if (_selected is not null)
+            _selected.Profile = profile;
+        Publish();
     }
 }
