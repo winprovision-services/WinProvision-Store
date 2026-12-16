@@ -92,26 +92,28 @@ public abstract class PowerShellModuleOrchestrator : PackageProviderBase, IPacka
             return OperationResult.Ok($"'{request.Identity.PackageId}' já está instalado.");
 
         return Complete(await _installer.ExecuteAsync(PowerShellModuleAction.Install, request.Identity, ScopeFor(request.Scope, request.RunElevated, null),
-            request.Version, request.CustomArguments, request.Force, progress, cancellationToken).ConfigureAwait(false));
+            request.Version, request.CustomArguments, request.Force,
+            OptionArguments(PowerShellModuleAction.Install, request), progress, cancellationToken).ConfigureAwait(false));
     }
 
     public Task<OperationResult> UpgradeAsync(InstallRequest request, IProgress<OperationProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         return ChangeAsync(PowerShellModuleAction.Upgrade, request.Identity, request.Scope, request.RunElevated,
-            request.CustomArguments, progress, cancellationToken);
+            request.CustomArguments, OptionArguments(PowerShellModuleAction.Upgrade, request), progress, cancellationToken);
     }
 
     public Task<OperationResult> UninstallAsync(UninstallRequest request, IProgress<OperationProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         return ChangeAsync(PowerShellModuleAction.Uninstall, request.Identity, request.Scope, request.RunElevated,
-            null, progress, cancellationToken);
+            null, request.ExtraArguments, progress, cancellationToken);
     }
 
     /// <summary>Updating or removing targets the scope the module was found in, so machine modules get elevation.</summary>
     private async Task<OperationResult> ChangeAsync(PowerShellModuleAction action, PackageIdentity identity, PackageScope scope,
-        bool runElevated, string? customArguments, IProgress<OperationProgress>? progress, CancellationToken cancellationToken)
+        bool runElevated, string? customArguments, IReadOnlyList<string> extraArguments, IProgress<OperationProgress>? progress,
+        CancellationToken cancellationToken)
     {
         if (Guard(identity) is { } blocked)
             return blocked;
@@ -122,7 +124,20 @@ public abstract class PowerShellModuleOrchestrator : PackageProviderBase, IPacka
         var found = installed.Value?.FirstOrDefault(package => string.Equals(package.Identity.PackageId, identity.PackageId, StringComparison.OrdinalIgnoreCase));
         var target = identity with { Source = identity.Source ?? found?.Identity.Source };
         return Complete(await _installer.ExecuteAsync(action, target, ScopeFor(scope, runElevated, found?.Scope),
-            null, customArguments, false, progress, cancellationToken).ConfigureAwait(false));
+            null, customArguments, false, extraArguments, progress, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>Pré-lançamento e verificação do publicador, com o nome que cada edição usa.</summary>
+    private List<string> OptionArguments(PowerShellModuleAction action, InstallRequest request)
+    {
+        List<string> arguments = [];
+        var resourceGet = ProviderId == "pwsh";
+        if (request.PreRelease)
+            arguments.Add(resourceGet ? "-Prerelease" : "-AllowPrerelease");
+        if (request.SkipHashCheck && !resourceGet && action == PowerShellModuleAction.Install)
+            arguments.Add("-SkipPublisherCheck");
+        arguments.AddRange(request.ExtraArguments);
+        return arguments;
     }
 
     private static PackageScope ScopeFor(PackageScope requested, bool runElevated, PackageScope? detected) =>
@@ -173,22 +188,24 @@ public abstract class PowerShellModuleOrchestrator : PackageProviderBase, IPacka
     {
         ArgumentNullException.ThrowIfNull(request);
         return Manual(update ? PowerShellModuleAction.Upgrade : PowerShellModuleAction.Install, request.Identity,
-            ScopeFor(request.Scope, request.RunElevated, null), update ? null : request.Version, request.CustomArguments, request.Force);
+            ScopeFor(request.Scope, request.RunElevated, null), update ? null : request.Version, request.CustomArguments, request.Force,
+            OptionArguments(update ? PowerShellModuleAction.Upgrade : PowerShellModuleAction.Install, request));
     }
 
     public OperationResult<string> BuildUninstallCommand(UninstallRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return Manual(PowerShellModuleAction.Uninstall, request.Identity, request.Scope);
+        return Manual(PowerShellModuleAction.Uninstall, request.Identity, request.Scope, extra: request.ExtraArguments);
     }
 
     private OperationResult<string> Manual(PowerShellModuleAction action, PackageIdentity identity, PackageScope scope,
-        string? version = null, string? customArguments = null, bool force = false)
+        string? version = null, string? customArguments = null, bool force = false,
+        IReadOnlyList<string>? extra = null)
     {
         if (Guard(identity) is { } blocked)
             return OperationResults.Fail<string>(blocked.ErrorCode, blocked.Message ?? "Identidade inválida.");
 
-        var plan = _installer.Plan(action, identity, scope, version, customArguments, force);
+        var plan = _installer.Plan(action, identity, scope, version, customArguments, force, extra);
         return plan.IsSuccess
             ? ManualCommandLine.Format(plan.Value.Cmdlet, plan.Value.Arguments)
             : OperationResults.Fail<string>(plan.ErrorCode, plan.Message ?? "Pedido inválido.");

@@ -56,7 +56,7 @@ public sealed class InstalledPackagesService(MultiProviderOrchestrator orchestra
     public Task<IReadOnlyList<PackageOperationOutcome>> UninstallAsync(
         List<PackageRow> rows,
         CancellationToken cancellationToken,
-        Func<PackageInstallOptions, PackageInstallOptions>? adjust = null) =>
+        Func<InstallOptions, InstallOptions>? adjust = null) =>
         RunAsync(rows, row =>
         {
             var options = InstallOptionsStore.Load(row);
@@ -65,7 +65,7 @@ public sealed class InstalledPackagesService(MultiProviderOrchestrator orchestra
 
     /// <summary>Desinstala uma linha com as opções escolhidas em um diálogo.</summary>
     public Task<IReadOnlyList<PackageOperationOutcome>> UninstallAsync(
-        PackageRow row, PackageInstallOptions options, CancellationToken cancellationToken) =>
+        PackageRow row, InstallOptions options, CancellationToken cancellationToken) =>
         RunAsync([row], item => UninstallOneAsync(item, options, cancellationToken), cancellationToken);
 
     /// <summary>Instala de novo por cima, forçando o instalador.</summary>
@@ -80,7 +80,7 @@ public sealed class InstalledPackagesService(MultiProviderOrchestrator orchestra
             return removed.IsSuccess ? await InstallOneAsync(item, cancellationToken) : removed;
         }, cancellationToken);
 
-    private Task<OperationResult> UninstallOneAsync(PackageRow row, PackageInstallOptions options, CancellationToken cancellationToken) =>
+    private Task<OperationResult> UninstallOneAsync(PackageRow row, InstallOptions options, CancellationToken cancellationToken) =>
         orchestrator.UninstallAsync(options.ToUninstallRequest(row), null, cancellationToken,
             new OperationDescription(row.Name, VersionBefore: row.Version));
 

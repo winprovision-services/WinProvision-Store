@@ -1,5 +1,6 @@
 // Preferências por gerenciador (equivalente aos dicionários DisabledManagers/DisabledPackageManagerNotifications e às
 // opções padrão de instalação do UniGetUI, MIT — Martí Climent).
+using WinProvision.Contracts.Packages;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
@@ -17,7 +18,7 @@ public sealed record ManagerPreferences
     public bool UsePinget { get; set; }
 
     /// <summary>Opções usadas nos pacotes deste gerenciador que não têm opções próprias.</summary>
-    public PackageInstallOptions? InstallDefaults { get; set; }
+    public InstallOptions? InstallDefaults { get; set; }
 }
 
 [JsonSerializable(typeof(Dictionary<string, ManagerPreferences>))]

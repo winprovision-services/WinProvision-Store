@@ -27,7 +27,7 @@ public sealed record PackageDetailsActions(
     PackageDetailsRole Role,
     bool ShowInstallOptions,
     bool AllowVersion,
-    Func<PackageInstallOptions, Task>? RunMainAction,
+    Func<InstallOptions, Task>? RunMainAction,
     Func<PackageIdentity, CancellationToken, Task<OperationResult<PackageDetails>>>? LoadDetails)
 {
     /// <summary>Confirmação antes da ação (desinstalar); falso mantém os detalhes abertos sem fazer nada.</summary>

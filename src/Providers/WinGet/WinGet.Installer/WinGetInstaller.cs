@@ -68,7 +68,7 @@ public sealed class WinGetInstaller
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(WinGetInstallAction.Install, executable, request.Identity, request.Scope,
             request.Silent, request.Version, request.CustomArguments, request.Force, progress, cancellationToken,
-            request.RunElevated);
+            request.RunElevated, extraArguments: OptionArguments(request));
     }
 
     public Task<OperationResult> UpgradeAsync(
@@ -80,7 +80,7 @@ public sealed class WinGetInstaller
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(WinGetInstallAction.Upgrade, executable, request.Identity, request.Scope,
             request.Silent, request.Version, request.CustomArguments, request.Force, progress, cancellationToken,
-            request.RunElevated);
+            request.RunElevated, extraArguments: OptionArguments(request));
     }
 
     public Task<OperationResult> UninstallAsync(
@@ -92,7 +92,7 @@ public sealed class WinGetInstaller
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(WinGetInstallAction.Uninstall, executable, request.Identity, request.Scope,
             request.Silent, null, null, force: false, progress, cancellationToken,
-            request.RunElevated, request.RemoveData);
+            request.RunElevated, request.RemoveData, request.ExtraArguments);
     }
 
     public Task<OperationResult> RepairAsync(
@@ -195,6 +195,21 @@ public sealed class WinGetInstaller
         return arguments;
     }
 
+    /// <summary>Flags das opções de instalação além das de <see cref="BuildArguments"/>. Pure.</summary>
+    public static IReadOnlyList<string> OptionArguments(InstallRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        List<string> arguments = [];
+        if (request.SkipHashCheck && request.CustomArguments?.Contains(IgnoreHashArgument, StringComparison.OrdinalIgnoreCase) != true)
+            arguments.Add(IgnoreHashArgument);
+        if (request.Architecture is "x86" or "x64" or "arm64")
+            arguments.AddRange(["--architecture", request.Architecture]);
+        if (!string.IsNullOrWhiteSpace(request.InstallLocation))
+            arguments.AddRange(["--location", request.InstallLocation]);
+        arguments.AddRange(request.ExtraArguments);
+        return arguments;
+    }
+
     /// <summary>
     /// Translates a WinGet/Win32 exit code into an operation outcome. Pure and total: every code maps to exactly one result.
     /// </summary>
@@ -259,7 +274,8 @@ public sealed class WinGetInstaller
         IProgress<OperationProgress>? progress,
         CancellationToken cancellationToken,
         bool elevated = false,
-        bool removeData = false)
+        bool removeData = false,
+        IReadOnlyList<string>? extraArguments = null)
     {
         ArgumentNullException.ThrowIfNull(identity);
 
@@ -273,6 +289,8 @@ public sealed class WinGetInstaller
         var arguments = BuildArguments(action, identity, scope, silent, version, customArguments, force);
         if (removeData && action is WinGetInstallAction.Uninstall)
             arguments = [.. arguments, "--purge"];
+        if (extraArguments is { Count: > 0 })
+            arguments = [.. arguments, .. extraArguments];
 
         // Machine-scope packages need admin rights: ask through the WinProvision Elevator up front, so the installer
         // never raises its own UAC prompt.

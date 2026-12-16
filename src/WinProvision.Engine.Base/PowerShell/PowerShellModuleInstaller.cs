@@ -33,7 +33,7 @@ public abstract class PowerShellModuleInstaller
     /// <summary>Validates every value of the request before it can reach a command line.</summary>
     public OperationResult<(string Cmdlet, IReadOnlyList<string> Arguments)> Plan(
         PowerShellModuleAction action, PackageIdentity identity, PackageScope scope,
-        string? version = null, string? customArguments = null, bool force = false)
+        string? version = null, string? customArguments = null, bool force = false, IReadOnlyList<string>? extraArguments = null)
     {
         ArgumentNullException.ThrowIfNull(identity);
         var id = identity.PackageId.Trim();
@@ -54,7 +54,11 @@ public abstract class PowerShellModuleInstaller
             return Invalid("O nome do repositório é inválido.");
 
         var (cmdlet, arguments) = BuildCommand(action, id, scope, repository, pinned, force);
-        return OperationResults.Ok<(string, IReadOnlyList<string>)>((cmdlet, [.. arguments, .. custom]));
+        // Parâmetros das opções passam pela mesma validação dos personalizados: nada vira script.
+        var extra = PowerShellSyntax.ParseCustomArguments(string.Join(' ', extraArguments ?? []));
+        if (extra is null)
+            return Invalid("Os argumentos personalizados só aceitam parâmetros e valores simples do PowerShell.");
+        return OperationResults.Ok<(string, IReadOnlyList<string>)>((cmdlet, [.. arguments, .. custom, .. extra]));
 
         static OperationResult<(string, IReadOnlyList<string>)> Invalid(string message) =>
             OperationResults.Fail<(string, IReadOnlyList<string>)>(OperationErrorCode.InvalidArgument, message);
@@ -75,10 +79,11 @@ public abstract class PowerShellModuleInstaller
         string? version = null,
         string? customArguments = null,
         bool force = false,
+        IReadOnlyList<string>? extraArguments = null,
         IProgress<OperationProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        var plan = Plan(action, identity, scope, version, customArguments, force);
+        var plan = Plan(action, identity, scope, version, customArguments, force, extraArguments);
         if (!plan.IsSuccess)
             return OperationResult.Fail(plan.ErrorCode, plan.Message ?? "Pedido inválido.");
 

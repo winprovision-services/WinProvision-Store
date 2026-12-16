@@ -18,6 +18,7 @@ using WinProvision.Platform.LanDistribution;
 using WinProvision.Platform.Logs;
 using WinProvision.Platform.Notifications;
 using WinProvision.Platform.Scheduler;
+using WinProvision.Platform.InstallOptions;
 using WinProvision.Platform.Settings;
 using WinProvision.Providers.Chocolatey.Bootstrap;
 using WinProvision.Providers.Chocolatey.Catalog;
@@ -173,6 +174,14 @@ public static class GuiComposition
 
         var packages = new MultiProviderOrchestrator(
             registry, new OperationHistory(filePath: Path.Combine(userData, "operation-history.json")));
+        // Opções de instalação: salvas por pacote, aplicadas a toda operação (interface, CLI e tarefas agendadas).
+        packages.InstallOptions = new InstallOptionsPipeline(
+            new JsonInstallOptionsStore(
+                () => Path.Combine(userData, "install-options.json"),
+                () => Path.Combine(userData, "managers.json")),
+            processRunner,
+            async token => (await settings.LoadAsync(token).ConfigureAwait(false)).Value?.InstallOptions ?? new InstallOptionsSettings());
+
         var engines = new EngineManagement(registry, winGet, store, chocolatey, windowsPowerShell, powerShell7);
 
         var provisioning = new ProvisioningOrchestrator(

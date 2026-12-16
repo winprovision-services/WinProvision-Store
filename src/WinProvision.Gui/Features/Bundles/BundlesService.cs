@@ -19,7 +19,6 @@ public sealed class BundlesService(MultiProviderOrchestrator orchestrator)
     /// <summary>Limite de leitura de um bundle, para não carregar arquivos grandes na RAM.</summary>
     public const long MaxBundleBytes = 16 * 1024 * 1024;
 
-    private const string IgnoreHashArgument = "--ignore-security-hash";
 
     // Item da coleção: a linha mostrada e o que vai para o arquivo.
     private sealed class Item(PackageRow row, JsonObject options, string? updates)
@@ -160,11 +159,11 @@ public sealed class BundlesService(MultiProviderOrchestrator orchestrator)
         HasUnsavedChanges = false;
     }
 
-    public PackageInstallOptions GetOptions(PackageRow row) => FromJson(Find(row)?.Options ?? []);
+    public InstallOptions GetOptions(PackageRow row) => FromJson(Find(row)?.Options ?? []);
 
     public bool SkipsHashCheck(PackageRow row) => Find(row) is { } item && BundleImportFilter.Flag(item.Options, "SkipHashCheck");
 
-    public void SetOptions(PackageRow row, PackageInstallOptions options)
+    public void SetOptions(PackageRow row, InstallOptions options)
     {
         if (Find(row) is not { } item)
             return;
@@ -256,11 +255,7 @@ public sealed class BundlesService(MultiProviderOrchestrator orchestrator)
                     RunElevated = elevated ?? options.RunElevated,
                     Silent = interactive is { } ask ? !ask : options.Silent,
                 };
-                if (skipHash ?? BundleImportFilter.Flag(item.Options, "SkipHashCheck"))
-                {
-                    if (item.Row.Identity.ProviderId == "winget")
-                        options = options with { CustomArguments = $"{options.CustomArguments} {IgnoreHashArgument}".Trim() };
-                }
+                options = options with { SkipHashCheck = skipHash ?? options.SkipHashCheck };
 
                 var result = await orchestrator.InstallAsync(options.ToInstallRequest(item.Row), null, cancellationToken,
                     new OperationDescription(item.Row.Name, VersionAfter: options.Version ?? item.Row.Version));
@@ -292,41 +287,89 @@ public sealed class BundlesService(MultiProviderOrchestrator orchestrator)
         json is null ? [] : JsonNode.Parse(json) as JsonObject ?? [];
 
     // Nomes dos campos iguais aos do InstallOptions do UniGetUI.
-    private static PackageInstallOptions FromJson(JsonObject options)
+    private static InstallOptions FromJson(JsonObject options)
     {
-        var version = BundleImportFilter.Text(options, "Version");
-        var arguments = string.Join(' ', BundleImportFilter.Strings(options, "CustomParameters_Install"));
-        return new PackageInstallOptions(
-            version.Length == 0 ? null : version,
-            BundleImportFilter.Text(options, "InstallationScope") switch
+        string? Text(string field) => BundleImportFilter.Text(options, field) is { Length: > 0 } text ? text : null;
+        bool Flag(string field) => BundleImportFilter.Flag(options, field);
+        bool FlagOr(string field) => options[field] is null || Flag(field);
+        string? Joined(string field) =>
+            BundleImportFilter.Strings(options, field) is { Count: > 0 } list ? string.Join(' ', list) : null;
+
+        return new InstallOptions(
+            Text("Version"),
+            Text("InstallationScope") switch
             {
                 "user" => PackageScope.User,
                 "machine" => PackageScope.Machine,
                 _ => PackageScope.Default,
             },
-            Silent: !BundleImportFilter.Flag(options, "InteractiveInstallation"),
-            Force: BundleImportFilter.Flag(options, "Force"),
-            CustomArguments: arguments.Length == 0 ? null : arguments)
+            Silent: !Flag("InteractiveInstallation"),
+            Force: Flag("Force"),
+            CustomArguments: Text("CustomArguments"))
         {
-            RunElevated = BundleImportFilter.Flag(options, "RunAsAdministrator"),
+            RunElevated = Flag("RunAsAdministrator"),
+            SkipHashCheck = Flag("SkipHashCheck"),
+            PreRelease = Flag("PreRelease"),
+            RemoveData = Flag("RemoveDataOnUninstall"),
+            UninstallBeforeUpdate = Flag("UninstallBeforeUpdate"),
+            Architecture = Text("Architecture"),
+            InstallLocation = Text("CustomInstallLocation"),
+            InstallParameters = Joined("CustomParameters_Install"),
+            UpdateParameters = Joined("CustomParameters_Update"),
+            UninstallParameters = Joined("CustomParameters_Uninstall"),
+            PreInstallCommand = Text("PreInstallCommand"),
+            PostInstallCommand = Text("PostInstallCommand"),
+            PreUpdateCommand = Text("PreUpdateCommand"),
+            PostUpdateCommand = Text("PostUpdateCommand"),
+            PreUninstallCommand = Text("PreUninstallCommand"),
+            PostUninstallCommand = Text("PostUninstallCommand"),
+            AbortOnPreInstallFail = FlagOr("AbortOnPreInstallFail"),
+            AbortOnPreUpdateFail = FlagOr("AbortOnPreUpdateFail"),
+            AbortOnPreUninstallFail = FlagOr("AbortOnPreUninstallFail"),
+            KillBeforeOperation = Joined("KillBeforeOperation")?.Replace(' ', ','),
         };
     }
 
-    private static JsonObject ToJson(PackageInstallOptions options, JsonObject target)
+    private static JsonObject ToJson(InstallOptions options, JsonObject target)
     {
-        Set("Version", string.IsNullOrWhiteSpace(options.Version) ? null : JsonValue.Create(options.Version.Trim()));
-        Set("InstallationScope", options.Scope switch
+        Text("Version", options.Version);
+        Text("InstallationScope", options.Scope switch
         {
-            PackageScope.User => JsonValue.Create("user"),
-            PackageScope.Machine => JsonValue.Create("machine"),
+            PackageScope.User => "user",
+            PackageScope.Machine => "machine",
             _ => null,
         });
-        Set("InteractiveInstallation", options.Silent ? null : JsonValue.Create(true));
-        Set("Force", options.Force ? JsonValue.Create(true) : null);
-        Set("CustomParameters_Install", string.IsNullOrWhiteSpace(options.CustomArguments)
-            ? null
-            : new JsonArray((JsonNode)JsonValue.Create(options.CustomArguments.Trim())));
+        Flag("InteractiveInstallation", !options.Silent);
+        Flag("Force", options.Force);
+        Text("CustomArguments", options.CustomArguments);
+        Flag("RunAsAdministrator", options.RunElevated);
+        Flag("SkipHashCheck", options.SkipHashCheck);
+        Flag("PreRelease", options.PreRelease);
+        Flag("RemoveDataOnUninstall", options.RemoveData);
+        Flag("UninstallBeforeUpdate", options.UninstallBeforeUpdate);
+        Text("Architecture", options.Architecture);
+        Text("CustomInstallLocation", options.InstallLocation);
+        List("CustomParameters_Install", options.InstallParameters is { } i ? [i] : []);
+        List("CustomParameters_Update", options.UpdateParameters is { } u ? [u] : []);
+        List("CustomParameters_Uninstall", options.UninstallParameters is { } r ? [r] : []);
+        Text("PreInstallCommand", options.PreInstallCommand);
+        Text("PostInstallCommand", options.PostInstallCommand);
+        Text("PreUpdateCommand", options.PreUpdateCommand);
+        Text("PostUpdateCommand", options.PostUpdateCommand);
+        Text("PreUninstallCommand", options.PreUninstallCommand);
+        Text("PostUninstallCommand", options.PostUninstallCommand);
+        Default("AbortOnPreInstallFail", options.AbortOnPreInstallFail);
+        Default("AbortOnPreUpdateFail", options.AbortOnPreUpdateFail);
+        Default("AbortOnPreUninstallFail", options.AbortOnPreUninstallFail);
+        List("KillBeforeOperation", (options.KillBeforeOperation ?? "")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         return target;
+
+        void Text(string name, string? value) => Set(name, string.IsNullOrWhiteSpace(value) ? null : JsonValue.Create(value.Trim()));
+        void Flag(string name, bool value) => Set(name, value ? JsonValue.Create(true) : null);
+        void Default(string name, bool value) => Set(name, value ? null : JsonValue.Create(false));
+        void List(string name, string[] values) =>
+            Set(name, values.Length == 0 ? null : new JsonArray([.. values.Select(v => (JsonNode)JsonValue.Create(v))]));
 
         void Set(string name, JsonNode? value)
         {

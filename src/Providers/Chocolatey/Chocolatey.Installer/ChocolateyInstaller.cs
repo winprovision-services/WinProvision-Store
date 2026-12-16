@@ -49,7 +49,7 @@ public sealed class ChocolateyInstaller
     {
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(ChocolateyInstallAction.Install, request.Identity, request.Scope, request.Version,
-            request.CustomArguments, request.Force, progress, cancellationToken, request.Silent);
+            request.CustomArguments, request.Force, progress, cancellationToken, request.Silent, OptionArguments(request));
     }
 
     public Task<OperationResult> UpgradeAsync(
@@ -59,7 +59,7 @@ public sealed class ChocolateyInstaller
     {
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(ChocolateyInstallAction.Upgrade, request.Identity, request.Scope, request.Version,
-            request.CustomArguments, request.Force, progress, cancellationToken, request.Silent);
+            request.CustomArguments, request.Force, progress, cancellationToken, request.Silent, OptionArguments(request));
     }
 
     public Task<OperationResult> UninstallAsync(
@@ -69,7 +69,7 @@ public sealed class ChocolateyInstaller
     {
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(ChocolateyInstallAction.Uninstall, request.Identity, request.Scope, null,
-            null, force: false, progress, cancellationToken, request.Silent);
+            null, force: false, progress, cancellationToken, request.Silent, request.ExtraArguments);
     }
 
     /// <summary>
@@ -115,6 +115,21 @@ public sealed class ChocolateyInstaller
         return arguments;
     }
 
+    /// <summary>Flags das opções de instalação além das de <see cref="BuildArguments"/>. Pure.</summary>
+    public static IReadOnlyList<string> OptionArguments(InstallRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        List<string> arguments = [];
+        if (request.SkipHashCheck && request.CustomArguments?.Contains(IgnoreChecksumsArgument, StringComparison.OrdinalIgnoreCase) != true)
+            arguments.Add(IgnoreChecksumsArgument);
+        if (request.Architecture is "x86")
+            arguments.Add("--forcex86");
+        if (request.PreRelease)
+            arguments.Add("--prerelease");
+        arguments.AddRange(request.ExtraArguments);
+        return arguments;
+    }
+
     /// <summary>Translates a Chocolatey exit code into an operation outcome. Pure and total.</summary>
     public static OperationResult MapOutcome(ChocolateyInstallAction action, int exitCode, string packageId)
     {
@@ -139,7 +154,8 @@ public sealed class ChocolateyInstaller
         bool force,
         IProgress<OperationProgress>? progress,
         CancellationToken cancellationToken,
-        bool silent)
+        bool silent,
+        IReadOnlyList<string> extraArguments)
     {
         ArgumentNullException.ThrowIfNull(identity);
 
@@ -154,7 +170,7 @@ public sealed class ChocolateyInstaller
         if (choco is null)
             return OperationResult.Fail(OperationErrorCode.ProviderUnavailable, "choco.exe não está instalado; execute ProvisionAsync primeiro.");
 
-        var arguments = BuildArguments(action, identity, version, customArguments, force, silent);
+        IReadOnlyList<string> arguments = [.. BuildArguments(action, identity, version, customArguments, force, silent), .. extraArguments];
         var prepared = await _elevation.PrepareAsync(choco, arguments, cancellationToken).ConfigureAwait(false);
         if (prepared.Value is null)
             return prepared.ErrorCode == OperationErrorCode.ElevationRequired

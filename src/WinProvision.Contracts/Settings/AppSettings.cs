@@ -26,10 +26,20 @@ public sealed record AppSettings
 
     public ElevationSettings Elevation { get; set; } = new();
 
+    public InstallOptionsSettings InstallOptions { get; set; } = new();
+
     /// <summary>
     /// Mantém no painel as operações bem-sucedidas. Desligado, elas somem após 5 segundos (padrão do UniGetUI).
     /// </summary>
     public bool KeepSuccessfulOperations { get; set; }
+}
+
+/// <summary>O que das opções de instalação pode chegar à linha de comando. Desligado por padrão, como no UniGetUI.</summary>
+public sealed record InstallOptionsSettings
+{
+    public bool AllowCustomArguments { get; set; }
+
+    public bool AllowPrePostCommands { get; set; }
 }
 
 /// <summary>Cache de instaladores na LAN antes da internet (BLOCO-27). Desligado por padrão.</summary>

@@ -71,6 +71,17 @@ public sealed record InstallRequest(
 {
     /// <summary>Executa o provedor como administrador (UAC). Provedores sem suporte ignoram.</summary>
     public bool RunElevated { get; init; }
+
+    public bool SkipHashCheck { get; init; }
+    public bool PreRelease { get; init; }
+    public string? Architecture { get; init; }
+    public string? InstallLocation { get; init; }
+
+    /// <summary>Argumentos crus para a linha de comando do gerenciador (preenchidos pelo pipeline de opções).</summary>
+    public IReadOnlyList<string> ExtraArguments { get; init; } = [];
+
+    /// <summary>Opções escolhidas pelo chamador; nulo usa as salvas do pacote.</summary>
+    public InstallOptions? Options { get; init; }
 }
 
 public sealed record UninstallRequest(
@@ -83,4 +94,8 @@ public sealed record UninstallRequest(
 
     /// <summary>Remove também os dados do pacote, quando o provedor suportar.</summary>
     public bool RemoveData { get; init; }
+
+    public IReadOnlyList<string> ExtraArguments { get; init; } = [];
+
+    public InstallOptions? Options { get; init; }
 }

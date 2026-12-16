@@ -338,7 +338,7 @@ public partial class PackageDetailsView : UserControl
             _ => ("Instalar como administrador", "Instalação interativa", "Ignorar verificação de hash"),
         };
 
-        MenuItem Item(string header, bool enabled, Func<PackageInstallOptions, PackageInstallOptions> change)
+        MenuItem Item(string header, bool enabled, Func<InstallOptions, InstallOptions> change)
         {
             var item = new MenuItem { Header = header, IsEnabled = enabled };
             item.Click += (_, _) => _ = RunActionAsync(change);
@@ -350,11 +350,11 @@ public partial class PackageDetailsView : UserControl
         flyout.Items.Add(Item(interactiveLabel, winget || provider == "chocolatey", options => options with { Silent = false }));
         flyout.Items.Add(Item(extraLabel, winget, options => uninstall
             ? options with { RemoveData = true }
-            : options with { CustomArguments = ((options.CustomArguments ?? "") + " --ignore-security-hash").Trim() }));
+            : options with { SkipHashCheck = true }));
         return flyout;
     }
 
-    private async Task RunActionAsync(Func<PackageInstallOptions, PackageInstallOptions> change)
+    private async Task RunActionAsync(Func<InstallOptions, InstallOptions> change)
     {
         if (_actions.RunMainAction is null)
             return;

@@ -1,5 +1,6 @@
 // "Instalação/atualização/desinstalação manual". Porte adaptado de UniGetUI.Avalonia/Infrastructure/ManualInstallHelper.cs —
 // Copyright (c) 2025 Martí Climent — MIT License. Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md.
+using WinProvision.Contracts.Packages;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using WinProvision.Contracts.Operations;
@@ -36,7 +37,7 @@ public static class ManualOperations
     };
 
     public static Task<OperationResult<string>> BuildCommandAsync(
-        PackageRow package, PackageInstallOptions options, ManualOperationKind kind)
+        PackageRow package, InstallOptions options, ManualOperationKind kind)
     {
         ArgumentNullException.ThrowIfNull(package);
         ArgumentNullException.ThrowIfNull(options);
@@ -56,7 +57,7 @@ public static class ManualOperations
         package is null ? Task.CompletedTask : LaunchAsync(anchor, package, InstallOptionsStore.Load(package), kind);
 
     public static async Task LaunchAsync(
-        Control anchor, PackageRow package, PackageInstallOptions options, ManualOperationKind kind)
+        Control anchor, PackageRow package, InstallOptions options, ManualOperationKind kind)
     {
         ArgumentNullException.ThrowIfNull(anchor);
 

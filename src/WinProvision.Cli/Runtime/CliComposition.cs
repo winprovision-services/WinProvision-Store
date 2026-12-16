@@ -18,6 +18,7 @@ using WinProvision.Engine.Base.NuGet;
 using WinProvision.Orchestration;
 using WinProvision.Platform.LanDistribution;
 using WinProvision.Platform.Logs;
+using WinProvision.Platform.InstallOptions;
 using WinProvision.Platform.Settings;
 using WinProvision.Providers.Chocolatey.Bootstrap;
 using WinProvision.Providers.Chocolatey.Catalog;
@@ -162,6 +163,14 @@ public static class CliComposition
         registry.Register(ProviderIds.PowerShell7, () => powerShell7.Value);
 
         var packages = new MultiProviderOrchestrator(registry);
+        // Opções de instalação: salvas por pacote, aplicadas a toda operação (interface, CLI e tarefas agendadas).
+        packages.InstallOptions = new InstallOptionsPipeline(
+            new JsonInstallOptionsStore(
+                () => Path.Combine(userData, "install-options.json"),
+                () => Path.Combine(userData, "managers.json")),
+            processRunner,
+            async token => (await settings.LoadAsync(token).ConfigureAwait(false)).Value?.InstallOptions ?? new InstallOptionsSettings());
+
         var engines = new ProviderEngines(registry, winGet, store, chocolatey, windowsPowerShell, powerShell7);
         var provisioning = new ProvisioningOrchestrator(
             new SystemTweakEngine(registryService),

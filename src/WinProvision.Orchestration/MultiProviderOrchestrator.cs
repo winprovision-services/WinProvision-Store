@@ -45,6 +45,9 @@ public sealed class MultiProviderOrchestrator : IDisposable
     /// <summary>Gerenciadores desativados ficam fora das consultas e recusam operações. Nulo = todos ativos.</summary>
     public Func<string, bool>? IsProviderEnabled { get; set; }
 
+    /// <summary>Opções de instalação salvas, comandos e processos em volta das operações. Nulo = pedidos como vieram.</summary>
+    public IInstallOptionsPipeline? InstallOptions { get; set; }
+
     /// <summary>Uma mutação entrou na fila. O assinante acompanha o resto por <see cref="OperationRun.Changed"/>.</summary>
     public event Action<OperationRun>? OperationStarted;
 
@@ -164,19 +167,23 @@ public sealed class MultiProviderOrchestrator : IDisposable
     public Task<OperationResult<string>> BuildManualInstallCommandAsync(InstallRequest request, bool update)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return BuildManualAsync(request.Identity, provider => provider.BuildInstallCommand(request, update));
+        var kind = update ? PackageOperationKind.Update : PackageOperationKind.Install;
+        return BuildManualAsync(request.Identity, async provider => provider.BuildInstallCommand(
+            InstallOptions is null ? request : await InstallOptions.ResolveAsync(request, kind, request.Identity.PackageId, default).ConfigureAwait(false),
+            update));
     }
 
     public Task<OperationResult<string>> BuildManualUninstallCommandAsync(UninstallRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return BuildManualAsync(request.Identity, provider => provider.BuildUninstallCommand(request));
+        return BuildManualAsync(request.Identity, async provider => provider.BuildUninstallCommand(
+            InstallOptions is null ? request : await InstallOptions.ResolveAsync(request, request.Identity.PackageId, default).ConfigureAwait(false)));
     }
 
     private Task<OperationResult<string>> BuildManualAsync(
-        PackageIdentity identity, Func<IPackageManualCommandProvider, OperationResult<string>> build) =>
-        Task.Run(() => _registry.Resolve(identity.ProviderId).Value is IPackageManualCommandProvider provider
-            ? build(provider)
+        PackageIdentity identity, Func<IPackageManualCommandProvider, Task<OperationResult<string>>> build) =>
+        Task.Run(async () => _registry.Resolve(identity.ProviderId).Value is IPackageManualCommandProvider provider
+            ? await build(provider).ConfigureAwait(false)
             : OperationResults.Fail<string>(OperationErrorCode.NotSupported, "Este provedor não oferece operação manual por comando."));
 
     /// <summary>Pasta de instalação do pacote; nulo quando o provedor não sabe informar.</summary>
@@ -194,7 +201,8 @@ public sealed class MultiProviderOrchestrator : IDisposable
         ArgumentNullException.ThrowIfNull(request);
         var run = new OperationRun("install", request.Identity, description, request, null, cancellationToken);
         return MutateAsync(run,
-            (provider, sink, token) => provider.InstallAsync(request, sink, token), progress, cancellationToken);
+            (provider, sink, token) => InstallWithOptionsAsync(provider, request, PackageOperationKind.Install, run.Description.Name, sink, token),
+            progress, cancellationToken);
     }
 
     public Task<OperationResult> UpgradeAsync(
@@ -206,7 +214,8 @@ public sealed class MultiProviderOrchestrator : IDisposable
         ArgumentNullException.ThrowIfNull(request);
         var run = new OperationRun("upgrade", request.Identity, description, request, null, cancellationToken);
         return MutateAsync(run,
-            (provider, sink, token) => provider.UpgradeAsync(request, sink, token), progress, cancellationToken);
+            (provider, sink, token) => InstallWithOptionsAsync(provider, request, PackageOperationKind.Update, run.Description.Name, sink, token),
+            progress, cancellationToken);
     }
 
     public Task<OperationResult> UninstallAsync(
@@ -218,9 +227,68 @@ public sealed class MultiProviderOrchestrator : IDisposable
         ArgumentNullException.ThrowIfNull(request);
         var run = new OperationRun("uninstall", request.Identity, description, null, request, cancellationToken);
         return MutateAsync(run,
-            (provider, sink, token) => provider.UninstallAsync(request, sink, token), progress, cancellationToken);
+            (provider, sink, token) => UninstallWithOptionsAsync(provider, request, run.Description.Name, sink, token),
+            progress, cancellationToken);
     }
 #pragma warning restore CA1068
+
+    private async Task<OperationResult> InstallWithOptionsAsync(IPackageProvider provider, InstallRequest request,
+        PackageOperationKind kind, string name, IProgress<OperationProgress>? progress, CancellationToken cancellationToken)
+    {
+        var update = kind == PackageOperationKind.Update;
+        if (InstallOptions is not { } pipeline)
+        {
+            return await (update
+                ? provider.UpgradeAsync(request, progress, cancellationToken)
+                : provider.InstallAsync(request, progress, cancellationToken)).ConfigureAwait(false);
+        }
+
+        var resolved = await pipeline.ResolveAsync(request, kind, name, cancellationToken).ConfigureAwait(false);
+        var options = resolved.Options ?? Contracts.Packages.InstallOptions.Default;
+        var before = await pipeline.RunBeforeAsync(options, kind, progress, cancellationToken).ConfigureAwait(false);
+        if (!before.IsSuccess)
+            return before;
+
+        OperationResult result;
+        if (update && options.UninstallBeforeUpdate)
+        {
+            // Como no UniGetUI: desinstala e instala a versão nova; se não desinstalar, nada é instalado.
+            result = await provider.UninstallAsync(new UninstallRequest(resolved.Identity, resolved.Scope, resolved.Silent)
+            {
+                RunElevated = resolved.RunElevated,
+            }, progress, cancellationToken).ConfigureAwait(false);
+            if (result.IsSuccess)
+                result = await provider.InstallAsync(resolved, progress, cancellationToken).ConfigureAwait(false);
+        }
+        else
+        {
+            result = await (update
+                ? provider.UpgradeAsync(resolved, progress, cancellationToken)
+                : provider.InstallAsync(resolved, progress, cancellationToken)).ConfigureAwait(false);
+        }
+
+        if (result.IsSuccess)
+            await pipeline.RunAfterAsync(options, kind, progress, cancellationToken).ConfigureAwait(false);
+        return result;
+    }
+
+    private async Task<OperationResult> UninstallWithOptionsAsync(IPackageProvider provider, UninstallRequest request,
+        string name, IProgress<OperationProgress>? progress, CancellationToken cancellationToken)
+    {
+        if (InstallOptions is not { } pipeline)
+            return await provider.UninstallAsync(request, progress, cancellationToken).ConfigureAwait(false);
+
+        var resolved = await pipeline.ResolveAsync(request, name, cancellationToken).ConfigureAwait(false);
+        var options = resolved.Options ?? Contracts.Packages.InstallOptions.Default;
+        var before = await pipeline.RunBeforeAsync(options, PackageOperationKind.Uninstall, progress, cancellationToken).ConfigureAwait(false);
+        if (!before.IsSuccess)
+            return before;
+
+        var result = await provider.UninstallAsync(resolved, progress, cancellationToken).ConfigureAwait(false);
+        if (result.IsSuccess)
+            await pipeline.RunAfterAsync(options, PackageOperationKind.Uninstall, progress, cancellationToken).ConfigureAwait(false);
+        return result;
+    }
 
     /// <summary>
     /// Instala cada entrada de um bundle, em ordem. Uma falha não interrompe as demais; cada resultado é devolvido.

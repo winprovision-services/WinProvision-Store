@@ -62,7 +62,7 @@ public sealed class DiscoverPackagesService(MultiProviderOrchestrator orchestrat
     /// <summary>Instala uma linha com as opções escolhidas no diálogo (BLOCO-34).</summary>
     public async Task<PackageOperationOutcome> InstallAsync(
         PackageRow package,
-        PackageInstallOptions options,
+        InstallOptions options,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(package);

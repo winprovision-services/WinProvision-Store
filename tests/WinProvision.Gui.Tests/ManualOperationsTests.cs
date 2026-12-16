@@ -34,7 +34,7 @@ public sealed class ManualOperationsTests : IDisposable
     [Fact]
     public async Task InstallKeepsTheChosenVersionAndUpdateDropsIt()
     {
-        var options = new PackageInstallOptions(Version: "2.0", Silent: false);
+        var options = new InstallOptions(Version: "2.0", Silent: false);
 
         await ManualOperations.BuildCommandAsync(Row(), options, ManualOperationKind.Install);
         Assert.False(_provider.Update);
@@ -50,7 +50,7 @@ public sealed class ManualOperationsTests : IDisposable
     public async Task UninstallSendsAnUninstallRequest()
     {
         var command = await ManualOperations.BuildCommandAsync(
-            Row(), new PackageInstallOptions { RemoveData = true }, ManualOperationKind.Uninstall);
+            Row(), new InstallOptions { RemoveData = true }, ManualOperationKind.Uninstall);
 
         Assert.Equal("cmd", command.Value);
         Assert.True(_provider.Uninstall!.RemoveData);

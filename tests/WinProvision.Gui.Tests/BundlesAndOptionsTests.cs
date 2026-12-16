@@ -27,7 +27,7 @@ public sealed class BundlesAndOptionsTests : IDisposable
     public void OptionsMapToInstallRequestAndDropBlankFields()
     {
         var row = new PackageRow(new PackageIdentity("fake", "a", "winget"), "A", "1");
-        var options = new PackageInstallOptions("  1.2  ", PackageScope.Machine, Silent: false, Force: true, CustomArguments: " --x ");
+        var options = new InstallOptions("  1.2  ", PackageScope.Machine, Silent: false, Force: true, CustomArguments: " --x ");
 
         var request = options.ToInstallRequest(row);
 
@@ -37,7 +37,7 @@ public sealed class BundlesAndOptionsTests : IDisposable
         Assert.True(request.Force);
         Assert.Equal("--x", request.CustomArguments);
 
-        var blank = PackageInstallOptions.Default.ToInstallRequest(row);
+        var blank = InstallOptions.Default.ToInstallRequest(row);
         Assert.Null(blank.Version);
         Assert.Null(blank.CustomArguments);
         Assert.True(blank.Silent, "o padrão segue o motor, que instala em silêncio");
@@ -51,7 +51,7 @@ public sealed class BundlesAndOptionsTests : IDisposable
         var service = new DiscoverPackagesService(orchestrator, new BoundedIconCache(_root));
         var row = new PackageRow(new PackageIdentity("fake", "a", "winget"), "A", "1");
 
-        var outcome = await service.InstallAsync(row, new PackageInstallOptions("2.0", Force: true), CancellationToken.None);
+        var outcome = await service.InstallAsync(row, new InstallOptions("2.0", Force: true), CancellationToken.None);
 
         var sent = Assert.Single(provider.Installs);
         Assert.Equal("2.0", sent.Version);
@@ -67,7 +67,7 @@ public sealed class BundlesAndOptionsTests : IDisposable
         var service = new UpdatesPackagesService(orchestrator, new IgnoredUpdatesStore(Path.Combine(_root, "i.json")), new BoundedIconCache(_root));
         var row = new PackageRow(new PackageIdentity("fake", "a", "winget"), "A", "1", "1.1");
 
-        await service.UpgradeAsync(row, new PackageInstallOptions("9.9", Silent: false), CancellationToken.None);
+        await service.UpgradeAsync(row, new InstallOptions("9.9", Silent: false), CancellationToken.None);
 
         var sent = Assert.Single(provider.Upgrades);
         Assert.Null(sent.Version);
@@ -124,7 +124,7 @@ public sealed class BundlesAndOptionsTests : IDisposable
         Assert.True(service.HasChangesToLose);
 
         service.MarkSaved();
-        service.SetOptions(service.Rows[0], new PackageInstallOptions("2.44", Silent: false));
+        service.SetOptions(service.Rows[0], new InstallOptions("2.44", Silent: false));
         Assert.True(service.HasUnsavedChanges);
         Assert.Equal("2.44", service.GetOptions(service.Rows[0]).Version);
         Assert.False(service.GetOptions(service.Rows[0]).Silent);
@@ -140,10 +140,10 @@ public sealed class BundlesAndOptionsTests : IDisposable
         var safe = new PackageRow(new PackageIdentity("winget", "Git.Git", "winget"), "O'Git", "1");
         var unsafeId = new PackageRow(new PackageIdentity("winget", "a&calc", "winget"), "Bad", "1");
 
-        Assert.Null(BundleInstallScript.Command(unsafeId, PackageInstallOptions.Default, skipHash: false));
+        Assert.Null(BundleInstallScript.Command(unsafeId, InstallOptions.Default, skipHash: false));
         var script = BundleInstallScript.Generate(
         [
-            (safe, BundleInstallScript.Command(safe, PackageInstallOptions.Default, skipHash: false)),
+            (safe, BundleInstallScript.Command(safe, InstallOptions.Default, skipHash: false)),
             (unsafeId, null),
         ]);
         Assert.Contains("winget.exe install --id \"Git.Git\"", script, StringComparison.Ordinal);
@@ -176,7 +176,7 @@ public sealed class BundlesAndOptionsTests : IDisposable
         var outcomes = await service.InstallAsync(service.Rows, CancellationToken.None);
 
         Assert.Equal(["a", "b"], provider.Installs.Select(request => request.Identity.PackageId));
-        Assert.Contains("--ignore-security-hash", provider.Installs[1].CustomArguments, StringComparison.Ordinal);
+        Assert.True(provider.Installs[1].SkipHashCheck);
         Assert.False(outcomes[1].Result.IsSuccess);
     }
 

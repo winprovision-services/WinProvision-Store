@@ -141,23 +141,24 @@ public sealed class ChocolateyOrchestrator : PackageProviderBase, IPackageProvid
     {
         ArgumentNullException.ThrowIfNull(request);
         return Manual(update ? ChocolateyInstallAction.Upgrade : ChocolateyInstallAction.Install, request.Identity,
-            request.Version, request.CustomArguments, request.Force, request.Silent);
+            request.Version, request.CustomArguments, request.Force, request.Silent, ChocolateyInstaller.OptionArguments(request));
     }
 
     public OperationResult<string> BuildUninstallCommand(UninstallRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return Manual(ChocolateyInstallAction.Uninstall, request.Identity, silent: request.Silent);
+        return Manual(ChocolateyInstallAction.Uninstall, request.Identity, silent: request.Silent, extra: request.ExtraArguments);
     }
 
     private OperationResult<string> Manual(ChocolateyInstallAction action, PackageIdentity identity,
-        string? version = null, string? customArguments = null, bool force = false, bool silent = true)
+        string? version = null, string? customArguments = null, bool force = false, bool silent = true,
+        IReadOnlyList<string>? extra = null)
     {
         if (Guard(identity) is not null || !ChocolateyIdentity.IsValidArgument(identity.PackageId))
             return OperationResults.Fail<string>(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor Chocolatey.");
 
         return ManualCommandLine.Format("choco",
-            ChocolateyInstaller.BuildArguments(action, identity, version, customArguments, force, silent));
+            [.. ChocolateyInstaller.BuildArguments(action, identity, version, customArguments, force, silent), .. extra ?? []]);
     }
 
     public async Task<OperationResult> InstallAsync(

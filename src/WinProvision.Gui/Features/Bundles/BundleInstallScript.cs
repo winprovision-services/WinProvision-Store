@@ -14,7 +14,7 @@ public static class BundleInstallScript
         value.Length > 0 && value[0] != '-' && value.All(c => char.IsAsciiLetterOrDigit(c) || "._+- ()".Contains(c));
 
     /// <summary>Linha de comando do pacote; nulo quando não pode entrar no script.</summary>
-    public static string? Command(PackageRow row, PackageInstallOptions options, bool skipHash)
+    public static string? Command(PackageRow row, InstallOptions options, bool skipHash)
     {
         if (row.State == PackageRowState.Incompatible || !IsSafeValue(row.Id))
             return null;

@@ -72,7 +72,7 @@ public sealed class UpdatesPackagesService(
     /// <summary>Atualiza uma linha com as opções escolhidas no diálogo (BLOCO-34). A versão exata não se aplica a atualizações.</summary>
     public async Task<PackageOperationOutcome> UpgradeAsync(
         PackageRow package,
-        PackageInstallOptions options,
+        InstallOptions options,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(package);
@@ -102,7 +102,7 @@ public sealed class UpdatesPackagesService(
     public async Task<IReadOnlyList<PackageOperationOutcome>> UpgradeAsync(
         List<PackageRow> rows,
         CancellationToken cancellationToken,
-        Func<PackageRow, PackageInstallOptions, PackageInstallOptions>? adjust = null)
+        Func<PackageRow, InstallOptions, InstallOptions>? adjust = null)
     {
         ArgumentNullException.ThrowIfNull(rows);
 
@@ -144,7 +144,7 @@ public sealed class UpdatesPackagesService(
         var outcomes = new List<PackageOperationOutcome>(rows.Count);
         foreach (var row in rows)
         {
-            var result = await orchestrator.UninstallAsync(PackageInstallOptions.Default.ToUninstallRequest(row), null, cancellationToken,
+            var result = await orchestrator.UninstallAsync(InstallOptionsStore.Load(row).ToUninstallRequest(row), null, cancellationToken,
                 new OperationDescription(row.Name, VersionBefore: row.Version));
             outcomes.Add(new PackageOperationOutcome(row, result));
         }

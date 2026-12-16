@@ -1,6 +1,7 @@
 // Porte adaptado de UniGetUI.Avalonia.Views.SoftwarePages.SoftwareUpdatesPage — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md.
 // Mesma barra de ferramentas, menu de botão e menu de contexto, ligados ao motor do WinProvision Store.
+using WinProvision.Contracts.Packages;
 using WinProvision.Gui.Features.Manual;
 using WinProvision.Core.Storage;
 using System.Diagnostics;
@@ -259,23 +260,14 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
     }
 
     // ─── Ações da página ────────────────────────────────────────────────────
-    private static PackageInstallOptions AsAdmin(PackageRow row, PackageInstallOptions options) =>
+    private static InstallOptions AsAdmin(PackageRow row, InstallOptions options) =>
         options with { RunElevated = true };
 
-    private static PackageInstallOptions Interactive(PackageRow row, PackageInstallOptions options) =>
+    private static InstallOptions Interactive(PackageRow row, InstallOptions options) =>
         options with { Silent = false };
 
-    // Cada gerenciador tem o próprio argumento para pular a verificação; a Microsoft Store não tem.
-    private static PackageInstallOptions SkipHash(PackageRow row, PackageInstallOptions options)
-    {
-        var argument = row.Identity.ProviderId switch
-        {
-            "winget" => "--ignore-security-hash",
-            "chocolatey" => "--ignore-checksums",
-            _ => null,
-        };
-        return argument is null ? options : options with { CustomArguments = $"{options.CustomArguments} {argument}".Trim() };
-    }
+    private static InstallOptions SkipHash(PackageRow row, InstallOptions options) =>
+        options with { SkipHashCheck = true };
 
     private static MenuItem Item(string header, string? icon, Func<Task> action)
     {
@@ -292,14 +284,14 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
     private Task DownloadAsync(List<PackageRow> rows) =>
         PackageFileActions.DownloadInstallersAsync(this, rows, _service.DownloadInstallerAsync);
 
-    private async Task UpgradeWithOptionsAsync(PackageRow package, PackageInstallOptions options)
+    private async Task UpgradeWithOptionsAsync(PackageRow package, InstallOptions options)
     {
         var outcome = await _service.UpgradeAsync(package, options, CancellationToken.None);
         await FinishAsync("atualização(ões)", [outcome]);
     }
 
     private async Task RunUpgradeAsync(
-        List<PackageRow> rows, Func<PackageRow, PackageInstallOptions, PackageInstallOptions>? adjust = null)
+        List<PackageRow> rows, Func<PackageRow, InstallOptions, InstallOptions>? adjust = null)
     {
         if (rows.Count > 0)
             await FinishAsync("atualização(ões)", await _service.UpgradeAsync(rows, CancellationToken.None, adjust));

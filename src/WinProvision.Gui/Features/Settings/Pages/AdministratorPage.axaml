@@ -24,6 +24,12 @@
       <s:ToggleCard CornerRadius="8" Text="Proibir qualquer tipo de elevação pelo WinProvision Store"
                     Description="Operações que exigem administrador falham em vez de pedir permissão."
                     IsChecked="{Binding ProhibitElevation}"/>
+      <s:ToggleCard CornerRadius="8,8,0,0" Text="Permitir argumentos personalizados de linha de comando"
+                    Description="Argumentos das opções de instalação vão direto ao gerenciador. Ligue só se você confia em todas as opções salvas."
+                    IsChecked="{Binding AllowCustomArguments}"/>
+      <s:ToggleCard CornerRadius="0,0,8,8" BorderThickness="1,0,1,1" Text="Permitir comandos antes e depois das operações"
+                    Description="Executa os comandos definidos nas opções de instalação."
+                    IsChecked="{Binding AllowPrePostCommands}"/>
       <Button Margin="0,8,0,0" HorizontalAlignment="Left" Content="Encerrar a permissão guardada agora"
               Command="{Binding ReleaseElevationCacheCommand}"/>
       <TextBlock Text="Restrições às operações de pacotes" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,8"/>

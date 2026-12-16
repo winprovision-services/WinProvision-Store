@@ -1,6 +1,7 @@
 // Porte adaptado de UniGetUI.Avalonia.Views.SoftwarePages.InstalledPackagesPage — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md.
 // Mesma barra de ferramentas, menu de botão e menu de contexto, ligados ao motor do WinProvision Store.
+using WinProvision.Contracts.Packages;
 using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
@@ -270,9 +271,9 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
     }
 
     // ─── Ações da página ────────────────────────────────────────────────────
-    private static PackageInstallOptions AsAdmin(PackageInstallOptions options) => options with { RunElevated = true };
+    private static InstallOptions AsAdmin(InstallOptions options) => options with { RunElevated = true };
 
-    private static PackageInstallOptions Interactive(PackageInstallOptions options) => options with { Silent = false };
+    private static InstallOptions Interactive(InstallOptions options) => options with { Silent = false };
 
     private static bool IsLocal(PackageRow row) => row.Identity.ProviderId == "winget" && row.Identity.Source is null;
 
@@ -295,7 +296,7 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
         PackageFileActions.DownloadInstallersAsync(this, rows, _service.DownloadInstallerAsync);
 
     // Desinstalar não tem volta: todo caminho (botão, menu, Ctrl+Enter) confirma antes.
-    private async Task UninstallAsync(List<PackageRow> rows, Func<PackageInstallOptions, PackageInstallOptions>? adjust = null)
+    private async Task UninstallAsync(List<PackageRow> rows, Func<InstallOptions, InstallOptions>? adjust = null)
     {
         if (rows.Count == 0 || !await ConfirmUninstallAsync(rows))
             return;

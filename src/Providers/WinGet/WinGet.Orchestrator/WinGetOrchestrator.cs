@@ -157,24 +157,28 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
     {
         ArgumentNullException.ThrowIfNull(request);
         return Manual(update ? WinGetInstallAction.Upgrade : WinGetInstallAction.Install, request.Identity,
-            request.Scope, request.Silent, request.Version, request.CustomArguments, request.Force);
+            request.Scope, request.Silent, request.Version, request.CustomArguments, request.Force,
+            extra: WinGetInstaller.OptionArguments(request));
     }
 
     public OperationResult<string> BuildUninstallCommand(UninstallRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
         return Manual(WinGetInstallAction.Uninstall, request.Identity, request.Scope, request.Silent,
-            purge: request.RemoveData);
+            purge: request.RemoveData, extra: request.ExtraArguments);
     }
 
     private static OperationResult<string> Manual(WinGetInstallAction action, PackageIdentity identity, PackageScope scope,
-        bool silent, string? version = null, string? customArguments = null, bool force = false, bool purge = false)
+        bool silent, string? version = null, string? customArguments = null, bool force = false, bool purge = false,
+        IReadOnlyList<string>? extra = null)
     {
         if (!IsWinGet(identity) || identity.PackageId.Trim() is "" or ['-', ..])
             return OperationResults.Fail<string>(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor WinGet.");
 
         var arguments = WinGetInstaller.BuildArguments(action, identity, scope, silent, version, customArguments, force);
-        return ManualCommandLine.Format("winget", purge ? [.. arguments, "--purge"] : arguments);
+        if (purge)
+            arguments = [.. arguments, "--purge"];
+        return ManualCommandLine.Format("winget", [.. arguments, .. extra ?? []]);
     }
 
     /// <summary>Installs a package. Skips the work when the same package (and requested version) is already installed.</summary>

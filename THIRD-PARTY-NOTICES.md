@@ -218,3 +218,11 @@ Portado/adaptado de UniGetUI (https://github.com/Devolutions/UniGetUI), Copyrigh
 - `PowerShell7.InstalledListingCommand` e os `*PkgOperationHelper` → `Inventory` e `Installer` das duas edições
 
 O instalador do PowerShell 7.6.11 (MIT, Microsoft) é baixado do GitHub oficial e verificado por SHA-256; não é redistribuído.
+
+## Opções de instalação (UniGetUI, BLOCO-61)
+
+Portado/adaptado de UniGetUI (https://github.com/Devolutions/UniGetUI), Copyright (c) 2025 Martí Climent, licença MIT:
+`InstallOptions` (modelo), `InstallOptionsFactory` (herança gerenciador/pacote, saneamento e expansão de variáveis),
+`PackageOperation` (processos a encerrar e comandos pré/pós), `InstallOptionsControl` (formulário) e os argumentos por
+gerenciador dos `*PkgOperationHelper`. Arquivos: `Contracts/Packages/InstallOptions.cs`, `Platform.InstallOptions/`,
+instaladores WinGet/Chocolatey, `PowerShellModuleOrchestrator`, `InstallOptionsForm`.

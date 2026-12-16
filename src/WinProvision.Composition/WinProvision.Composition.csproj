@@ -13,6 +13,7 @@
     <ProjectReference Include="..\WinProvision.Core\WinProvision.Core.csproj" />
     <ProjectReference Include="..\WinProvision.Orchestration\WinProvision.Orchestration.csproj" />
     <ProjectReference Include="..\Platform\Platform.CloudBackup\Platform.CloudBackup.csproj" />
+    <ProjectReference Include="..\Platform\Platform.InstallOptions\Platform.InstallOptions.csproj" />
     <ProjectReference Include="..\Platform\Platform.LanDistribution\Platform.LanDistribution.csproj" />
     <ProjectReference Include="..\Platform\Platform.Logs\Platform.Logs.csproj" />
     <ProjectReference Include="..\Platform\Platform.Notifications\Platform.Notifications.csproj" />

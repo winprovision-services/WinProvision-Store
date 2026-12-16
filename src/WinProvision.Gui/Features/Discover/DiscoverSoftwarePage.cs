@@ -3,6 +3,7 @@
 // Sem categorias nem catálogo: a página busca no MultiProviderOrchestrator e instala a seleção.
 // Detalhes e opções de instalação abrem em diálogos próprios (BLOCO-34); o painel lateral usa a mesma PackageDetailsView.
 // BLOCO-32-FIX: toolbar completa, busca central quando vazia e painel de detalhes, como no UniGetUI.
+using WinProvision.Contracts.Packages;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input.Platform;
@@ -129,7 +130,7 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
         await InstallWithOptionsAsync(package, options);
     }
 
-    private async Task InstallWithOptionsAsync(PackageRow package, PackageInstallOptions options)
+    private async Task InstallWithOptionsAsync(PackageRow package, InstallOptions options)
     {
         try
         {
@@ -142,7 +143,7 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
     }
 
     /// <summary>Instala as linhas marcadas com as mesmas opções, uma por vez.</summary>
-    private async Task InstallPackagesWithOptionsAsync(List<PackageRow> packages, PackageInstallOptions options)
+    private async Task InstallPackagesWithOptionsAsync(List<PackageRow> packages, Func<InstallOptions, InstallOptions> change)
     {
         if (packages.Count == 0)
             return;
@@ -150,7 +151,7 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
         try
         {
             foreach (var package in packages)
-                await _service.InstallAsync(package, options, CancellationToken.None);
+                await _service.InstallAsync(package, change(InstallOptionsStore.Load(package)), CancellationToken.None);
         }
         finally
         {
@@ -158,10 +159,10 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
         }
     }
 
-    private Task InstallSelectionAsync(PackageInstallOptions? options = null)
+    private Task InstallSelectionAsync(Func<InstallOptions, InstallOptions>? change = null)
     {
         var packages = ViewModel.FilteredPackages.GetCheckedPackages().Select(wrapper => wrapper.Package).ToList();
-        return options is null ? InstallAsync(packages) : InstallPackagesWithOptionsAsync(packages, options);
+        return change is null ? InstallAsync(packages) : InstallPackagesWithOptionsAsync(packages, change);
     }
 
     /// <summary>
@@ -170,13 +171,13 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
     private MenuFlyout BuildInstallSelectionMenu()
     {
         var interactive = new MenuItem { Header = "Instalação interativa" };
-        interactive.Click += (_, _) => _ = InstallSelectionAsync(new PackageInstallOptions(Silent: false));
+        interactive.Click += (_, _) => _ = InstallSelectionAsync(o => o with { Silent = false });
 
         var asAdmin = new MenuItem { Header = "Instalar como administrador" };
-        asAdmin.Click += (_, _) => _ = InstallSelectionAsync(new PackageInstallOptions { RunElevated = true });
+        asAdmin.Click += (_, _) => _ = InstallSelectionAsync(o => o with { RunElevated = true });
 
         var skipHash = new MenuItem { Header = "Ignorar verificações de integridade" };
-        skipHash.Click += (_, _) => _ = InstallSelectionAsync(new PackageInstallOptions(CustomArguments: "--ignore-security-hash"));
+        skipHash.Click += (_, _) => _ = InstallSelectionAsync(o => o with { SkipHashCheck = true });
 
         var downloadInstallers = new MenuItem { Header = "Baixar instaladores selecionados" };
         downloadInstallers.Click += (_, _) => _ = DownloadInstallersAsync(
@@ -208,8 +209,8 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
             return item;
         }
 
-        Task Install(PackageInstallOptions options) =>
-            SelectedItem is { } package ? InstallWithOptionsAsync(package, options) : Task.CompletedTask;
+        Task Install(Func<InstallOptions, InstallOptions> change) =>
+            SelectedItem is { } package ? InstallWithOptionsAsync(package, change(InstallOptionsStore.Load(package))) : Task.CompletedTask;
 
         var copyLink = UnavailableMenuItem("Copiar link");
         copyLink.Icon = LoadMenuIcon(Symbols + "share_20_regular.svg");
@@ -225,11 +226,11 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage, IGlobalSearchTa
                 Item("Instalação manual", "window_console_20_regular", () => ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Install)),
                 new Separator(),
                 Item("Instalar como administrador", "shield_20_regular",
-                    () => Install(new PackageInstallOptions { RunElevated = true })),
+                    () => Install(o => o with { RunElevated = true })),
                 Item("Instalação interativa", "cursor_click_20_regular",
-                    () => Install(new PackageInstallOptions(Silent: false))),
+                    () => Install(o => o with { Silent = false })),
                 Item("Ignorar verificação de hash", "shield_error_20_regular",
-                    () => Install(new PackageInstallOptions(CustomArguments: "--ignore-security-hash"))),
+                    () => Install(o => o with { SkipHashCheck = true })),
                 Item("Baixar instalador", "arrow_download_20_regular",
                     () => SelectedItem is { } package ? DownloadInstallersAsync([package]) : Task.CompletedTask),
                 new Separator(),

@@ -179,11 +179,11 @@ public partial class ManagersView : UserControl
 
     private static void AddInstallDefaults(StackPanel panel, string id)
     {
-        PackageInstallOptions Current() => ManagerPreferencesStore.Get(id).InstallDefaults ?? PackageInstallOptions.Default;
-        void Save(Func<PackageInstallOptions, PackageInstallOptions> change)
+        InstallOptions Current() => ManagerPreferencesStore.Get(id).InstallDefaults ?? InstallOptions.Default;
+        void Save(Func<InstallOptions, InstallOptions> change)
         {
             var next = change(Current());
-            ManagerPreferencesStore.Update(id, p => p with { InstallDefaults = next == PackageInstallOptions.Default ? null : next });
+            ManagerPreferencesStore.Update(id, p => p with { InstallDefaults = next == InstallOptions.Default ? null : next });
         }
 
         panel.Children.Add(Toggle("Instalação interativa", !Current().Silent, v => Save(o => o with { Silent = !v })));

@@ -65,6 +65,13 @@ public static class BundleImportFilter
             options.Remove(field);
         }
 
+        var installerArguments = Text(options, "CustomArguments");
+        if (installerArguments.Length > 0)
+        {
+            findings.Add(new BundleFinding("Argumentos para o instalador", installerArguments, HighRisk: true, Removed: true));
+            options.Remove("CustomArguments");
+        }
+
         var version = Text(options, "Version");
         if (version.Length > 0 && !BundleInstallScript.IsSafeValue(version))
         {

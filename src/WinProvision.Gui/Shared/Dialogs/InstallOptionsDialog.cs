@@ -1,6 +1,7 @@
 // Diálogo de opções de instalação ou atualização (BLOCO-34). Montado em código; escrito para o WinProvision,
 // com a mesma finalidade do InstallOptionsWindow do UniGetUI (inspirado, sem cópia de código).
 // BLOCO-34-DETAILS: o formulário agora é o InstallOptionsForm, o mesmo usado dentro da janela de detalhes.
+using WinProvision.Contracts.Packages;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -13,8 +14,8 @@ public static class InstallOptionsDialog
 {
     /// <summary>Devolve as opções escolhidas, ou <c>null</c> se o usuário cancelar.</summary>
     /// <param name="allowVersion">Mostra o campo de versão exata (instalação); falso para atualizações.</param>
-    public static async Task<PackageInstallOptions?> ShowAsync(Control anchor, PackageRow package, bool allowVersion, string confirmLabel,
-        PackageInstallOptions? initial = null, ManualOperationKind kind = ManualOperationKind.Install)
+    public static async Task<InstallOptions?> ShowAsync(Control anchor, PackageRow package, bool allowVersion, string confirmLabel,
+        InstallOptions? initial = null, ManualOperationKind kind = ManualOperationKind.Install)
     {
         ArgumentNullException.ThrowIfNull(anchor);
         ArgumentNullException.ThrowIfNull(package);
@@ -69,6 +70,6 @@ public static class InstallOptionsDialog
             return null;
         }
 
-        return await window.ShowDialog<PackageInstallOptions?>(owner);
+        return await window.ShowDialog<InstallOptions?>(owner);
     }
 }

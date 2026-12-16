@@ -115,6 +115,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(CloudBackupEnabled), nameof(LocalBackupEnabled), nameof(BackupTimestamping), nameof(LocalDirectoryText),
         nameof(LocalFileNameText), nameof(SelectedMaxBackups), nameof(MaxBackupsCustomText),
         nameof(ProhibitElevation), nameof(CacheAdminOnce), nameof(CacheAdminPerBatch),
+        nameof(AllowCustomArguments), nameof(AllowPrePostCommands),
     ];
 
     /// <param name="settings">Preferências gerais (validadas na gravação).</param>
@@ -272,6 +273,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool _cacheAdminPerBatch;
 
+    [ObservableProperty]
+    private bool _allowCustomArguments;
+
+    [ObservableProperty]
+    private bool _allowPrePostCommands;
+
     /// <summary>Os cartões de cache só valem quando a elevação não está proibida.</summary>
     public bool IsElevationAllowed => !ProhibitElevation;
 
@@ -416,6 +423,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         ProhibitElevation = settings.Elevation.Prohibited;
         CacheAdminOnce = settings.Elevation.CacheOnce;
         CacheAdminPerBatch = settings.Elevation.CachePerBatch;
+        AllowCustomArguments = settings.InstallOptions.AllowCustomArguments;
+        AllowPrePostCommands = settings.InstallOptions.AllowPrePostCommands;
 
         AutoUpdateEnabled = settings.AutoUpdate.Enabled;
         AutoUpdateIntervalText = settings.AutoUpdate.IntervalHours.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -537,6 +546,11 @@ public sealed partial class SettingsViewModel : ObservableObject
                     Prohibited = ProhibitElevation,
                     CacheOnce = CacheAdminOnce,
                     CachePerBatch = CacheAdminPerBatch,
+                },
+                InstallOptions = baseline.InstallOptions with
+                {
+                    AllowCustomArguments = AllowCustomArguments,
+                    AllowPrePostCommands = AllowPrePostCommands,
                 },
                 AutoUpdate = baseline.AutoUpdate with
                 {
