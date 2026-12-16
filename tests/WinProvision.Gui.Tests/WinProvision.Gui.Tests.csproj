@@ -14,4 +14,8 @@
     <ProjectReference Include="..\..\src\WinProvision.Contracts\WinProvision.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Platform\Platform.Icons\Platform.Icons.csproj" />
   </ItemGroup>
+  <!-- Mesmo modo do aplicativo: pedir uma cultura específica falha aqui como falharia na interface. -->
+  <PropertyGroup>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
 </Project>

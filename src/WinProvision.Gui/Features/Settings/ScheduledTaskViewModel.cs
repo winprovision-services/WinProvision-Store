@@ -31,7 +31,8 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
     private static readonly int[] Intervals = [10, 30, 60, 120, 240, 480, 720, 1440, 2880, 4320, 10080];
     private static readonly int[] Graces = [0, 30, 60, 120, 240, 480, ScheduleSpec.UnlimitedGrace];
     private static readonly int[] Minutes = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
-    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("pt-BR");
+    // A interface roda em modo de globalização invariante: nomes e formatos em pt-BR são explícitos.
+    private static readonly string[] DayNames = ["dom.", "seg.", "ter.", "qua.", "qui.", "sex.", "sáb."];
 
     private readonly Func<ScheduledTaskViewModel, Task> _toggle;
     private readonly Func<ScheduledTaskViewModel, Task> _apply;
@@ -68,8 +69,8 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
         RunNowCommand = new AsyncRelayCommand(() => run(this));
         for (var offset = 0; offset < 7; offset++)
         {
-            var day = (DayOfWeek)(((int)Culture.DateTimeFormat.FirstDayOfWeek + offset) % 7);
-            Days.Add(new DayToggleViewModel(day, Culture.DateTimeFormat.AbbreviatedDayNames[(int)day], Changed));
+            var day = (DayOfWeek)offset;
+            Days.Add(new DayToggleViewModel(day, DayNames[offset], Changed));
         }
 
         Load(enabled: false, new ScheduleSpec(), null);
@@ -218,7 +219,7 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
 
         _lastRun = history?.LastRun;
         FailureText = history?.LastFailure is { } failure
-            ? $"A última tentativa falhou em {failure.ToLocalTime().ToString("g", Culture)}; veja o log para detalhes."
+            ? $"A última tentativa falhou em {DateText(failure.ToLocalTime().DateTime)}; veja o log para detalhes."
             : string.Empty;
         Refresh();
     }
@@ -281,8 +282,8 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
 
         HeaderOpacity = spec.NeverRuns ? 0.7 : 1;
         var next = Enabled ? spec.NextRun(DateTime.Now, _lastRun?.LocalDateTime) : null;
-        RunText = $"Última execução: {_lastRun?.ToLocalTime().ToString("g", Culture) ?? "Nunca"} · "
-            + $"Próxima execução: {next?.ToString("g", Culture) ?? "—"}";
+        RunText = $"Última execução: {(_lastRun is { } last ? DateText(last.ToLocalTime().DateTime) : "Nunca")} · "
+            + $"Próxima execução: {(next is { } upcoming ? DateText(upcoming) : "—")}";
     }
 
     private static ScheduleFrequency[] SupportedFrequencies(MaintenanceTaskKind kind) => kind switch
@@ -318,6 +319,8 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
         _ when minutes % 60 == 0 => $"{minutes / 60} horas",
         _ => $"{minutes} minutos",
     };
+
+    private static string DateText(DateTime value) => value.ToString("dd'/'MM'/'yyyy HH':'mm", CultureInfo.InvariantCulture);
 
     private static int[] With(int[] defaults, int value) =>
         defaults.Contains(value) ? defaults : [.. defaults.Append(value).Order()];
