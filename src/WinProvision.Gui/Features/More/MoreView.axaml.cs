@@ -203,12 +203,7 @@ public partial class MoreView : UserControl, INavigationDropTarget
         }
     }
 
-    private async void ShowAbout()
-    {
-        if (await MessageDialog.ShowAsync(this, "Sobre o WinProvision Store",
-                $"{VersionText.Text}. Licença MIT; interface portada do UniGetUI.", "Abrir no GitHub"))
-            Open(Repository);
-    }
+    private async void ShowAbout() => await AboutDialog.ShowAsync(this);
 
     private void BrowseExtensions_Click(object? sender, RoutedEventArgs e) => _viewModel?.RequestExtensions();
 
