@@ -164,6 +164,18 @@ public static class SettingCatalog
         Define("interface.waitForInternet", "Espera ter Internet (até 30 s) antes de listar pacotes: true ou false.",
             s => s.Interface.WaitForInternet, ParseBool,
             (s, v) => s with { Interface = s.Interface with { WaitForInternet = v } }, FormatBool),
+        Define("proxy.enabled", "Conecta à Internet por um proxy personalizado: true ou false.",
+            s => s.Proxy.Enabled, ParseBool,
+            (s, v) => s with { Proxy = s.Proxy with { Enabled = v } }, FormatBool),
+        Define("proxy.url", "Endereço do proxy (http, https, socks4 ou socks5), sem usuário e senha. Vazio limpa.",
+            s => s.Proxy.Url, ParseProxyUrl,
+            (s, v) => s with { Proxy = s.Proxy with { Url = v } }, v => v ?? string.Empty),
+        Define("proxy.authEnabled", "Autentica no proxy com usuário e senha (a senha fica no cofre DPAPI): true ou false.",
+            s => s.Proxy.AuthEnabled, ParseBool,
+            (s, v) => s with { Proxy = s.Proxy with { AuthEnabled = v } }, FormatBool),
+        Define("proxy.username", "Usuário do proxy. Vazio limpa.",
+            s => s.Proxy.Username, ParseProxyUsername,
+            (s, v) => s with { Proxy = s.Proxy with { Username = v } }, v => v ?? string.Empty),
         Define("backup.maxCount", "Backups com data mantidos (0 mantém todos, até 1000).",
             s => s.CloudBackup.MaxLocalBackups, v => ParseInt("backup.maxCount", v, 0, 1000),
             (s, v) => s with { CloudBackup = s.CloudBackup with { MaxLocalBackups = v } }, FormatInt),
@@ -279,6 +291,25 @@ public static class SettingCatalog
         return Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
             ? OperationResults.Ok<string?>(value)
             : OperationResults.Fail<string?>(OperationErrorCode.InvalidArgument, "use uma URL HTTPS absoluta.");
+    }
+
+    private static OperationResult<string?> ParseProxyUrl(string raw)
+    {
+        var value = raw.Trim();
+        if (value.Length == 0)
+            return OperationResults.Ok<string?>(null);
+
+        return WinProvision.Core.Network.ProxyRuntime.IsValidProxyUrl(value, out _)
+            ? OperationResults.Ok<string?>(value)
+            : OperationResults.Fail<string?>(OperationErrorCode.InvalidArgument, "use http, https, socks4 ou socks5 com o endereço, sem usuário e senha.");
+    }
+
+    private static OperationResult<string?> ParseProxyUsername(string raw)
+    {
+        var value = raw.Trim();
+        return value.Length <= 256
+            ? OperationResults.Ok<string?>(value.Length == 0 ? null : value)
+            : OperationResults.Fail<string?>(OperationErrorCode.InvalidArgument, "use até 256 caracteres.");
     }
 
     private static OperationResult<string?> ParseBackupDirectory(string raw)

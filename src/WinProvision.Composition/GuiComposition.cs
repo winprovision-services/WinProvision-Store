@@ -91,7 +91,8 @@ public sealed record GuiServices(
     AgentSkillsService AgentSkills,
     IReadOnlyList<IAgentPluginService> AgentPlugins,
     IAppSelfUpdater SelfUpdater,
-    Func<string?> TakeReleaseNotes);
+    Func<string?> TakeReleaseNotes,
+    ISecureSettingsStore Secrets);
 
 /// <summary>
 /// Raiz de composição da GUI. Espelha <c>CliComposition</c>: cada motor é criado sob demanda (<see cref="Lazy{T}"/>), e o
@@ -243,6 +244,8 @@ public static class GuiComposition
         // Backup em nuvem (BLOCO-25): token no DPAPI, credenciais do OAuth embutidas no build do settings.json (ou variável de ambiente).
         var backupHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
         var secrets = new DpapiSecureSettingsStore(Path.Combine(userData, "secure.dat"), new DpapiDataProtector());
+        // Proxy personalizado (BLOCO-135): vale para todo HttpClient e para os processos filhos antes da primeira requisição.
+        Task.Run(() => WinProvision.Core.Network.ProxyRuntime.ApplyAsync(settings, secrets)).GetAwaiter().GetResult();
         var gitHub = GitHubApiClient.ForGitHub(backupHttp);
         var cloudBackup = new CloudBackupService(
             settings,
@@ -298,7 +301,8 @@ public static class GuiComposition
             [new ClaudePluginService(), new CodexPluginService(), new CursorPluginService(), new CopilotPluginService()],
             selfUpdater,
             () => AppSelfUpdater.TakeReleaseNotes(Path.Combine(userData, "update"),
-                typeof(GuiComposition).Assembly.GetName().Version ?? new Version(0, 0, 0)));
+                typeof(GuiComposition).Assembly.GetName().Version ?? new Version(0, 0, 0)),
+            secrets);
     }
 
     /// <summary>"Executar agora": a tarefa roda no processo da CLI, o mesmo que o agendador dispara.</summary>

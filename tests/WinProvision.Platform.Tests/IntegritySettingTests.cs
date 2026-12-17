@@ -29,3 +29,29 @@ public sealed class WaitForInternetSettingTests
         Assert.False(SettingCatalog.Apply(new AppSettings(), definition, "false").Value!.Interface.WaitForInternet);
     }
 }
+
+/// <summary>BLOCO-135: chaves do proxy no catálogo.</summary>
+public sealed class ProxySettingTests
+{
+    [Fact]
+    public void ProxyKeysValidateAndNeverAcceptEmbeddedCredentials()
+    {
+        Assert.False(new AppSettings().Proxy.Enabled);
+        Assert.True(SettingCatalog.TryFind("proxy.url", out var url));
+        var set = SettingCatalog.Apply(new AppSettings(), url, "socks5://proxy:1080").Value!;
+        Assert.Equal("socks5://proxy:1080", set.Proxy.Url);
+
+        Assert.False(SettingCatalog.Apply(set, url, "http://ana:senha@proxy:8080").IsSuccess);
+        Assert.False(SettingCatalog.Apply(set, url, "ftp://proxy").IsSuccess);
+        Assert.Null(SettingCatalog.Apply(set, url, "").Value!.Proxy.Url);
+
+        Assert.True(SettingCatalog.TryFind("proxy.enabled", out var enabled));
+        Assert.True(SettingCatalog.Apply(set, enabled, "true").Value!.Proxy.Enabled);
+        Assert.True(SettingCatalog.TryFind("proxy.username", out var user));
+        Assert.Equal("ana", SettingCatalog.Apply(set, user, " ana ").Value!.Proxy.Username);
+    }
+
+    [Fact]
+    public void NoSettingKeyCanReadOrWriteThePassword() =>
+        Assert.DoesNotContain(SettingCatalog.All, definition => definition.Key.Contains("password", StringComparison.OrdinalIgnoreCase));
+}

@@ -7,11 +7,13 @@
              x:DataType="vm:SettingsViewModel"
                   Title="Conexão com a Internet">
   <s:SettingsSection Title="Configurações de proxy">
-    <s:ToggleCard Text="Conectar à Internet usando um proxy personalizado" Unavailable="True"/>
-    <s:TextCard Text="Endereço do proxy"  Unavailable="True"/>
+    <s:ToggleCard Text="Conectar à Internet usando um proxy personalizado" Description="Vale para o WinProvision e para as ferramentas que ele abre. Rede local nunca passa pelo proxy." IsChecked="{Binding ProxyEnabled}"/>
+    <s:TextCard Text="Endereço do proxy" Placeholder="http://proxy:8080 (também socks5://)" IsEnabled="{Binding ProxyEnabled}" Value="{Binding ProxyUrlText}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:ToggleCard Text="Autenticar no proxy com usuário e senha" Unavailable="True"/>
+    <s:ToggleCard Text="Autenticar no proxy com usuário e senha" IsEnabled="{Binding ProxyEnabled}" IsChecked="{Binding ProxyAuthEnabled}"/>
+    <s:TextCard Text="Usuário do proxy" IsVisible="{Binding ProxyAuthEnabled}" Value="{Binding ProxyUsernameText}"/>
+    <s:TextCard Text="Senha do proxy (guardada cifrada, só neste usuário do Windows)" IsPassword="True" Placeholder="Digite para salvar ou trocar" IsVisible="{Binding ProxyAuthEnabled}" Value="{Binding ProxyPasswordText}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Outras configurações">
     <s:ToggleCard Text="Buscar instaladores na rede local antes da Internet (SHA-256 obrigatório)" IsChecked="{Binding LanEnabled}"/>

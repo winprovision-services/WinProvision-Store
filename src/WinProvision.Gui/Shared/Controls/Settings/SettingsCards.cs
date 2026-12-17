@@ -225,6 +225,9 @@ public sealed class TextCard : SettingsCard
 
     public string Placeholder { set => _box.PlaceholderText = value; }
 
+    /// <summary>Esconde o que é digitado (senhas).</summary>
+    public bool IsPassword { set => _box.PasswordChar = value ? '•' : '\0'; }
+
     public bool Unavailable
     {
         set

@@ -36,6 +36,8 @@ public sealed record AppSettings
 
     public InterfaceSettings Interface { get; set; } = new();
 
+    public ProxySettings Proxy { get; set; } = new();
+
     public ManagerSettings Managers { get; set; } = new();
 
     /// <summary>
@@ -143,6 +145,22 @@ public sealed record InterfaceSettings
 
     /// <summary>Espera o computador ter Internet (até 30 s) antes de listar pacotes (BLOCO-134, experimental). Padrão ligado.</summary>
     public bool WaitForInternet { get; set; } = true;
+}
+
+/// <summary>
+/// Proxy de rede (BLOCO-135). A senha não fica aqui: vai para o <see cref="ISecureSettingsStore"/> (DPAPI) com o nome
+/// <c>proxy.password</c>. O endereço não pode trazer usuário e senha embutidos.
+/// </summary>
+public sealed record ProxySettings
+{
+    public bool Enabled { get; set; }
+
+    /// <summary>Endereço do proxy (<c>http</c>, <c>https</c>, <c>socks4</c> ou <c>socks5</c>), sem credenciais.</summary>
+    public string? Url { get; set; }
+
+    public bool AuthEnabled { get; set; }
+
+    public string? Username { get; set; }
 }
 
 /// <summary>Extensões opcionais. Todas desligadas por padrão, como no UniGetUI; ligada, aparece no menu "Mais".</summary>

@@ -245,6 +245,8 @@ public static class CliComposition
         // Backup em nuvem/local (BLOCO-25). Token no DPAPI; o Gist é privado; credenciais do OAuth embutidas no build vem do ambiente ou de settings.
         var backupHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
         var secrets = new DpapiSecureSettingsStore(Path.Combine(userData, "secure.dat"), new DpapiDataProtector());
+        // Proxy personalizado (BLOCO-135): vale para todo HttpClient e para os processos filhos antes da primeira requisição.
+        Task.Run(() => WinProvision.Core.Network.ProxyRuntime.ApplyAsync(settings, secrets)).GetAwaiter().GetResult();
         var gitHub = GitHubApiClient.ForGitHub(backupHttp);
         var cloudBackup = new CloudBackupService(
             settings,

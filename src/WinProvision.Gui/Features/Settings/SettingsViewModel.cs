@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Scheduling;
 using WinProvision.Contracts.Settings;
+using WinProvision.Core.Network;
 using WinProvision.Contracts.Updates;
 using WinProvision.Core.Diagnostics;
 using WinProvision.Core.Elevation;
@@ -95,6 +96,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly Func<IReadOnlyList<CloudBackupEntry>, Task<CloudBackupEntry?>> _chooseBackup;
     private readonly Func<string, Task> _openBundle;
     private readonly IElevationCache? _elevationCache;
+    private readonly ISecureSettingsStore? _secrets;
     private readonly SemaphoreSlim _saveGate = new(1, 1);
     private bool _autoSave;
     private readonly Func<Task>? _manageAutoUpdates;
@@ -159,6 +161,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(SelectedTheme), nameof(UseSystemFont), nameof(SelectedNavMode),
         nameof(ShowIcons), nameof(ShowIllustrations), nameof(SelectUpdatesByDefault), nameof(SelectedStartup), nameof(AutoSoftwareRendering),
         nameof(KeepRunningInBackground), nameof(ShowTrayIcon), nameof(ShowVersionInTitleBar), nameof(DisableListingTimeout), nameof(OptimizeBackgroundCpu), nameof(InstallInstalledInBundles), nameof(IconDatabaseUrlText), nameof(CheckIntegrityAtStartup), nameof(WaitForInternet),
+        nameof(ProxyEnabled), nameof(ProxyUrlText), nameof(ProxyAuthEnabled), nameof(ProxyUsernameText),
     ];
 
     /// <param name="settings">Preferências gerais (validadas na gravação).</param>
@@ -186,8 +189,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         Action? preferencesReplaced = null,
         IAppSelfUpdater? selfUpdater = null,
         Func<string, Task<bool>>? confirmUpdate = null,
-        Action? quitForUpdate = null)
+        Action? quitForUpdate = null,
+        ISecureSettingsStore? secrets = null)
     {
+        _secrets = secrets;
         _selfUpdater = selfUpdater;
         _confirmUpdate = confirmUpdate ?? (_ => Task.FromResult(false));
         _quitForUpdate = quitForUpdate ?? (() => { });
@@ -316,6 +321,57 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool _waitForInternet = true;
 
+    // Proxy (BLOCO-135). A senha não é gravada no settings.json: vai para o cofre DPAPI e o campo é limpo em seguida.
+    [ObservableProperty]
+    private bool _proxyEnabled;
+
+    [ObservableProperty]
+    private string _proxyUrlText = string.Empty;
+
+    [ObservableProperty]
+    private bool _proxyAuthEnabled;
+
+    [ObservableProperty]
+    private string _proxyUsernameText = string.Empty;
+
+    [ObservableProperty]
+    private string _proxyPasswordText = string.Empty;
+
+    /// <summary>Verdadeiro quando já existe uma senha de proxy guardada.</summary>
+    [ObservableProperty]
+    private bool _proxyPasswordSaved;
+
+    /// <summary>O proxy mudou (ligado, endereço, usuário ou senha); o aplicativo relê tudo e reaplica.</summary>
+    public event Action? ProxyChanged;
+
+    partial void OnProxyPasswordTextChanged(string value)
+    {
+        if (_secrets is null || string.IsNullOrEmpty(value))
+            return;
+
+        PendingSecret = SaveProxyPasswordAsync(value);
+    }
+
+    public Task PendingSecret { get; private set; } = Task.CompletedTask;
+
+    private async Task NotifyProxyChangedAfterAsync(Task save)
+    {
+        await save.ConfigureAwait(false);
+        _onUiThread(() => ProxyChanged?.Invoke());
+    }
+
+    private async Task SaveProxyPasswordAsync(string password)
+    {
+        await PendingSave.ConfigureAwait(false);
+        var result = await _secrets!.SetSecretAsync(ProxyRuntime.PasswordSecret, password).ConfigureAwait(false);
+        _onUiThread(() =>
+        {
+            ProxyPasswordSaved = result.IsSuccess;
+            ProxyPasswordText = string.Empty;
+            ProxyChanged?.Invoke();
+        });
+    }
+
     [ObservableProperty]
     private bool _selectUpdatesByDefault = true;
 
@@ -378,6 +434,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         IconDatabaseUrl = HttpsUrlOrNull(IconDatabaseUrlText),
         CheckIntegrityAtStartup = CheckIntegrityAtStartup,
         WaitForInternet = WaitForInternet,
+    };
+
+    private ProxySettings CurrentProxy => new()
+    {
+        Enabled = ProxyEnabled,
+        Url = ProxyRuntime.IsValidProxyUrl(ProxyUrlText, out _) ? ProxyUrlText.Trim() : null,
+        AuthEnabled = ProxyAuthEnabled,
+        Username = NullIfBlank(ProxyUsernameText),
     };
 
     // ── Opções das listas suspensas ───────────────────────────────────────
@@ -479,7 +543,12 @@ public sealed partial class SettingsViewModel : ObservableObject
             or nameof(DisableListingTimeout) or nameof(OptimizeBackgroundCpu) or nameof(InstallInstalledInBundles) or nameof(IconDatabaseUrlText) or nameof(CheckIntegrityAtStartup) or nameof(WaitForInternet))
             InterfaceChanged?.Invoke(CurrentInterface);
         if (_autoSave && e.PropertyName is { } name && PersistedProperties.Contains(name))
-            PendingSave = SaveCoreAsync(CancellationToken.None);
+        {
+            var save = SaveCoreAsync(CancellationToken.None);
+            PendingSave = name is nameof(ProxyEnabled) or nameof(ProxyUrlText) or nameof(ProxyAuthEnabled) or nameof(ProxyUsernameText)
+                ? NotifyProxyChangedAfterAsync(save)
+                : save;
+        }
     }
 
     // ── Comandos ──────────────────────────────────────────────────────────
@@ -859,6 +928,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         IconDatabaseUrlText = settings.Interface.IconDatabaseUrl ?? string.Empty;
         CheckIntegrityAtStartup = settings.Interface.CheckIntegrityAtStartup;
         WaitForInternet = settings.Interface.WaitForInternet;
+        ProxyEnabled = settings.Proxy.Enabled;
+        ProxyUrlText = settings.Proxy.Url ?? string.Empty;
+        ProxyAuthEnabled = settings.Proxy.AuthEnabled;
+        ProxyUsernameText = settings.Proxy.Username ?? string.Empty;
         _autoSave = autoSave;
         InterfaceChanged?.Invoke(CurrentInterface);
     }
@@ -1031,6 +1104,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                     CheckIntegrityAtStartup = CheckIntegrityAtStartup,
                     WaitForInternet = WaitForInternet,
                 },
+                Proxy = CurrentProxy,
                 KeepSuccessfulOperations = !ClearSuccessfulOperations,
                 AskDeleteDesktopShortcuts = AskDesktopShortcuts,
                 AskDeleteStartMenuShortcuts = AskStartMenuShortcuts,

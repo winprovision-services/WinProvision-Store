@@ -235,6 +235,7 @@ public partial class App : Application
                 selfUpdater: services.SelfUpdater,
                 confirmUpdate: message => MessageDialog.ShowAsync(settingsView, "Atualização disponível", message, "Instalar"),
                 quitForUpdate: () => desktop.Shutdown(),
+                secrets: services.Secrets,
                 preferencesReplaced: () =>
                 {
                     // Reapontar o arquivo descarta o cache em memória.
@@ -249,6 +250,8 @@ public partial class App : Application
             // BLOCO-110: atualizações novas chegam marcadas quando a preferência está ligada.
             updates.ViewModel.DefaultChecked = () => InterfacePreferences.Current.SelectUpdatesByDefault;
             // BLOCO-109: tema, fonte e modo do menu valem na hora.
+            // BLOCO-135: proxy ligado, endereço, usuário ou senha valem na hora, sem reiniciar.
+            settingsModel.ProxyChanged += () => _ = Task.Run(() => WinProvision.Core.Network.ProxyRuntime.ApplyAsync(services.Settings, services.Secrets));
             settingsModel.InterfaceChanged += interfaceSettings =>
             {
                 InterfacePreferences.Current = interfaceSettings;
