@@ -22,9 +22,12 @@ namespace WinProvision.Providers.WinGet.Orchestrator;
 /// </list>
 /// Installed-package listings are cached in the shared snapshot and invalidated after every mutation.
 /// </summary>
-public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider, IPackageInstallerDownloader, IPackageLocationProvider, IPackageManagerInfoProvider, IPackageManualCommandProvider
+public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider, IPackageInstallerDownloader, IPackageLocationProvider, IPackageManagerInfoProvider, IPackageManualCommandProvider, IPackageReleaseDateSupport
 {
     public const string Id = WinGetCatalog.ProviderId;
+
+    /// <summary>Só parte dos manifestos do WinGet traz <c>ReleaseDate</c>.</summary>
+    public ReleaseDateSupport ReleaseDateSupport => ReleaseDateSupport.Partial;
 
     private readonly WinGetClient _client;
     private readonly WinGetBootstrap _bootstrap;

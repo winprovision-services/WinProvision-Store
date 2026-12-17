@@ -10,8 +10,11 @@ namespace WinProvision.Engine.Base.PowerShell;
 /// meet. Each edition's <c>*.Orchestrator</c> derives from it with its own specialists.
 /// </summary>
 public abstract class PowerShellModuleOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider,
-    IPackageDetailsProvider, IPackageLocationProvider, IPackageManagerInfoProvider, IPackageManualCommandProvider
+    IPackageDetailsProvider, IPackageLocationProvider, IPackageManagerInfoProvider, IPackageManualCommandProvider, IPackageReleaseDateSupport
 {
+    /// <summary>A PowerShell Gallery informa <c>Published</c> para todos os módulos.</summary>
+    public ReleaseDateSupport ReleaseDateSupport => ReleaseDateSupport.Yes;
+
     private readonly IEngineBootstrap _bootstrap;
     private readonly PowerShellHost _host;
     private readonly PowerShellGalleryCatalog _catalog;

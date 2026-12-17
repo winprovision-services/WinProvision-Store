@@ -12,6 +12,7 @@ using WinProvision.Contracts.Settings;
 using WinProvision.Contracts.Updates;
 using WinProvision.Core.Diagnostics;
 using WinProvision.Core.Elevation;
+using WinProvision.Gui.Shared.Models;
 using WinProvision.Platform.CloudBackup;
 
 namespace WinProvision.Gui.Features.Settings;
@@ -21,6 +22,17 @@ public sealed record SettingsChoice(string Value, string Label)
 {
     /// <summary>A lista suspensa mostra o rótulo, não a representação padrão do record.</summary>
     public override string ToString() => Label;
+}
+
+/// <summary>Linha da tabela de compatibilidade: um gerenciador e quanto ele informa a data de lançamento.</summary>
+public sealed record ReleaseDateSupportRow(string Name, WinProvision.Contracts.Providers.ReleaseDateSupport Support)
+{
+    public string StatusText => Support switch
+    {
+        WinProvision.Contracts.Providers.ReleaseDateSupport.Yes => "Informa a data de lançamento",
+        WinProvision.Contracts.Providers.ReleaseDateSupport.Partial => "Informa só para alguns pacotes",
+        _ => "Não informa a data; a idade mínima não se aplica",
+    };
 }
 
 /// <summary>
@@ -102,6 +114,14 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly IAppSelfUpdater? _selfUpdater;
     private readonly Func<string, Task<bool>> _confirmUpdate;
     private readonly Action _quitForUpdate;
+
+    private readonly WinProvision.Orchestration.IEngineManagement? _engines;
+    private IReadOnlyList<ReleaseDateSupportRow>? _releaseDateSupportRows;
+
+    /// <summary>Quais gerenciadores informam a data de lançamento, base da idade mínima das atualizações.</summary>
+    public IReadOnlyList<ReleaseDateSupportRow> ReleaseDateSupportRows => _releaseDateSupportRows ??= _engines is null
+        ? []
+        : [.. _engines.KnownProviders.Select(id => new ReleaseDateSupportRow(ProviderDisplayNames.For(id), _engines.GetReleaseDateSupport(id)))];
 
     public IAsyncRelayCommand CheckForUpdatesCommand { get; }
 
@@ -185,8 +205,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         Action? preferencesReplaced = null,
         IAppSelfUpdater? selfUpdater = null,
         Func<string, Task<bool>>? confirmUpdate = null,
-        Action? quitForUpdate = null)
+        Action? quitForUpdate = null,
+        WinProvision.Orchestration.IEngineManagement? engines = null)
     {
+        _engines = engines;
         _selfUpdater = selfUpdater;
         _confirmUpdate = confirmUpdate ?? (_ => Task.FromResult(false));
         _quitForUpdate = quitForUpdate ?? (() => { });

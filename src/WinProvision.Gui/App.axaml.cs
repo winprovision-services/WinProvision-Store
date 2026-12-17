@@ -219,6 +219,7 @@ public partial class App : Application
                 selfUpdater: services.SelfUpdater,
                 confirmUpdate: message => MessageDialog.ShowAsync(settingsView, "Atualização disponível", message, "Instalar"),
                 quitForUpdate: () => desktop.Shutdown(),
+                engines: services.Engines,
                 preferencesReplaced: () =>
                 {
                     // Reapontar o arquivo descarta o cache em memória.

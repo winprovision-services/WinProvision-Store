@@ -25,6 +25,9 @@ public interface IEngineManagement
 
     Task<ManagerExecutableInfo> GetInfoAsync(string providerId, CancellationToken cancellationToken = default);
 
+    /// <summary>Se o provedor informa a data de lançamento dos pacotes; sem a capacidade, <see cref="ReleaseDateSupport.No"/>.</summary>
+    ReleaseDateSupport GetReleaseDateSupport(string providerId) => ReleaseDateSupport.No;
+
     Task<OperationResult> AddSourceAsync(string providerId, string name, string url, CancellationToken cancellationToken = default);
 
     Task<OperationResult> RemoveSourceAsync(string providerId, string name, CancellationToken cancellationToken = default);
@@ -85,6 +88,9 @@ public sealed class EngineManagement(
         _registry.Resolve(providerId).Value is IPackageManagerInfoProvider info
             ? info.GetManagerInfoAsync(cancellationToken)
             : Task.FromResult(new ManagerExecutableInfo(null, string.Empty));
+
+    public ReleaseDateSupport GetReleaseDateSupport(string providerId) =>
+        _registry.Resolve(providerId).Value is IPackageReleaseDateSupport support ? support.ReleaseDateSupport : ReleaseDateSupport.No;
 
     public Task<OperationResult> AddSourceAsync(string providerId, string name, string url, CancellationToken cancellationToken = default) =>
         _registry.Resolve(providerId).Value is IPackageSourceProvider sources

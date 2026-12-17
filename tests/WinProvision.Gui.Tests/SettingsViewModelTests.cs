@@ -129,6 +129,32 @@ public sealed class SettingsViewModelTests : IDisposable
     }
 
     [Fact]
+    public void ViewModel_ListaUmaLinhaPorGerenciador()
+    {
+        var engines = new ReleaseDateSupportTests.FakeEngines(new Dictionary<string, WinProvision.Contracts.Providers.ReleaseDateSupport>
+        {
+            ["winget"] = WinProvision.Contracts.Providers.ReleaseDateSupport.Partial,
+            ["choco"] = WinProvision.Contracts.Providers.ReleaseDateSupport.No,
+            ["pwsh"] = WinProvision.Contracts.Providers.ReleaseDateSupport.Yes,
+        });
+        var vm = new SettingsViewModel(_store, _cloud, _scheduler, CliPath, _ => Task.FromResult(true), engines: engines);
+
+        var rows = vm.ReleaseDateSupportRows;
+
+        Assert.Equal(3, rows.Count);
+        Assert.Equal(WinProvision.Contracts.Providers.ReleaseDateSupport.Partial, rows.Single(r => r.Name == WinProvision.Gui.Shared.Models.ProviderDisplayNames.For("winget")).Support);
+        Assert.Equal(WinProvision.Contracts.Providers.ReleaseDateSupport.No, rows.Single(r => r.Name == WinProvision.Gui.Shared.Models.ProviderDisplayNames.For("choco")).Support);
+    }
+
+    [Fact]
+    public void ViewModel_SemMotoresNaoTemLinhas()
+    {
+        var vm = new SettingsViewModel(_store, _cloud, _scheduler, CliPath, _ => Task.FromResult(true));
+
+        Assert.Empty(vm.ReleaseDateSupportRows);
+    }
+
+    [Fact]
     public async Task MinimumUpdateAgeIsLoadedAndSaved()
     {
         await _store.SaveAsync(new AppSettings { Packages = new PackageSettings { MinimumUpdateAge = "custom", MinimumUpdateAgeCustomDays = 10 } });
