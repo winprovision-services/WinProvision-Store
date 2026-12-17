@@ -41,12 +41,31 @@ public sealed class DiscoverPackagesService(MultiProviderOrchestrator orchestrat
                 continue;
 
             rows.AddRange(batch.Items.Select(ToRow));
-            yield return rows.ToList();
+            yield return WithoutDuplicatedStoreRows(rows);
         }
 
         if (rows.Count == 0 && failure is not null)
             throw new InvalidOperationException(
                 $"Falha na busca em '{failure.ProviderId}': {failure.Result.Message ?? failure.Result.ErrorCode.ToString()}");
+    }
+
+    /// <summary>
+    /// O mesmo app da Store aparece no provedor próprio (store.exe) e na fonte <c>msstore</c> do WinGet, com o mesmo ID.
+    /// O store.exe tem prioridade; a linha do WinGet só fica quando o store.exe não devolveu aquele ID (fallback).
+    /// </summary>
+    public static IReadOnlyList<PackageRow> WithoutDuplicatedStoreRows(IReadOnlyList<PackageRow> rows)
+    {
+        var storeIds = rows
+            .Where(row => row.Identity.ProviderId == ProviderIds.MicrosoftStore)
+            .Select(row => row.Identity.PackageId)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (storeIds.Count == 0)
+            return rows.ToList();
+
+        return rows.Where(row =>
+            row.Identity.ProviderId == ProviderIds.MicrosoftStore
+            || !string.Equals(row.Identity.Source, "msstore", StringComparison.OrdinalIgnoreCase)
+            || !storeIds.Contains(row.Identity.PackageId)).ToList();
     }
 
     /// <summary>A mesma busca, devolvendo só a lista final.</summary>
