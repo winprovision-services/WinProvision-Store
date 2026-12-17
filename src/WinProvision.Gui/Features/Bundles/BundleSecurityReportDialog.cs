@@ -1,5 +1,6 @@
 // Porte adaptado de UniGetUI.Avalonia.Views.DialogPages.BundleSecurityReportDialog — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-43).
+using WinProvision.Platform.Localization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -30,11 +31,11 @@ public static class BundleSecurityReportDialog
         });
         var titles = new StackPanel { Spacing = 6, MaxWidth = 440 };
         titles.Children.Add(Text(gated
-            ? "Esta coleção altera como os pacotes são instalados"
-            : "Alguns pacotes usam opções de instalação fora do padrão", 16, bold: true));
+            ? Localizer.T("This collection changes how packages are installed")
+            : Localizer.T("Some packages use non-standard installation options"), 16, bold: true));
         titles.Children.Add(Text(gated
-            ? "Revise os itens abaixo. Os pacotes só serão adicionados à coleção se você continuar."
-            : "Nada perigoso foi encontrado. Os itens estão listados para você saber o que a coleção pediu."));
+            ? Localizer.T("Review the items below. Packages will only be added to the collection if you continue.")
+            : Localizer.T("Nothing dangerous was found. The items are listed so you know what the collection asked for.")));
         header.Children.Add(titles);
 
         var findings = new StackPanel { Spacing = 14 };
@@ -45,8 +46,8 @@ public static class BundleSecurityReportDialog
             section.Children.Add(Text($"{package.Id}  ·  {package.Manager}", 12));
             foreach (var finding in package.Findings)
             {
-                var line = $"{(finding.HighRisk ? "Alto risco" : "Informação")}: {finding.Label}"
-                    + (finding.Removed ? " (removido)" : finding.KeptByPermission ? " (mantido por permissão)" : "")
+                var line = $"{(finding.HighRisk ? Localizer.T("High risk") : Localizer.T("Information"))}: {finding.Label}"
+                    + (finding.Removed ? " (" + Localizer.T("removed") + ")" : finding.KeptByPermission ? " (" + Localizer.T("kept by permission") + ")" : "")
                     + (finding.Value.Length == 0 ? "" : "\n" + finding.Value);
                 section.Children.Add(new Border
                 {
@@ -62,9 +63,9 @@ public static class BundleSecurityReportDialog
         }
 
         var body = new StackPanel { Spacing = 14, Children = { header, findings } };
-        var result = await ModalDialog.ShowAsync<bool?>(anchor, "Relatório de segurança da coleção", close =>
+        var result = await ModalDialog.ShowAsync<bool?>(anchor, Localizer.T("Collection security report"), close =>
         {
-            var accept = ModalDialog.Button(gated ? "Importar mesmo assim" : "OK", () => close(true), accent: true);
+            var accept = ModalDialog.Button(gated ? Localizer.T("Import anyway") : "OK", () => close(true), accent: true);
             var cancel = gated ? ModalDialog.Button("Cancelar", () => close(false)) : null;
             ModalDialog.FocusWhenShown(cancel ?? accept);
             return ModalDialog.Confirmation(body, accept, cancel);
