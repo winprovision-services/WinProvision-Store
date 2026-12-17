@@ -9,7 +9,7 @@
   <Grid RowDefinitions="Auto,*,Auto">
     <Grid Margin="0,12,16,8">
       <Button x:Name="BackButton" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0" Padding="4"
-              Background="Transparent" BorderThickness="0" IsVisible="False" AutomationProperties.Name="Voltar">
+              Background="Transparent" BorderThickness="0" AutomationProperties.Name="Voltar">
         <c:SvgIcon Width="24" Height="24" Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/chevron_left_16_regular.svg"/>
       </Button>
       <TextBlock x:Name="TitleText" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" Margin="40,0,0,0"/>

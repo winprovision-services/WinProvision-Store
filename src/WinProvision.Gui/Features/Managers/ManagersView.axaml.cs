@@ -31,9 +31,18 @@ public partial class ManagersView : UserControl
     public ManagersView()
     {
         InitializeComponent();
-        BackButton.Click += (_, _) => ShowHome();
+        BackButton.Click += (_, _) =>
+        {
+            if (_open is null)
+                BackRequested?.Invoke();
+            else
+                ShowHome();
+        };
         DataContextChanged += (_, _) => ShowHome();
     }
+
+    /// <summary>Voltar a partir da lista de gerenciadores.</summary>
+    public event Action? BackRequested;
 
     private ManagersViewModel? Model => DataContext as ManagersViewModel;
 
@@ -46,7 +55,6 @@ public partial class ManagersView : UserControl
         _open = null;
         _refreshOpen = null;
         TitleText.Text = "Preferências dos gerenciadores de pacotes";
-        BackButton.IsVisible = false;
         Body.Children.Clear();
 
         for (var i = 0; i < model.Managers.Count; i++)
@@ -103,7 +111,6 @@ public partial class ManagersView : UserControl
         var id = row.ProviderId;
         var name = row.DisplayName;
         TitleText.Text = $"Configurações do {name}";
-        BackButton.IsVisible = true;
         Body.Children.Clear();
 
         var extras = new StackPanel { IsEnabled = row.IsEnabled };

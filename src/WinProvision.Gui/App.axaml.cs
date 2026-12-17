@@ -221,6 +221,7 @@ public partial class App : Application
             settingsView.BackRequested += () => viewModel.NavigateBackCommand.Execute(null);
 
             var managersView = new ManagersView { DataContext = managersModel };
+            managersView.BackRequested += () => viewModel.NavigateBackCommand.Execute(null);
             managersModel.ManagersChanged += () =>
             {
                 updates.ViewModel.TriggerReload();
