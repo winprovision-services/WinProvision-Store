@@ -1,3 +1,4 @@
+using WinProvision.Platform.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -36,18 +37,18 @@ public sealed partial class LogsViewModel : ObservableObject
         _reader = reader ?? throw new ArgumentNullException(nameof(reader));
         _exporter = exporter ?? throw new ArgumentNullException(nameof(exporter));
         _doctorReport = doctorReport ?? (_ => Task.FromResult(
-            "Relatório do doctor indisponível na GUI. Execute 'winprovision doctor' na CLI para o detalhe completo."));
+            Localizer.T("The doctor report is unavailable in the GUI. Run 'winprovision doctor' in the CLI for the full details.")));
 
         Sources =
         [
-            new LogSourceChoice(null, "Todas as fontes"),
+            new LogSourceChoice(null, Localizer.T("All sources (logs)")),
             .. LogSources.Known.Select(source => new LogSourceChoice(source, Label(source))),
         ];
         Levels =
         [
-            new LogLevelChoice(null, "Todos os níveis"),
-            new LogLevelChoice(LogSeverity.Warning, "Aviso e acima"),
-            new LogLevelChoice(LogSeverity.Error, "Somente erros"),
+            new LogLevelChoice(null, Localizer.T("All levels")),
+            new LogLevelChoice(LogSeverity.Warning, Localizer.T("Warning and above")),
+            new LogLevelChoice(LogSeverity.Error, Localizer.T("Errors only")),
         ];
 
         SelectedSource = Sources[0];
@@ -61,9 +62,9 @@ public sealed partial class LogsViewModel : ObservableObject
     private static string Label(string source) => source switch
     {
         LogSources.App => "Aplicativo",
-        LogSources.Interactive => "Linha de comando",
+        LogSources.Interactive => Localizer.T("Command line"),
         LogSources.SetupComplete => "SetupComplete",
-        LogSources.FirstLogon => "Primeiro logon",
+        LogSources.FirstLogon => Localizer.T("First logon"),
         LogSources.Scheduler => "Agendador",
         LogSources.WinGet => "Gerenciador: WinGet",
         LogSources.MicrosoftStore => "Gerenciador: Microsoft Store",
@@ -94,7 +95,7 @@ public sealed partial class LogsViewModel : ObservableObject
     private string _exportPath;
 
     [ObservableProperty]
-    private string _statusMessage = "Carregue os logs para visualizar.";
+    private string _statusMessage = Localizer.T("Load the logs to view them.");
 
     [ObservableProperty]
     private bool _isBusy;
@@ -127,7 +128,7 @@ public sealed partial class LogsViewModel : ObservableObject
 
             if (!result.IsSuccess || result.Value is null)
             {
-                StatusMessage = result.Message ?? "Falha ao ler os logs.";
+                StatusMessage = result.Message ?? Localizer.T("Failed to read the logs.");
                 return;
             }
 
@@ -135,7 +136,7 @@ public sealed partial class LogsViewModel : ObservableObject
                 Entries.Add(entry);
 
             StatusMessage = Entries.Count == 0
-                ? "Nenhuma linha encontrada para o filtro atual."
+                ? Localizer.T("No line found for the current filter.")
                 : $"{Entries.Count} linha(s) carregada(s).";
         }
         finally
@@ -149,7 +150,7 @@ public sealed partial class LogsViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(ExportPath))
         {
-            StatusMessage = "Informe o caminho do pacote .zip.";
+            StatusMessage = Localizer.T("Enter the path of the .zip package.");
             return;
         }
 
@@ -158,8 +159,8 @@ public sealed partial class LogsViewModel : ObservableObject
         {
             var result = await _exporter.ExportAsync(ExportPath.Trim(), _doctorReport, cancellationToken);
             StatusMessage = result.IsSuccess && result.Value is not null
-                ? $"Pacote gerado em {result.Value.Path} ({result.Value.LogFiles} arquivo(s) de log, {result.Value.ToolFiles} item(ns) de Tools)."
-                : result.Message ?? "Falha ao gerar o pacote de diagnóstico.";
+                ? string.Format(Localizer.T("Package generated at {0} ({1} log file(s), {2} Tools item(s))."), result.Value.Path, result.Value.LogFiles, result.Value.ToolFiles)
+                : result.Message ?? Localizer.T("Failed to generate the diagnostic package.");
         }
         finally
         {
