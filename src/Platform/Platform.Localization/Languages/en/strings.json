@@ -3306,5 +3306,14 @@
   "Profile (JSON)": "Profile (JSON)",
   "Validate": "Validate",
   "Files; separated by semicolons": "Files; separated by semicolons",
-  "Relevance": "Relevance"
+  "Relevance": "Relevance",
+  "No packages found": "No packages found",
+  "No results match the criteria": "No results match the criteria",
+  "Search packages": "Search packages",
+  "Could not load packages": "Could not load packages",
+  "Last check: {0}": "Last check: {0}",
+  "(Last check: {0})": "(Last check: {0})",
+  "{0} packages were found, of which {1} match the applied filters.": "{0} packages were found, of which {1} match the applied filters.",
+  "({0} selected)": "({0} selected)",
+  "Origin": "Origin"
 }

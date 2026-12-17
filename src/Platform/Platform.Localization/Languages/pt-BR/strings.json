@@ -3306,5 +3306,14 @@
   "Profile (JSON)": "Perfil (JSON)",
   "Validate": "Validar",
   "Files; separated by semicolons": "Arquivos, separados por ';'",
-  "Relevance": "Relevância"
+  "Relevance": "Relevância",
+  "No packages found": "Nenhum pacote encontrado",
+  "No results match the criteria": "Nenhum resultado corresponde aos critérios",
+  "Search packages": "Pesquisar pacotes",
+  "Could not load packages": "Não foi possível carregar os pacotes",
+  "Last check: {0}": "Última verificação: {0}",
+  "(Last check: {0})": "(Última verificação: {0})",
+  "{0} packages were found, of which {1} match the applied filters.": "{0} pacotes foram encontrados, dos quais {1} correspondem aos filtros especificados.",
+  "({0} selected)": "({0} selecionado(s))",
+  "Origin": "Origem"
 }

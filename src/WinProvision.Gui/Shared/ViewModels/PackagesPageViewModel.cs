@@ -16,6 +16,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Gui.Shared.Controls;
 using WinProvision.Gui.Shared.Models;
+using WinProvision.Platform.Localization;
 
 namespace WinProvision.Gui.Shared.ViewModels;
 
@@ -78,11 +79,11 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
             FilteredPackages.SortBy(ObservablePackageCollection.Sorter.Relevance);
         }
         NoPackagesIconPath = data.NoPackages_IconPath is { } emptyIcon ? ResolveIcon(emptyIcon) : "";
-        NoPackagesText = Or(data.NoPackages_BackgroundText, "Nenhum pacote encontrado");
-        NoMatchesText = Or(data.NoMatches_BackgroundText, "Nenhum resultado corresponde aos critérios");
-        _noPackagesSubtitleBase = Or(data.NoPackages_SubtitleText_Base, "Nenhum pacote encontrado");
-        _stillLoadingSubtitle = Or(data.MainSubtitle_StillLoading, "Carregando pacotes");
-        SearchBoxPlaceholder = "Pesquisar pacotes";
+        NoPackagesText = Or(data.NoPackages_BackgroundText, Localizer.T("No packages found"));
+        NoMatchesText = Or(data.NoMatches_BackgroundText, Localizer.T("No results match the criteria"));
+        _noPackagesSubtitleBase = Or(data.NoPackages_SubtitleText_Base, Localizer.T("No packages found"));
+        _stillLoadingSubtitle = Or(data.MainSubtitle_StillLoading, Localizer.T("Loading packages"));
+        SearchBoxPlaceholder = Localizer.T("Search packages");
 
         AllPackagesChecked = data.PackagesAreCheckedByDefault;
         FilteredPackages.SelectionStateChanged += (_, _) =>
@@ -209,7 +210,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     public event Action? FilteredPackagesRebuilding;
     public event Action? FilteredPackagesRebuilt;
 
-    public string ParentPageLinkName => $"Voltar para {ParentPageTitle}";
+    public string ParentPageLinkName => string.Format(CultureInfo.CurrentCulture, Localizer.T("Back to {0}"), ParentPageTitle);
 
     public bool HasParentPage => ParentPageTitle.Length > 0;
 
@@ -402,7 +403,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
         {
             bool noQuery = string.IsNullOrWhiteSpace(query);
             BackgroundText = _loadFailed
-                ? "Não foi possível carregar os pacotes"
+                ? Localizer.T("Could not load packages")
                 : noQuery ? NoPackagesText : NoMatchesText;
             BackgroundTextVisible = !MegaQueryBoxEnabled || !noQuery || !MegaQueryVisible;
             LoadingImageVisible = false;
@@ -464,7 +465,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
             {
                 IsLoading = false;
                 _lastLoadTime = DateTime.Now;
-                ReloadButtonTooltip = $"Última verificação: {_lastLoadTime.ToString(CultureInfo.CurrentCulture)}";
+                ReloadButtonTooltip = string.Format(CultureInfo.CurrentCulture, Localizer.T("Last check: {0}"), _lastLoadTime.ToString(CultureInfo.CurrentCulture));
                 FilterPackages();
             }
         }
@@ -528,16 +529,16 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     // ─── Ordenação ────────────────────────────────────────────────────────────
     public string SortFieldName => SortFieldIndex switch
     {
-        1 => "ID",
-        2 => "Versão",
-        3 => "Nova versão",
-        4 => "Fonte",
-        5 => "Tamanho do download",
-        6 => "Data de lançamento",
-        7 => "Host do instalador",
-        8 => "Preço",
-        RelevanceSortIndex => "Relevância",
-        _ => "Nome",
+        1 => Localizer.T("ID"),
+        2 => Localizer.T("Version"),
+        3 => Localizer.T("New version"),
+        4 => Localizer.T("Source"),
+        5 => Localizer.T("Download size"),
+        6 => Localizer.T("Release date"),
+        7 => Localizer.T("Installer host"),
+        8 => Localizer.T("Price"),
+        RelevanceSortIndex => Localizer.T("Relevance"),
+        _ => Localizer.T("Name"),
     };
 
     public static ObservablePackageCollection.Sorter SorterForIndex(int index) => index switch
@@ -768,12 +769,12 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
             ? _stillLoadingSubtitle
             : total == 0
                 ? _noPackagesSubtitleBase
-                : $"{total} pacotes foram encontrados, dos quais {visible} correspondem aos filtros especificados. "
-                  + $"({selected} selecionado(s))";
+                : string.Format(CultureInfo.CurrentCulture, Localizer.T("{0} packages were found, of which {1} match the applied filters."), total, visible)
+                  + " " + string.Format(CultureInfo.CurrentCulture, Localizer.T("({0} selected)"), selected);
 
         SetSubtitle(text, total, visible, selected);
         SubtitleDetail = _showLastLoadTime && !IsLoading
-            ? $" (Última verificação: {_lastLoadTime.ToString("g", CultureInfo.CurrentCulture)})"
+            ? " " + string.Format(CultureInfo.CurrentCulture, Localizer.T("(Last check: {0})"), _lastLoadTime.ToString("g", CultureInfo.CurrentCulture))
             : "";
         SubtitleAccessibleText = text + SubtitleDetail;
     }
@@ -811,15 +812,15 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
 
     public void UpdateHeaderTexts()
     {
-        NameHeaderText = "Nome do Pacote";
-        IdHeaderText = "ID do Pacote";
-        VersionHeaderText = "Versão";
-        NewVersionHeaderText = "Nova versão";
-        SourceHeaderText = "Origem";
-        InstallerHostHeaderText = "Host do instalador";
-        DownloadSizeHeaderText = "Tamanho do download";
-        ReleaseDateHeaderText = "Data de lançamento";
-        PriceHeaderText = "Preço";
+        NameHeaderText = Localizer.T("Package name");
+        IdHeaderText = Localizer.T("Package ID");
+        VersionHeaderText = Localizer.T("Version");
+        NewVersionHeaderText = Localizer.T("New version");
+        SourceHeaderText = Localizer.T("Origin");
+        InstallerHostHeaderText = Localizer.T("Installer host");
+        DownloadSizeHeaderText = Localizer.T("Download size");
+        ReleaseDateHeaderText = Localizer.T("Release date");
+        PriceHeaderText = Localizer.T("Price");
     }
 
     partial void OnIsFilterPaneOpenChanged(bool value) => OnPropertyChanged(nameof(FilterPaneColumnWidth));
