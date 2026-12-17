@@ -256,6 +256,12 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
             return;
 
         OperationFinished?.Invoke();
+
+        // Sucesso sai da lista agora; a nova verificação roda em seguida só para confirmar o índice.
+        var succeeded = outcomes.Where(outcome => outcome.Result.IsSuccess).Select(outcome => outcome.Package).ToList();
+        if (succeeded.Count > 0)
+            _service.MarkUpdated(succeeded);
+        ViewModel.RemoveRows(succeeded);
         ViewModel.TriggerReload();
 
         var failed = outcomes.Where(outcome => !outcome.Result.IsSuccess).ToList();

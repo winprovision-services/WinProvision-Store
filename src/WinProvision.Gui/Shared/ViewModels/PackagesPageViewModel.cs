@@ -475,6 +475,23 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
 
     public void TriggerReload() => _ = ReloadAsync();
 
+    /// <summary>
+    /// Tira as linhas da lista na hora (como o UniGetUI faz após uma atualização bem-sucedida), sem esperar
+    /// a nova verificação do índice. Devolve quantas linhas saíram.
+    /// </summary>
+    public int RemoveRows(IEnumerable<PackageRow> rows)
+    {
+        var keys = rows.Select(row => row.RowKey).ToHashSet(StringComparer.Ordinal);
+        int removed = _wrappedPackages.RemoveAll(w => keys.Contains(w.Package.RowKey));
+        if (removed > 0)
+        {
+            RebuildSourceTree();
+            FilterPackages();
+        }
+
+        return removed;
+    }
+
     /// <summary>Recarrega ao abrir a página, caso ainda não exista nenhuma lista carregada.</summary>
     public void ReloadIfManagerBecameReady()
     {

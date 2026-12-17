@@ -17,6 +17,9 @@ public sealed class UpdatesPackagesService(
     private readonly HashSet<string> _pending = new(StringComparer.Ordinal);
     private IReadOnlyList<PackageRow> _lastLoaded = [];
 
+    // Versões já instaladas nesta sessão: o índice do provedor pode demorar a refletir e reofereceria a mesma.
+    private readonly Dictionary<string, string?> _justUpdated = new(StringComparer.Ordinal);
+
     /// <summary>Quantidade de atualizações visíveis (sem as ignoradas) a cada carregamento.</summary>
     public event Action<int>? CountChanged;
 
@@ -63,7 +66,8 @@ public sealed class UpdatesPackagesService(
         var rows = aggregated.Items
             .Select(item => WithIcon(PackageRow.FromInstalled(item)))
             .Where(row => !ignored.IsIgnored(row)
-                && !InstallOptionsStore.Load(row).SkipsUpdate(row.Version, row.NewVersion))
+                && !(_justUpdated.TryGetValue(row.RowKey, out var done) && done == row.NewVersion)
+                &&!InstallOptionsStore.Load(row).SkipsUpdate(row.Version, row.NewVersion))
             .ToList();
 
         // Com idade mínima (global ou do gerenciador), as datas precisam estar prontas antes de mostrar a lista.
@@ -83,6 +87,16 @@ public sealed class UpdatesPackagesService(
         CountChanged?.Invoke(rows.Count);
         Loaded?.Invoke(rows);
         return rows;
+    }
+
+    /// <summary>Tira as linhas já atualizadas de <see cref="LastLoaded"/> e do contador, sem esperar a nova verificação.</summary>
+    public void MarkUpdated(IReadOnlyCollection<PackageRow> updated)
+    {
+        var keys = updated.Select(row => row.RowKey).ToHashSet(StringComparer.Ordinal);
+        foreach (var row in updated)
+            _justUpdated[row.RowKey] = row.NewVersion;
+        _lastLoaded = _lastLoaded.Where(row => !keys.Contains(row.RowKey)).ToList();
+        CountChanged?.Invoke(_lastLoaded.Count);
     }
 
     /// <summary>
