@@ -154,11 +154,11 @@
                     </Button>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <ComboBox MinWidth="160" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}"
-                                  automation:AutomationProperties.Name="Filtrar por estado"/>
+                                  automation:AutomationProperties.Name="{t:Translate Filter by status (history)}"/>
                         <ComboBox MinWidth="160" ItemsSource="{Binding KindOptions}" SelectedItem="{Binding SelectedKind}"
-                                  automation:AutomationProperties.Name="Filtrar por tipo"/>
+                                  automation:AutomationProperties.Name="{t:Translate Filter by type}"/>
                         <ComboBox MinWidth="180" ItemsSource="{Binding ManagerOptions}" SelectedItem="{Binding SelectedManager}"
-                                  automation:AutomationProperties.Name="Filtrar por gerenciador"/>
+                                  automation:AutomationProperties.Name="{t:Translate Filter by manager}"/>
                     </StackPanel>
                 </Grid>
             </Grid>

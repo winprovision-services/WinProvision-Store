@@ -43,7 +43,7 @@ public sealed class HistoryRowViewModel(OperationHistoryEntry entry)
         OperationStatus.NeedsReboot => Localizer.T("Restart required (history)"),
         OperationStatus.Success or OperationStatus.PartialSuccess => Localizer.T("Successful"),
         OperationStatus.Cancelled => Localizer.T("Cancelled (history)"),
-        _ => "Falhou",
+        _ => Localizer.T("Failed"),
     };
 
     public StatusBadgeSeverity StatusSeverity => Entry.Status switch

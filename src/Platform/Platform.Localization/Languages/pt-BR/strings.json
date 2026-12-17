@@ -3991,5 +3991,6 @@
   "{0} line(s) loaded.": "{0} linha(s) carregada(s).",
   "{0} of {1} manager(s) ready.": "{0} de {1} gerenciador(es) pronto(s).",
   "Search pages and tools": "Pesquisar páginas e ferramentas",
-  "Release notes (more)": "Notas de versão"
+  "Release notes (more)": "Notas de versão",
+  "Filter by status (history)": "Filtrar por estado"
 }

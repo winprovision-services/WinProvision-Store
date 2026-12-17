@@ -3991,5 +3991,6 @@
   "{0} line(s) loaded.": "{0} line(s) loaded.",
   "{0} of {1} manager(s) ready.": "{0} of {1} manager(s) ready.",
   "Search pages and tools": "Search pages and tools",
-  "Release notes (more)": "Release notes (more)"
+  "Release notes (more)": "Release notes (more)",
+  "Filter by status (history)": "Filter by status (history)"
 }
