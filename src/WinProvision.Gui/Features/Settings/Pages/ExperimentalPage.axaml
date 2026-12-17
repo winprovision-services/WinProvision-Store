@@ -14,7 +14,7 @@
     <s:ToggleCard Text="Desativar o limite de 1 minuto para operações de pacotes" Description="Vale para buscas, instalados e atualizações; cada gerenciador passa a esperar sem prazo." IsChecked="{Binding DisableListingTimeout}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:TextCard Text="Endereço personalizado do banco de ícones e capturas de tela"  Unavailable="True"/>
+    <s:TextCard Text="Endereço personalizado do banco de ícones e capturas de tela" Placeholder="Deixe vazio para o padrão (https://...)" Value="{Binding IconDatabaseUrlText}"/>
   </s:SettingsSection>
   <s:SettingsSection>
     <s:ToggleCard Text="Otimizar o uso de CPU em segundo plano" Description="Com a janela minimizada e nada em andamento, o app roda em modo de eficiência (EcoQoS)." IsChecked="{Binding OptimizeBackgroundCpu}"/>

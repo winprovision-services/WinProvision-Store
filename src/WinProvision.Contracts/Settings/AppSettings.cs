@@ -134,6 +134,9 @@ public sealed record InterfaceSettings
 
     /// <summary>A instalação em lote de uma coleção também reinstala os pacotes já instalados (BLOCO-131, experimental).</summary>
     public bool InstallInstalledInBundles { get; set; }
+
+    /// <summary>URL HTTPS de uma base própria de ícones e capturas de tela; nulo não usa base remota (BLOCO-132, experimental).</summary>
+    public string? IconDatabaseUrl { get; set; }
 }
 
 /// <summary>Extensões opcionais. Todas desligadas por padrão, como no UniGetUI; ligada, aparece no menu "Mais".</summary>

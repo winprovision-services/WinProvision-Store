@@ -10,8 +10,14 @@ public sealed record PackageMedia(string? IconUrl, IReadOnlyList<string> Screens
 
 public static class PackageMediaDatabase
 {
-    /// <summary>Endereço da base própria do WinProvision; enquanto for nulo, não há ícones nem capturas remotos.</summary>
-    private static readonly Uri? DatabaseUrl = null;
+    /// <summary>
+    /// Endereço da base de ícones e capturas. Sem base própria do WinProvision, fica nulo (nada remoto) até o usuário
+    /// informar uma URL HTTPS nas configurações experimentais (BLOCO-132).
+    /// </summary>
+    private static volatile Uri? _databaseUrl;
+
+    /// <summary>URL em uso quando <see cref="_entries"/> foi carregado; muda de valor, recarrega.</summary>
+    private static Uri? _loadedFor;
 
     private const int MaxImageBytes = 8 * 1024 * 1024;
 
@@ -23,6 +29,28 @@ public static class PackageMediaDatabase
     private static string CacheFile => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "WinProvision", "Cache", "package-media.json");
+
+    /// <summary>
+    /// Define a base personalizada. Vazio volta ao padrão (sem base remota). Só aceita HTTPS absoluto; qualquer outra
+    /// coisa é recusada e a configuração anterior continua valendo.
+    /// </summary>
+    public static bool TryConfigure(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            _databaseUrl = null;
+            return true;
+        }
+
+        if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+            return false;
+
+        _databaseUrl = uri;
+        return true;
+    }
+
+    /// <summary>URL personalizada em uso; nulo quando não há.</summary>
+    public static Uri? ConfiguredUrl => _databaseUrl;
 
     /// <summary>Procura o pacote pelos mesmos ids que o UniGetUI usa. Sem rede nem cache, não devolve URLs.</summary>
     public static async Task<PackageMedia> FindAsync(string providerId, string packageId, string? source, CancellationToken cancellationToken = default)
@@ -138,14 +166,20 @@ public static class PackageMediaDatabase
         await Gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (_entries is not null)
+            if (_databaseUrl is not { } databaseUrl)
+            {
+                _entries = null;
+                _loadedFor = null;
+                return [];
+            }
+
+            if (_entries is not null && _loadedFor == databaseUrl)
                 return _entries;
 
-            if (DatabaseUrl is not { } databaseUrl)
-                return [];
-
-            var file = CacheFile;
-            if (!File.Exists(file) || DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > RefreshInterval)
+            // Base trocada ou primeira carga. Cada URL tem o próprio arquivo de cache, e uma base nova baixa de imediato.
+            var changed = _loadedFor != databaseUrl;
+            var file = CacheFileFor(databaseUrl);
+            if (changed || !File.Exists(file) || DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > RefreshInterval)
             {
                 try
                 {
@@ -164,6 +198,7 @@ public static class PackageMediaDatabase
                 return [];
 
             _entries = Parse(await File.ReadAllBytesAsync(file, cancellationToken).ConfigureAwait(false));
+            _loadedFor = databaseUrl;
             return _entries;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or InvalidOperationException)
@@ -174,6 +209,12 @@ public static class PackageMediaDatabase
         {
             Gate.Release();
         }
+    }
+
+    private static string CacheFileFor(Uri url)
+    {
+        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(url.AbsoluteUri)))[..16];
+        return Path.Combine(Path.GetDirectoryName(CacheFile)!, $"package-media-{hash}.json");
     }
 
     private static HttpClient CreateClient()

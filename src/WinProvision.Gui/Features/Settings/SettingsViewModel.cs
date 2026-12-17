@@ -158,7 +158,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(WindowsUpdateEnabled), nameof(DriversEnabled), nameof(AgentSkillsEnabled), nameof(GitRepositoriesEnabled), nameof(ProvisioningEnabled), nameof(LanExtensionEnabled), nameof(OfficeExtensionEnabled),
         nameof(SelectedTheme), nameof(UseSystemFont), nameof(SelectedNavMode),
         nameof(ShowIcons), nameof(ShowIllustrations), nameof(SelectUpdatesByDefault), nameof(SelectedStartup), nameof(AutoSoftwareRendering),
-        nameof(KeepRunningInBackground), nameof(ShowTrayIcon), nameof(ShowVersionInTitleBar), nameof(DisableListingTimeout), nameof(OptimizeBackgroundCpu), nameof(InstallInstalledInBundles),
+        nameof(KeepRunningInBackground), nameof(ShowTrayIcon), nameof(ShowVersionInTitleBar), nameof(DisableListingTimeout), nameof(OptimizeBackgroundCpu), nameof(InstallInstalledInBundles), nameof(IconDatabaseUrlText),
     ];
 
     /// <param name="settings">Preferências gerais (validadas na gravação).</param>
@@ -308,6 +308,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private bool _installInstalledInBundles;
 
     [ObservableProperty]
+    private string _iconDatabaseUrlText = string.Empty;
+
+    [ObservableProperty]
     private bool _selectUpdatesByDefault = true;
 
     [ObservableProperty]
@@ -366,6 +369,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         DisableListingTimeout = DisableListingTimeout,
         OptimizeBackgroundCpu = OptimizeBackgroundCpu,
         InstallInstalledInBundles = InstallInstalledInBundles,
+        IconDatabaseUrl = HttpsUrlOrNull(IconDatabaseUrlText),
     };
 
     // ── Opções das listas suspensas ───────────────────────────────────────
@@ -464,7 +468,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (_autoSave && e.PropertyName is nameof(SelectedTheme) or nameof(UseSystemFont) or nameof(SelectedNavMode)
             or nameof(KeepRunningInBackground) or nameof(ShowTrayIcon)
             or nameof(ShowIcons) or nameof(ShowIllustrations) or nameof(SelectUpdatesByDefault) or nameof(ShowVersionInTitleBar)
-            or nameof(DisableListingTimeout) or nameof(OptimizeBackgroundCpu) or nameof(InstallInstalledInBundles))
+            or nameof(DisableListingTimeout) or nameof(OptimizeBackgroundCpu) or nameof(InstallInstalledInBundles) or nameof(IconDatabaseUrlText))
             InterfaceChanged?.Invoke(CurrentInterface);
         if (_autoSave && e.PropertyName is { } name && PersistedProperties.Contains(name))
             PendingSave = SaveCoreAsync(CancellationToken.None);
@@ -844,6 +848,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         DisableListingTimeout = settings.Interface.DisableListingTimeout;
         OptimizeBackgroundCpu = settings.Interface.OptimizeBackgroundCpu;
         InstallInstalledInBundles = settings.Interface.InstallInstalledInBundles;
+        IconDatabaseUrlText = settings.Interface.IconDatabaseUrl ?? string.Empty;
         _autoSave = autoSave;
         InterfaceChanged?.Invoke(CurrentInterface);
     }
@@ -1012,6 +1017,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                     DisableListingTimeout = DisableListingTimeout,
                     OptimizeBackgroundCpu = OptimizeBackgroundCpu,
                     InstallInstalledInBundles = InstallInstalledInBundles,
+                    IconDatabaseUrl = HttpsUrlOrNull(IconDatabaseUrlText),
                 },
                 KeepSuccessfulOperations = !ClearSuccessfulOperations,
                 AskDeleteDesktopShortcuts = AskDesktopShortcuts,
@@ -1384,6 +1390,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Divide por vírgula, remove espaços e vazios. Identificadores com espaço interno são recusados pela validação.</summary>
     private static string[] ParseList(string raw) =>
         raw.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>Só HTTPS absoluto vale; texto em edição ou inválido não é gravado nem aplicado.</summary>
+    private static string? HttpsUrlOrNull(string raw) =>
+        Uri.TryCreate(raw.Trim(), UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps ? raw.Trim() : null;
 
     private static string? NullIfBlank(string raw) => string.IsNullOrWhiteSpace(raw) ? null : raw.Trim();
 }

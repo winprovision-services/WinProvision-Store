@@ -250,6 +250,7 @@ public partial class App : Application
                 InterfaceAppearance.Apply(this, interfaceSettings);
                 viewModel.NavMenuMode = interfaceSettings.NavMenuMode;
                 viewModel.SetTitleBarVersionVisible(interfaceSettings.ShowVersionInTitleBar);
+                WinProvision.Platform.Icons.PackageMediaDatabase.TryConfigure(interfaceSettings.IconDatabaseUrl);
             };
             viewModel.NavigationLayoutChanged += async layout =>
             {
