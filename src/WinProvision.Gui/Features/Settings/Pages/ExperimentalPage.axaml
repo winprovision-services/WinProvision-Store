@@ -1,0 +1,28 @@
+<!-- Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-44). -->
+<s:SettingsLayout xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Settings"
+             xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             x:Class="WinProvision.Gui.Features.Settings.Pages.ExperimentalPage"
+             x:DataType="vm:SettingsViewModel"
+                  Title="Configurações experimentais">
+  <s:SettingsSection>
+    <s:ToggleCard Text="Mostrar o número da versão na barra de título" IsChecked="{Binding ShowVersionInTitleBar}"/>
+  </s:SettingsSection>
+  <s:SettingsSection>
+    <s:ToggleCard Text="Ativar a API em segundo plano (widgets e compartilhamento)" Unavailable="True"/>
+    <s:ToggleCard Text="Desativar o limite de 1 minuto para operações de pacotes" Description="Vale para buscas, instalados e atualizações; cada gerenciador passa a esperar sem prazo." IsChecked="{Binding DisableListingTimeout}"/>
+  </s:SettingsSection>
+  <s:SettingsSection>
+    <s:TextCard Text="Endereço personalizado do banco de ícones e capturas de tela" Placeholder="Deixe vazio para o padrão (https://...)" Value="{Binding IconDatabaseUrlText}"/>
+  </s:SettingsSection>
+  <s:SettingsSection>
+    <s:ToggleCard Text="Otimizar o uso de CPU em segundo plano" Description="Com a janela minimizada e nada em andamento, o app roda em modo de eficiência (EcoQoS)." IsChecked="{Binding OptimizeBackgroundCpu}"/>
+  </s:SettingsSection>
+  <s:SettingsSection>
+    <s:ToggleCard Text="Verificar a integridade ao iniciar" Description="Confere as ferramentas da pasta Tools (hash SHA-256) quando o app abre." IsChecked="{Binding CheckIntegrityAtStartup}"/>
+  </s:SettingsSection>
+  <s:SettingsSection>
+    <s:ToggleCard Text="Ao instalar uma coleção em lote, instalar também os pacotes já instalados" IsChecked="{Binding InstallInstalledInBundles}"/>
+  </s:SettingsSection>
+</s:SettingsLayout>

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>WinProvision.Extensions.WindowsUpdate</AssemblyName>
+    <RootNamespace>WinProvision.Extensions.WindowsUpdate</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\WinProvision.Contracts\WinProvision.Contracts.csproj" />
+    <ProjectReference Include="..\..\WinProvision.Core\WinProvision.Core.csproj" />
+  </ItemGroup>
+</Project>

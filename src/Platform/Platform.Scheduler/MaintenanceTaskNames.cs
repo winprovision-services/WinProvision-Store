@@ -16,6 +16,7 @@ public static class MaintenanceTaskNames
         MaintenanceTaskKind.SelfUpdate,
         MaintenanceTaskKind.CloudBackup,
         MaintenanceTaskKind.CleanupCache,
+        MaintenanceTaskKind.LocalBackup,
     ];
 
     public static string Name(MaintenanceTaskKind kind) => kind switch
@@ -25,6 +26,7 @@ public static class MaintenanceTaskNames
         MaintenanceTaskKind.SelfUpdate => "SelfUpdate",
         MaintenanceTaskKind.CloudBackup => "CloudBackup",
         MaintenanceTaskKind.CleanupCache => "CleanupCache",
+        MaintenanceTaskKind.LocalBackup => "LocalBackup",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "tarefa de manutenção desconhecida."),
     };
 
@@ -47,7 +49,7 @@ public static class MaintenanceTaskNames
 
     /// <summary>Tarefas que baixam ou instalam pacotes e, por isso, são adiadas com a máquina na bateria.</summary>
     public static bool IsHeavy(MaintenanceTaskKind kind) =>
-        kind is MaintenanceTaskKind.AutoUpdatePackages or MaintenanceTaskKind.SelfUpdate or MaintenanceTaskKind.CloudBackup;
+        kind is MaintenanceTaskKind.SelfUpdate or MaintenanceTaskKind.CloudBackup;
 
     /// <summary>Intervalo padrão, em horas, antes de o usuário ajustá-lo com <c>--interval</c>.</summary>
     public static int DefaultIntervalHours(MaintenanceTaskKind kind) => kind switch

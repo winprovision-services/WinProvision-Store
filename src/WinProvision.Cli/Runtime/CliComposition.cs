@@ -1,3 +1,5 @@
+using WinProvision.Contracts.Diagnostics;
+using WinProvision.Core.Diagnostics;
 using WinProvision.Core.Download;
 using WinProvision.Contracts.Scheduling;
 using WinProvision.Contracts.Settings;
@@ -16,6 +18,7 @@ using WinProvision.Engine.Base.NuGet;
 using WinProvision.Orchestration;
 using WinProvision.Platform.LanDistribution;
 using WinProvision.Platform.Logs;
+using WinProvision.Platform.InstallOptions;
 using WinProvision.Platform.Settings;
 using WinProvision.Providers.Chocolatey.Bootstrap;
 using WinProvision.Providers.Chocolatey.Catalog;
@@ -33,6 +36,18 @@ using WinProvision.Providers.Provisioning.AppxCleanup;
 using WinProvision.Providers.Provisioning.Office;
 using WinProvision.Providers.Provisioning.Orchestrator;
 using WinProvision.Providers.Provisioning.SystemTweaks;
+using WinProvision.Providers.PowerShell.Interop;
+using WinProvision.Providers.PowerShell.Bootstrap;
+using WinProvision.Providers.PowerShell.Catalog;
+using WinProvision.Providers.PowerShell.Inventory;
+using WinProvision.Providers.PowerShell.Installer;
+using WinProvision.Providers.PowerShell.Orchestrator;
+using WinProvision.Providers.PowerShell7.Interop;
+using WinProvision.Providers.PowerShell7.Bootstrap;
+using WinProvision.Providers.PowerShell7.Catalog;
+using WinProvision.Providers.PowerShell7.Inventory;
+using WinProvision.Providers.PowerShell7.Installer;
+using WinProvision.Providers.PowerShell7.Orchestrator;
 using WinProvision.Providers.WinGet.Bootstrap;
 using WinProvision.Providers.WinGet.Catalog;
 using WinProvision.Providers.WinGet.Installer;
@@ -54,13 +69,21 @@ public static class CliComposition
         ArgumentException.ThrowIfNullOrWhiteSpace(appDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(executablePath);
 
-        var processRunner = new ProcessRunner();
         var toolsRoot = Path.Combine(appDirectory, "Tools");
-        var tools = new ToolRegistry(toolsRoot);
+        var tools = new ToolRegistry(toolsRoot, pins: ToolPins.Official);
 
         var userData = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision");
         var settings = new JsonSettingsStore(Path.Combine(userData, "settings.json"));
+        var logDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "WinProvision", "Logs");
+        // Task.Run evita travar a thread da interface na leitura síncrona. Arquivo ilegível usa os padrões.
+        var logPreferences = Task.Run(() => settings.LoadAsync()).GetAwaiter().GetResult().Value?.Logs ?? new LogSettings();
+        LogSanitizer.HiddenUserName = logPreferences.RedactUsername ? Environment.UserName : null;
+        var logHub = new LogHub(logDirectory, logPreferences.MaxMegabytes * 1024L * 1024, logPreferences.BackupCount);
+        var environment = new ExecutionEnvironment();
+        var elevationModule = ElevationModule.Create(environment, tools, settings, () => Environment.UserInteractive);
+        var processRunner = elevationModule.ProcessRunner;
 
         // LAN (BLOCO-27): cache de instaladores consultado pelo download só quando lan.enabled está ligado.
         var lanIdentity = LanNodeIdentity.Create(Environment.MachineName, "WinProvision");
@@ -69,13 +92,15 @@ public static class CliComposition
         var lan = new LanDistributionService(lanIdentity, lanRegistry, lanClient, Path.Combine(userData, "lan"));
         var lanCache = new LanPeerCache(settings, lanRegistry, lanClient, ct => lan.DiscoverAsync(ct));
 
-        var downloads = new DownloadService(tools, processRunner, lanCache: lanCache);
-        var environment = new ExecutionEnvironment();
+        var downloads = logHub.Downloads(new DownloadService(tools, processRunner, lanCache: lanCache));
         var registryService = new WindowsRegistryService();
+
+        var managerPaths = new SettingsManagerPathResolver(settings);
 
         // WinGet
         var winGetFiles = new SystemWinGetFileProbe();
-        var winGetClient = new WinGetClient(processRunner, tools, winGetFiles);
+        var winGetClient = new WinGetClient(logHub.Manager(LogSources.WinGet, processRunner), tools, winGetFiles);
+        var elevation = elevationModule.Elevation;
         var winGet = new Lazy<WinGetOrchestrator>(() => new WinGetOrchestrator(
             winGetClient,
             new WinGetBootstrap(
@@ -90,12 +115,12 @@ public static class CliComposition
                     WinGetReleasePins.CurrentArchitecture)),
             new WinGetCatalog(winGetClient),
             new WinGetInventory(winGetClient, new ArpRegistryReader()),
-            new WinGetInstaller(winGetClient),
-            environment));
+            new WinGetInstaller(winGetClient, elevation: elevation),
+            environment) { CustomExecutable = ct => managerPaths.GetCustomPathAsync("winget", ct), DownloadPolicy = new SettingsInstallerDownloadPolicy(settings) });
 
         // Microsoft Store
         var storeFiles = new SystemStoreFileProbe();
-        var storeClient = new StoreClient(processRunner, storeFiles);
+        var storeClient = new StoreClient(logHub.Manager(LogSources.MicrosoftStore, processRunner), storeFiles);
         var storeIdentities = new StoreIdentityMap();
         var appxIndex = new InstalledAppxIndex(new RegistryAppxPackageSource());
         var store = new Lazy<StoreOrchestrator>(() => new StoreOrchestrator(
@@ -110,31 +135,64 @@ public static class CliComposition
 
         // Chocolatey
         var chocoFiles = new SystemChocolateyFileProbe();
-        var chocoClient = new ChocolateyClient(processRunner, chocoFiles);
-        var elevation = new GsudoElevationService(environment, tools, () => Environment.UserInteractive);
+        var chocoClient = new ChocolateyClient(logHub.Manager(LogSources.Chocolatey, processRunner), chocoFiles)
+        {
+            CustomExecutable = () => managerPaths.GetCustomPath("choco"),
+        };
         var chocolatey = new Lazy<ChocolateyOrchestrator>(() => new ChocolateyOrchestrator(
-            new ChocolateyBootstrap(chocoClient, chocoFiles, environment, downloads),
+            new ChocolateyBootstrap(chocoClient, chocoFiles, environment, downloads, ChocolateyPackageSource.Official),
             new ChocolateyCatalog(chocoClient, new NuGetLiteClient(new HttpClient())),
             new ChocolateyInventory(chocoClient),
             new ChocolateyInstaller(chocoClient, elevation)));
+
+        // PowerShell 5.x e 7.x
+        var galleryHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+        var gallery = new NuGetLiteClient(galleryHttp);
+        var winPsHost = new WindowsPowerShellHost(logHub.Manager(LogSources.WindowsPowerShell, processRunner))
+        {
+            CustomExecutable = () => managerPaths.GetCustomPath("winps"),
+        };
+        var windowsPowerShell = new Lazy<WindowsPowerShellOrchestrator>(() => new WindowsPowerShellOrchestrator(
+            new WindowsPowerShellBootstrap(winPsHost, environment, galleryHttp),
+            winPsHost,
+            new WindowsPowerShellCatalog(winPsHost, gallery),
+            new WindowsPowerShellInventory(winPsHost, gallery),
+            new WindowsPowerShellInstaller(winPsHost, elevation)));
+        var pwshHost = new PowerShell7Host(logHub.Manager(LogSources.PowerShell7, processRunner))
+        {
+            CustomExecutable = () => managerPaths.GetCustomPath("pwsh"),
+        };
+        var powerShell7 = new Lazy<PowerShell7Orchestrator>(() => new PowerShell7Orchestrator(
+            new PowerShell7Bootstrap(pwshHost, environment, downloads, PowerShell7Package.Official),
+            pwshHost,
+            new PowerShell7Catalog(pwshHost, gallery),
+            new PowerShell7Inventory(pwshHost, gallery),
+            new PowerShell7Installer(pwshHost, elevation)));
 
         var registry = new ProviderRegistry();
         registry.Register(ProviderIds.WinGet, () => winGet.Value);
         registry.Register(ProviderIds.MicrosoftStore, () => store.Value);
         registry.Register(ProviderIds.Chocolatey, () => chocolatey.Value);
+        registry.Register(ProviderIds.WindowsPowerShell, () => windowsPowerShell.Value);
+        registry.Register(ProviderIds.PowerShell7, () => powerShell7.Value);
 
         var packages = new MultiProviderOrchestrator(registry);
-        var engines = new ProviderEngines(registry, winGet, store, chocolatey);
+        // Opções de instalação: salvas por pacote, aplicadas a toda operação (interface, CLI e tarefas agendadas).
+        packages.InstallOptions = new InstallOptionsPipeline(
+            new JsonInstallOptionsStore(
+                () => Path.Combine(userData, "install-options.json"),
+                () => Path.Combine(userData, "managers.json")),
+            processRunner,
+            async token => (await settings.LoadAsync(token).ConfigureAwait(false)).Value?.InstallOptions ?? new InstallOptionsSettings());
+
+        var engines = new ProviderEngines(registry, winGet, store, chocolatey, windowsPowerShell, powerShell7);
         var provisioning = new ProvisioningOrchestrator(
             new SystemTweakEngine(registryService),
             new AppxCleanupService(processRunner),
-            new OfficeInstaller(downloads, processRunner),
+            new OfficeInstaller(downloads, processRunner, elevation: elevationModule.Elevation),
             registryService,
             paths: null,
             packages: new ProfilePackageApplier(packages));
-
-        var logDirectory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "WinProvision", "Logs");
 
         var logs = new LogReaderService(logDirectory);
         var diagnostics = new DiagnosticsBundleExporter(logDirectory, toolsRoot);
@@ -146,46 +204,57 @@ public static class CliComposition
             new UserNotificationStateProbe(),
             new ShellNotificationSink(TimeSpan.FromSeconds(8)));
         var releaseHttp = new HttpClient();
-        var releaseApi = ResolveSetting("WINPROVISION_RELEASE_API", settings, s => s.AutoUpdate.ReleaseApiUrl);
+        var releaseApi = ResolveSetting("WINPROVISION_RELEASE_API", settings, s => s.AutoUpdate.ReleaseApiUrl)
+            ?? GitHubReleaseFeed.DefaultUrl;
         IReleaseFeed releaseFeed = Uri.TryCreate(releaseApi, UriKind.Absolute, out var releaseUri) && releaseUri.Scheme == Uri.UriSchemeHttps
-            ? new GitHubReleaseFeed(releaseHttp, releaseUri)
+            ? new GitHubReleaseFeed(releaseHttp, releaseUri,
+                async ct => (await settings.LoadAsync(ct)).Value?.AutoUpdate.IncludePrerelease == true)
             : new UnconfiguredReleaseFeed();
 
+        // Mesmas regras de ignorar/pular/pausar gravadas pela tela de Atualizações da GUI.
+        var ignoredUpdates = new IgnoredUpdatesStore(Path.Combine(userData, "ignored-updates.json"));
         var packageUpdater = new PackageAutoUpdater(
             packages,
             settings,
             new AutoUpdateHistoryStore(Path.Combine(userData, "autoupdate-history.json")),
             notifications,
-            WindowsInstallerLock.WaitBeforeRetryAsync);
+            WindowsInstallerLock.WaitBeforeRetryAsync,
+            isIgnoredByUser: item => ignoredUpdates.IsIgnored(
+                IgnoredUpdatesStore.KeyFor(item.Identity.ProviderId, item.Identity.Source, item.Identity.PackageId),
+                item.AvailableVersion ?? ""),
+            installOptions: item => new JsonInstallOptionsStore(
+                () => Path.Combine(userData, "install-options.json"), () => Path.Combine(userData, "managers.json"))
+                .Load(item.Identity.ProviderId, item.Identity.PackageId),
+            isBlocked: preferences =>
+            {
+                var power = new SystemPowerStatusProbe();
+                return preferences.IsBlocked(power.Query() is { IsSuccess: true, Value: PowerSource.Battery },
+                    power.IsBatterySaverOn(), SystemPowerStatusProbe.IsNetworkMetered());
+            });
         var selfUpdater = new AppSelfUpdater(
             releaseFeed,
             new ReleaseCacheStore(Path.Combine(userData, "update-cache.json")),
             downloads,
             new IdleSelfUpdateGate(new SystemUpdateActivityProbe()),
-            new CmdSelfUpdateSwapper(),
+            new MsiSelfUpdateInstaller(elevationModule.Elevation),
             settings,
             typeof(CliComposition).Assembly.GetName().Version ?? new Version(0, 0, 0),
-            executablePath,
             Path.Combine(userData, "update"),
             notifications);
 
-        // Backup em nuvem/local (BLOCO-25). Token no DPAPI; o Gist é privado; client_id do OAuth vem do ambiente ou de settings.
+        // Backup em nuvem/local (BLOCO-25). Token no DPAPI; o Gist é privado; credenciais do OAuth embutidas no build vem do ambiente ou de settings.
         var backupHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
         var secrets = new DpapiSecureSettingsStore(Path.Combine(userData, "secure.dat"), new DpapiDataProtector());
-        var backupLocations = new CloudBackupLocations(
-            SnapshotDirectory: Path.Combine(userData, "backups", "snapshots"),
-            ProfilesDirectory: Path.Combine(userData, "profiles"),
-            RestoreDirectory: Path.Combine(userData, "restore"),
-            DefaultLocalBackupPath: Path.Combine(userData, "backups", "winprovision-backup.json"));
+        // Proxy personalizado (BLOCO-135): vale para todo HttpClient e para os processos filhos antes da primeira requisição.
+        Task.Run(() => WinProvision.Core.Network.ProxyRuntime.ApplyAsync(settings, secrets)).GetAwaiter().GetResult();
+        var gitHub = GitHubApiClient.ForGitHub(backupHttp);
         var cloudBackup = new CloudBackupService(
             settings,
             secrets,
             new CliPackageBackupSource(packages),
-            new GitHubGistClient(backupHttp, new Uri("https://api.github.com/")),
-            new GitHubDeviceAuthClient(backupHttp, ResolveSetting("WINPROVISION_GITHUB_CLIENT_ID", settings, s => s.CloudBackup.GitHubClientId) ?? string.Empty, new Uri("https://github.com/")),
-            new LocalBackupManager(backupLocations.SnapshotDirectory),
-            backupLocations,
-            typeof(CliComposition).Assembly.GetName().Version?.ToString() ?? "0.0.0");
+            gitHub,
+            new GitHubOAuthLogin(gitHub, GitHubOAuthCredentials.FromBuildOrEnvironment()),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "WinProvision"));
         var cloudBackupRunner = new CloudBackupRunner(cloudBackup);
 
         var scheduler = new SchedulerService(
@@ -193,7 +262,14 @@ public static class CliComposition
             new WindowsTaskRegistrar(processRunner),
             new BackgroundEfficiencyGuard(new ProcessEfficiencyController(), new SystemPowerStatusProbe()),
             clock: null,
-            runners: new IMaintenanceTaskRunner[] { packageUpdater, selfUpdater, cloudBackupRunner });
+            runners: new IMaintenanceTaskRunner[]
+            {
+                packageUpdater, selfUpdater, cloudBackupRunner,
+                new LocalBackupRunner(cloudBackup),
+                new UpdateCheckRunner(packages, notifications),
+                // Instaladores baixados para auto-update e cache LAN com mais de 7 dias.
+                new CacheCleanupRunner([Path.Combine(userData, "update"), Path.Combine(userData, "lan")], TimeSpan.FromDays(7)),
+            });
 
         return new CliServices(
             registry,

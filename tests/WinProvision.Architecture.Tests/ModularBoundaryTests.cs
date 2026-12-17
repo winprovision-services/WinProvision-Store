@@ -154,6 +154,31 @@ public sealed class ModularBoundaryTests
     }
 
     /// <summary>
+    /// BLOCO-31: <c>WinProvision.Gui</c> consome o motor apenas pela camada de orquestração. Nunca referencia
+    /// provedores diretamente (<c>Providers/*</c>) nem a CLI, e não depende de pacotes do UniGetUI.
+    /// </summary>
+    [Fact]
+    public void GuiMustOnlyReachEngineThroughOrchestration()
+    {
+        var guiCsproj = Path.Combine(SrcRoot, "WinProvision.Gui", "WinProvision.Gui.csproj");
+        if (!File.Exists(guiCsproj))
+            return;
+
+        var refs = GetProjectReferences(guiCsproj);
+        Assert.All(refs, r =>
+        {
+            Assert.DoesNotContain("Providers", r, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("WinProvision.Cli", r, StringComparison.OrdinalIgnoreCase);
+        });
+        Assert.Contains(refs, r => Path.GetFileNameWithoutExtension(r) == "WinProvision.Orchestration");
+
+        var doc = XDocument.Load(guiCsproj);
+        Assert.DoesNotContain(
+            doc.Descendants("PackageReference").Select(e => e.Attribute("Include")?.Value ?? string.Empty),
+            p => p.StartsWith("UniGetUI", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
     /// Each <c>src/Platform/&lt;Modulo&gt;</c> is an isolated specialist: it references only Contracts and Core, never a
     /// sibling Platform module. Only AutoUpdate and CloudBackup (BLOCO-24/25) may also reach the engine base and orchestration.
     /// </summary>
@@ -184,6 +209,24 @@ public sealed class ModularBoundaryTests
                 Assert.True(mayUseEngineLayers && target is "WinProvision.Engine.Base" or "WinProvision.Orchestration",
                     $"Platform module '{moduleName}' cannot reference '{target}'.");
             }
+        }
+    }
+
+    /// <summary>Cada extensão é uma ilha: só conhece Contracts e Core.</summary>
+    [Fact]
+    public void ExtensionsMayOnlyReferenceContractsAndCore()
+    {
+        var projects = Directory.GetFiles(Path.Combine(SrcRoot, "Extensions"), "*.csproj", SearchOption.AllDirectories);
+        Assert.NotEmpty(projects);
+
+        foreach (var csproj in projects)
+        {
+            var refs = GetProjectReferences(csproj).Select(Path.GetFileNameWithoutExtension);
+            Assert.All(refs, r => Assert.True(
+                r is "WinProvision.Contracts" or "WinProvision.Core"
+                    // Biblioteca de terceiros sem dependências do WinProvision.
+                    || (r == "Devolutions.AgentSkills" && csproj.EndsWith("Extensions.AgentSkills.csproj", StringComparison.Ordinal)),
+                $"Extension '{Path.GetFileNameWithoutExtension(csproj)}' cannot reference '{r}'."));
         }
     }
 

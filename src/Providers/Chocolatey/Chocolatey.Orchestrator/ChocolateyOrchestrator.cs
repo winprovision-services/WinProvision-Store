@@ -19,7 +19,7 @@ namespace WinProvision.Providers.Chocolatey.Orchestrator;
 /// <item>Installed listings are cached in the shared snapshot and invalidated after every mutation.</item>
 /// </list>
 /// </summary>
-public sealed class ChocolateyOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider
+public sealed class ChocolateyOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider, IPackageLocationProvider, IPackageManagerInfoProvider, IPackageManualCommandProvider
 {
     public const string Id = ChocolateyIdentity.ProviderId;
 
@@ -56,6 +56,12 @@ public sealed class ChocolateyOrchestrator : PackageProviderBase, IPackageProvid
         return OperationResults.Ok(probe.Value.IsUsable, probe.Value.Health.ToString());
     }
 
+    public async Task<ManagerExecutableInfo> GetManagerInfoAsync(CancellationToken cancellationToken = default)
+    {
+        var (path, version) = await _bootstrap.DescribeAsync(cancellationToken).ConfigureAwait(false);
+        return new ManagerExecutableInfo(path, version);
+    }
+
     /// <summary>Makes Chocolatey usable through the Bootstrap specialist.</summary>
     public async Task<OperationResult> ProvisionAsync(
         IProgress<OperationProgress>? progress = null,
@@ -87,6 +93,17 @@ public sealed class ChocolateyOrchestrator : PackageProviderBase, IPackageProvid
     /// <summary>
     /// <c>choco outdated</c> has no "include unknown" flag, so <paramref name="includeUnknown"/> is accepted and ignored on purpose.
     /// </summary>
+    public string? FindInstallLocation(PackageIdentity identity, string name, string version)
+    {
+        var root = Environment.GetEnvironmentVariable("ChocolateyInstall");
+        if (string.IsNullOrWhiteSpace(root))
+            root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "chocolatey");
+
+        // O id vem de uma listagem; GetFileName impede que ele aponte para fora de lib.
+        var folder = Path.Combine(root, "lib", Path.GetFileName(identity.PackageId));
+        return Directory.Exists(folder) ? folder : null;
+    }
+
     public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(
         bool includeUnknown = false,
         CancellationToken cancellationToken = default) =>
@@ -120,6 +137,30 @@ public sealed class ChocolateyOrchestrator : PackageProviderBase, IPackageProvid
     }
 
     /// <summary>Installs a package. Skips the work when the same package (and version, if given) is already installed.</summary>
+    public OperationResult<string> BuildInstallCommand(InstallRequest request, bool update)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return Manual(update ? ChocolateyInstallAction.Upgrade : ChocolateyInstallAction.Install, request.Identity,
+            request.Version, request.CustomArguments, request.Force, request.Silent, ChocolateyInstaller.OptionArguments(request));
+    }
+
+    public OperationResult<string> BuildUninstallCommand(UninstallRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return Manual(ChocolateyInstallAction.Uninstall, request.Identity, silent: request.Silent, extra: request.ExtraArguments);
+    }
+
+    private OperationResult<string> Manual(ChocolateyInstallAction action, PackageIdentity identity,
+        string? version = null, string? customArguments = null, bool force = false, bool silent = true,
+        IReadOnlyList<string>? extra = null)
+    {
+        if (Guard(identity) is not null || !ChocolateyIdentity.IsValidArgument(identity.PackageId))
+            return OperationResults.Fail<string>(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor Chocolatey.");
+
+        return ManualCommandLine.Format("choco",
+            [.. ChocolateyInstaller.BuildArguments(action, identity, version, customArguments, force, silent), .. extra ?? []]);
+    }
+
     public async Task<OperationResult> InstallAsync(
         InstallRequest request,
         IProgress<OperationProgress>? progress = null,

@@ -5,6 +5,17 @@
     <Project Path="src/WinProvision.Engine.Base/WinProvision.Engine.Base.csproj" />
     <Project Path="src/WinProvision.Orchestration/WinProvision.Orchestration.csproj" />
     <Project Path="src/WinProvision.Cli/WinProvision.Cli.csproj" />
+    <Project Path="src/WinProvision.Composition/WinProvision.Composition.csproj" />
+    <Project Path="src/WinProvision.Gui/WinProvision.Gui.csproj" />
+  </Folder>
+  <Folder Name="/src/Extensions/">
+    <Project Path="src/Extensions/Extensions.AgentSkills/Extensions.AgentSkills.csproj" />
+    <Project Path="src/Extensions/Extensions.Drivers/Extensions.Drivers.csproj" />
+    <Project Path="src/Extensions/Extensions.GitRepositories/Extensions.GitRepositories.csproj" />
+    <Project Path="src/Extensions/Extensions.WindowsUpdate/Extensions.WindowsUpdate.csproj" />
+  </Folder>
+  <Folder Name="/src/Vendor/">
+    <Project Path="src/Vendor/Devolutions.AgentSkills/Devolutions.AgentSkills.csproj" />
   </Folder>
   <Folder Name="/src/Platform/">
     <Project Path="src/Platform/Platform.Settings/Platform.Settings.csproj" />
@@ -15,6 +26,7 @@
     <Project Path="src/Platform/Platform.CloudBackup/Platform.CloudBackup.csproj" />
     <Project Path="src/Platform/Platform.LanDistribution/Platform.LanDistribution.csproj" />
     <Project Path="src/Platform/Platform.Icons/Platform.Icons.csproj" />
+    <Project Path="src/Platform/Platform.InstallOptions/Platform.InstallOptions.csproj" />
   </Folder>
   <Folder Name="/src/Providers/WinGet/">
     <Project Path="src/Providers/WinGet/WinGet.Interop/WinGet.Interop.csproj" />
@@ -40,6 +52,22 @@
     <Project Path="src/Providers/Chocolatey/Chocolatey.Installer/Chocolatey.Installer.csproj" />
     <Project Path="src/Providers/Chocolatey/Chocolatey.Orchestrator/Chocolatey.Orchestrator.csproj" />
   </Folder>
+  <Folder Name="/src/Providers/PowerShell/">
+    <Project Path="src/Providers/PowerShell/PowerShell.Interop/PowerShell.Interop.csproj" />
+    <Project Path="src/Providers/PowerShell/PowerShell.Bootstrap/PowerShell.Bootstrap.csproj" />
+    <Project Path="src/Providers/PowerShell/PowerShell.Catalog/PowerShell.Catalog.csproj" />
+    <Project Path="src/Providers/PowerShell/PowerShell.Inventory/PowerShell.Inventory.csproj" />
+    <Project Path="src/Providers/PowerShell/PowerShell.Installer/PowerShell.Installer.csproj" />
+    <Project Path="src/Providers/PowerShell/PowerShell.Orchestrator/PowerShell.Orchestrator.csproj" />
+  </Folder>
+  <Folder Name="/src/Providers/PowerShell7/">
+    <Project Path="src/Providers/PowerShell7/PowerShell7.Interop/PowerShell7.Interop.csproj" />
+    <Project Path="src/Providers/PowerShell7/PowerShell7.Bootstrap/PowerShell7.Bootstrap.csproj" />
+    <Project Path="src/Providers/PowerShell7/PowerShell7.Catalog/PowerShell7.Catalog.csproj" />
+    <Project Path="src/Providers/PowerShell7/PowerShell7.Inventory/PowerShell7.Inventory.csproj" />
+    <Project Path="src/Providers/PowerShell7/PowerShell7.Installer/PowerShell7.Installer.csproj" />
+    <Project Path="src/Providers/PowerShell7/PowerShell7.Orchestrator/PowerShell7.Orchestrator.csproj" />
+  </Folder>
   <Folder Name="/src/Providers/Provisioning/">
     <Project Path="src/Providers/Provisioning/Provisioning.SystemTweaks/Provisioning.SystemTweaks.csproj" />
     <Project Path="src/Providers/Provisioning/Provisioning.AppxCleanup/Provisioning.AppxCleanup.csproj" />
@@ -53,5 +81,6 @@
     <Project Path="tests/WinProvision.Providers.Tests/WinProvision.Providers.Tests.csproj" />
     <Project Path="tests/WinProvision.Cli.Tests/WinProvision.Cli.Tests.csproj" />
     <Project Path="tests/WinProvision.Platform.Tests/WinProvision.Platform.Tests.csproj" />
+    <Project Path="tests/WinProvision.Gui.Tests/WinProvision.Gui.Tests.csproj" />
   </Folder>
 </Solution>

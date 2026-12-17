@@ -1,0 +1,19 @@
+<!-- Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-44). -->
+<s:SettingsLayout xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Settings"
+             xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             x:Class="WinProvision.Gui.Features.Settings.Pages.NotificationsPage"
+             x:DataType="vm:SettingsViewModel"
+                  Title="Preferências de notificações">
+  <s:SettingsSection Title="Preferências de notificações">
+    <s:ToggleCard Text="Ativar as notificações do WinProvision Store" IsChecked="{Binding NotificationsEnabled}"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Tipos de notificação">
+    <s:ToggleCard Text="Mostrar uma notificação quando houver atualizações disponíveis" IsChecked="{Binding NotifyUpdates}" IsEnabled="{Binding NotificationsEnabled}"/>
+    <s:ToggleCard Text="Mostrar uma notificação quando uma operação falhar" IsChecked="{Binding NotifyErrors}" IsEnabled="{Binding NotificationsEnabled}"/>
+    <s:ToggleCard Text="Mostrar uma notificação quando as operações terminarem com sucesso" IsChecked="{Binding NotifySuccess}" IsEnabled="{Binding NotificationsEnabled}"/>
+    <s:ToggleCard Text="Mostrar uma notificação silenciosa quando operações começarem" IsChecked="{Binding NotifyProgress}" IsEnabled="{Binding NotificationsEnabled}"/>
+  </s:SettingsSection>
+  <TextBlock Text="Os avisos aparecem apenas com a janela minimizada, não se repetem e ficam em silêncio em tela cheia ou apresentação. Para silenciar um gerenciador específico, use a página Gerenciadores." TextWrapping="Wrap" Opacity="0.7" Margin="44,12,4,0"/>
+</s:SettingsLayout>

@@ -27,6 +27,12 @@ public sealed class ChocolateyInstaller
     /// <summary>Win32 <c>ERROR_SUCCESS_REBOOT_INITIATED</c>.</summary>
     public const int RebootInitiatedExitCode = 1641;
 
+    /// <summary>MSI <c>ERROR_UNKNOWN_PRODUCT</c>.</summary>
+    public const int MsiUnknownProductExitCode = 1605;
+
+    /// <summary>MSI <c>ERROR_PRODUCT_UNINSTALLED</c>.</summary>
+    public const int MsiProductUninstalledExitCode = 1614;
+
     private const string Stage = "chocolatey.installer";
 
     private readonly ChocolateyClient _client;
@@ -40,6 +46,8 @@ public sealed class ChocolateyInstaller
         _elevation = elevation ?? throw new ArgumentNullException(nameof(elevation));
     }
 
+    public const string IgnoreChecksumsArgument = "--ignore-checksums";
+
     public Task<OperationResult> InstallAsync(
         InstallRequest request,
         IProgress<OperationProgress>? progress = null,
@@ -47,7 +55,7 @@ public sealed class ChocolateyInstaller
     {
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(ChocolateyInstallAction.Install, request.Identity, request.Scope, request.Version,
-            request.CustomArguments, request.Force, progress, cancellationToken);
+            request.CustomArguments, request.Force, progress, cancellationToken, request.Silent, OptionArguments(request));
     }
 
     public Task<OperationResult> UpgradeAsync(
@@ -57,7 +65,7 @@ public sealed class ChocolateyInstaller
     {
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(ChocolateyInstallAction.Upgrade, request.Identity, request.Scope, request.Version,
-            request.CustomArguments, request.Force, progress, cancellationToken);
+            request.CustomArguments, request.Force, progress, cancellationToken, request.Silent, OptionArguments(request));
     }
 
     public Task<OperationResult> UninstallAsync(
@@ -67,7 +75,7 @@ public sealed class ChocolateyInstaller
     {
         ArgumentNullException.ThrowIfNull(request);
         return ExecuteAsync(ChocolateyInstallAction.Uninstall, request.Identity, request.Scope, null,
-            null, force: false, progress, cancellationToken);
+            null, force: false, progress, cancellationToken, request.Silent, request.ExtraArguments);
     }
 
     /// <summary>
@@ -79,7 +87,8 @@ public sealed class ChocolateyInstaller
         PackageIdentity identity,
         string? version = null,
         string? customArguments = null,
-        bool force = false)
+        bool force = false,
+        bool silent = true)
     {
         ArgumentNullException.ThrowIfNull(identity);
 
@@ -90,12 +99,40 @@ public sealed class ChocolateyInstaller
             if (!string.IsNullOrWhiteSpace(version))
                 arguments.AddRange(["--version", version.Trim()]);
             if (!string.IsNullOrWhiteSpace(customArguments))
-                arguments.AddRange(["--params", customArguments.Trim()]);
+            {
+                // "--ignore-checksums" é opção do próprio choco; o restante segue para o pacote.
+                var custom = customArguments.Trim();
+                if (custom.Contains(IgnoreChecksumsArgument, StringComparison.OrdinalIgnoreCase))
+                {
+                    arguments.Add(IgnoreChecksumsArgument);
+                    custom = custom.Replace(IgnoreChecksumsArgument, "", StringComparison.OrdinalIgnoreCase).Trim();
+                }
+
+                if (custom.Length > 0)
+                    arguments.AddRange(["--params", custom]);
+            }
             if (force)
                 arguments.Add("--force");
         }
 
+        if (!silent)
+            arguments.Add("--notsilent");
         arguments.AddRange(["-y", "--no-progress"]);
+        return arguments;
+    }
+
+    /// <summary>Flags das opções de instalação além das de <see cref="BuildArguments"/>. Pure.</summary>
+    public static IReadOnlyList<string> OptionArguments(InstallRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        List<string> arguments = [];
+        if (request.SkipHashCheck && request.CustomArguments?.Contains(IgnoreChecksumsArgument, StringComparison.OrdinalIgnoreCase) != true)
+            arguments.Add(IgnoreChecksumsArgument);
+        if (request.Architecture is "x86")
+            arguments.Add("--forcex86");
+        if (request.PreRelease)
+            arguments.Add("--prerelease");
+        arguments.AddRange(request.ExtraArguments);
         return arguments;
     }
 
@@ -107,6 +144,10 @@ public sealed class ChocolateyInstaller
 
         if (exitCode is RebootRequiredExitCode or RebootInitiatedExitCode)
             return OperationResult.RebootRequired($"{VerbPastOf(action)}: {packageId}. Reinicialização necessária.");
+
+        // Como no UniGetUI: 1605 (produto não instalado) e 1614 (produto já desinstalado) do MSI significam que não há mais o que remover.
+        if (action is ChocolateyInstallAction.Uninstall && exitCode is MsiUnknownProductExitCode or MsiProductUninstalledExitCode)
+            return OperationResult.Ok($"{VerbPastOf(action)}: {packageId} (já não estava instalado).");
 
         return OperationResult.Fail(
             OperationErrorCode.ProcessNonZeroExit,
@@ -122,7 +163,9 @@ public sealed class ChocolateyInstaller
         string? customArguments,
         bool force,
         IProgress<OperationProgress>? progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool silent,
+        IReadOnlyList<string> extraArguments)
     {
         ArgumentNullException.ThrowIfNull(identity);
 
@@ -137,7 +180,7 @@ public sealed class ChocolateyInstaller
         if (choco is null)
             return OperationResult.Fail(OperationErrorCode.ProviderUnavailable, "choco.exe não está instalado; execute ProvisionAsync primeiro.");
 
-        var arguments = BuildArguments(action, identity, version, customArguments, force);
+        IReadOnlyList<string> arguments = [.. BuildArguments(action, identity, version, customArguments, force, silent), .. extraArguments];
         var prepared = await _elevation.PrepareAsync(choco, arguments, cancellationToken).ConfigureAwait(false);
         if (prepared.Value is null)
             return prepared.ErrorCode == OperationErrorCode.ElevationRequired
@@ -154,7 +197,7 @@ public sealed class ChocolateyInstaller
                 progress?.Report(new OperationProgress(Stage, Message: line));
         }
 
-        var run = await _client.RunProcessAsync(fileName, launchArguments, Forward, null, cancellationToken).ConfigureAwait(false);
+        var run = await _client.RunProcessAsync(fileName, launchArguments, Forward, null, ChocolateyClient.InstallTimeout, cancellationToken).ConfigureAwait(false);
         if (run.Value is null)
             return OperationResult.Fail(run.ErrorCode, run.Message ?? "Falha ao executar o Chocolatey.", run.NativeExitCode);
 

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>WinProvision.Composition</AssemblyName>
+    <RootNamespace>WinProvision.Composition</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <!--
+    Raiz de composição da GUI (BLOCO-35). É o único lugar fora da CLI que conhece os especialistas concretos
+    de Providers/* e Platform/* ao montar Provisionamento, LAN e Logs. A GUI referencia só esta raiz e a Orchestration.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\WinProvision.Contracts\WinProvision.Contracts.csproj" />
+    <ProjectReference Include="..\WinProvision.Core\WinProvision.Core.csproj" />
+    <ProjectReference Include="..\WinProvision.Orchestration\WinProvision.Orchestration.csproj" />
+    <ProjectReference Include="..\Extensions\Extensions.AgentSkills\Extensions.AgentSkills.csproj" />
+    <ProjectReference Include="..\Extensions\Extensions.Drivers\Extensions.Drivers.csproj" />
+    <ProjectReference Include="..\Extensions\Extensions.GitRepositories\Extensions.GitRepositories.csproj" />
+    <ProjectReference Include="..\Extensions\Extensions.WindowsUpdate\Extensions.WindowsUpdate.csproj" />
+    <ProjectReference Include="..\Platform\Platform.AutoUpdate\Platform.AutoUpdate.csproj" />
+    <ProjectReference Include="..\Platform\Platform.CloudBackup\Platform.CloudBackup.csproj" />
+    <ProjectReference Include="..\Platform\Platform.InstallOptions\Platform.InstallOptions.csproj" />
+    <ProjectReference Include="..\Platform\Platform.LanDistribution\Platform.LanDistribution.csproj" />
+    <ProjectReference Include="..\Platform\Platform.Logs\Platform.Logs.csproj" />
+    <ProjectReference Include="..\Platform\Platform.Notifications\Platform.Notifications.csproj" />
+    <ProjectReference Include="..\Platform\Platform.Scheduler\Platform.Scheduler.csproj" />
+    <ProjectReference Include="..\Platform\Platform.Settings\Platform.Settings.csproj" />
+    <ProjectReference Include="..\Providers\Provisioning\Provisioning.Orchestrator\Provisioning.Orchestrator.csproj" />
+  </ItemGroup>
+</Project>

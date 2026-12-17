@@ -7,7 +7,7 @@ public static class CliHelp
         winprovision — gerenciador de pacotes e provisionamento (winget / store.exe / Chocolatey)
 
         Pacotes:
-          winprovision search <consulta> [--source winget|msstore|choco|all] [--exact] [--limit <n>] [--json]
+          winprovision search <consulta> [--source winget|msstore|choco|winps|pwsh|all] [--exact] [--limit <n>] [--json]
           winprovision show <id> [--source <src>] [--versions] [--json]
           winprovision list [--source <src>] [--query <filtro>] [--json]          (alias: installed)
           winprovision updates [--source <src>] [--json]
@@ -17,10 +17,10 @@ public static class CliHelp
           winprovision uninstall <id> [--source <src>] [--scope user|machine] [--silent] [--json]
 
         Fontes e bundles:
-          winprovision source list [--provider winget|choco] [--json]
-          winprovision source add --name <nome> --url <url> [--provider winget|choco]
-          winprovision source remove --name <nome> [--provider winget|choco]
-          winprovision source reset [--provider winget|choco] [--force]
+          winprovision source list [--provider winget|choco|winps|pwsh] [--json]
+          winprovision source add --name <nome> --url <url> [--provider winget|choco|winps|pwsh]
+          winprovision source remove --name <nome> [--provider winget|choco|winps|pwsh]
+          winprovision source reset [--provider winget|choco|winps|pwsh] [--force]
           winprovision export <caminho.json|.ubundle> [--source <src>] [--include-versions]
           winprovision import <caminho.json|.ubundle> [--ignore-unavailable] [--ignore-versions]
 
@@ -38,16 +38,16 @@ public static class CliHelp
           winprovision schedule disable <tarefa> [--json]
           winprovision schedule status [<tarefa>] [--json]
           winprovision schedule run <tarefa> [--background] [--json]
-          Tarefas: CheckUpdates, AutoUpdatePackages, SelfUpdate, CloudBackup, CleanupCache.
+          Tarefas: CheckUpdates, AutoUpdatePackages, SelfUpdate, CloudBackup, CleanupCache, LocalBackup.
 
         Atualização do WinProvision (URL de releases em WINPROVISION_RELEASE_API ou config update.releaseApiUrl; SHA-256 obrigatório):
           winprovision self-update [--check|--apply] [--json]
 
-        Backup (configurações, perfis e pacotes; o token do GitHub fica no DPAPI, nunca no backup):
-          winprovision backup local push|pull|list|status [--file <caminho>] [--json]
-          winprovision backup gist login [--pat] [--json]     (--pat lê o token da entrada padrão)
-          winprovision backup gist logout|push|pull|list|status [--json]
-          Login por navegador exige WINPROVISION_GITHUB_CLIENT_ID ou config backup.githubClientId (OAuth App com Device Flow).
+        Backup da lista de pacotes (o token do GitHub fica no DPAPI):
+          winprovision backup local push|list|status [--json]
+          winprovision backup gist login|logout|push|list|status [--json]
+          winprovision backup gist pull [--name <computador>] [--json]
+          O login abre o navegador (OAuth do GitHub).
 
         Distribuição LAN (protocolo LocalSend v2; envio e pull conferidos por SHA-256):
           winprovision lan peers [--json]                       (descobre peers por cerca de 3 s)
@@ -56,13 +56,22 @@ public static class CliHelp
           winprovision lan pull <arquivo|sha256> --from <peer|ip[:porta]> [--out <pasta>] [--pin <pin>] [--json]
           Cache LAN antes da internet nos downloads: winprovision config set lan.enabled true (desligado por padrão).
 
+        Office (Office Deployment Tool oficial da Microsoft):
+          winprovision office install --product <id> [opções] [--json]
+          winprovision office download --product <id> --out <pasta> [opções] [--json]
+          winprovision office export-xml --product <id> --out <arquivo.xml> [opções]
+          Opções: [--arch 64|32] [--channel <c>] [--lang pt-br,en-us,MatchOS] [--exclude <app1,app2>] [--remove-msi] [--no-updates]
+          Produtos: O365ProPlusRetail, ProPlus2024Volume, ProPlus2021Volume, HomeBusiness2024Retail, VisioPro2024Volume, ProjectPro2024Volume.
+          Apps: Word, Excel, PowerPoint, Outlook, OneNote, Access, Publisher, Teams, OneDrive.
+          install e download exigem --odt-url <https> --odt-sha256 <hash> (ou WINPROVISION_ODT_URL e WINPROVISION_ODT_SHA256).
+
         Diagnóstico e motores:
           winprovision doctor [--json]
           winprovision logs list [--json]
-          winprovision logs tail [--source setup-complete|first-logon|interactive|scheduler] [--level debug|info|warning|error] [--lines <n>] [--json]
+          winprovision logs tail [--source app|interactive|setup-complete|first-logon|scheduler|winget|msstore|chocolatey|winps|pwsh|download] [--level debug|info|warning|error] [--lines <n>] [--json]
           winprovision logs clear [--source <log>]
           winprovision logs export <caminho.zip> [--json]
-          winprovision bootstrap [all|winget|msstore|choco|tools] [--force]
+          winprovision bootstrap [all|winget|msstore|choco|winps|pwsh|tools] [--force]
           winprovision error <código-hex-ou-decimal>
           winprovision apply <perfil.json> --phase setup-complete|first-logon|interactive [--continue-on-error] [--json]
 

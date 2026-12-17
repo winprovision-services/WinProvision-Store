@@ -6,7 +6,28 @@ using WinProvision.Contracts.Scheduling;
 namespace WinProvision.Platform.Scheduler;
 
 /// <summary>Estado persistido de uma tarefa de manutenção: se está habilitada e o intervalo em horas.</summary>
-public sealed record MaintenanceTaskEntry(MaintenanceTaskKind Kind, bool Enabled, int IntervalHours);
+public sealed record MaintenanceTaskEntry(
+    MaintenanceTaskKind Kind,
+    bool Enabled,
+    int IntervalHours,
+    ScheduleFrequency Frequency = ScheduleFrequency.Interval,
+    int StartMinutes = ScheduleSpec.DefaultStartMinutes,
+    int Days = ScheduleSpec.AllDays,
+    int GraceMinutes = ScheduleSpec.UnlimitedGrace,
+    int IntervalMinutes = 0)
+{
+    /// <summary>Sem <see cref="IntervalMinutes"/>, vale o intervalo em horas.</summary>
+    public ScheduleSpec Spec => new(Frequency, IntervalMinutes > 0 ? IntervalMinutes : IntervalHours * 60, StartMinutes, Days, GraceMinutes);
+
+    /// <summary>Tarefa nunca configurada, com a repetição padrão de cada tipo.</summary>
+    public static MaintenanceTaskEntry Default(MaintenanceTaskKind kind) =>
+        new(kind, false, MaintenanceTaskNames.DefaultIntervalHours(kind), kind switch
+        {
+            MaintenanceTaskKind.AutoUpdatePackages => ScheduleFrequency.AfterEveryUpdateCheck,
+            MaintenanceTaskKind.LocalBackup or MaintenanceTaskKind.CloudBackup => ScheduleFrequency.AtAppStart,
+            _ => ScheduleFrequency.Interval,
+        });
+}
 
 /// <summary>
 /// Persiste o agendamento em <c>schedule.json</c> com escrita atômica (arquivo temporário + troca). Não consulta o
@@ -65,7 +86,8 @@ public sealed class MaintenanceScheduleStore(string path)
 
         var document = new ScheduleDocument(
             CurrentSchemaVersion,
-            entries.Select(e => new ScheduleEntryDto(MaintenanceTaskNames.Name(e.Kind), e.Enabled, e.IntervalHours)).ToList());
+            entries.Select(e => new ScheduleEntryDto(MaintenanceTaskNames.Name(e.Kind), e.Enabled, e.IntervalHours,
+                (int)e.Frequency, e.StartMinutes, e.Days, e.GraceMinutes, e.IntervalMinutes)).ToList());
 
         try
         {
@@ -82,6 +104,59 @@ public sealed class MaintenanceScheduleStore(string path)
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return OperationResult.Fail(OperationErrorCode.Unknown, $"não foi possível gravar schedule.json: {ex.Message}");
+        }
+    }
+
+    /// <summary>Histórico de execuções, em arquivo próprio para não disputar a gravação das preferências.</summary>
+    private string RunsPath => Path + ".runs";
+
+    /// <summary>Lê o histórico. Arquivo ausente ou ilegível vale como "nunca executou".</summary>
+    public async Task<IReadOnlyDictionary<MaintenanceTaskKind, TaskRunHistory>> LoadRunsAsync(CancellationToken cancellationToken = default)
+    {
+        var runs = new Dictionary<MaintenanceTaskKind, TaskRunHistory>();
+        try
+        {
+            if (!File.Exists(RunsPath))
+                return runs;
+
+            var text = await File.ReadAllTextAsync(RunsPath, cancellationToken).ConfigureAwait(false);
+            var document = JsonSerializer.Deserialize(text, SchedulerJsonContext.Default.RunDocument);
+            foreach (var item in document?.Runs ?? [])
+            {
+                if (MaintenanceTaskNames.TryParse(item.Task, out var kind))
+                    runs[kind] = new TaskRunHistory(item.LastRun, item.LastFailure);
+            }
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            runs.Clear();
+        }
+
+        return runs;
+    }
+
+    /// <summary>Registra uma execução. O histórico é informativo: falha ao gravar não afeta a tarefa.</summary>
+    public async Task RecordRunAsync(MaintenanceTaskKind kind, DateTimeOffset when, bool succeeded, CancellationToken cancellationToken = default)
+    {
+        var runs = new Dictionary<MaintenanceTaskKind, TaskRunHistory>(await LoadRunsAsync(cancellationToken).ConfigureAwait(false))
+        {
+            [kind] = new TaskRunHistory(when, succeeded ? null : when),
+        };
+        var document = new RunDocument(runs
+            .Select(r => new RunEntryDto(MaintenanceTaskNames.Name(r.Key), r.Value.LastRun, r.Value.LastFailure)).ToList());
+        try
+        {
+            var directory = System.IO.Path.GetDirectoryName(Path);
+            if (!string.IsNullOrEmpty(directory))
+                Directory.CreateDirectory(directory);
+
+            var temporary = RunsPath + ".tmp";
+            await File.WriteAllTextAsync(temporary,
+                JsonSerializer.Serialize(document, SchedulerJsonContext.Default.RunDocument), cancellationToken).ConfigureAwait(false);
+            File.Move(temporary, RunsPath, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
         }
     }
 
@@ -104,11 +179,16 @@ public sealed class MaintenanceScheduleStore(string path)
             if (byName.TryGetValue(name, out var item))
             {
                 var hours = IsValidInterval(item.IntervalHours) ? item.IntervalHours : MaintenanceTaskNames.DefaultIntervalHours(kind);
-                merged.Add(new MaintenanceTaskEntry(kind, item.Enabled, hours));
+                merged.Add(new MaintenanceTaskEntry(kind, item.Enabled, hours,
+                    Enum.IsDefined((ScheduleFrequency)item.Frequency) ? (ScheduleFrequency)item.Frequency : ScheduleFrequency.Interval,
+                    item.StartMinutes is >= 0 and < 1440 ? item.StartMinutes : ScheduleSpec.DefaultStartMinutes,
+                    item.Days & ScheduleSpec.AllDays,
+                    item.GraceMinutes < 0 ? ScheduleSpec.UnlimitedGrace : item.GraceMinutes,
+                    item.IntervalMinutes is >= ScheduleSpec.MinimumIntervalMinutes and <= ScheduleSpec.MaximumIntervalMinutes ? item.IntervalMinutes : 0));
             }
             else
             {
-                merged.Add(new MaintenanceTaskEntry(kind, false, MaintenanceTaskNames.DefaultIntervalHours(kind)));
+                merged.Add(MaintenanceTaskEntry.Default(kind));
             }
         }
 
@@ -117,7 +197,7 @@ public sealed class MaintenanceScheduleStore(string path)
 
     private static List<MaintenanceTaskEntry> Defaults() =>
         MaintenanceTaskNames.All
-            .Select(kind => new MaintenanceTaskEntry(kind, false, MaintenanceTaskNames.DefaultIntervalHours(kind)))
+            .Select(MaintenanceTaskEntry.Default)
             .ToList();
 }
 
@@ -125,13 +205,26 @@ public sealed class MaintenanceScheduleStore(string path)
 public sealed record ScheduleDocument(int SchemaVersion, List<ScheduleEntryDto> Tasks);
 
 /// <summary>Uma entrada do documento. <c>Task</c> guarda o nome canônico da tarefa.</summary>
-public sealed record ScheduleEntryDto(string Task, bool Enabled, int IntervalHours);
+public sealed record ScheduleEntryDto(
+    string Task,
+    bool Enabled,
+    int IntervalHours,
+    int Frequency = 0,
+    int StartMinutes = ScheduleSpec.DefaultStartMinutes,
+    int Days = ScheduleSpec.AllDays,
+    int GraceMinutes = ScheduleSpec.UnlimitedGrace,
+    int IntervalMinutes = 0);
+
+public sealed record RunDocument(List<RunEntryDto> Runs);
+
+public sealed record RunEntryDto(string Task, DateTimeOffset? LastRun, DateTimeOffset? LastFailure);
 
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     WriteIndented = true,
     DefaultIgnoreCondition = JsonIgnoreCondition.Never)]
 [JsonSerializable(typeof(ScheduleDocument))]
+[JsonSerializable(typeof(RunDocument))]
 public sealed partial class SchedulerJsonContext : JsonSerializerContext
 {
 }

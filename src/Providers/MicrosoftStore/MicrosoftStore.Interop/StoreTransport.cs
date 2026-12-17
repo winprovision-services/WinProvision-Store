@@ -66,6 +66,9 @@ public sealed class StoreClient
 
     private static readonly TimeSpan DefaultCommandTimeout = TimeSpan.FromMinutes(10);
 
+    /// <summary>Limite de instalar e atualizar, que dependem do tamanho do app e da rede.</summary>
+    public static readonly TimeSpan InstallTimeout = TimeSpan.FromHours(2);
+
     private readonly IProcessRunner _processRunner;
     private readonly IStoreFileProbe _files;
 
@@ -86,10 +89,17 @@ public sealed class StoreClient
     public string ResolveWsResetExecutable() => Path.Combine(_files.SystemDirectory, WsResetExecutableName);
 
     /// <summary>Runs <c>store.exe</c> with the given arguments, streaming each output line through <paramref name="onOutput"/>.</summary>
-    public async Task<OperationResult<StoreCommandResult>> RunStoreAsync(
+    public Task<OperationResult<StoreCommandResult>> RunStoreAsync(
         IReadOnlyList<string> arguments,
         Action<string>? onOutput = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        RunStoreAsync(arguments, onOutput, null, cancellationToken);
+
+    public async Task<OperationResult<StoreCommandResult>> RunStoreAsync(
+        IReadOnlyList<string> arguments,
+        Action<string>? onOutput,
+        TimeSpan? timeout,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
@@ -97,7 +107,7 @@ public sealed class StoreClient
         if (executable is null)
             return OperationResults.Fail<StoreCommandResult>(OperationErrorCode.ProviderUnavailable, "store.exe não está registrado para este usuário.");
 
-        return await RunProcessAsync(executable, arguments, onOutput, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return await RunProcessAsync(executable, arguments, onOutput, timeout, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

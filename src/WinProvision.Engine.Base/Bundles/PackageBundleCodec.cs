@@ -67,7 +67,18 @@ public static class PackageBundleCodec
                 return OperationResults.Ok(new PackageBundle(ParseWinget(sources)));
 
             if (TryGetProperty(root, "packages", out var packages) && packages.ValueKind == JsonValueKind.Array)
-                return OperationResults.Ok(new PackageBundle(ParseUniGetUi(packages)));
+            {
+                var incompatible = new List<IncompatibleBundleEntry>();
+                var entries = ParseUniGetUi(packages, incompatible);
+                if (TryGetProperty(root, "incompatible_packages", out var listed) && listed.ValueKind == JsonValueKind.Array)
+                {
+                    incompatible.AddRange(listed.EnumerateArray()
+                        .Where(item => item.ValueKind == JsonValueKind.Object && !string.IsNullOrWhiteSpace(ReadString(item, "Id")))
+                        .Select(ToIncompatible));
+                }
+
+                return OperationResults.Ok(new PackageBundle(entries) { Incompatible = incompatible });
+            }
 
             return OperationResults.Fail<PackageBundle>(
                 OperationErrorCode.InvalidArgument,
@@ -86,6 +97,8 @@ public static class PackageBundleCodec
             "winget" or "windows package manager" => "winget",
             "chocolatey" or "choco" => "chocolatey",
             "msstore" or "microsoft store" or "store" => "msstore",
+            "winps" or "powershell" => "winps",
+            "pwsh" or "powershell7" => "pwsh",
             _ => null
         };
     }
@@ -148,19 +161,32 @@ public static class PackageBundleCodec
         writer.WriteStartArray("packages");
         foreach (var entry in bundle.Entries)
         {
-            var manager = ManagerDisplayName(entry.ProviderId);
+            // Como no UniGetUI, a Microsoft Store é uma fonte do WinGet, não um gerenciador separado.
+            var store = entry.ProviderId == "msstore";
+            var manager = ManagerDisplayName(store ? "winget" : entry.ProviderId);
             writer.WriteStartObject();
             writer.WriteString("Id", entry.PackageId);
             writer.WriteString("Name", string.IsNullOrWhiteSpace(entry.Name) ? entry.PackageId : entry.Name);
             writer.WriteString("Version", entry.Version ?? string.Empty);
-            writer.WriteString("Source", string.IsNullOrWhiteSpace(entry.Source) ? manager : entry.Source);
+            writer.WriteString("Source", store ? "msstore" : string.IsNullOrWhiteSpace(entry.Source) ? manager : entry.Source);
             writer.WriteString("ManagerName", manager);
+            WriteRawObject(writer, "InstallationOptions", entry.InstallationOptions);
+            WriteRawObject(writer, "Updates", entry.Updates);
             writer.WriteEndObject();
         }
         writer.WriteEndArray();
 
         writer.WriteString("incompatible_packages_info", UniGetUiIncompatibleInfo);
         writer.WriteStartArray("incompatible_packages");
+        foreach (var item in bundle.Incompatible)
+        {
+            writer.WriteStartObject();
+            writer.WriteString("Id", item.PackageId);
+            writer.WriteString("Name", item.Name);
+            writer.WriteString("Version", item.Version);
+            writer.WriteString("Source", item.Source);
+            writer.WriteEndObject();
+        }
         writer.WriteEndArray();
         writer.WriteEndObject();
         return 0;
@@ -201,7 +227,26 @@ public static class PackageBundleCodec
         return entries;
     }
 
-    private static List<BundleEntry> ParseUniGetUi(JsonElement packages)
+    private static void WriteRawObject(Utf8JsonWriter writer, string name, string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return;
+
+        writer.WritePropertyName(name);
+        writer.WriteRawValue(json);
+    }
+
+    private static string? ReadObject(JsonElement obj, string name) =>
+        TryGetProperty(obj, name, out var value) && value.ValueKind == JsonValueKind.Object ? value.GetRawText() : null;
+
+    private static IncompatibleBundleEntry ToIncompatible(JsonElement item)
+    {
+        var id = ReadString(item, "Id")!.Trim();
+        return new IncompatibleBundleEntry(id, ReadString(item, "Name") ?? id,
+            ReadString(item, "Version") ?? string.Empty, ReadString(item, "Source") ?? string.Empty);
+    }
+
+    private static List<BundleEntry> ParseUniGetUi(JsonElement packages, List<IncompatibleBundleEntry> incompatible)
     {
         var entries = new List<BundleEntry>();
         foreach (var package in packages.EnumerateArray())
@@ -219,14 +264,29 @@ public static class PackageBundleCodec
                              ?? NormalizeProvider(BeforeColon(source))
                              ?? NormalizeProvider(source);
             if (providerId is null)
+            {
+                // Gerenciador que o motor não tem: a entrada é mantida só para registro.
+                incompatible.Add(ToIncompatible(package));
                 continue;
+            }
+
+            // "Gerenciador: fonte" vira só a fonte; a fonte msstore do WinGet é o provedor Microsoft Store.
+            var colon = source?.IndexOf(": ", StringComparison.Ordinal) ?? -1;
+            if (colon >= 0)
+                source = source![(colon + 2)..];
+            if (providerId == "winget" && string.Equals(source, "msstore", StringComparison.OrdinalIgnoreCase))
+                providerId = "msstore";
 
             entries.Add(new BundleEntry(
                 providerId,
                 packageId.Trim(),
                 Name: ReadString(package, "Name"),
                 Version: ReadString(package, "Version"),
-                Source: source));
+                Source: source)
+            {
+                InstallationOptions = ReadObject(package, "InstallationOptions"),
+                Updates = ReadObject(package, "Updates"),
+            });
         }
 
         return entries;
@@ -244,6 +304,8 @@ public static class PackageBundleCodec
         "winget" => "WinGet",
         "chocolatey" => "Chocolatey",
         "msstore" => "Microsoft Store",
+        "winps" => "PowerShell",
+        "pwsh" => "PowerShell7",
         _ => providerId
     };
 

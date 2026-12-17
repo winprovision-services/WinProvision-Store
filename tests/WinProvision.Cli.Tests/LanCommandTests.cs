@@ -227,13 +227,13 @@ public sealed class LanCommandTests
         public Task<OperationResult<IReadOnlyList<LanPeer>>> DiscoverAsync(CancellationToken ct) =>
             Task.FromResult(OperationResults.Ok(Peers));
 
-        public Task<OperationResult<LanSendResult>> SendAsync(string target, IReadOnlyList<string> filePaths, string? pin, CancellationToken ct)
+        public Task<OperationResult<LanSendResult>> SendAsync(string target, IReadOnlyList<string> filePaths, string? pin, IProgress<OperationProgress>? progress, CancellationToken ct)
         {
             SentFiles.AddRange(filePaths);
             return Task.FromResult(SendResult ?? OperationResults.Ok(new LanSendResult("sessao-teste", filePaths.Count), "enviado."));
         }
 
-        public Task<OperationResult<string>> PullAsync(string target, string fileNameOrSha256, string? outDirectory, string? pin, CancellationToken ct)
+        public Task<OperationResult<string>> PullAsync(string target, string fileNameOrSha256, string? outDirectory, string? pin, IProgress<OperationProgress>? progress, CancellationToken ct)
         {
             PulledTarget = target;
             PulledName = fileNameOrSha256;

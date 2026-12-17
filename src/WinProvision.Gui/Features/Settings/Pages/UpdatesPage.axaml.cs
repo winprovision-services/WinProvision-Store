@@ -1,0 +1,8 @@
+using WinProvision.Gui.Shared.Controls.Settings;
+
+namespace WinProvision.Gui.Features.Settings.Pages;
+
+public partial class UpdatesPage : SettingsLayout
+{
+    public UpdatesPage() => InitializeComponent();
+}

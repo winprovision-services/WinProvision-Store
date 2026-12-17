@@ -1,0 +1,60 @@
+using System.Windows.Input;
+using WinProvision.Extensions.AgentSkills;
+using WinProvision.Gui.Shared.Controls;
+
+namespace WinProvision.Gui.Features.Extensions.AgentSkills;
+
+/// <summary>Cartão de uma skill, instalada ou descoberta.</summary>
+public sealed class SkillRow : ExtensionItemViewModel
+{
+    public const string Destination = ".agents/skills";
+    private const string Symbols = ExtensionPageViewModelBase.IconRoot + "Symbols/";
+
+    public SkillRow(SkillItem skill)
+    {
+        Source = skill;
+        Title = skill.Id;
+        Icon = Symbols + (skill.Id.Split('-', '_').Any(word => word is "ui" or "ux" or "design" or "frontend")
+            ? "skill_layout_24.svg" : "skill_terminal_24.svg");
+
+        var origin = skill.Source is { } source
+            ? (source.Url.Host.Replace("www.", "") + source.Url.AbsolutePath).TrimEnd('/')
+            : $"Local ({Destination})";
+        var version = skill.HasUpdate ? $"{Version(skill.Version)} → {Version(skill.NewVersion)}"
+            : skill.DeclaredVersion is { } declared ? Version(declared)
+            : skill.IsInstalled && skill.Version != "local" ? skill.Version : "";
+        var agents = (skill.Agents ?? []).Select(AgentName).ToList();
+        var agentText = agents.Count <= 3 ? string.Join(", ", agents) : $"{string.Join(", ", agents.Take(3))} +{agents.Count - 3}";
+        var detail = string.Join(" • ", new[] { version, origin, agentText }.Where(part => part.Length > 0));
+        Subtitle = skill.IsInstalled || skill.Description.Length == 0 ? detail : $"{detail} — {skill.Description}";
+
+        StatusText = skill.HasUpdate ? "Atualização" : skill.IsInstalled ? "Ativa" : "";
+        StatusTone = skill.HasUpdate ? StatusBadgeSeverity.Info : StatusBadgeSeverity.Success;
+        ActionLabel = skill.HasUpdate ? "Atualizar" : !skill.IsInstalled ? "Instalar" : skill.Source is null ? "Remover" : "Configurar";
+    }
+
+    public bool IsUpdate => ActionLabel == "Atualizar";
+
+    /// <summary>Skill de uma fonte: o botão abre o menu em vez de agir direto.</summary>
+    public bool IsConfigure => ActionLabel == "Configurar";
+
+    public bool IsRemove => ActionLabel == "Remover";
+
+    public bool IsPlainAction => HasAction && !IsConfigure;
+
+    public ICommand? OpenFolderCommand { get; init; }
+
+    public ICommand? RemoveCommand { get; init; }
+
+    private static string Version(string? value) =>
+        value is { Length: > 0 } && char.IsDigit(value[0]) && value.Contains('.') ? $"v{value}" : value ?? "";
+
+    private static string AgentName(string id) => id switch
+    {
+        "claude-code" => "Claude",
+        "github-copilot" => "Copilot",
+        "codex" => "Codex",
+        "cursor" => "Cursor",
+        _ => string.Join(' ', id.Split('-').Select(word => word.Length == 0 ? word : char.ToUpperInvariant(word[0]) + word[1..])),
+    };
+}

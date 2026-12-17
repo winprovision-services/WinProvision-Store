@@ -1,3 +1,5 @@
+using WinProvision.Core.Storage;
+using WinProvision.Core.Elevation;
 using WinProvision.Contracts.Execution;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
@@ -46,7 +48,7 @@ public sealed class WinGetInstallerOrchestratorTests
         var args = WinGetInstaller.BuildArguments(WinGetInstallAction.Uninstall, Git, PackageScope.Machine, silent: false, version: "1.0", customArguments: "/x");
 
         Assert.Equal(
-            ["uninstall", "--id", "Git.Git", "--exact", "--source", "winget", "--scope", "machine", "--interactive", "--disable-interactivity"],
+            ["uninstall", "--id", "Git.Git", "--exact", "--source", "winget", "--scope", "machine", "--interactive", "--accept-source-agreements", "--disable-interactivity"],
             args.ToArray());
     }
 
@@ -235,6 +237,48 @@ public sealed class WinGetInstallerOrchestratorTests
 
         Assert.Equal(OperationStatus.NeedsReboot, result.Status);
         Assert.False(orchestrator.InstalledSnapshot.TryGet(out _));
+    }
+
+    private sealed class MachineWide(bool value) : IInstallScopeProbe
+    {
+        public bool IsMachineWide(string packageId, string? displayName) => value;
+    }
+
+    private sealed class WrappingElevation : IElevationService
+    {
+        public Task<OperationResult<ElevatedCommand>> PrepareAsync(
+            string fileName, IReadOnlyList<string> arguments, CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResults.Ok(new ElevatedCommand("elevator.exe", [fileName, .. arguments])));
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task UpgradeAndUninstallOfMachineWidePackagesUseTheElevator(bool machineWide, bool uninstall)
+    {
+        var runner = new FakeProcessRunner(_ => Exit(0));
+        var files = new FakeWinGetFiles();
+        files.ExistingFiles.Add(files.WinGetAlias);
+        var client = new WinGetClient(runner, new FakeToolLocator(), files);
+        var environment = new FakeExecutionEnvironment(PrivilegeLevel.StandardUser);
+        var orchestrator = new WinGetOrchestrator(
+            client,
+            new WinGetBootstrap(client, files, environment),
+            new WinGetCatalog(client),
+            new WinGetInventory(client, scopes: new MachineWide(machineWide)),
+            new WinGetInstaller(client, _ => Task.CompletedTask, elevation: new WrappingElevation()),
+            environment);
+
+        var result = uninstall
+            ? await orchestrator.UninstallAsync(new UninstallRequest(Git))
+            : await orchestrator.UpgradeAsync(new InstallRequest(Git, Scope: PackageScope.Machine));
+
+        Assert.True(result.IsSuccess, result.Message);
+        var mutation = runner.Calls[^1];
+        Assert.Equal(machineWide, mutation.FileName == "elevator.exe");
+        Assert.DoesNotContain("--scope", mutation.Arguments);
     }
 
     // ---- Helpers ----

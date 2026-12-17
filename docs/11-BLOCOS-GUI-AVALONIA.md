@@ -37,12 +37,34 @@
 - **Validação**: `dotnet test WinProvision.Next.slnx` (0 falhas, 0 warnings) + subir `WinProvision.Gui` e confirmar que a janela principal abre fiel ao `UniGetUI`, sem textos sobrepostos.
 - **Commit**: `[BLOCO-31] Criar feat/gui-avalonia e portar Styles e MainWindow.axaml do UniGetUI`
 
-### `BLOCO-32` — Base de Pacotes (`AbstractPackagesPage.axaml`) + Página `Descobrir` Completa
+### `BLOCO-32` — Base de Pacotes + Página `Descobrir` (dividido em `BLOCO-32a`, `BLOCO-32b` e `BLOCO-32c`)
+> **Motivo da divisão**: o `AbstractPackagesPage.axaml` (1.444 linhas) usa cerca de 150 membros de `PackagesPageViewModel` (1.559 linhas), que depende de `UniGetUI.PackageEngine` e `UniGetUI.Core`. Portar tudo de uma vez excede um bloco. Os arquivos ficam em `UniGetUI.Avalonia/Views/SoftwarePages/` (não em `Views/Pages/SoftwarePages/`).
+
+#### `BLOCO-32a` — Infraestrutura da página de pacotes (VM e modelos)
 - **O que fazer**:
-  - Portar literalmente `Views/Pages/SoftwarePages/AbstractPackagesPage.axaml` + `.cs` para `Shared/` (toolbar, painel retrátil de filtros `Fontes` + `Opções de pesquisa`, lista/compacto/cards virtualizados, ordenação, colunas, menu de contexto e painel de detalhes).
-  - Portar `DiscoverSoftwarePage` para `Features/Discover/` (**sem categorias**), conectando a busca global (`Enter`), filtros de fonte (`WinGet`, `Microsoft Store`, `Chocolatey`), `Instalar seleção` e `Recarregar` ao `MultiProviderOrchestrator` + `BoundedIconCache`.
-- **Validação**: Testes de `DiscoverViewModel` + busca e instalação reais funcionando na interface.
-- **Commit**: `[BLOCO-32] Portar AbstractPackagesPage.axaml e página Descobrir completa do UniGetUI`
+  - Portar para `Shared/` os tipos que o `AbstractPackagesPage` exige: `PackageWrapper` (`Shared/Models/`), `ObservablePackageCollection`, `ToolbarEntry`, `SourceTreeNode`, `PackagesPageData`.
+  - Portar `PackagesPageViewModel` para `Shared/ViewModels/` (mesmos membros públicos usados pelo XAML e pelo code-behind), ligado a `MultiProviderOrchestrator` (busca, instalados, atualizações) em vez de `UniGetUI.PackageEngine`.
+  - Portar `TranslateExtension` (`Shared/MarkupExtensions/`) e `ScaleClampConverter` (`Shared/Converters/`), preservando cabeçalhos MIT.
+  - `PackageIconLoader`, `PackageRowValueLoader` e `ToolbarOverflowPanel` (`Shared/Controls/`) são consumidos só pelo XAML; passam para o `BLOCO-32b`.
+  - Sem alterar XAML nem code-behind neste bloco.
+- **Validação**: testes de `PackagesPageViewModel` (filtro, ordenação, seleção, modos de visualização) e `dotnet test WinProvision.Next.slnx` (0 falhas, 0 warnings).
+- **Commit**: `[BLOCO-32a] Portar infraestrutura da página de pacotes (VM, modelos, conversores e controles) do UniGetUI`
+
+#### `BLOCO-32b` — `AbstractPackagesPage` (XAML e code-behind)
+- **O que fazer**:
+  - Copiar literalmente `Views/SoftwarePages/AbstractPackagesPage.axaml` + `.axaml.cs` + `.DetailsPane.cs` para `Shared/`, alterando apenas namespaces, marca e `t:Translate`.
+  - Remover apenas o acoplamento com `MainWindow` do UniGetUI (`GetMainWindow`, banners, catálogo), substituindo por chamadas ao shell do WinProvision.
+- **Validação**: a página compila sem avisos, abre com dados de teste e mantém toolbar, filtros, lista/compacto/cards e painel de detalhes.
+- **Adiado para os blocos seguintes** (fora de 32b, registrado na execução): exportação CSV e "copiar link" (com `BLOCO-33`, que já lista `exportar`); `PackageDetailsWindow` e o painel de detalhes (`BLOCO-34`); persistência de larguras e preferências em `Settings` (`BLOCO-32c`/`BLOCO-33`); ícones remotos e valores preguiçosos de linha (`PackageIconLoader`/`PackageRowValueLoader` são marcadores por enquanto, ligados em `BLOCO-32c`).
+- **Commit**: `[BLOCO-32b] Portar AbstractPackagesPage.axaml e code-behind do UniGetUI`
+
+#### `BLOCO-32c` — Página `Descobrir` (`Features/Discover/`)
+- **O que fazer**:
+  - Portar `Views/SoftwarePages/DiscoverSoftwarePage.cs` para `Features/Discover/` (**sem categorias** e sem catálogo), mantendo o visual.
+  - Conectar a busca global (`Enter`), `Recarregar` e `Instalar seleção` ao `MultiProviderOrchestrator` e ao `BoundedIconCache`, usando apenas ícones Microsoft Fluent (MIT).
+  - Atualizar `THIRD-PARTY-NOTICES.md`.
+- **Validação**: testes de busca e instalação com provedores fake; execução real da busca na janela.
+- **Commit**: `[BLOCO-32c] Implementar página Descobrir sobre AbstractPackagesPage com busca e instalação reais`
 
 ### `BLOCO-33` — Páginas `Atualizações` e `Instalados` Completas
 - **O que fazer**:
@@ -80,3 +102,8 @@
   - Garantir empacotamento conjunto com `WinProvision.Cli`, `Tools/` (por arquitetura) e `Assets/Icons/fluent/`.
 - **Validação**: `dotnet test WinProvision.Next.slnx` + publish Release de GUI e CLI aprovados.
 - **Commit**: `[BLOCO-37] Validar publish Release da WinProvision.Gui e empacotamento conjunto`
+
+### `BLOCO-38` — Operações concluídas (painel e Histórico)
+- **O que fazer**: portar do `UniGetUI.Avalonia` o painel de operações (cartões por operação, fechar/cancelar, limpar bem-sucedidas/concluídas, limpeza automática após 5 s) e a página `Histórico de operações` (persistência, filtros, log, reverter, executar novamente).
+- **Validação**: `dotnet test WinProvision.Next.slnx` e execução da GUI.
+- **Commit**: `[BLOCO-38] Portar operações concluídas e histórico do UniGetUI`

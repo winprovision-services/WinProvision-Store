@@ -155,6 +155,79 @@ public sealed class ProvisioningTests
     }
 
     [Fact]
+    public void OfficeConfigurationXmlCarriesArchitectureRemoveMsiUpdatesAndCanonicalNames()
+    {
+        var plan = new OfficeDeploymentPlan(
+            "ProPlus2024Volume", ["pt-br", "matchos"], ["onedrive"], "PerpetualVL2024", "32", RemoveMsi: true, UpdatesEnabled: false);
+
+        var doc = XDocument.Parse(OfficeConfigurationBuilder.Build(plan, @"D:\cache").Value!);
+
+        var add = doc.Descendants("Add").Single();
+        Assert.Equal("32", add.Attribute("OfficeClientEdition")!.Value);
+        Assert.Equal(@"D:\cache", add.Attribute("SourcePath")!.Value);
+        Assert.Equal(["pt-br", "MatchOS"], doc.Descendants("Language").Select(e => e.Attribute("ID")!.Value));
+        Assert.Equal("OneDrive", doc.Descendants("ExcludeApp").Single().Attribute("ID")!.Value);
+        Assert.Single(doc.Descendants("RemoveMSI"));
+        Assert.Equal("FALSE", doc.Descendants("Updates").Single().Attribute("Enabled")!.Value);
+    }
+
+    [Fact]
+    public void OfficeRejectsUnknownArchitecture()
+    {
+        var built = OfficeConfigurationBuilder.Build(new OfficeDeploymentPlan("O365ProPlusRetail", ["pt-br"], [], Architecture: "86"));
+
+        Assert.Equal(OperationErrorCode.InvalidArgument, built.ErrorCode);
+    }
+
+    [Fact]
+    public async Task OfficeDownloadRunsSetupDownloadIntoTheRequestedFolder()
+    {
+        var root = NewTempRoot();
+        try
+        {
+            var work = Path.Combine(root, "work");
+            var cache = Path.Combine(root, "cache");
+            string? configXml = null;
+            var runner = new FakeProcessRunner(o =>
+            {
+                if (o.FileName.EndsWith("setup.exe", StringComparison.OrdinalIgnoreCase))
+                    configXml = File.ReadAllText(o.Arguments[1]);
+                return new ProcessRunResult(0, "", "", false);
+            });
+            var installer = new OfficeInstaller(new ProvisioningFakeDownloads(), runner, work);
+
+            var result = await installer.DownloadAsync(
+                new OfficeDeploymentToolSource(new Uri("https://example.invalid/odt.exe"), Sha),
+                new OfficeDeploymentPlan("O365ProPlusRetail", ["pt-br"], []),
+                cache);
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal("/download", runner.Calls[1].Arguments[0]);
+            Assert.Equal(cache, XDocument.Parse(configXml!).Descendants("Add").Single().Attribute("SourcePath")!.Value);
+            Assert.True(Directory.Exists(cache));
+            Assert.Empty(Directory.GetFileSystemEntries(work));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task OfficeDownloadRejectsRelativeFolder()
+    {
+        var installer = new OfficeInstaller(
+            new ProvisioningFakeDownloads(), new FakeProcessRunner(_ => new ProcessRunResult(0, "", "", false)), Path.GetTempPath());
+
+        var result = await installer.DownloadAsync(
+            new OfficeDeploymentToolSource(new Uri("https://example.invalid/odt.exe"), Sha),
+            new OfficeDeploymentPlan("O365ProPlusRetail", ["pt-br"], []),
+            "cache");
+
+        Assert.Equal(OperationErrorCode.InvalidArgument, result.ErrorCode);
+    }
+
+    [Fact]
     public void OfficeRejectsInjectedMarkupInProductId()
     {
         var built = OfficeConfigurationBuilder.Build(new OfficeDeploymentPlan("X\"/><Evil", ["pt-br"], []));
@@ -216,6 +289,17 @@ public sealed class ProvisioningTests
     }
 
     // ---------- Orchestrator ----------
+
+    [Theory]
+    [InlineData("choco", "--ignore-checksums")]
+    [InlineData("winget", "/x --IGNORE-SECURITY-HASH")]
+    public void ProfileCannotDisableIntegrityChecks(string provider, string arguments)
+    {
+        var profile = new ProvisioningProfile(1, null, null, null,
+            [new ProfilePackage(provider, "git", CustomArguments: arguments)]);
+
+        Assert.Equal(OperationErrorCode.InvalidArgument, ProvisioningProfileCodec.Validate(profile).ErrorCode);
+    }
 
     [Fact]
     public void ProfileParsesCamelCaseAndRoundTrips()

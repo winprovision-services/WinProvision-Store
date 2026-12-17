@@ -31,6 +31,7 @@ public sealed class LanTransferClient(HttpClient http)
         LanDeviceInfo sender,
         IReadOnlyList<string> filePaths,
         string? pin,
+        IProgress<OperationProgress>? progress,
         CancellationToken ct)
     {
         if (filePaths.Count == 0 || filePaths.Count > LanProtocol.MaxFilesPerSession)
@@ -65,13 +66,14 @@ public sealed class LanTransferClient(HttpClient http)
             return OperationResults.Fail<LanSendResult>(OperationErrorCode.ProviderUnavailable, "resposta de prepare-upload incompleta.");
 
         var sent = 0;
+        var counter = new LanProgress(progress, "upload", manifest.Values.Sum(e => e.Size));
         try
         {
             foreach (var (id, path) in sources)
             {
                 var entry = manifest[id];
                 await using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, LanFileStore.BufferSize, FileOptions.Asynchronous | FileOptions.SequentialScan);
-                var content = new StreamContent(file, LanFileStore.BufferSize);
+                var content = new StreamContent(new LanProgressStream(file, counter), LanFileStore.BufferSize);
                 content.Headers.ContentLength = entry.Size;
 
                 var uploadUri = BuildUri(peer, LanProtocol.UploadPath,
@@ -139,6 +141,7 @@ public sealed class LanTransferClient(HttpClient http)
         LanSeedDescriptor expected,
         string destinationDirectory,
         string? pin,
+        IProgress<OperationProgress>? progress,
         CancellationToken ct)
     {
         if (!LanProtocol.IsSafeFileName(expected.FileName))
@@ -148,7 +151,7 @@ public sealed class LanTransferClient(HttpClient http)
 
         Directory.CreateDirectory(destinationDirectory);
         var partPath = LanFileStore.CreatePartPath(destinationDirectory);
-        var fetched = await FetchSeedToPartAsync(peer, expected, partPath, pin, ct).ConfigureAwait(false);
+        var fetched = await FetchSeedToPartAsync(peer, expected, partPath, pin, progress, ct).ConfigureAwait(false);
         if (!fetched.IsSuccess)
         {
             LanFileStore.DeleteQuiet(partPath);
@@ -181,7 +184,7 @@ public sealed class LanTransferClient(HttpClient http)
         if (!string.IsNullOrEmpty(parent))
             Directory.CreateDirectory(parent);
 
-        var fetched = await FetchSeedToPartAsync(peer, expected, targetPath, pin, ct).ConfigureAwait(false);
+        var fetched = await FetchSeedToPartAsync(peer, expected, targetPath, pin, progress: null, ct).ConfigureAwait(false);
         if (!fetched.IsSuccess)
             LanFileStore.DeleteQuiet(targetPath);
         return fetched;
@@ -213,6 +216,7 @@ public sealed class LanTransferClient(HttpClient http)
         LanSeedDescriptor expected,
         string partPath,
         string? pin,
+        IProgress<OperationProgress>? progress,
         CancellationToken ct)
     {
         try
@@ -227,7 +231,17 @@ public sealed class LanTransferClient(HttpClient http)
             }
 
             await using var body = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-            var sha256 = await LanFileStore.CopyWithHashAsync((buffer, token) => body.ReadAsync(buffer, token), partPath, expected.Size, ct).ConfigureAwait(false);
+            var counter = new LanProgress(progress, "download", expected.Size);
+            var sha256 = await LanFileStore.CopyWithHashAsync(
+                async (buffer, token) =>
+                {
+                    var read = await body.ReadAsync(buffer, token).ConfigureAwait(false);
+                    counter.Add(read);
+                    return read;
+                },
+                partPath,
+                expected.Size,
+                ct).ConfigureAwait(false);
             return string.Equals(sha256, expected.Sha256, StringComparison.Ordinal)
                 ? OperationResult.Ok("download verificado por SHA-256.")
                 : OperationResult.Fail(OperationErrorCode.HashMismatch, "SHA-256 do download não confere com o esperado.");

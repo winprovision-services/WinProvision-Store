@@ -1,0 +1,22 @@
+<!-- Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-44). -->
+<s:SettingsLayout xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Settings"
+             xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             x:Class="WinProvision.Gui.Features.Settings.Pages.InternetPage"
+             x:DataType="vm:SettingsViewModel"
+                  Title="Conexão com a Internet">
+  <s:SettingsSection Title="Configurações de proxy">
+    <s:ToggleCard Text="Conectar à Internet usando um proxy personalizado" Description="Vale para o WinProvision e para as ferramentas que ele abre. Rede local nunca passa pelo proxy." IsChecked="{Binding ProxyEnabled}"/>
+    <s:TextCard Text="Endereço do proxy" Placeholder="http://proxy:8080 (também socks5://)" IsEnabled="{Binding ProxyEnabled}" Value="{Binding ProxyUrlText}"/>
+  </s:SettingsSection>
+  <s:SettingsSection>
+    <s:ToggleCard Text="Autenticar no proxy com usuário e senha" IsEnabled="{Binding ProxyEnabled}" IsChecked="{Binding ProxyAuthEnabled}"/>
+    <s:TextCard Text="Usuário do proxy" IsVisible="{Binding ProxyAuthEnabled}" Value="{Binding ProxyUsernameText}"/>
+    <s:TextCard Text="Senha do proxy (guardada cifrada, só neste usuário do Windows)" IsPassword="True" Placeholder="Digite para salvar ou trocar" IsVisible="{Binding ProxyAuthEnabled}" Value="{Binding ProxyPasswordText}"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Outras configurações">
+    <s:ToggleCard Text="Buscar instaladores na rede local antes da Internet (SHA-256 obrigatório)" IsChecked="{Binding LanEnabled}"/>
+    <s:ToggleCard Text="Aguardar a conexão com a Internet antes de tarefas que precisem dela" Description="Espera até 30 s antes de listar pacotes; depois segue mesmo sem rede." IsChecked="{Binding WaitForInternet}"/>
+  </s:SettingsSection>
+</s:SettingsLayout>

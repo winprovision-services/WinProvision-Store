@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Logs"
+             xmlns:diag="using:WinProvision.Contracts.Diagnostics"
+             x:Class="WinProvision.Gui.Features.Logs.LogsView"
+             x:DataType="vm:LogsViewModel">
+
+  <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
+
+    <TextBlock Grid.Row="0" Text="Logs" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,8"/>
+
+    <!-- Filtros e atualização -->
+    <Grid Grid.Row="1" ColumnDefinitions="200,220,Auto" Margin="0,0,0,8">
+      <ComboBox Grid.Column="0" ItemsSource="{Binding Sources}" SelectedItem="{Binding SelectedSource}" HorizontalAlignment="Stretch">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:LogSourceChoice">
+            <TextBlock Text="{Binding Label}"/>
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <ComboBox Grid.Column="1" Margin="8,0,0,0" ItemsSource="{Binding Levels}" SelectedItem="{Binding SelectedLevel}" HorizontalAlignment="Stretch">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:LogLevelChoice">
+            <TextBlock Text="{Binding Label}"/>
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <Button Grid.Column="2" Margin="8,0,0,0" Content="Atualizar" Command="{Binding RefreshCommand}"/>
+    </Grid>
+
+    <!-- Linhas já sanitizadas pelo leitor (sem tokens nem caminhos de usuário) -->
+    <ListBox Grid.Row="2" x:Name="LogList" ItemsSource="{Binding Entries}" FontFamily="Consolas">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="diag:LogEntry">
+          <TextBlock TextWrapping="Wrap" FontSize="12">
+            <Run Text="{Binding Source}"/>
+            <Run Text="{Binding Module}"/>
+            <Run Text="{Binding Message}"/>
+          </TextBlock>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+    <!-- Exportação do pacote de diagnóstico -->
+    <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,8,0,8">
+      <TextBox Grid.Column="0" Text="{Binding ExportPath}" PlaceholderText="Caminho do pacote .zip de diagnóstico"/>
+      <Button Grid.Column="1" Margin="8,0,0,0" Content="Exportar diagnóstico" Command="{Binding ExportCommand}"/>
+    </Grid>
+
+    <TextBlock Grid.Row="4" Text="{Binding StatusMessage}" Opacity="0.7" TextWrapping="Wrap"/>
+  </Grid>
+</UserControl>

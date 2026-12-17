@@ -20,9 +20,12 @@ public sealed class ToolRegistry : IToolLocator
 
     private readonly string _toolsRoot;
     private readonly string _runtimeId;
+    private readonly IReadOnlyDictionary<string, string>? _pins;
 
-    public ToolRegistry(string toolsRoot, string? runtimeId = null)
+    /// <param name="pins">Hashes esperados por <c>nome/rid</c>. Com pins, ferramenta fora da lista é recusada.</param>
+    public ToolRegistry(string toolsRoot, string? runtimeId = null, IReadOnlyDictionary<string, string>? pins = null)
     {
+        _pins = pins;
         ArgumentException.ThrowIfNullOrWhiteSpace(toolsRoot);
         _toolsRoot = Path.GetFullPath(toolsRoot);
         _runtimeId = runtimeId ?? DetectRuntimeId();
@@ -85,6 +88,10 @@ public sealed class ToolRegistry : IToolLocator
 
         if (manifest.Sha256 is null || !manifest.Sha256.TryGetValue(_runtimeId, out var expectedHash) || !FileHashing.IsSha256Hex(expectedHash))
             return OperationResults.Fail<ToolLocation>(OperationErrorCode.InvalidArgument, $"SHA-256 não declarado para {_runtimeId} em '{toolName}'. Execute scripts/Sync-Tools.ps1.");
+
+        if (_pins is not null
+            && (!_pins.TryGetValue($"{toolName}/{_runtimeId}", out var pinned) || !string.Equals(pinned, expectedHash, StringComparison.OrdinalIgnoreCase)))
+            return OperationResults.Fail<ToolLocation>(OperationErrorCode.HashMismatch, $"O SHA-256 declarado de '{toolName}' não é o fixado neste executável.");
 
         var actualHash = await FileHashing.Sha256FileAsync(executablePath, cancellationToken).ConfigureAwait(false);
         if (!string.Equals(actualHash, expectedHash, StringComparison.OrdinalIgnoreCase))

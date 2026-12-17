@@ -25,6 +25,15 @@ public sealed class ChocolateyPackageSource
         ExpectedSha256 = expectedSha256;
     }
 
+    /// <summary>
+    /// Pacote oficial fixado. O SHA-256 foi calculado de um <c>chocolatey.nupkg</c> cujo SHA-512 conferia com o
+    /// <c>PackageHash</c> publicado pelo feed da comunidade. Para atualizar, troque os três valores juntos.
+    /// </summary>
+    public static ChocolateyPackageSource Official { get; } = new(
+        "2.8.0",
+        new Uri("https://community.chocolatey.org/api/v2/package/chocolatey/2.8.0"),
+        "ee434a25ee80583a667647f117bd9d18dfce4aefbb3b17bf05f5a54a63641a93");
+
     public string Version { get; }
 
     public Uri Source { get; }
@@ -107,6 +116,16 @@ public sealed class ChocolateyBootstrap : IEngineBootstrap
         return Task.FromResult(OperationResults.Ok(ChocolateyHealthEvaluator.Evaluate(privilege, present)));
     }
 
+    /// <summary>Caminho do <c>choco.exe</c> e sua versão; caminho nulo quando não instalado.</summary>
+    public async Task<(string? Path, string Version)> DescribeAsync(CancellationToken cancellationToken = default)
+    {
+        if (_client.ResolveChocoExecutable() is not { } path)
+            return (null, string.Empty);
+
+        var run = await _client.RunChocoAsync(["--version"], null, cancellationToken).ConfigureAwait(false);
+        return (path, run.Value is { Succeeded: true } output ? output.StandardOutput.Trim() : string.Empty);
+    }
+
     public async Task<OperationResult<bool>> CheckHealthAsync(CancellationToken cancellationToken = default)
     {
         var probe = await ProbeAsync(cancellationToken).ConfigureAwait(false);
@@ -140,6 +159,11 @@ public sealed class ChocolateyBootstrap : IEngineBootstrap
         if (state.Privilege == PrivilegeLevel.StandardUser)
             return OperationResult.ElevationRequired("Instalar o Chocolatey exige privilégios de administrador ou SYSTEM.");
 
+        if (_client.HasUntrustedExecutable())
+            return OperationResult.Fail(
+                OperationErrorCode.ProviderUnavailable,
+                "Há um choco.exe sem assinatura válida da Chocolatey Software; ele não será executado nem sobrescrito. Verifique a pasta de instalação.");
+
         if (_package is null)
             return OperationResult.Fail(
                 OperationErrorCode.ProviderUnavailable,
@@ -172,6 +196,7 @@ public sealed class ChocolateyBootstrap : IEngineBootstrap
             ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded],
             line => progress?.Report(new OperationProgress(ProgressStage, Message: line)),
             environment,
+            ChocolateyClient.InstallTimeout,
             cancellationToken).ConfigureAwait(false);
 
         ResetWorkArea(work);

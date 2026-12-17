@@ -55,6 +55,26 @@ public sealed class ProvisioningOrchestrator(
     private readonly ProvisioningPaths _paths = paths ?? ProvisioningPaths.Default;
     private readonly IProfilePackageApplier? _packages = packages;
 
+    /// <summary>The Click-to-Run Office on this machine, or <c>null</c>. Read-only.</summary>
+    public OfficeInstallation? DetectOffice() => new OfficeInventory(_registry).Read();
+
+    /// <summary>Installs Office outside a profile (<c>winprovision office install</c>).</summary>
+    public Task<OperationResult> InstallOfficeAsync(
+        OfficeDeploymentToolSource tool,
+        OfficeDeploymentPlan plan,
+        IProgress<OperationProgress>? progress = null,
+        CancellationToken cancellationToken = default) =>
+        _office.InstallAsync(tool, plan, progress, cancellationToken);
+
+    /// <summary>Builds the offline cache (<c>winprovision office download</c>).</summary>
+    public Task<OperationResult> DownloadOfficeAsync(
+        OfficeDeploymentToolSource tool,
+        OfficeDeploymentPlan plan,
+        string outputDirectory,
+        IProgress<OperationProgress>? progress = null,
+        CancellationToken cancellationToken = default) =>
+        _office.DownloadAsync(tool, plan, outputDirectory, progress, cancellationToken);
+
     /// <param name="firstLogonCommand">
     /// Full command that resumes the pending manifest at first logon (for example <c>"C:\...\winprovision.exe" apply "...first-logon.json" --phase first-logon</c>).
     /// Required only in <c>SetupComplete</c> when something must be deferred.
@@ -296,7 +316,7 @@ internal static class ProvisioningRouting
     };
 
     /// <summary>The profile's package vocabulary. The host maps these names to canonical providers.</summary>
-    public static bool IsKnownProfileProvider(string? value) => value is "winget" or "choco" or "msstore";
+    public static bool IsKnownProfileProvider(string? value) => value is "winget" or "choco" or "msstore" or "winps" or "pwsh";
 
     public static RoutedProfile Route(ProvisioningProfile profile, ExecutionPhase phase)
     {
@@ -398,7 +418,7 @@ internal static class ProvisioningRouting
             office.ProductId,
             office.Languages ?? new List<string> { "pt-br" },
             office.ExcludedApps ?? new List<string>(),
-            office.Channel ?? "Current");
+            office.Channel ?? OfficeCatalog.DefaultChannel(office.ProductId));
         return new OfficeRequest(tool, plan);
     }
 }

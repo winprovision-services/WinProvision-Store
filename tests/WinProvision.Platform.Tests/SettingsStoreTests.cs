@@ -44,7 +44,9 @@ public sealed class SettingsStoreTests : IDisposable
             ("notifications.level", "errors"),
             ("logs.maxMegabytes", "12"),
             ("logs.backupCount", "3"),
-            ("cloudBackup.gistId", "0123ABCdef"));
+            ("backup.cloudEnabled", "true"),
+            ("backup.timestamping", "true"),
+            ("backup.maxCount", "10"));
 
         var saved = await store.SaveAsync(settings);
         var loaded = await store.LoadAsync();
@@ -126,6 +128,35 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task ExportImportAndResetCoverCompanionFilesAndNeverEnableCommands()
+    {
+        var sourceDir = Path.Combine(_root, "origem");
+        var targetDir = Path.Combine(_root, "destino");
+        Directory.CreateDirectory(sourceDir);
+        var source = new JsonSettingsStore(Path.Combine(sourceDir, "settings.json"));
+        var target = new JsonSettingsStore(Path.Combine(targetDir, "settings.json"));
+        await source.SaveAsync(new AppSettings
+        {
+            InstallOptions = new InstallOptionsSettings { AllowCustomArguments = true, AllowPrePostCommands = true },
+        });
+        await File.WriteAllTextAsync(Path.Combine(sourceDir, "managers.json"), "{\"winget\":{}}");
+        await File.WriteAllTextAsync(Path.Combine(sourceDir, "secure.dat"), "segredo");
+        var bundle = Path.Combine(_root, "pacote.json");
+
+        Assert.True((await source.ExportAsync(bundle)).IsSuccess);
+        var imported = await target.ImportAsync(bundle);
+
+        Assert.True(imported.IsSuccess);
+        Assert.False(imported.Value!.InstallOptions.AllowCustomArguments);
+        Assert.False(imported.Value.InstallOptions.AllowPrePostCommands);
+        Assert.True(File.Exists(Path.Combine(targetDir, "managers.json")));
+        Assert.DoesNotContain("segredo", await File.ReadAllTextAsync(bundle));
+
+        Assert.True((await target.ResetAsync()).IsSuccess);
+        Assert.False(File.Exists(Path.Combine(targetDir, "managers.json")));
+    }
+
+    [Fact]
     public async Task ImportOfMissingFileIsInvalidArgument()
     {
         var result = await new JsonSettingsStore(SettingsFile).ImportAsync(Path.Combine(_root, "nope.json"));
@@ -163,24 +194,13 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public void CatalogRejectsBadChoicesBooleansAndGistIds()
+    public void CatalogRejectsBadChoicesAndBooleans()
     {
         var settings = new AppSettings();
 
         Assert.False(TryApply(settings, "packages.defaultSource", "scoop").IsSuccess);
         Assert.False(TryApply(settings, "notifications.enabled", "talvez").IsSuccess);
-        Assert.False(TryApply(settings, "cloudBackup.gistId", "não-é-hex").IsSuccess);
         Assert.False(TryApply(settings, "packages.ignored", "pacote com espaço").IsSuccess);
-    }
-
-    [Fact]
-    public void EmptyGistIdClearsTheValue()
-    {
-        var withGist = Apply(new AppSettings(), ("cloudBackup.gistId", "abc123"));
-
-        var cleared = Apply(withGist, ("cloudBackup.gistId", ""));
-
-        Assert.Null(cleared.CloudBackup.GistId);
     }
 
     [Fact]
@@ -191,18 +211,18 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public void ReleaseApiUrlAndGitHubClientIdAcceptValidValuesAndClearOnEmpty()
+    public void ReleaseApiUrlAndBackupKeysAcceptValidValuesAndClearOnEmpty()
     {
         var settings = Apply(new AppSettings(),
             ("update.releaseApiUrl", "https://api.github.com/repos/owner/repo/releases/latest"),
-            ("backup.githubClientId", "Iv1.abc123"));
+            ("backup.fileName", "meus pacotes"));
 
         Assert.Equal("https://api.github.com/repos/owner/repo/releases/latest", settings.AutoUpdate.ReleaseApiUrl);
-        Assert.Equal("Iv1.abc123", settings.CloudBackup.GitHubClientId);
+        Assert.Equal("meus pacotes", settings.CloudBackup.LocalFileName);
 
-        var cleared = Apply(settings, ("update.releaseApiUrl", ""), ("backup.githubClientId", "  "));
+        var cleared = Apply(settings, ("update.releaseApiUrl", ""), ("backup.fileName", "  "));
         Assert.Null(cleared.AutoUpdate.ReleaseApiUrl);
-        Assert.Null(cleared.CloudBackup.GitHubClientId);
+        Assert.Null(cleared.CloudBackup.LocalFileName);
     }
 
     [Fact]
@@ -212,8 +232,8 @@ public sealed class SettingsStoreTests : IDisposable
 
         Assert.False(TryApply(settings, "update.releaseApiUrl", "http://api.github.com/releases/latest").IsSuccess);
         Assert.False(TryApply(settings, "update.releaseApiUrl", "/relativo/latest").IsSuccess);
-        Assert.False(TryApply(settings, "backup.githubClientId", "id com espaço").IsSuccess);
-        Assert.False(TryApply(settings, "backup.githubClientId", new string('a', 65)).IsSuccess);
+        Assert.False(TryApply(settings, "backup.fileName", "a/b").IsSuccess);
+        Assert.False(TryApply(settings, "backup.directory", "relativa").IsSuccess);
     }
 
     [Fact]
@@ -222,14 +242,14 @@ public sealed class SettingsStoreTests : IDisposable
         var store = new JsonSettingsStore(SettingsFile);
         var settings = Apply(new AppSettings(),
             ("update.releaseApiUrl", "https://example.invalid/latest"),
-            ("backup.githubClientId", "Iv1.xyz"));
+            ("backup.fileName", "xyz"));
 
         Assert.True((await store.SaveAsync(settings)).IsSuccess);
         var loaded = await store.LoadAsync();
 
         Assert.True(loaded.IsSuccess);
         Assert.Equal("https://example.invalid/latest", loaded.Value!.AutoUpdate.ReleaseApiUrl);
-        Assert.Equal("Iv1.xyz", loaded.Value.CloudBackup.GitHubClientId);
+        Assert.Equal("xyz", loaded.Value.CloudBackup.LocalFileName);
     }
 
     private static AppSettings Apply(AppSettings start, params (string Key, string Value)[] changes)

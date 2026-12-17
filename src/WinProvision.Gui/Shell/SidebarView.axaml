@@ -1,0 +1,111 @@
+<!-- Porte adaptado de UniGetUI.Avalonia.Views.SidebarView — Copyright (c) 2025 Martí Climent — MIT License.
+     Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-31).
+     BLOCO-67: "Mais" é uma página no rodapé; as páginas podem ser arrastadas entre a barra e ela. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:automation="clr-namespace:Avalonia.Automation;assembly=Avalonia.Controls"
+             xmlns:vm="using:WinProvision.Gui.Shell"
+             xmlns:controls="using:WinProvision.Gui.Shared.Controls"
+             x:Class="WinProvision.Gui.Shell.SidebarView"
+             x:Name="Root"
+             x:DataType="vm:MainWindowViewModel"
+             MinWidth="64">
+
+    <UserControl.Styles>
+        <Style Selector="ListBoxItem.nav-item">
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="MinHeight" Value="0"/>
+        </Style>
+        <Style Selector="ListBoxItem.drop-target">
+            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+        </Style>
+        <Style Selector="ListBox TextBlock.nav-label">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector="ListBox.labels TextBlock.nav-label">
+            <Setter Property="IsVisible" Value="True"/>
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <!-- Um único modelo de item, compartilhado pela lista principal e pelo rodapé. -->
+        <DataTemplate x:Key="NavItemTemplate" x:DataType="vm:NavItem">
+            <Panel ToolTip.Tip="{Binding Title}"
+                   automation:AutomationProperties.Name="{Binding Title}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="8,8">
+                    <controls:SvgIcon Path="{Binding IconPath}" Width="24" Height="24" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Classes="nav-label" Text="{Binding Title}" FontSize="14"
+                               VerticalAlignment="Center"/>
+                </Grid>
+                <!-- Bolha de contagem no canto superior direito do ícone (como no UniGetUI). -->
+                <Border Background="{DynamicResource AccentFillColorDefaultBrush}"
+                        CornerRadius="8" Padding="3,1" MinWidth="16" Height="16"
+                        IsVisible="{Binding HasBadge}"
+                        HorizontalAlignment="Left" VerticalAlignment="Top"
+                        Margin="26,5,-20,0">
+                    <TextBlock Text="{Binding BadgeText}" FontSize="9" FontWeight="Bold"
+                               Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
+                               TextAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <ProgressBar IsIndeterminate="{Binding IsLoading}" IsVisible="{Binding IsLoading}"
+                             Height="2" Width="32" MinWidth="0"
+                             HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4,0,0,2"/>
+            </Panel>
+        </DataTemplate>
+
+        <ItemsPanelTemplate x:Key="NavItemsPanel">
+            <StackPanel/>
+        </ItemsPanelTemplate>
+    </UserControl.Resources>
+
+    <Grid x:Name="SidebarLayout" RowDefinitions="*,Auto">
+
+        <!-- Seções principais. A seleção vem de SelectedNav (OneWay): quem muda a seleção é o código-behind. -->
+        <ListBox Grid.Row="0" x:Name="NavListBox"
+                 ItemsSource="{Binding NavItems}"
+                 SelectedItem="{Binding SidebarSelection, Mode=OneWay}"
+                 Classes.labels="{Binding #Root.ShowLabels}"
+                 SelectionChanged="NavListBox_SelectionChanged"
+                 SelectionMode="Single"
+                 KeyboardNavigation.TabNavigation="Continue"
+                 ItemTemplate="{StaticResource NavItemTemplate}"
+                 ItemsPanel="{StaticResource NavItemsPanel}"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 Padding="8,10,8,0"
+                 automation:AutomationProperties.AccessibilityView="Control"
+                 automation:AutomationProperties.Name="Navegação"/>
+
+        <!-- Rodapé: Configurações, Gerenciadores e Mais. -->
+        <StackPanel Grid.Row="1" Margin="8,0,8,12" Spacing="2">
+            <ListBox x:Name="FooterListBox"
+                     ItemsSource="{Binding FooterNavItems}"
+                     SelectedItem="{Binding SidebarSelection, Mode=OneWay}"
+                     Classes.labels="{Binding #Root.ShowLabels}"
+                     SelectionChanged="FooterListBox_SelectionChanged"
+                     SelectionMode="Single"
+                     KeyboardNavigation.TabNavigation="Continue"
+                     ItemTemplate="{StaticResource NavItemTemplate}"
+                     ItemsPanel="{StaticResource NavItemsPanel}"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Padding="0"
+                     automation:AutomationProperties.Name="Rodapé da navegação"/>
+        </StackPanel>
+
+        <!-- Indicador único de seleção, que desliza entre os itens. -->
+        <Canvas Grid.RowSpan="2" IsHitTestVisible="False">
+            <Border x:Name="ExternalDropIndicator" Height="2" CornerRadius="1" IsVisible="False"
+                    Background="{DynamicResource AccentFillColorDefaultBrush}"/>
+            <Border x:Name="SelectionPill" Width="3" Height="16" CornerRadius="1.5" IsVisible="False"
+                    Background="{DynamicResource AccentFillColorDefaultBrush}">
+                <Border.Transitions>
+                    <Transitions>
+                        <DoubleTransition Property="(Canvas.Top)" Duration="0:0:0.3" Easing="CubicEaseOut"/>
+                    </Transitions>
+                </Border.Transitions>
+            </Border>
+        </Canvas>
+    </Grid>
+</UserControl>

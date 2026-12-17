@@ -29,3 +29,28 @@ public interface IPackageDetailsProvider
     /// <summary>Versions available from the provider, in the order the provider reports them (newest first for WinGet).</summary>
     Task<OperationResult<IReadOnlyList<string>>> ListVersionsAsync(PackageIdentity identity, CancellationToken cancellationToken = default);
 }
+
+/// <summary>Optional capability: downloads the installer of a package without installing it.</summary>
+public interface IPackageInstallerDownloader
+{
+    Task<OperationResult> DownloadInstallerAsync(PackageIdentity identity, string directory,
+        IProgress<OperationProgress>? progress = null, bool skipHashCheck = false, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Optional capability: the command a user can type in PowerShell to run an operation by hand. It mirrors what the
+/// provider would run, without the elevator. Never executes anything. May read the registry: call off the UI thread.
+/// </summary>
+public interface IPackageManualCommandProvider
+{
+    OperationResult<string> BuildInstallCommand(InstallRequest request, bool update);
+
+    OperationResult<string> BuildUninstallCommand(UninstallRequest request);
+}
+
+/// <summary>Optional capability: resolves the folder where an installed package lives.</summary>
+public interface IPackageLocationProvider
+{
+    /// <summary>Existing install folder, or null when it cannot be determined. May read the registry: call off the UI thread.</summary>
+    string? FindInstallLocation(PackageIdentity identity, string name, string version);
+}

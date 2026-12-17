@@ -100,7 +100,7 @@ public sealed class StoreInstaller
                 progress?.Report(new OperationProgress(Stage, Message: line.TrimEnd('\r')));
         }
 
-        var run = await _client.RunStoreAsync(arguments, Forward, cancellationToken).ConfigureAwait(false);
+        var run = await _client.RunStoreAsync(arguments, Forward, StoreClient.InstallTimeout, cancellationToken).ConfigureAwait(false);
         if (run.Value is null)
             return OperationResult.Fail(run.ErrorCode, run.Message ?? $"Falha ao executar 'store {verb}'.", run.NativeExitCode);
 

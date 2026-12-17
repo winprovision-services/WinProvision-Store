@@ -23,7 +23,7 @@ public sealed class ChocolateyInventory
         var run = await _client.RunChocoAsync(["list", "-r", "--no-progress"], null, cancellationToken).ConfigureAwait(false);
         if (run.Value is null)
             return OperationResults.Fail<IReadOnlyList<InstalledPackage>>(run.ErrorCode, run.Message ?? "Falha ao listar instalados.", run.NativeExitCode);
-        if (!run.Value.Succeeded)
+        if (!run.Value.ListingSucceeded)
             return run.Value.FailureFor<IReadOnlyList<InstalledPackage>>("list");
 
         return OperationResults.Ok(ChocolateyInventoryParser.ParseList(run.Value.StandardOutput));
@@ -35,7 +35,7 @@ public sealed class ChocolateyInventory
         var run = await _client.RunChocoAsync(["outdated", "-r", "--no-progress"], null, cancellationToken).ConfigureAwait(false);
         if (run.Value is null)
             return OperationResults.Fail<IReadOnlyList<InstalledPackage>>(run.ErrorCode, run.Message ?? "Falha ao listar atualizações.", run.NativeExitCode);
-        if (!run.Value.Succeeded)
+        if (!run.Value.ListingSucceeded)
             return run.Value.FailureFor<IReadOnlyList<InstalledPackage>>("outdated");
 
         return OperationResults.Ok(ChocolateyInventoryParser.ParseOutdated(run.Value.StandardOutput));

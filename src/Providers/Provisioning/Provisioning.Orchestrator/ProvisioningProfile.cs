@@ -13,7 +13,8 @@ public sealed record ProvisioningProfile(
     List<ProfileTweak>? Tweaks = null,
     ProfileAppxCleanup? AppxCleanup = null,
     ProfileOffice? Office = null,
-    List<ProfilePackage>? Packages = null)
+    List<ProfilePackage>? Packages = null,
+    string? Name = null)
 {
     public const int CurrentSchemaVersion = 1;
 
@@ -91,6 +92,8 @@ public static class ProvisioningProfileCodec
         return JsonSerializer.Serialize(profile, ProvisioningJsonContext.Default.ProvisioningProfile);
     }
 
+    private static readonly string[] IntegrityBypassArguments = ["--ignore-security-hash", "--ignore-checksums"];
+
     public static OperationResult Validate(ProvisioningProfile profile)
     {
         if (profile.SchemaVersion != ProvisioningProfile.CurrentSchemaVersion)
@@ -118,6 +121,11 @@ public static class ProvisioningProfileCodec
                 return OperationResult.Fail(OperationErrorCode.InvalidArgument,
                     "Pacote sem identificador no perfil.");
 
+            // Perfis rodam sem ninguém olhando, inclusive como SYSTEM: não podem desligar a conferência de hash.
+            if (package.CustomArguments is { } custom
+                && IntegrityBypassArguments.Any(flag => custom.Contains(flag, StringComparison.OrdinalIgnoreCase)))
+                return OperationResult.Fail(OperationErrorCode.InvalidArgument,
+                    $"O pacote '{package.Id}' tenta desativar a verificação de integridade, o que não é permitido em perfis.");
             if (ProvisioningRouting.ParsePackageScope(package.Scope) is null)
                 return OperationResult.Fail(OperationErrorCode.InvalidArgument,
                     $"Escopo de pacote inválido em '{package.Id}': use Machine, User ou Default.");

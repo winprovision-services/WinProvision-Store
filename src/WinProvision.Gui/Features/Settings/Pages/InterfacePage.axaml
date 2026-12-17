@@ -1,0 +1,34 @@
+<!-- Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-44). -->
+<s:SettingsLayout xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Settings"
+             xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             x:Class="WinProvision.Gui.Features.Settings.Pages.InterfacePage"
+             x:DataType="vm:SettingsViewModel"
+                  Title="Preferências da interface">
+  <s:SettingsSection Title="Aparência">
+    <s:ComboCard Text="Tema do aplicativo:" ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding SelectedTheme}"/>
+    <s:ToggleCard Text="Usar a fonte configurada no Windows em vez da fonte padrão" IsChecked="{Binding UseSystemFont}"/>
+    <s:ComboCard Text="Página inicial do WinProvision Store:" ItemsSource="{Binding StartupOptions}" SelectedItem="{Binding SelectedStartup}"/>
+    <s:ComboCard Text="Menu de navegação:" ItemsSource="{Binding NavModeOptions}" SelectedItem="{Binding SelectedNavMode}"/>
+  </s:SettingsSection>
+  <s:SettingsSection>
+    <s:ButtonCard Text="Ordem do menu de navegação" Description="Arraste as páginas no menu para reordenar. Redefinir traz todas de volta ao lugar padrão." ButtonText="Redefinir" ButtonClick="ResetNavigation_Click"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Renderização">
+    <s:ToggleCard Text="Alternar para renderização por software quando o Windows não tiver GPU" Description="Vale na próxima vez que o WinProvision Store for aberto." IsChecked="{Binding AutoSoftwareRendering}"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="WinProvision Store em segundo plano e bandeja do sistema">
+    <s:ToggleCard x:Name="KeepRunningCard" Text="Manter o WinProvision Store em execução quando a janela for fechada" IsChecked="{Binding KeepRunningInBackground}"/>
+    <s:ToggleCard x:Name="TrayIconCard" Text="Mostrar o ícone do WinProvision Store na bandeja do sistema" IsChecked="{Binding ShowTrayIcon}" IsEnabled="{Binding TrayIconCardEnabled}"/>
+    <s:ButtonCard Text="Gerenciar a inicialização automática do WinProvision Store" Description="Abre os aplicativos de inicialização do Windows." ButtonText="Abrir" ButtonClick="OpenStartup_Click"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Listas de pacotes">
+    <s:ToggleCard Text="Mostrar ícones nos pacotes" Description="Vale para a janela de detalhes; as listas ainda não desenham ícones." IsChecked="{Binding ShowIcons}"/>
+    <s:ToggleCard Text="Mostrar ilustrações dos pacotes" Description="Capturas de tela na janela de detalhes." IsChecked="{Binding ShowIllustrations}"/>
+    <s:ButtonCard Text="Cache de ícones" Description="{Binding IconCacheText}" ButtonText="Limpar cache" ButtonClick="ClearIconCache_Click"/>
+  </s:SettingsSection>
+  <s:SettingsSection>
+    <s:ToggleCard Text="Selecionar os pacotes atualizáveis por padrão" IsChecked="{Binding SelectUpdatesByDefault}"/>
+  </s:SettingsSection>
+</s:SettingsLayout>

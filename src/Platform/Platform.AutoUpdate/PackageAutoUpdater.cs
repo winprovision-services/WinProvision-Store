@@ -20,7 +20,10 @@ public sealed class PackageAutoUpdater(
     AutoUpdateHistoryStore history,
     INotificationService? notifications = null,
     Func<CancellationToken, Task>? waitForInstaller = null,
-    TimeProvider? clock = null) : IPackageAutoUpdater, IMaintenanceTaskRunner
+    TimeProvider? clock = null,
+    Func<InstalledPackage, bool>? isIgnoredByUser = null,
+    Func<InstalledPackage, InstallOptions>? installOptions = null,
+    Func<AutoUpdateSettings, bool>? isBlocked = null) : IPackageAutoUpdater, IMaintenanceTaskRunner
 {
     public const string NotificationTag = "autoupdate.packages";
 
@@ -28,9 +31,18 @@ public sealed class PackageAutoUpdater(
 
     public MaintenanceTaskKind Kind => MaintenanceTaskKind.AutoUpdatePackages;
 
-    /// <remarks>O argumento <paramref name="background"/> não altera o trabalho: a guarda do agendador já decide o adiamento.</remarks>
-    public async Task<OperationResult> RunAsync(bool background, CancellationToken cancellationToken = default) =>
-        await RunAsync(cancellationToken).ConfigureAwait(false);
+    /// <remarks>Só em segundo plano as restrições (bateria, economia, conexão limitada) adiam; um pedido direto instala.</remarks>
+    public async Task<OperationResult> RunAsync(bool background, CancellationToken cancellationToken = default)
+    {
+        if (background && isBlocked is not null
+            && (await settings.LoadAsync(cancellationToken).ConfigureAwait(false)).Value is { } config
+            && isBlocked(config.AutoUpdate))
+        {
+            return OperationResult.Ok("instalação adiada pelas restrições de energia ou de conexão.");
+        }
+
+        return await RunAsync(cancellationToken).ConfigureAwait(false);
+    }
 
     public async Task<OperationResult<IReadOnlyList<PackageUpdateOutcome>>> RunAsync(CancellationToken cancellationToken = default)
     {
@@ -45,6 +57,7 @@ public sealed class PackageAutoUpdater(
 
         var upgrades = await packages.GetUpgradesAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var ignored = new HashSet<string>(config.Packages.IgnoredPackages, StringComparer.OrdinalIgnoreCase);
+        var warnHostChange = !config.Packages.DisableInstallerHostChangeWarning;
 
         var outcomes = new List<PackageUpdateOutcome>(upgrades.Items.Count);
         foreach (var item in upgrades.Items)
@@ -52,9 +65,44 @@ public sealed class PackageAutoUpdater(
             cancellationToken.ThrowIfCancellationRequested();
             var identity = item.Identity;
 
+            if (isIgnoredByUser?.Invoke(item) == true)
+            {
+                outcomes.Add(new PackageUpdateOutcome(identity, item.Name, item.InstalledVersion, PackageUpdateStatus.Skipped, "ignorado na tela de Atualizações"));
+                continue;
+            }
+
             if (IsIgnored(ignored, identity))
             {
                 outcomes.Add(new PackageUpdateOutcome(identity, item.Name, item.InstalledVersion, PackageUpdateStatus.Skipped, "ignorado nas configurações"));
+                continue;
+            }
+
+            var saved = installOptions?.Invoke(item);
+            if (saved?.SkipsUpdate(item.InstalledVersion, item.AvailableVersion) == true)
+            {
+                outcomes.Add(new PackageUpdateOutcome(identity, item.Name, item.InstalledVersion, PackageUpdateStatus.Skipped, "versão ignorada pelas opções do pacote"));
+                continue;
+            }
+
+            if (config.AutoUpdate.OnlyMarked && saved?.AutoUpdate != true)
+            {
+                outcomes.Add(new PackageUpdateOutcome(identity, item.Name, item.InstalledVersion, PackageUpdateStatus.Skipped, "não marcado para atualização automática"));
+                continue;
+            }
+
+            var minimumDays = config.Packages.ResolveMinimumUpdateAgeDays(identity.ProviderId);
+            if (minimumDays > 0 && await IsTooRecentAsync(identity, minimumDays, cancellationToken).ConfigureAwait(false))
+            {
+                outcomes.Add(new PackageUpdateOutcome(identity, item.Name, item.InstalledVersion, PackageUpdateStatus.Skipped,
+                    $"lançada há menos de {minimumDays} dia(s) (idade mínima das atualizações)"));
+                continue;
+            }
+
+            if (warnHostChange
+                && await packages.CheckInstallerHostChangeAsync(identity, item.InstalledVersion, item.AvailableVersion ?? "", cancellationToken).ConfigureAwait(false) is { } hostChange)
+            {
+                outcomes.Add(new PackageUpdateOutcome(identity, item.Name, item.InstalledVersion, PackageUpdateStatus.Skipped,
+                    $"o endereço do instalador mudou ({string.Join(", ", hostChange.OldHosts)} → {string.Join(", ", hostChange.NewHosts)}); atualize manualmente depois de conferir"));
                 continue;
             }
 
@@ -86,6 +134,14 @@ public sealed class PackageAutoUpdater(
         return new OperationResult<IReadOnlyList<PackageUpdateOutcome>>(status, outcomes, code, message);
     }
 
+    /// <summary>Consulta a data de lançamento; sem detalhes ou sem data, a atualização segue (não é considerada recente).</summary>
+    private async Task<bool> IsTooRecentAsync(PackageIdentity identity, int minimumDays, CancellationToken cancellationToken)
+    {
+        var details = await packages.GetDetailsAsync(identity, cancellationToken).ConfigureAwait(false);
+        var released = details.IsSuccess ? ReleaseDates.Parse(details.Value?.ReleaseDate) : null;
+        return !ReleaseDates.IsOldEnough(released, minimumDays, _clock.GetUtcNow());
+    }
+
     private async Task NotifySummaryAsync(int applied, int failed, CancellationToken cancellationToken)
     {
         if (notifications is null || applied + failed == 0)
@@ -96,7 +152,8 @@ public sealed class PackageAutoUpdater(
             "Atualizações de pacotes",
             $"{applied} atualizado(s), {failed} com falha.",
             severity,
-            NotificationTag);
+            NotificationTag,
+            Category: failed == 0 ? NotificationCategory.Updates : NotificationCategory.OperationError);
 
         await notifications.NotifyAsync(notification, cancellationToken).ConfigureAwait(false);
     }

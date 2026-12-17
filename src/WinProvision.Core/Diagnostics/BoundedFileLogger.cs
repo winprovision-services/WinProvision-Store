@@ -49,7 +49,8 @@ public sealed class BoundedFileLogger : IStructuredLogger, IDisposable
 
     public void Log(LogLevel level, string moduleName, string message, Exception? exception = null)
     {
-        var line = StructuredLogLine.Format(level, moduleName, message, exception);
+        // Mesmo tratamento do log do aplicativo: segredos, caminhos e (se escolhido) o nome do usuário não vão ao disco.
+        var line = AppendLogWriter.Format(level, moduleName, message, exception);
         var byteCount = Utf8.GetByteCount(line) + Utf8.GetByteCount(Environment.NewLine);
 
         lock (_gate)

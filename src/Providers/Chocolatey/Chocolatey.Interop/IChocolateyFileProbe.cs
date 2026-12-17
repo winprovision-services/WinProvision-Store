@@ -1,3 +1,5 @@
+using WinProvision.Core.Security;
+
 namespace WinProvision.Providers.Chocolatey.Interop;
 
 /// <summary>
@@ -13,6 +15,9 @@ public interface IChocolateyFileProbe
 
     bool FileExists(string path);
 
+    /// <summary>True quando o executável tem assinatura válida do publicador do Chocolatey.</summary>
+    bool IsTrustedExecutable(string path);
+
     void CreateDirectory(string path);
 
     /// <summary>Recursively deletes a directory when present. Throws <see cref="IOException"/> when it is locked.</summary>
@@ -22,14 +27,17 @@ public interface IChocolateyFileProbe
 /// <summary>Default implementation backed by the real file system.</summary>
 public sealed class SystemChocolateyFileProbe : IChocolateyFileProbe
 {
+    // Só a variável de máquina: uma variável de usuário não pode redirecionar um binário que vai rodar elevado.
     public string InstallDirectory =>
-        Environment.GetEnvironmentVariable("ChocolateyInstall") is { Length: > 0 } configured
+        Environment.GetEnvironmentVariable("ChocolateyInstall", EnvironmentVariableTarget.Machine) is { Length: > 0 } configured
             ? configured
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "chocolatey");
 
     public string TempDirectory => Path.GetTempPath();
 
     public bool FileExists(string path) => File.Exists(path);
+
+    public bool IsTrustedExecutable(string path) => AuthenticodeVerifier.IsSignedBy(path, ChocolateyIdentity.Publisher);
 
     public void CreateDirectory(string path) => Directory.CreateDirectory(path);
 

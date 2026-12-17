@@ -37,6 +37,14 @@ winprovision apply <perfil.json> --phase setup-complete|first-logon|interactive 
 
 ---
 
+### Office (ODT oficial, `BLOCO-85`)
+```bash
+winprovision office install --product <id> [--arch 64|32] [--channel <c>] [--lang <l1,l2>] [--exclude <a1,a2>] [--remove-msi] [--no-updates] [--json]
+winprovision office download --product <id> --out <pasta> [...] [--json]
+winprovision office export-xml --product <id> --out <arquivo.xml> [...]
+```
+`install` e `download` exigem a origem verificada do Office Deployment Tool: `--odt-url <https>` e `--odt-sha256 <hash>` (ou `WINPROVISION_ODT_URL` e `WINPROVISION_ODT_SHA256`), pois o `setup.exe` roda elevado.
+
 ## 2. Comportamento no `SetupComplete` e `FirstLogon`
 
 1. **`winprovision apply perfil.json --phase setup-complete`** (rodando em `C:\Windows\Setup\Scripts\SetupComplete.cmd` sob `NT AUTHORITY\SYSTEM`):

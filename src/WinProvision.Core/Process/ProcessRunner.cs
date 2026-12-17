@@ -8,6 +8,9 @@ namespace WinProvision.Core.Process;
 /// </summary>
 public sealed class ProcessRunner : IProcessRunner
 {
+    /// <summary>Teto por fluxo (docs/03): o streaming entrega tudo; o resultado guarda só o final da saída.</summary>
+    internal const int MaxBufferedChars = 4 * 1024 * 1024;
+
     public async Task<ProcessRunResult> RunAsync(ProcessRunOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -37,8 +40,8 @@ public sealed class ProcessRunner : IProcessRunner
                 process.StartInfo.Environment[key] = value;
         }
 
-        var stdout = new StringBuilder();
-        var stderr = new StringBuilder();
+        var stdout = new BoundedTextBuffer(MaxBufferedChars);
+        var stderr = new BoundedTextBuffer(MaxBufferedChars);
         var stdoutClosed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var stderrClosed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 

@@ -56,12 +56,15 @@ public sealed class LanDistributionTests : IDisposable
         await using var server = StartServer(LanNodeIdentity.Create("Receptor", "PC"));
         using var http = new HttpClient();
         var client = new LanTransferClient(http);
+        var progress = new Recorder();
 
         var result = await client.SendFilesAsync(
-            BaseUri(server.Port), Sender().ToInfo(0, false), [largePath, smallPath], null, CancellationToken.None);
+            BaseUri(server.Port), Sender().ToInfo(0, false), [largePath, smallPath], null, progress, CancellationToken.None);
 
         Assert.True(result.IsSuccess, result.Message);
         Assert.Equal(2, result.Value!.FilesSent);
+        Assert.Equal(100, progress.Values[^1].Percentage);
+        Assert.Equal(large.Length + small.Length, progress.Values[^1].BytesProcessed);
         Assert.Equal(large, File.ReadAllBytes(Path.Combine(_receive, "grande.bin")));
         Assert.Equal(small, File.ReadAllBytes(Path.Combine(_receive, "pequeno.txt")));
         Assert.Empty(Directory.GetFiles(_receive, ".part-*"));
@@ -75,8 +78,8 @@ public sealed class LanDistributionTests : IDisposable
         using var http = new HttpClient();
         var client = new LanTransferClient(http);
 
-        var withoutPin = await client.SendFilesAsync(BaseUri(server.Port), Sender().ToInfo(0, false), [path], null, CancellationToken.None);
-        var withPin = await client.SendFilesAsync(BaseUri(server.Port), Sender().ToInfo(0, false), [path], "424242", CancellationToken.None);
+        var withoutPin = await client.SendFilesAsync(BaseUri(server.Port), Sender().ToInfo(0, false), [path], null, progress: null, CancellationToken.None);
+        var withPin = await client.SendFilesAsync(BaseUri(server.Port), Sender().ToInfo(0, false), [path], "424242", progress: null, CancellationToken.None);
 
         Assert.False(withoutPin.IsSuccess);
         Assert.Equal(OperationErrorCode.InvalidArgument, withoutPin.ErrorCode);
@@ -193,15 +196,17 @@ public sealed class LanDistributionTests : IDisposable
         var client = new LanTransferClient(http);
         var expected = new LanSeedDescriptor("instalador-1", seed.Value!.FileName, seed.Value.Size, seed.Value.Sha256);
 
-        var good = await client.DownloadSeedAsync(BaseUri(server.Port), expected, destination, null, CancellationToken.None);
+        var progress = new Recorder();
+        var good = await client.DownloadSeedAsync(BaseUri(server.Port), expected, destination, null, progress, CancellationToken.None);
         var bad = await client.DownloadSeedAsync(
             BaseUri(server.Port),
             expected with { FileName = "bad.msi", Sha256 = Sha256(Encoding.UTF8.GetBytes("outro")) },
             destination,
             null,
-            CancellationToken.None);
+            progress: null, CancellationToken.None);
 
         Assert.True(good.IsSuccess, good.Message);
+        Assert.Equal(content.Length, progress.Values[^1].BytesProcessed);
         Assert.Equal(content, File.ReadAllBytes(good.Value!));
         Assert.False(bad.IsSuccess);
         Assert.Equal(OperationErrorCode.HashMismatch, bad.ErrorCode);
@@ -216,7 +221,7 @@ public sealed class LanDistributionTests : IDisposable
         using var http = new HttpClient();
         var client = new LanTransferClient(http);
 
-        var result = await client.SendFilesAsync(new Uri("http://127.0.0.1:1/"), Sender().ToInfo(0, false), [path], null, CancellationToken.None);
+        var result = await client.SendFilesAsync(new Uri("http://127.0.0.1:1/"), Sender().ToInfo(0, false), [path], null, progress: null, CancellationToken.None);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(OperationErrorCode.NetworkUnavailable, result.ErrorCode);
@@ -266,6 +271,14 @@ public sealed class LanDistributionTests : IDisposable
 
         Assert.Single(registry.Snapshot(seen.AddSeconds(10)));
         Assert.Empty(registry.Snapshot(seen.AddSeconds(31)));
+    }
+
+    /// <summary>Guarda os avisos na hora (Progress&lt;T&gt; os entregaria depois).</summary>
+    private sealed class Recorder : IProgress<OperationProgress>
+    {
+        public List<OperationProgress> Values { get; } = [];
+
+        public void Report(OperationProgress value) => Values.Add(value);
     }
 
     private static LanNodeIdentity Sender() => LanNodeIdentity.Create("Remetente", "PC-Origem");

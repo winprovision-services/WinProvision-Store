@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using WinProvision.Cli.Output;
@@ -17,6 +18,7 @@ using WinProvision.Platform.CloudBackup;
 using WinProvision.Platform.LanDistribution;
 using WinProvision.Platform.Scheduler;
 using WinProvision.Platform.Settings;
+using WinProvision.Providers.Provisioning.Office;
 using WinProvision.Providers.Provisioning.Orchestrator;
 
 namespace WinProvision.Cli.Runtime;
@@ -75,6 +77,7 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
                 "self-update" => await SelfUpdateAsync(cli, cancellationToken),
                 "backup" => await BackupAsync(cli, cancellationToken),
                 "lan" => await LanAsync(cli, cancellationToken),
+                "office" => await OfficeAsync(cli, cancellationToken),
                 _ => ExitCodes.Usage,
             };
         }
@@ -85,6 +88,60 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
         }
     }
 
+    /// <summary><c>winprovision office install|download|export-xml</c> (BLOCO-85).</summary>
+    private async Task<int> OfficeAsync(CliArguments cli, CancellationToken ct)
+    {
+        var command = $"office {cli.Subcommand}";
+        var product = cli.Value("product")!;
+        var plan = new OfficeDeploymentPlan(
+            product,
+            cli.Value("lang") is { } languages ? CliParser.SplitList(languages) : ["pt-br"],
+            cli.Value("exclude") is { } excluded ? CliParser.SplitList(excluded) : [],
+            cli.Value("channel") ?? OfficeCatalog.DefaultChannel(product),
+            cli.Value("arch") ?? "64",
+            RemoveMsi: cli.Has("remove-msi"),
+            UpdatesEnabled: !cli.Has("no-updates"));
+
+        // Valida o plano antes de qualquer download; é também o conteúdo do export-xml.
+        var xml = OfficeConfigurationBuilder.Build(plan);
+        if (!xml.IsSuccess || xml.Value is null)
+            return EmitOperation(cli, command, product, OperationResult.Fail(xml.ErrorCode, xml.Message ?? "Configuração do Office inválida."));
+
+        if (cli.Subcommand == "export-xml")
+        {
+            var path = Path.GetFullPath(cli.Value("out")!);
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                await File.WriteAllTextAsync(path, xml.Value, ct);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return EmitOperation(cli, command, product,
+                    OperationResult.Fail(OperationErrorCode.Unknown, $"Não foi possível gravar '{path}': {ex.Message}"));
+            }
+
+            return EmitOperation(cli, command, product, OperationResult.Ok($"Configuração gravada em '{path}'."));
+        }
+
+        // O setup.exe roda elevado, então a origem do ODT e o SHA-256 são sempre explícitos.
+        var url = cli.Value("odt-url") ?? Environment.GetEnvironmentVariable("WINPROVISION_ODT_URL");
+        var sha256 = cli.Value("odt-sha256") ?? Environment.GetEnvironmentVariable("WINPROVISION_ODT_SHA256");
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var toolUrl) || string.IsNullOrWhiteSpace(sha256))
+            return EmitOperation(cli, command, product, OperationResult.Fail(OperationErrorCode.InvalidArgument,
+                "Informe o Office Deployment Tool: --odt-url <https> e --odt-sha256 <hash>, ou WINPROVISION_ODT_URL e WINPROVISION_ODT_SHA256."));
+
+        if (services.Provisioning is not { } provisioning)
+            return EmitOperation(cli, command, product,
+                OperationResult.Fail(OperationErrorCode.NotSupported, "O motor do Office não está disponível."));
+
+        var tool = new OfficeDeploymentToolSource(toolUrl, sha256.Trim());
+        var result = cli.Subcommand == "download"
+            ? await provisioning.DownloadOfficeAsync(tool, plan, Path.GetFullPath(cli.Value("out")!), ProgressFor(cli), ct)
+            : await provisioning.InstallOfficeAsync(tool, plan, ProgressFor(cli), ct);
+        return EmitOperation(cli, command, product, result);
+    }
+
     /// <summary>Converte o nome de fonte da CLI no identificador do provedor. <c>null</c> ou <c>all</c> significa todos.</summary>
     public static string? ProviderIdFor(string? source) => source switch
     {
@@ -92,6 +149,8 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
         "winget" => ProviderIds.WinGet,
         "msstore" => ProviderIds.MicrosoftStore,
         "choco" or "chocolatey" => ProviderIds.Chocolatey,
+        "winps" => ProviderIds.WindowsPowerShell,
+        "pwsh" => ProviderIds.PowerShell7,
         _ => null,
     };
 
@@ -457,10 +516,12 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
         var force = cli.Has("force");
         var engines = target switch
         {
-            "all" => new[] { ProviderIds.WinGet, ProviderIds.MicrosoftStore, ProviderIds.Chocolatey },
+            "all" => new[] { ProviderIds.WinGet, ProviderIds.MicrosoftStore, ProviderIds.Chocolatey, ProviderIds.WindowsPowerShell, ProviderIds.PowerShell7 },
             "winget" => new[] { ProviderIds.WinGet },
             "msstore" => new[] { ProviderIds.MicrosoftStore },
             "choco" => new[] { ProviderIds.Chocolatey },
+            "winps" => new[] { ProviderIds.WindowsPowerShell },
+            "pwsh" => new[] { ProviderIds.PowerShell7 },
             _ => Array.Empty<string>(),
         };
 
@@ -537,7 +598,7 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
             ? ProvisioningPaths.Default.BuildResumeCommand(services.ExecutablePath)
             : null;
 
-        using var log = OpenPhaseLog(phase);
+        using var log = await OpenPhaseLog(phase);
         log?.Log(LogLevel.Info, "apply", $"Início da fase {phase} com o perfil {fullPath}.");
 
         var result = await services.Provisioning.ApplyAsync(
@@ -764,8 +825,8 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
     }
 
     /// <summary>
-    /// Backup de configurações, perfis e pacotes (BLOCO-25): <c>backup local|gist &lt;ação&gt;</c>. O token do GitHub
-    /// fica no DPAPI; nunca aparece na saída.
+    /// Backup da lista de pacotes: <c>backup local|gist &lt;ação&gt;</c>. O token do GitHub fica no DPAPI e nunca
+    /// aparece na saída.
     /// </summary>
     private async Task<int> BackupAsync(CliArguments cli, CancellationToken ct)
     {
@@ -780,20 +841,28 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
         switch (cli.Subcommand)
         {
             case "local push":
-            {
-                var path = await LocalBackupPathAsync(cli, backup, ct);
-                return EmitBackup(cli, command, path, await backup.LocalPushAsync(path, ct));
-            }
-            case "local pull":
-            {
-                var path = await LocalBackupPathAsync(cli, backup, ct);
-                return EmitRestore(cli, command, path, await backup.LocalPullAsync(path, ct));
-            }
+                return EmitBackup(cli, command, "local", await backup.LocalBackupAsync(ct));
             case "local list":
+            {
+                var listed = await backup.ListLocalBackupsAsync(ct);
+                if (!listed.IsSuccess || listed.Value is null)
+                    return EmitBackup(cli, command, "local", listed);
+
+                return EmitItems(cli, command, listed.Value
+                    .Select(file => new CliItem("local-backup", null, file.Name, null, null, null, "saved",
+                        $"{file.CreatedAt:yyyy-MM-dd HH:mm} UTC · {file.SizeBytes} bytes"))
+                    .ToList());
+            }
             case "gist list":
-                return cli.Subcommand == "local list"
-                    ? EmitListing(cli, command, await backup.LocalListAsync(ct))
-                    : EmitGistListing(cli, command, await backup.GistListAsync(ct));
+            {
+                var listed = await backup.ListCloudBackupsAsync(ct);
+                if (!listed.IsSuccess || listed.Value is null)
+                    return EmitBackup(cli, command, "Gist", listed);
+
+                return EmitItems(cli, command, listed.Value
+                    .Select(entry => new CliItem("gist-backup", null, entry.Key, null, null, null, "remote", $"{entry.SizeBytes} bytes"))
+                    .ToList());
+            }
             case "local status":
             case "gist status":
             {
@@ -801,46 +870,63 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
                 if (!status.IsSuccess || status.Value is null)
                     return EmitBackup(cli, command, "estado", status);
 
-                var items = new List<CliItem>
-                {
-                    new("login", null, "github", null, null, null, status.Value.LoggedIn ? "logged-in" : "logged-out", null),
-                    new("gist", null, status.Value.GistId ?? "nenhum", null, null, null, status.Value.GistId is null ? "not-created" : "created", null),
-                    new("local", null, status.Value.DefaultLocalBackupPath, null, null, null, "default", null),
-                };
-                return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success), null, items);
+                return EmitItems(cli, command,
+                [
+                    new("login", null, status.Value.Login ?? "github", null, null, null, status.Value.LoggedIn ? "logged-in" : "logged-out", null),
+                    new("local", null, status.Value.LocalDirectory, null, null, null, "directory", null),
+                ]);
             }
             case "gist login":
-            {
-                if (cli.Has("pat"))
+                return EmitBackup(cli, command, "GitHub", await backup.LoginAsync(url =>
                 {
-                    stderr.Write("Token do GitHub (lido da entrada padrão): ");
-                    var token = Console.In.ReadLine() ?? string.Empty;
-                    return EmitBackup(cli, command, "GitHub", await backup.LoginWithTokenAsync(token, ct));
-                }
-
-                var result = await backup.LoginWithDeviceAsync(
-                    prompt => stderr.WriteLine(
-                        $"Abra {prompt.VerificationUri} e informe o código {prompt.UserCode} (expira em {(int)prompt.ExpiresIn.TotalMinutes} min)."),
-                    ct);
-                return EmitBackup(cli, command, "GitHub", result);
-            }
+                    stderr.WriteLine($"Autorize no navegador: {url.AbsoluteUri}");
+                    Process.Start(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+                }, ct));
             case "gist logout":
                 return EmitBackup(cli, command, "GitHub", await backup.LogoutAsync(ct));
             case "gist push":
-                return EmitBackup(cli, command, "Gist", await backup.GistPushAsync(ct));
+                return EmitBackup(cli, command, "Gist", await backup.CloudBackupAsync(ct));
             default:
-                return EmitRestore(cli, command, "Gist", await backup.GistPullAsync(ct));
+                return await PullGistBackupAsync(cli, command, backup, ct);
         }
     }
 
-    private static async Task<string> LocalBackupPathAsync(CliArguments cli, ICloudBackupService backup, CancellationToken ct)
+    /// <summary>Baixa um backup da nuvem como arquivo <c>.ubundle</c>; a instalação segue por <c>import</c>.</summary>
+    private async Task<int> PullGistBackupAsync(CliArguments cli, string command, ICloudBackupService backup, CancellationToken ct)
     {
-        if (cli.Value("file") is { } explicitPath)
-            return explicitPath;
+        var listed = await backup.ListCloudBackupsAsync(ct);
+        if (!listed.IsSuccess || listed.Value is null)
+            return EmitBackup(cli, command, "Gist", listed);
 
+        var name = cli.Value("name");
+        var matches = name is null
+            ? listed.Value
+            : listed.Value.Where(entry => string.Equals(entry.Key, name, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (matches.Count != 1)
+        {
+            return EmitBackup(cli, command, "Gist", OperationResult.Fail(OperationErrorCode.InvalidArgument, matches.Count == 0
+                ? "backup não encontrado; veja 'backup gist list'."
+                : "há mais de um backup: escolha com --name (veja 'backup gist list')."));
+        }
+
+        var contents = await backup.GetCloudBackupAsync(matches[0].Key, ct);
         var status = await backup.StatusAsync(ct);
-        return status.Value?.DefaultLocalBackupPath ?? "winprovision-backup.json";
+        if (!contents.IsSuccess || contents.Value is null)
+            return EmitBackup(cli, command, "Gist", contents);
+        if (status.Value is null)
+            return EmitBackup(cli, command, "Gist", status);
+
+        var safeName = string.Join('_', matches[0].Key.Split(Path.GetInvalidFileNameChars()));
+        var path = Path.Combine(status.Value.LocalDirectory, $"{safeName} (nuvem).ubundle");
+        Directory.CreateDirectory(status.Value.LocalDirectory);
+        await File.WriteAllTextAsync(path, contents.Value, ct);
+        return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success),
+            $"backup baixado. Para instalar os programas: winprovision import \"{path}\".",
+            [new("restore", null, "packages", null, null, null, "saved", path)]);
     }
+
+    private int EmitItems(CliArguments cli, string command, IReadOnlyList<CliItem> items) =>
+        Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success), null, [.. items]);
 
     /// <summary>Resultado de uma ação de backup: a mensagem de sucesso vem do serviço, não um texto genérico.</summary>
     private int EmitBackup(CliArguments cli, string command, string subject, OperationResult result)
@@ -850,44 +936,6 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
             return Emit(cli, command, code, StatusName(result.Status), result.Message ?? $"{command} concluído: {subject}.");
 
         return Emit(cli, command, code, StatusName(result.Status), null, null, [FailureOf(subject, result)]);
-    }
-
-    private int EmitRestore(CliArguments cli, string command, string subject, OperationResult<RestoreOutcome> result)
-    {
-        if (!result.IsSuccess || result.Value is null)
-            return EmitBackup(cli, command, subject, result);
-
-        var outcome = result.Value;
-        var message = $"backup restaurado: {outcome.ProfileCount} perfil(is). Para instalar os programas: winprovision import \"{outcome.PackagesBundlePath}\". Snapshot de segurança: {outcome.SnapshotPath}.";
-        var items = new List<CliItem>
-        {
-            new("restore", null, "packages", null, null, null, "saved", outcome.PackagesBundlePath),
-            new("snapshot", null, "previous-state", null, null, null, "saved", outcome.SnapshotPath),
-        };
-        return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success), message, items);
-    }
-
-    private int EmitListing(CliArguments cli, string command, OperationResult<IReadOnlyList<SnapshotInfo>> result)
-    {
-        if (!result.IsSuccess || result.Value is null)
-            return EmitBackup(cli, command, "snapshots", result);
-
-        var items = result.Value
-            .Select(snapshot => new CliItem("snapshot", null, snapshot.Name, null, null, null, "saved",
-                $"{snapshot.CreatedAt:yyyy-MM-dd HH:mm} UTC · {snapshot.SizeBytes} bytes"))
-            .ToList();
-        return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success), null, items);
-    }
-
-    private int EmitGistListing(CliArguments cli, string command, OperationResult<IReadOnlyList<GistFileInfo>> result)
-    {
-        if (!result.IsSuccess || result.Value is null)
-            return EmitBackup(cli, command, "Gist", result);
-
-        var items = result.Value
-            .Select(file => new CliItem("gist-file", null, file.Name, null, null, null, "remote", $"{file.SizeBytes} bytes"))
-            .ToList();
-        return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success), null, items);
     }
 
     /// <summary>Tarefa informada na linha de comando. O parser já validou o nome antes do despacho.</summary>
@@ -934,7 +982,7 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
                 if (files.Count == 0)
                     return EmitLanFailure(cli, command, OperationErrorCode.PackageNotFound, "nenhum arquivo para enviar nesse caminho.");
 
-                var sent = await lan.SendAsync(target, files, cli.Value("pin"), ct);
+                var sent = await lan.SendAsync(target, files, cli.Value("pin"), progress: null, ct);
                 if (!sent.IsSuccess || sent.Value is null)
                     return EmitLanFailure(cli, command, sent.ErrorCode, sent.Message);
 
@@ -943,7 +991,7 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
             }
             default:
             {
-                var pulled = await lan.PullAsync(cli.Value("from")!, cli.Positional(0)!, cli.Value("out"), cli.Value("pin"), ct);
+                var pulled = await lan.PullAsync(cli.Value("from")!, cli.Positional(0)!, cli.Value("out"), cli.Value("pin"), progress: null, ct);
                 if (!pulled.IsSuccess || pulled.Value is null)
                     return EmitLanFailure(cli, command, pulled.ErrorCode, pulled.Message);
 
@@ -1088,7 +1136,7 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
     private ConsoleProgress? ProgressFor(CliArguments cli) =>
         cli.Has("json") ? null : new ConsoleProgress(stderr);
 
-    private BoundedFileLogger? OpenPhaseLog(ExecutionPhase phase)
+    private async Task<BoundedFileLogger?> OpenPhaseLog(ExecutionPhase phase)
     {
         if (services.LogDirectory is null)
             return null;
@@ -1103,7 +1151,9 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
         try
         {
             Directory.CreateDirectory(services.LogDirectory);
-            return new BoundedFileLogger(Path.Combine(services.LogDirectory, $"{name}.log"));
+            var limits = (await services.Settings.LoadAsync()).Value?.Logs ?? new LogSettings();
+            return new BoundedFileLogger(Path.Combine(services.LogDirectory, $"{name}.log"),
+                limits.MaxMegabytes * 1024L * 1024, limits.BackupCount);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

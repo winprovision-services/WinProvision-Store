@@ -1,0 +1,20 @@
+<!-- Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License. Cabeçalho com voltar, aviso de reinício e navegação entre as
+     páginas de Configurações (SettingsBasePage). Ver THIRD-PARTY-NOTICES.md (BLOCO-44). -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Settings"
+             xmlns:c="using:WinProvision.Gui.Shared.Controls"
+             x:Class="WinProvision.Gui.Features.Settings.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <Grid Margin="0,12,16,8">
+      <Button x:Name="BackButton" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0" Padding="4"
+              Background="Transparent" BorderThickness="0" AutomationProperties.Name="Voltar">
+        <c:SvgIcon Width="24" Height="24" Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/chevron_left_16_regular.svg"/>
+      </Button>
+      <TextBlock x:Name="TitleText" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" Margin="40,0,0,0"/>
+    </Grid>
+    <TransitioningContentControl x:Name="Frame" Grid.Row="2" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" ClipToBounds="True"/>
+    <TextBlock Grid.Row="3" Text="{Binding StatusMessage}" Opacity="0.7" TextWrapping="Wrap" Margin="40,4,40,8"/>
+  </Grid>
+</UserControl>

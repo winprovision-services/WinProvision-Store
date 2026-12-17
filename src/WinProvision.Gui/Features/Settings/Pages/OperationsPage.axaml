@@ -1,0 +1,38 @@
+<!-- Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-44). -->
+<s:SettingsLayout xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Settings"
+             xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             x:Class="WinProvision.Gui.Features.Settings.Pages.OperationsPage"
+             x:DataType="vm:SettingsViewModel"
+                  Title="Operações de pacotes">
+  <s:SettingsSection Title="Padrões de instalação">
+    <s:ComboCard Text="Fonte padrão" ItemsSource="{Binding SourceOptions}" SelectedItem="{Binding SelectedSource}" />
+    <s:ComboCard Text="Escopo padrão" ItemsSource="{Binding ScopeOptions}" SelectedItem="{Binding SelectedScope}" />
+  </s:SettingsSection>
+  <s:SettingsSection Title="Simultaneidade e execução">
+    <s:ComboCard Text="Quantas operações executar em paralelo" ItemsSource="{Binding ParallelOptions}" SelectedItem="{Binding SelectedParallel}"/>
+    <s:ToggleCard Text="Limpar as operações bem-sucedidas da lista após um atraso de 5 segundos" IsChecked="{Binding ClearSuccessfulOperations}"/>
+  </s:SettingsSection>
+  <s:SettingsSection>
+    <s:ToggleCard Text="Tentar encerrar os processos que se recusam a fechar" WarningText="Você pode perder dados não salvos" IsChecked="{Binding ForceKillProcesses}"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Download de instaladores">
+    <s:ButtonCard x:Name="DownloadDirectoryCard" Text="Local padrão para os instaladores baixados" ButtonText="Selecionar" Description="{Binding DownloadDirectoryLabel}"/>
+    <s:ButtonCard x:Name="ResetDownloadDirectoryCard" Text="Voltar a perguntar o local a cada download" ButtonText="Redefinir" IsEnabled="{Binding IsCustomDownloadDirectorySet}"/>
+    <s:ComboCard Text="Nome dos arquivos de instalação baixados" ItemsSource="{Binding InstallerNameOptions}" SelectedItem="{Binding SelectedInstallerName}"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Variáveis de ambiente nas opções de instalação">
+    <s:ToggleCard Text="Usar a sintaxe %VARIÁVEL% nos argumentos e locais personalizados" WarningText="Por padrão são expandidos os trechos &lt;VARIÁVEL&gt;, que não existem em caminhos reais. Com a sintaxe do Windows, o nome de uma pasta como %TEMP% pode ser expandido sem querer." IsChecked="{Binding ExpandEnvVarsWithPercentSyntax}"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Gerenciamento de atalhos">
+    <s:ToggleCard Text="Perguntar se devem ser excluídos os atalhos criados na área de trabalho" IsChecked="{Binding AskDesktopShortcuts}"/>
+    <s:ButtonCard x:Name="ManageDesktopShortcutsCard" Text="Gerenciar atalhos da área de trabalho" ButtonText="Gerenciar atalhos"/>
+    <s:ToggleCard Text="Perguntar sobre os atalhos criados no Menu Iniciar" IsChecked="{Binding AskStartMenuShortcuts}"/>
+    <s:ButtonCard x:Name="ManageStartMenuShortcutsCard" Text="Gerenciar atalhos do Menu Iniciar" ButtonText="Gerenciar atalhos do Menu Iniciar"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Configurações relacionadas">
+    <s:SettingsPageButton Page="Updates" Text="Preferências de atualização de pacotes" UnderText="Frequência de verificação, instalação automática de atualizações etc."/>
+    <s:SettingsPageButton Page="Administrator" Text="Direitos de administrador e outras configurações perigosas" UnderText="Reduza os avisos do UAC, eleve instalações por padrão, libere recursos perigosos etc."/>
+  </s:SettingsSection>
+</s:SettingsLayout>

@@ -11,7 +11,7 @@ namespace WinProvision.Core.Storage;
 /// Resolves install folders from the Add/Remove Programs (ARP) "Uninstall" keys (HKLM x64/x86 and HKCU x64/x86).
 /// The index is built lazily and cached for a short TTL so repeated lookups stay cheap on CPU and disk.
 /// </summary>
-public sealed partial class ArpRegistryReader
+public sealed partial class ArpRegistryReader : IInstallScopeProbe
 {
     internal const long CacheTtlMs = 30_000;
 
@@ -73,6 +73,57 @@ public sealed partial class ArpRegistryReader
         }
 
         return null;
+    }
+
+    public bool IsMachineWide(string packageId, string? displayName)
+    {
+        if (packageId.StartsWith(@"ARP\", StringComparison.OrdinalIgnoreCase))
+            return packageId.StartsWith(@"ARP\Machine\", StringComparison.OrdinalIgnoreCase);
+
+        return IsOnlyIn(displayName, DisplayNames(RegistryHive.LocalMachine), DisplayNames(RegistryHive.CurrentUser));
+    }
+
+    /// <summary>
+    /// True when the name is registered for all users and not for the current one. <c>winget list</c> may cut long names
+    /// with "…", which is then matched as a prefix.
+    /// </summary>
+    internal static bool IsOnlyIn(string? displayName, IEnumerable<string> machine, IEnumerable<string> user)
+    {
+        var truncated = displayName?.EndsWith('…') == true;
+        var target = Normalize(displayName);
+        if (target.Length < 3)
+            return false;
+
+        bool Matches(string name) => truncated
+            ? Normalize(name).StartsWith(target, StringComparison.Ordinal)
+            : Normalize(name) == target;
+
+        return !user.Any(Matches) && machine.Any(Matches);
+    }
+
+    private static List<string> DisplayNames(RegistryHive hive)
+    {
+        var names = new List<string>();
+        foreach (var (_, view) in UninstallRoots.Where(entry => entry.Hive == hive))
+        {
+            try
+            {
+                using var baseKey = RegistryKey.OpenBaseKey(hive, view);
+                using var root = baseKey.OpenSubKey(UninstallSubKey);
+                foreach (var name in root?.GetSubKeyNames() ?? [])
+                {
+                    using var entry = root!.OpenSubKey(name);
+                    if (entry?.GetValue("DisplayName") is string displayName)
+                        names.Add(displayName);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                // Skip unreadable hives.
+            }
+        }
+
+        return names;
     }
 
     /// <summary>

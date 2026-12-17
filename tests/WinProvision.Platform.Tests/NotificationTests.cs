@@ -261,3 +261,19 @@ public sealed class WindowsNotificationServiceTests
         }
     }
 }
+
+public sealed class NotificationCategoryTests
+{
+    private static NotificationOutcome Decide(NotificationSettings settings, NotificationCategory category) =>
+        NotificationPolicy.Decide(
+            new NotificationEnvironment(IsSystemContext: false, UserNotificationState.Accepting),
+            settings, NotificationSeverity.Info, category);
+
+    [Theory]
+    [InlineData(NotificationCategory.Updates, NotificationOutcome.Delivered)]
+    [InlineData(NotificationCategory.OperationError, NotificationOutcome.Delivered)]
+    [InlineData(NotificationCategory.OperationSuccess, NotificationOutcome.SuppressedBySettings)]
+    [InlineData(NotificationCategory.OperationProgress, NotificationOutcome.SuppressedBySettings)]
+    public void DefaultsNotifyOnlyUpdatesAndErrors(NotificationCategory category, NotificationOutcome expected) =>
+        Assert.Equal(expected, Decide(new NotificationSettings(), category));
+}

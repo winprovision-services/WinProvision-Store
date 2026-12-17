@@ -1,0 +1,50 @@
+<!-- Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-44). -->
+<s:SettingsLayout xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Settings"
+             xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             x:Class="WinProvision.Gui.Features.Settings.Pages.BackupPage"
+             x:DataType="vm:SettingsViewModel"
+                  Title="Backup de pacotes">
+  <s:SettingsSection Title="Backup de pacotes">
+    <s:SettingsCard Description="O backup inclui a lista dos pacotes instalados e as opções de instalação de cada um. Não inclui programas, dados nem senhas."/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Backup de pacotes na nuvem" IsMajor="True">
+    <s:SettingsCard Header="{Binding CloudStatusText}" Description="{Binding CloudSubtitle}">
+      <s:SettingsCard.HeaderIcon>
+        <Border Width="40" Height="40" CornerRadius="20" ClipToBounds="True">
+          <Image Source="{Binding Avatar}" Stretch="UniformToFill"/>
+        </Border>
+      </s:SettingsCard.HeaderIcon>
+      <s:SettingsCard.Content>
+        <Panel>
+          <Button Classes="accent" Content="Entrar com o GitHub" Command="{Binding LoginCommand}" IsVisible="{Binding !IsLoggedIn}"/>
+          <Button Content="Sair do GitHub" Command="{Binding LogoutCommand}" IsVisible="{Binding IsLoggedIn}"/>
+        </Panel>
+      </s:SettingsCard.Content>
+    </s:SettingsCard>
+    <s:ToggleCard IsEnabled="{Binding IsLoggedIn}" IsChecked="{Binding CloudBackupEnabled}"
+                  Text="Fazer backup na nuvem periodicamente" WarningText="Usa um Gist privado do GitHub para guardar a lista de pacotes instalados"/>
+  </s:SettingsSection>
+  <s:SettingsSection>
+    <s:ButtonCard Text="Fazer um backup na nuvem agora" ButtonText="Fazer backup" Command="{Binding CloudBackupNowCommand}" IsEnabled="{Binding IsLoggedIn}"/>
+    <s:ButtonCard Text="Restaurar um backup da nuvem" Description="Escolha um backup e revise os pacotes antes de instalar" ButtonText="Selecionar backup" Command="{Binding RestoreCloudCommand}" IsEnabled="{Binding IsLoggedIn}"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Backup local de pacotes" IsMajor="True">
+    <s:ToggleCard Text="Fazer backup local periodicamente" IsChecked="{Binding LocalBackupEnabled}"/>
+    <s:ButtonCard Text="Fazer um backup local agora" ButtonText="Fazer backup" Command="{Binding LocalBackupNowCommand}" IsEnabled="{Binding LocalBackupEnabled}"/>
+  </s:SettingsSection>
+  <s:SettingsSection>
+    <s:ButtonCard x:Name="DirectoryCard" IsEnabled="{Binding LocalBackupEnabled}" Text="Alterar a pasta do backup" Description="{Binding LocalDirectoryLabel}" ButtonText="Selecionar"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Opções avançadas do backup local">
+    <s:TextCard Text="Nome personalizado para o arquivo de backup" Placeholder="Deixe vazio para o padrão" IsEnabled="{Binding LocalBackupEnabled}" Value="{Binding LocalFileNameText}"/>
+    <s:ToggleCard Text="Manter um arquivo separado para cada backup" IsEnabled="{Binding LocalBackupEnabled}" Description="O nome inclui a data e a hora do backup" IsChecked="{Binding BackupTimestamping}"/>
+    <s:ComboCard Text="Número máximo de backups locais mantidos" IsEnabled="{Binding BackupTimestamping}"
+                 ItemsSource="{Binding MaxBackupsOptions}" SelectedItem="{Binding SelectedMaxBackups}"/>
+    <s:TextCard Text="Número máximo personalizado" IsVisible="{Binding IsCustomMaxBackups}" Value="{Binding MaxBackupsCustomText}"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Configurações relacionadas">
+    <s:SettingsPageButton Page="Scheduler" Text="Manutenção agendada" UnderText="Escolha quando as atualizações são verificadas e instaladas e quando os backups são feitos"/>
+  </s:SettingsSection>
+</s:SettingsLayout>

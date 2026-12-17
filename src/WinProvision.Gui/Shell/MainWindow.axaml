@@ -1,0 +1,564 @@
+<!-- Porte adaptado de UniGetUI.Avalonia.Views.MainWindow — Copyright (c) 2025 Martí Climent — MIT License.
+     Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-31).
+     Removidos: efeito macOS (mac-glass, MacWindowSurface, SidebarGlass), menu de navegação flutuante,
+     modal de imersão, toasts e sugestões de configurações (dependem de serviços do UniGetUI.Core). -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:automation="clr-namespace:Avalonia.Automation;assembly=Avalonia.Controls"
+        xmlns:vm="using:WinProvision.Gui.Shell"
+        xmlns:views="using:WinProvision.Gui.Shell"
+        xmlns:controls="using:WinProvision.Gui.Shared.Controls"
+        xmlns:peers="clr-namespace:Avalonia.Automation.Peers;assembly=Avalonia.Controls"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="750"
+        x:Class="WinProvision.Gui.Shell.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="WinProvision Store"
+        Width="1450"
+        Height="900"
+        MinWidth="700"
+        MinHeight="500"
+        TransparencyLevelHint="Mica"
+        Background="Transparent"
+        WindowDecorations="BorderOnly"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="-1">
+
+    <Window.Styles>
+        <!-- Busca global: fundo e borda do contêiner, com sublinhado de foco em acento (estilo WinUI). -->
+        <Style Selector="Border#GlobalSearchContainer">
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="Background" Value="{DynamicResource SearchBoxInactiveBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlElevationBorderBrush}"/>
+        </Style>
+        <Style Selector="Border#SearchFocusUnderline">
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="Background" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.12"/>
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border#GlobalSearchContainer:pointerover Border#SearchFocusUnderline">
+            <Setter Property="Opacity" Value="1"/>
+            <Setter Property="Background" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+        </Style>
+        <Style Selector="Border#GlobalSearchContainer:focus-within Border#SearchFocusUnderline">
+            <Setter Property="Opacity" Value="1"/>
+            <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+        </Style>
+        <Style Selector="Border#GlobalSearchContainer:focus-within">
+            <Setter Property="Background" Value="{DynamicResource SearchBoxFocusedBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SearchBoxFocusedBorderBrush}"/>
+        </Style>
+
+        <!-- Botões de caption (minimizar, maximizar, fechar) no padrão WinUI. -->
+        <Style Selector="Button.caption">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style Selector="Button.caption:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+            <Setter Property="CornerRadius" Value="0"/>
+        </Style>
+        <Style Selector="Button.caption:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}"/>
+            <Setter Property="CornerRadius" Value="0"/>
+        </Style>
+        <Style Selector="Button.caption-close:pointerover">
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.caption-close:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#C42B1C"/>
+        </Style>
+        <Style Selector="Button.caption-close:pressed">
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.caption-close:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#A4262C"/>
+        </Style>
+
+        <!-- Painel de operações e cartões (cores semânticas do tema). -->
+        <Style Selector="Border.operations-panel-border">
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}"/>
+        </Style>
+        <Style Selector="Border.operation-card">
+            <Setter Property="Background" Value="{DynamicResource OperationNeutralBackgroundBrush}"/>
+        </Style>
+        <Style Selector="Border.operation-card.failed">
+            <Setter Property="Background" Value="{DynamicResource StatusErrorBackground}"/>
+        </Style>
+        <Style Selector="Border.operation-card.running">
+            <Setter Property="Background" Value="{DynamicResource OperationAttentionBackgroundBrush}"/>
+        </Style>
+        <Style Selector="ProgressBar.operation-progress">
+            <Setter Property="Foreground" Value="{DynamicResource OperationNeutralForegroundBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+        </Style>
+        <Style Selector="ProgressBar.operation-progress.running">
+            <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+        </Style>
+        <Style Selector="ProgressBar.operation-progress.succeeded">
+            <Setter Property="Foreground" Value="#0F7B0F"/>
+        </Style>
+        <Style Selector="ProgressBar.operation-progress.failed">
+            <Setter Property="Foreground" Value="#C42B1C"/>
+        </Style>
+    </Window.Styles>
+
+    <Panel>
+        <!-- Conteúdo principal, abaixo da barra de título. -->
+        <Grid x:Name="MainContentRoot"
+              Margin="0,50,0,0"
+              Background="{DynamicResource MicaPageBackground}"
+              ColumnDefinitions="Auto,*">
+
+            <!-- Barra lateral: 64 px (somente ícones) ou 250 px (com rótulos). -->
+            <views:SidebarView Grid.Column="0"
+                               Width="{Binding SidebarWidth}"
+                               ShowLabels="{Binding SidebarLabelsVisible}"
+                               ClipToBounds="True"
+                               automation:AutomationProperties.AccessibilityView="Control"
+                               automation:AutomationProperties.LandmarkType="{x:Static peers:AutomationLandmarkType.Navigation}"/>
+
+            <Grid x:Name="ContentRoot" Grid.Column="1" RowDefinitions="*,Auto">
+
+                <!-- Página Descobrir (BLOCO-32c): o código-behind põe a instância em DiscoverPageHost. -->
+                <ContentControl x:Name="DiscoverPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsDiscoverSelected}"/>
+
+                <!-- Páginas Atualizações e Instalados (BLOCO-33): mesmo padrão, cada uma com seu host. -->
+                <ContentControl x:Name="UpdatesPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsUpdatesSelected}"/>
+
+                <ContentControl x:Name="InstalledPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsInstalledSelected}"/>
+
+                <!-- Página Coleções (BLOCO-34). -->
+                <ContentControl x:Name="BundlesPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsBundlesSelected}"/>
+
+                <!-- Páginas exclusivas do WinProvision (BLOCO-35): Provisionamento, Gerenciadores, LAN e Logs. -->
+                <ContentControl x:Name="ProvisioningPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsProvisioningSelected}"/>
+
+                <ContentControl x:Name="ManagersPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsManagersSelected}"/>
+
+                <ContentControl x:Name="LanPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsLanSelected}"/>
+
+                <ContentControl x:Name="LogsPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsLogsSelected}"/>
+
+                <ContentControl x:Name="WindowsUpdatePageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsWindowsUpdateSelected}"/>
+
+                <ContentControl x:Name="DriversPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsDriversSelected}"/>
+
+                <ContentControl x:Name="AgentSkillsPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsAgentSkillsSelected}"/>
+
+                <ContentControl x:Name="GitRepositoriesPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsGitRepositoriesSelected}"/>
+
+                <ContentControl x:Name="OfficePageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsOfficeSelected}"/>
+
+                <!-- Configurações (BLOCO-36): preferências, agendamento e backup em nuvem. -->
+                <ContentControl x:Name="SettingsPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsSettingsSelected}"/>
+
+                <!-- Página "Mais" (BLOCO-67). -->
+                <ContentControl x:Name="MorePageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsMoreSelected}"/>
+
+                <!-- Histórico de operações (BLOCO-38). -->
+                <ContentControl x:Name="HistoryPageHost"
+                                Grid.Row="0"
+                                IsVisible="{Binding IsHistorySelected}"/>
+
+                <!-- Página atual das seções ainda não portadas. Cada uma entra no seu bloco (33 a 36). -->
+                <ScrollViewer Grid.Row="0" Margin="24,16,24,8"
+                              IsVisible="{Binding IsPlaceholderSelected}"
+                              HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="12" MaxWidth="900" HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding CurrentPageTitle}"
+                                   FontSize="22"
+                                   FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding CurrentPageNote}"
+                                   TextWrapping="Wrap"
+                                   FontSize="14"
+                                   Opacity="0.75"/>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Painel de operações: operações da sessão, como no UniGetUI (some quando vazio). -->
+                <Border x:Name="OperationsPanelBorder"
+                        Grid.Row="1"
+                        Classes="operations-panel-border"
+                        IsVisible="{Binding OperationsPanelVisible}"
+                        BorderThickness="0,1,0,0"
+                        Background="{DynamicResource AppOperationsPanelBackground}"
+                        automation:AutomationProperties.AccessibilityView="Control"
+                        automation:AutomationProperties.Name="Operações"
+                        automation:AutomationProperties.LandmarkType="{x:Static peers:AutomationLandmarkType.Region}">
+                    <Grid RowDefinitions="Auto,Auto">
+
+                        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" Height="28" Margin="4,2">
+                            <Button Grid.Column="0"
+                                    Width="28" Height="24" Padding="4"
+                                    Background="Transparent" BorderThickness="0" CornerRadius="4"
+                                    Command="{Binding ToggleOperationsPanelCommand}"
+                                    automation:AutomationProperties.Name="Mostrar ou ocultar operações"
+                                    ToolTip.Tip="Mostrar ou ocultar operações">
+                                <Panel Width="10" Height="10">
+                                    <PathIcon Width="10" Height="10"
+                                              automation:AutomationProperties.AccessibilityView="Raw"
+                                              IsVisible="{Binding OperationsPanelExpanded}"
+                                              Data="M0,0 L5,6 L10,0"/>
+                                    <PathIcon Width="10" Height="10"
+                                              automation:AutomationProperties.AccessibilityView="Raw"
+                                              IsVisible="{Binding !OperationsPanelExpanded}"
+                                              Data="M0,6 L5,0 L10,6"/>
+                                    <Ellipse Width="7" Height="7" Fill="#C42B1C"
+                                             HorizontalAlignment="Left" VerticalAlignment="Top"
+                                             Margin="-3,-4,0,0"
+                                             IsVisible="{Binding ShowFailedOperationBadge}"
+                                             automation:AutomationProperties.AccessibilityView="Raw"/>
+                                </Panel>
+                            </Button>
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding OperationsHeaderText}"
+                                       FontSize="12" Opacity="0.6"
+                                       VerticalAlignment="Center"
+                                       Margin="4,0,0,0"/>
+                            <Button Grid.Column="1" HorizontalAlignment="Right"
+                                    Height="24" Padding="10,0" Margin="0,0,4,0" VerticalAlignment="Center"
+                                    IsVisible="{Binding RestartPending}" Click="Restart_Click">
+                                <TextBlock Text="{Binding RestartText}" FontSize="12" VerticalAlignment="Center"/>
+                            </Button>
+                            <Button Grid.Column="2"
+                                    Height="24" Padding="10,0" Margin="0,0,4,0"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding CanCancelAllOperations}"
+                                    Command="{Binding CancelAllOperationsCommand}">
+                                <TextBlock Text="Cancelar tudo" FontSize="12" VerticalAlignment="Center"/>
+                            </Button>
+                            <Button Grid.Column="3"
+                                    Width="28" Height="24" Padding="0" Margin="0,0,4,0"
+                                    Background="Transparent" BorderThickness="0" CornerRadius="4"
+                                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                    automation:AutomationProperties.Name="Ações em massa"
+                                    ToolTip.Tip="Ações em massa">
+                                <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/more_horizontal_16_regular.svg"
+                                                  Width="16" Height="16"/>
+                                <Button.Flyout>
+                                    <MenuFlyout>
+                                        <MenuItem Header="Tentar novamente as que falharam"
+                                                  Command="{Binding RetryFailedOperationsCommand}"/>
+                                        <MenuItem Header="Limpar bem-sucedidas"
+                                                  Command="{Binding ClearSuccessfulOperationsCommand}"/>
+                                        <MenuItem Header="Limpar concluídas"
+                                                  Command="{Binding ClearFinishedOperationsCommand}"/>
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                        </Grid>
+
+                        <ScrollViewer Grid.Row="1"
+                                      MaxHeight="260"
+                                      IsVisible="{Binding OperationsPanelExpanded}"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding Operations}" Margin="8,4,8,4">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:OperationItemViewModel">
+                                        <Border Classes="operation-card"
+                                                Classes.running="{Binding IsRunning}"
+                                                Classes.succeeded="{Binding IsSucceeded}"
+                                                Classes.failed="{Binding IsFailed}"
+                                                BorderBrush="{DynamicResource OperationCardBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Margin="0,4"
+                                                Padding="8"
+                                                Cursor="Hand"
+                                                Tapped="OperationCard_Tapped">
+                                            <Grid ColumnDefinitions="40,*,Auto,36">
+                                                <controls:SvgIcon Grid.Column="0"
+                                                                  Path="{Binding IconPath}"
+                                                                  Width="24" Height="24"
+                                                                  VerticalAlignment="Center"/>
+                                                <Grid Grid.Column="1" ColumnDefinitions="Auto,*">
+                                                    <StackPanel Grid.Column="0" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock MaxWidth="360" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock FontSize="10" Opacity="0.7" Text="{Binding Badges}" IsVisible="{Binding HasBadges}"/>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1"
+                                                            Margin="12,0,0,0" Height="32"
+                                                            HorizontalAlignment="Stretch"
+                                                            HorizontalContentAlignment="Left"
+                                                            VerticalContentAlignment="Center"
+                                                            Background="Transparent" BorderThickness="0" CornerRadius="5"
+                                                            FontFamily="Consolas,Cascadia Mono,monospace"
+                                                            Padding="8,7,8,4" Cursor="Hand"
+                                                            Click="OperationOutput_Click"
+                                                            automation:AutomationProperties.Name="{Binding Title}"
+                                                            automation:AutomationProperties.HelpText="{Binding LiveLine}">
+                                                        <TextBlock Text="{Binding LiveLine}" TextTrimming="CharacterEllipsis"/>
+                                                    </Button>
+                                                    <ProgressBar Grid.Column="1"
+                                                                 Classes="operation-progress"
+                                                                 Classes.running="{Binding IsRunning}"
+                                                                 Classes.succeeded="{Binding IsSucceeded}"
+                                                                 Classes.failed="{Binding IsFailed}"
+                                                                 IsIndeterminate="{Binding ProgressIndeterminate}"
+                                                                 Value="{Binding ProgressValue}"
+                                                                 Minimum="0" Maximum="100"
+                                                                 Height="2.5" Margin="12,0,0,0"
+                                                                 VerticalAlignment="Bottom"
+                                                                 IsHitTestVisible="False"
+                                                                 automation:AutomationProperties.AccessibilityView="Raw"/>
+                                                </Grid>
+                                                <Button Grid.Column="2"
+                                                        Margin="6,0,1,0" Height="32" MinWidth="110"
+                                                        HorizontalContentAlignment="Center"
+                                                        VerticalContentAlignment="Center"
+                                                        Command="{Binding ButtonCommand}"
+                                                        Content="{Binding ButtonText}"
+                                                        automation:AutomationProperties.Name="{Binding ButtonText}"
+                                                        BorderThickness="0"
+                                                        CornerRadius="6,0,0,6"/>
+                                                <Button Grid.Column="3"
+                                                        Width="36" Height="32" Padding="0"
+                                                        HorizontalContentAlignment="Center"
+                                                        VerticalContentAlignment="Center"
+                                                        BorderThickness="0"
+                                                        CornerRadius="0,6,6,0"
+                                                        Click="OperationMore_Click"
+                                                        automation:AutomationProperties.Name="Mais">
+                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/more_horizontal_16_regular.svg"
+                                                                      Width="16" Height="16"/>
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Painel sobreposto (abaixo de 1600 px): fecha ao clicar fora. -->
+        <Grid Margin="0,50,0,0" IsVisible="{Binding OverlayActive}">
+            <Border Background="Transparent" PointerPressed="FlyoutDismiss_PointerPressed"/>
+            <Border Width="250" HorizontalAlignment="Left"
+                    Background="{DynamicResource AppWindowBackground}">
+                <views:SidebarView ShowLabels="True"/>
+            </Border>
+        </Grid>
+
+        <!-- Barra de título: arraste, alternar navegação, título, busca global e botões de janela. -->
+        <Grid x:Name="TitleBarGrid"
+              Height="50"
+              VerticalAlignment="Top"
+              ColumnDefinitions="*,Auto,*">
+
+            <Border Grid.Column="0" Grid.ColumnSpan="3"
+                    x:Name="TitleBarDragArea"
+                    Background="{DynamicResource MicaPageBackground}"
+                    PointerPressed="TitleBar_PointerPressed"/>
+
+            <StackPanel x:Name="HamburgerPanel"
+                        Grid.Column="0"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        Orientation="Horizontal"
+                        Margin="10,0,8,0"
+                        Spacing="8">
+                <Button x:Name="BackButton"
+                        Width="32" Height="32" Padding="4"
+                        Background="Transparent" BorderThickness="0" CornerRadius="4"
+                        IsVisible="{Binding CanGoBack}"
+                        Command="{Binding NavigateBackCommand}"
+                        automation:AutomationProperties.Name="Voltar"
+                        ToolTip.Tip="Voltar">
+                    <Path Width="16" Height="14"
+                          Stroke="{DynamicResource TextFillColorPrimaryBrush}"
+                          StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round"
+                          automation:AutomationProperties.AccessibilityView="Raw"
+                          Data="M7,1 L1,7 L7,13 M1,7 H15"/>
+                </Button>
+                <Button x:Name="SidebarToggleButton"
+                        Width="32" Height="32" Padding="4"
+                        Background="Transparent" BorderThickness="0" CornerRadius="4"
+                        Command="{Binding ToggleSidebarCommand}"
+                        automation:AutomationProperties.Name="Mostrar ou ocultar navegação"
+                        ToolTip.Tip="Mostrar ou ocultar navegação">
+                    <Path Width="16" Height="14"
+                          Stroke="{DynamicResource TextFillColorPrimaryBrush}"
+                          StrokeThickness="1.5"
+                          StrokeLineCap="Round"
+                          automation:AutomationProperties.AccessibilityView="Raw"
+                          Data="M0,1 H16 M0,7 H16 M0,13 H16"/>
+                </Button>
+                <TextBlock x:Name="TitleBarTextBlock"
+                           Text="{Binding TitleBarText}"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <!-- Busca global: Enter (ou o botão) envia a consulta à página Descobrir (BLOCO-32c). -->
+            <Border Grid.Column="1"
+                    x:Name="GlobalSearchContainer"
+                    VerticalAlignment="Center"
+                    Margin="0,0,40,0"
+                    Height="32"
+                    BorderThickness="1"
+                    ClipToBounds="True"
+                    automation:AutomationProperties.AccessibilityView="Control">
+                <Panel>
+                    <Grid x:Name="GlobalSearchGrid" ColumnDefinitions="320,38">
+                        <TextBox x:Name="GlobalSearchBox"
+                                 Grid.Column="0"
+                                 Text="{Binding GlobalQueryText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 KeyDown="GlobalSearchBox_KeyDown"
+                                 TextChanged="GlobalSearchBox_TextChanged"
+                                 MinHeight="20"
+                                 FontSize="14"
+                                 CornerRadius="0"
+                                 BorderThickness="0"
+                                 VerticalContentAlignment="Center"
+                                 Padding="12,0,30,0"
+                                 Background="Transparent"
+                                 PlaceholderForeground="{DynamicResource SearchBoxPlaceholderForeground}"
+                                 PlaceholderText="{Binding GlobalSearchPlaceholder}"
+                                 IsEnabled="{Binding GlobalSearchEnabled}"
+                                 automation:AutomationProperties.Name="{Binding GlobalSearchPlaceholder}"
+                                 automation:AutomationProperties.AcceleratorKey="Ctrl+F">
+                            <TextBox.Resources>
+                                <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
+                                <SolidColorBrush x:Key="TextControlBackground" Color="Transparent"/>
+                                <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent"/>
+                                <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent"/>
+                                <x:Double x:Key="TextControlPlaceholderOpacity">1</x:Double>
+                            </TextBox.Resources>
+                        </TextBox>
+                        <!-- Limpar a busca (X): aparece só quando há texto, como na busca do UniGetUI. -->
+                        <Button x:Name="GlobalSearchClearButton"
+                                Grid.Column="0"
+                                IsVisible="False"
+                                Click="GlobalSearchClearButton_Click"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Width="24" Height="24"
+                                Margin="0,0,3,3"
+                                Padding="0"
+                                CornerRadius="4"
+                                BorderThickness="0"
+                                Background="Transparent"
+                                automation:AutomationProperties.Name="Limpar busca"
+                                ToolTip.Tip="Limpar busca">
+                            <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/dismiss_12_regular.svg"
+                                              Width="12" Height="12"/>
+                        </Button>
+                        <Button Grid.Column="1"
+                                Click="GlobalSearchButton_Click"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"
+                                Padding="3"
+                                CornerRadius="0"
+                                BorderThickness="0"
+                                Background="Transparent"
+                                IsEnabled="{Binding GlobalSearchEnabled}"
+                                automation:AutomationProperties.Name="{Binding GlobalSearchPlaceholder}">
+                            <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/search_20_regular.svg"
+                                              Width="18" Height="18"/>
+                        </Button>
+                    </Grid>
+                    <Border x:Name="SearchFocusUnderline"
+                            VerticalAlignment="Bottom"
+                            Height="2"
+                            Margin="1,0,1,0"
+                            IsHitTestVisible="False"/>
+                </Panel>
+            </Border>
+
+            <!-- Botões de janela (Windows): minimizar, maximizar e fechar. -->
+            <StackPanel x:Name="WindowButtons" Grid.Column="2"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Spacing="0">
+                <Button Width="46" Height="44" Classes="caption"
+                        automation:AutomationProperties.Name="Minimizar"
+                        ToolTip.Tip="Minimizar"
+                        Click="MinimizeButton_Click">
+                    <Path Stroke="{Binding $parent[Button].Foreground}"
+                          StrokeThickness="1"
+                          StrokeLineCap="Round"
+                          Data="M1,1 H9"
+                          Width="10" Height="2"
+                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                          automation:AutomationProperties.AccessibilityView="Raw"/>
+                </Button>
+                <Button Width="46" Height="44" Classes="caption"
+                        automation:AutomationProperties.Name="Maximizar"
+                        ToolTip.Tip="Maximizar"
+                        Click="MaximizeButton_Click">
+                    <Path Stroke="{Binding $parent[Button].Foreground}"
+                          StrokeThickness="1"
+                          StrokeJoin="Miter"
+                          Data="M1.5,1.5 H10.5 V10.5 H1.5 Z"
+                          Width="12" Height="12"
+                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                          automation:AutomationProperties.AccessibilityView="Raw"/>
+                </Button>
+                <Button Width="46" Height="44" Classes="caption caption-close"
+                        automation:AutomationProperties.Name="Fechar"
+                        ToolTip.Tip="Fechar"
+                        Click="CloseButton_Click">
+                    <Path Stroke="{Binding $parent[Button].Foreground}"
+                          StrokeThickness="1.25"
+                          StrokeLineCap="Round"
+                          Data="M0.75,0.75 L9.25,9.25 M9.25,0.75 L0.75,9.25"
+                          Width="10" Height="10"
+                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                          automation:AutomationProperties.AccessibilityView="Raw"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Camadas modais na própria janela (porte do ModalLayer do UniGetUI), montadas por ShowModalAsync. -->
+        <Panel x:Name="ModalStack" ZIndex="2000"/>
+    </Panel>
+</Window>

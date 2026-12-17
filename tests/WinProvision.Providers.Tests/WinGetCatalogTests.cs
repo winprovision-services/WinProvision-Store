@@ -93,6 +93,24 @@ public sealed class WinGetCatalogTests
         Assert.Empty(result.Value!);
     }
 
+    [Fact]
+    public void ParseSearchIgnoresCommandMonikerAndTagDetailLines()
+    {
+        var output = SearchTable(
+            ["Name", "Id", "Version", "Match", "Source"],
+            ["Git", "Git.Git", "2.47.1", "Tag: git", "winget"],
+            ["Command: git", "Moniker: git", "Tag: git", string.Empty, string.Empty],
+            ["Tag: git", "Tag: git", "Command: git", string.Empty, string.Empty]);
+
+        var results = WinGetCatalogParser.ParseSearch(output);
+
+        var single = Assert.Single(results);
+        Assert.Equal("Git.Git", single.Identity.PackageId);
+        Assert.Equal("winget", single.Identity.Source);
+        Assert.DoesNotContain(results, r => r.Identity.PackageId.Contains(':') || r.Name.Contains(':'));
+        Assert.DoesNotContain(results, r => r.Identity.Source is not null && r.Identity.Source.Contains(':'));
+    }
+
     [Theory]
     [InlineData("   ")]
     [InlineData("-x")]
@@ -128,6 +146,34 @@ public sealed class WinGetCatalogTests
         Assert.Equal("The Git Development Community", result.Value.Publisher);
         Assert.Equal("https://git-scm.com", result.Value.Homepage);
         Assert.Equal("GPL-2.0-only", result.Value.License);
+    }
+
+    [Fact]
+    public async Task ShowWithVersionPassesVersionAndReadsInstallerUrl()
+    {
+        const string output = """
+            Found Git [Git.Git]
+            Version: 2.40.0
+            Installer:
+              Installer Url: https://github.com/git/Git-2.40.0-64-bit.exe
+            """;
+        var (catalog, runner) = Build(_ => Ok(output));
+
+        var result = await catalog.ShowAsync("Git.Git", "2.40.0");
+
+        Assert.Equal(["show", "--id", "Git.Git", "--exact", "--version", "2.40.0", "--disable-interactivity"], runner.Calls[0].Arguments.ToArray());
+        Assert.Equal("https://github.com/git/Git-2.40.0-64-bit.exe", result.Value!.InstallerUrl);
+    }
+
+    [Fact]
+    public async Task ShowRejectsVersionThatLooksLikeAnOption()
+    {
+        var (catalog, runner) = Build(_ => Ok("x"));
+
+        var result = await catalog.ShowAsync("Git.Git", "--source");
+
+        Assert.False(result.IsSuccess);
+        Assert.Empty(runner.Calls);
     }
 
     [Fact]

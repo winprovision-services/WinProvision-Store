@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text;
 using WinProvision.Contracts.Diagnostics;
 using WinProvision.Contracts.Operations;
+using WinProvision.Core.Diagnostics;
 
 namespace WinProvision.Platform.Logs;
 

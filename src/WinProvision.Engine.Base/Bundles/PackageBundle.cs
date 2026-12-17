@@ -19,7 +19,20 @@ public sealed record BundleEntry(
     string PackageId,
     string? Name = null,
     string? Version = null,
-    string? Source = null);
+    string? Source = null)
+{
+    /// <summary>Objeto <c>InstallationOptions</c> do .ubundle, em JSON; nulo quando a entrada não o traz.</summary>
+    public string? InstallationOptions { get; init; }
+
+    /// <summary>Objeto <c>Updates</c> do .ubundle, em JSON; preservado para não se perder ao salvar.</summary>
+    public string? Updates { get; init; }
+}
+
+/// <summary>Pacote listado só para registro (origem local ou gerenciador que o motor não tem).</summary>
+public sealed record IncompatibleBundleEntry(string PackageId, string Name, string Version, string Source);
 
 /// <summary>Lista de pacotes independente de formato.</summary>
-public sealed record PackageBundle(IReadOnlyList<BundleEntry> Entries);
+public sealed record PackageBundle(IReadOnlyList<BundleEntry> Entries)
+{
+    public IReadOnlyList<IncompatibleBundleEntry> Incompatible { get; init; } = [];
+}

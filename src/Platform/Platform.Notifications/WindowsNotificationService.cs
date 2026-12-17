@@ -9,14 +9,20 @@ namespace WinProvision.Platform.Notifications;
 /// <summary>
 /// Envia notificações nativas aplicando, nesta ordem: contexto (nunca em SYSTEM/Session 0), preferências do usuário
 /// (<see cref="ISettingsStore"/>) e estado de tela cheia/apresentação (<see cref="IUserNotificationStateProbe"/>).
+/// Também cala quando a janela do app está na tela e quando a mesma mensagem acabou de ser exibida.
 /// Só então delega a exibição a <see cref="IUserNotificationSink"/>. Não conhece Win32 diretamente.
 /// </summary>
 public sealed class WindowsNotificationService(
     ISettingsStore settings,
     IExecutionEnvironment environment,
     IUserNotificationStateProbe stateProbe,
-    IUserNotificationSink sink) : INotificationService
+    IUserNotificationSink sink,
+    Func<bool>? isAppOnScreen = null,
+    TimeProvider? clock = null) : INotificationService
 {
+    private readonly Dictionary<(string, string, string), DateTimeOffset> _shownAt = [];
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+
     public async Task<OperationResult<NotificationOutcome>> NotifyAsync(
         AppNotification notification,
         CancellationToken cancellationToken = default)
@@ -43,10 +49,23 @@ public sealed class WindowsNotificationService(
         var outcome = NotificationPolicy.Decide(
             new NotificationEnvironment(isSystemContext, userState),
             preferences,
-            notification.Severity);
+            notification.Severity,
+            notification.Category);
 
         if (outcome != NotificationOutcome.Delivered)
             return OperationResults.Ok(outcome);
+
+        if (isAppOnScreen?.Invoke() == true)
+            return OperationResults.Ok(NotificationOutcome.SuppressedByAppOnScreen);
+
+        var key = (notification.Tag, notification.Title, notification.Body);
+        var now = _clock.GetUtcNow();
+        lock (_shownAt)
+        {
+            if (_shownAt.TryGetValue(key, out var last) && now - last < NotificationPolicy.RepetitionWindow(notification.Category))
+                return OperationResults.Ok(NotificationOutcome.SuppressedByRepetition);
+            _shownAt[key] = now;
+        }
 
         var shown = await sink.ShowAsync(notification, cancellationToken).ConfigureAwait(false);
         return shown.IsSuccess

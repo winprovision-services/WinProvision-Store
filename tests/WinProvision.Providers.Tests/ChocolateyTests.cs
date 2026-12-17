@@ -30,7 +30,11 @@ internal sealed class FakeChocolateyFiles : IChocolateyFileProbe
 
     public List<string> DeletedDirectories { get; } = [];
 
+    public bool Trusted { get; set; } = true;
+
     public bool FileExists(string path) => ExistingFiles.Contains(path);
+
+    public bool IsTrustedExecutable(string path) => Trusted;
 
     public void CreateDirectory(string path) => CreatedDirectories.Add(path);
 
@@ -93,7 +97,7 @@ public sealed class ChocolateyTests
         var bootstrap = new ChocolateyBootstrap(client, files, env, downloads ?? new FakeDownloadService(_ => OperationResult.Ok()), package);
         var catalog = new ChocolateyCatalog(client, new NuGetLiteClient(new HttpClient()));
         var inventory = new ChocolateyInventory(client);
-        var installer = new ChocolateyInstaller(client, new GsudoElevationService(env, tools, () => interactive));
+        var installer = new ChocolateyInstaller(client, new WinProvisionElevationService(env, tools, () => interactive, new FixedElevationPolicy(), new ElevationCache(runner)));
         var orchestrator = new ChocolateyOrchestrator(bootstrap, catalog, inventory, installer);
         return new Components(client, bootstrap, catalog, inventory, installer, orchestrator);
     }
@@ -128,6 +132,37 @@ public sealed class ChocolateyTests
         Assert.Equal(2, results.Count);
         Assert.Equal("git", results[0].Name);
         Assert.Equal("1.95.0", results[1].Version);
+    }
+
+    [Theory]
+    [InlineData(25, "--page-size=25")]
+    [InlineData(100, "--page-size=100")]
+    [InlineData(1000, null)]
+    public async Task SearchNeverAsksChocoForMoreThanItsPageCeiling(int limit, string? expected)
+    {
+        var files = new FakeChocolateyFiles();
+        files.ExistingFiles.Add(files.ChocoExecutable);
+        var runner = new FakeProcessRunner(_ => Ok("git|2.47.1\n"));
+
+        var result = await Build(files, runner, PrivilegeLevel.StandardUser).Catalog.SearchAsync("git", limit);
+
+        Assert.True(result.IsSuccess);
+        var call = Assert.Single(runner.Calls);
+        Assert.Equal(expected, call.Arguments.SingleOrDefault(a => a.StartsWith("--page-size", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task ListingsAcceptEnhancedExitCodeTwo()
+    {
+        var files = new FakeChocolateyFiles();
+        files.ExistingFiles.Add(files.ChocoExecutable);
+        var runner = new FakeProcessRunner(_ => new ProcessRunResult(2, "git|2.45.1|2.47.1|false\n", string.Empty, TimedOut: false));
+        var components = Build(files, runner, PrivilegeLevel.StandardUser);
+
+        var upgrades = await components.Inventory.ListUpgradesAsync();
+
+        Assert.True(upgrades.IsSuccess);
+        Assert.Single(upgrades.Value!);
     }
 
     [Fact]
@@ -171,6 +206,20 @@ public sealed class ChocolateyTests
         Assert.Equal(OperationStatus.Failed, result.Status);
         Assert.Equal(OperationErrorCode.ProcessNonZeroExit, result.ErrorCode);
         Assert.Equal(1, result.NativeExitCode);
+    }
+
+    [Fact]
+    public async Task UntrustedChocoIsNeverExecuted()
+    {
+        var files = new FakeChocolateyFiles { Trusted = false };
+        files.ExistingFiles.Add(files.ChocoExecutable);
+        var runner = new FakeProcessRunner(_ => Ok());
+        var components = Build(files, runner, PrivilegeLevel.Administrator);
+
+        var result = await components.Installer.InstallAsync(new InstallRequest(new PackageIdentity(ProviderId, "git")));
+
+        Assert.Equal(OperationErrorCode.ProviderUnavailable, result.ErrorCode);
+        Assert.Empty(runner.Calls);
     }
 
     [Fact]
@@ -382,5 +431,49 @@ public sealed class ChocolateyTests
 
         Assert.Equal(OperationErrorCode.InvalidArgument, result.ErrorCode);
         Assert.Empty(runner.Calls);
+    }
+}
+
+internal sealed class FixedElevationPolicy : IElevationPolicyProvider
+{
+    public Task<ElevationPolicy> GetAsync(CancellationToken cancellationToken = default) => Task.FromResult(new ElevationPolicy());
+}
+
+public sealed class ChocolateyCustomPathTests
+{
+    private const string Custom = @"D:\Tools\choco\choco.exe";
+
+    private static (ChocolateyClient Client, FakeChocolateyFiles Files) Build()
+    {
+        var files = new FakeChocolateyFiles();
+        files.ExistingFiles.Add(files.ChocoExecutable);
+        files.ExistingFiles.Add(Custom);
+        return (new ChocolateyClient(new FakeProcessRunner(_ => new ProcessRunResult(0, "", "", false)), files) { CustomExecutable = () => Custom }, files);
+    }
+
+    [Fact]
+    public void TrustedCustomPathWins()
+    {
+        var (client, _) = Build();
+
+        Assert.Equal(Custom, client.ResolveChocoExecutable());
+    }
+
+    [Fact]
+    public void UntrustedCustomPathIsRefused()
+    {
+        var (client, files) = Build();
+        files.Trusted = false;
+
+        Assert.Null(client.ResolveChocoExecutable());
+    }
+
+    [Fact]
+    public void MissingCustomFileFallsBackToDefault()
+    {
+        var (client, files) = Build();
+        files.ExistingFiles.Remove(Custom);
+
+        Assert.Equal(files.ChocoExecutable, client.ResolveChocoExecutable());
     }
 }

@@ -50,6 +50,131 @@ public sealed class PackageAutoUpdaterTests : IDisposable
     }
 
     [Fact]
+    public async Task SkipsPackagesIgnoredOnTheUpdatesPage()
+    {
+        var provider = new FakeProvider(ProviderIds.WinGet, Upgrade("A.One", "One"), Upgrade("B.Two", "Two"));
+        var updater = BuildUpdater(provider, Enabled(), new FakeNotifications(),
+            isIgnoredByUser: item => item.Identity.PackageId == "A.One");
+
+        var result = await updater.RunAsync();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(["B.Two"], provider.UpgradedIds);
+    }
+
+    [Fact]
+    public async Task SkipsUpdatesYoungerThanTheMinimumAge()
+    {
+        var now = new DateTimeOffset(2026, 6, 30, 12, 0, 0, TimeSpan.Zero);
+        var provider = new FakeProvider(ProviderIds.WinGet,
+            Upgrade("Novo.Pacote", "Novo"), Upgrade("Velho.Pacote", "Velho"), Upgrade("Sem.Data", "SemData"));
+        provider.ReleaseDates["Novo.Pacote"] = now.AddDays(-2).ToString("O");
+        provider.ReleaseDates["Velho.Pacote"] = now.AddDays(-20).ToString("O");
+        var settings = new FakeSettings(new AppSettings
+        {
+            AutoUpdate = new AutoUpdateSettings { Enabled = true },
+            Packages = new PackageSettings { MinimumUpdateAge = "7" },
+        });
+        var updater = BuildUpdater(provider, settings, new FakeNotifications(), clock: new FixedClock(now));
+
+        var result = await updater.RunAsync();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(["Velho.Pacote", "Sem.Data"], provider.UpgradedIds);
+        var skipped = result.Value!.Single(o => o.Identity.PackageId == "Novo.Pacote");
+        Assert.Equal(PackageUpdateStatus.Skipped, skipped.Status);
+        Assert.Contains("7", skipped.Message);
+    }
+
+    [Fact]
+    public async Task SkipsPackagesWhoseInstallerHostChanged()
+    {
+        var provider = new FakeProvider(ProviderIds.WinGet, Upgrade("Suspeito.App", "Suspeito"), Upgrade("Normal.App", "Normal"));
+        provider.HostChanged.Add("Suspeito.App");
+        var updater = BuildUpdater(provider, Enabled(), new FakeNotifications());
+
+        var result = await updater.RunAsync();
+
+        Assert.Equal(["Normal.App"], provider.UpgradedIds);
+        var skipped = result.Value!.Single(o => o.Identity.PackageId == "Suspeito.App");
+        Assert.Equal(PackageUpdateStatus.Skipped, skipped.Status);
+        Assert.Contains("old.example", skipped.Message);
+        Assert.Contains("new.example", skipped.Message);
+    }
+
+    [Fact]
+    public async Task UpdatesAnywayWhenTheInstallerHostWarningIsDisabled()
+    {
+        var provider = new FakeProvider(ProviderIds.WinGet, Upgrade("Suspeito.App", "Suspeito"));
+        provider.HostChanged.Add("Suspeito.App");
+        var settings = new FakeSettings(new AppSettings
+        {
+            AutoUpdate = new AutoUpdateSettings { Enabled = true },
+            Packages = new PackageSettings { DisableInstallerHostChangeWarning = true },
+        });
+        var updater = BuildUpdater(provider, settings, new FakeNotifications());
+
+        await updater.RunAsync();
+
+        Assert.Equal(["Suspeito.App"], provider.UpgradedIds);
+    }
+
+    [Fact]
+    public async Task ManagerMinimumAgeOverridesTheGlobalOne()
+    {
+        var now = new DateTimeOffset(2026, 6, 30, 12, 0, 0, TimeSpan.Zero);
+        var provider = new FakeProvider(ProviderIds.WinGet, Upgrade("Recente.App", "Recente"));
+        provider.ReleaseDates["Recente.App"] = now.AddDays(-2).ToString("O");
+        var settings = new FakeSettings(new AppSettings
+        {
+            AutoUpdate = new AutoUpdateSettings { Enabled = true },
+            Packages = new PackageSettings
+            {
+                MinimumUpdateAge = "7",
+                ManagerMinimumUpdateAge = new Dictionary<string, string> { [ProviderIds.WinGet] = "none" },
+            },
+        });
+        var updater = BuildUpdater(provider, settings, new FakeNotifications(), clock: new FixedClock(now));
+
+        await updater.RunAsync();
+
+        Assert.Equal(["Recente.App"], provider.UpgradedIds);
+        Assert.Equal(0, provider.DetailsRequests);
+    }
+
+    [Fact]
+    public async Task ManagerMinimumAgeAppliesEvenWithoutAGlobalOne()
+    {
+        var now = new DateTimeOffset(2026, 6, 30, 12, 0, 0, TimeSpan.Zero);
+        var provider = new FakeProvider(ProviderIds.WinGet, Upgrade("Recente.App", "Recente"));
+        provider.ReleaseDates["Recente.App"] = now.AddDays(-2).ToString("O");
+        var settings = new FakeSettings(new AppSettings
+        {
+            AutoUpdate = new AutoUpdateSettings { Enabled = true },
+            Packages = new PackageSettings { ManagerMinimumUpdateAge = new Dictionary<string, string> { [ProviderIds.WinGet] = "7" } },
+        });
+        var updater = BuildUpdater(provider, settings, new FakeNotifications(), clock: new FixedClock(now));
+
+        var result = await updater.RunAsync();
+
+        Assert.Empty(provider.UpgradedIds);
+        Assert.Equal(PackageUpdateStatus.Skipped, result.Value!.Single().Status);
+    }
+
+    [Fact]
+    public async Task WithoutMinimumAgeNeverQueriesReleaseDates()
+    {
+        var provider = new FakeProvider(ProviderIds.WinGet, Upgrade("A.One", "One"));
+        provider.ReleaseDates["A.One"] = DateTimeOffset.UtcNow.ToString("O");
+        var updater = BuildUpdater(provider, Enabled(), new FakeNotifications());
+
+        await updater.RunAsync();
+
+        Assert.Equal(["A.One"], provider.UpgradedIds);
+        Assert.Equal(0, provider.DetailsRequests);
+    }
+
+    [Fact]
     public async Task DoesNothingWhenAutoUpdateIsDisabled()
     {
         var provider = new FakeProvider(ProviderIds.WinGet, Upgrade("Git.Git", "Git"));
@@ -130,7 +255,9 @@ public sealed class PackageAutoUpdaterTests : IDisposable
         ISettingsStore settings,
         INotificationService notifications,
         AutoUpdateHistoryStore? history = null,
-        Func<CancellationToken, Task>? waitForInstaller = null)
+        Func<CancellationToken, Task>? waitForInstaller = null,
+        Func<InstalledPackage, bool>? isIgnoredByUser = null,
+        TimeProvider? clock = null)
     {
         var registry = new ProviderRegistry();
         registry.Register(provider.ProviderId, () => provider);
@@ -140,7 +267,14 @@ public sealed class PackageAutoUpdaterTests : IDisposable
             settings,
             history ?? new AutoUpdateHistoryStore(Path.Combine(_root, "autoupdate-history.json")),
             notifications,
-            waitForInstaller);
+            waitForInstaller,
+            clock,
+            isIgnoredByUser: isIgnoredByUser);
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     private static FakeSettings Enabled() => new(new AppSettings { AutoUpdate = new AutoUpdateSettings { Enabled = true } });
@@ -161,7 +295,6 @@ public sealed class PackageAutoUpdaterTests : IDisposable
 
 public sealed class AppSelfUpdaterTests : IDisposable
 {
-    private const string CurrentExe = @"C:\Program Files\WinProvision\winprovision.exe";
     private static readonly string Sha = new('a', 64);
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"wp-selfupdate-{Guid.NewGuid():N}");
@@ -175,8 +308,8 @@ public sealed class AppSelfUpdaterTests : IDisposable
     [Fact]
     public async Task CheckReportsNewerVersionAndIgnoresEqualVersion()
     {
-        var newer = BuildUpdater(new FakeFeed(Release("v2.0.0", Sha)), new FakeDownloads(), new FakeSwapper(), Idle(), new Version(1, 0, 0, 0));
-        var same = BuildUpdater(new FakeFeed(Release("1.0.0", Sha)), new FakeDownloads(), new FakeSwapper(), Idle(), new Version(1, 0, 0, 0));
+        var newer = BuildUpdater(new FakeFeed(Release("v2.0.0", Sha)), new FakeDownloads(), new FakeInstaller(), Idle(), new Version(1, 0, 0, 0));
+        var same = BuildUpdater(new FakeFeed(Release("1.0.0", Sha)), new FakeDownloads(), new FakeInstaller(), Idle(), new Version(1, 0, 0, 0));
 
         var newerCheck = await newer.Updater.CheckAsync();
         var sameCheck = await same.Updater.CheckAsync();
@@ -194,7 +327,7 @@ public sealed class AppSelfUpdaterTests : IDisposable
             new ReleaseFetch(NotModified: true, Release: null, ETag: "\"v2\""));
         var cache = new ReleaseCacheStore(Path.Combine(_root, "update-cache.json"));
         var updater = new AppSelfUpdater(feed, cache, new FakeDownloads(), new IdleSelfUpdateGate(new FixedProbe(UpdateActivityState.Idle)),
-            new FakeSwapper(), Enabled(), new Version(1, 0, 0), CurrentExe, Path.Combine(_root, "update"));
+            new FakeInstaller(), Enabled(), new Version(1, 0, 0), Path.Combine(_root, "update"));
 
         var first = await updater.CheckAsync();
         var second = await updater.CheckAsync();
@@ -210,7 +343,7 @@ public sealed class AppSelfUpdaterTests : IDisposable
     public async Task ApplyRefusesReleaseWithoutSha256AndNeverDownloads()
     {
         var downloads = new FakeDownloads();
-        var swapper = new FakeSwapper();
+        var swapper = new FakeInstaller();
         var built = BuildUpdater(new FakeFeed(Release("2.0.0", sha: null)), downloads, swapper, Idle(), new Version(1, 0, 0));
 
         var result = await built.Updater.ApplyAsync();
@@ -225,7 +358,7 @@ public sealed class AppSelfUpdaterTests : IDisposable
     public async Task ApplyDownloadsWithMandatoryHashAndSchedulesSwapWhenIdle()
     {
         var downloads = new FakeDownloads();
-        var swapper = new FakeSwapper();
+        var swapper = new FakeInstaller();
         var notifications = new FakeNotifications();
         var built = BuildUpdater(new FakeFeed(Release("2.0.0", Sha)), downloads, swapper, Idle(), new Version(1, 0, 0), notifications);
 
@@ -234,8 +367,7 @@ public sealed class AppSelfUpdaterTests : IDisposable
         Assert.True(result.IsSuccess);
         var request = Assert.Single(downloads.Requests);
         Assert.Equal(Sha, request.ExpectedSha256);
-        Assert.Equal(CurrentExe, swapper.Scheduled.Single().Target);
-        Assert.Equal(request.DestinationPath, swapper.Scheduled.Single().Staged);
+        Assert.Equal(request.DestinationPath, swapper.Scheduled.Single());
         Assert.Single(notifications.Sent);
     }
 
@@ -246,9 +378,9 @@ public sealed class AppSelfUpdaterTests : IDisposable
     public async Task GateBlocksDownloadAndSwapWhenSystemIsNotIdle(UpdateActivityState state)
     {
         var downloads = new FakeDownloads();
-        var swapper = new FakeSwapper();
+        var swapper = new FakeInstaller();
         var updater = new AppSelfUpdater(new FakeFeed(Release("2.0.0", Sha)), new ReleaseCacheStore(Path.Combine(_root, "c.json")),
-            downloads, new IdleSelfUpdateGate(new FixedProbe(state)), swapper, Enabled(), new Version(1, 0, 0), CurrentExe, Path.Combine(_root, "update"));
+            downloads, new IdleSelfUpdateGate(new FixedProbe(state)), swapper, Enabled(), new Version(1, 0, 0), Path.Combine(_root, "update"));
 
         var result = await updater.ApplyAsync();
 
@@ -261,10 +393,10 @@ public sealed class AppSelfUpdaterTests : IDisposable
     public async Task GateIsRechecksBeforeSwapAndDiscardsStagedFile()
     {
         var downloads = new FakeDownloads();
-        var swapper = new FakeSwapper();
+        var swapper = new FakeInstaller();
         var probe = new SequenceProbe(UpdateActivityState.Idle, UpdateActivityState.OtherWinProvisionRunning);
         var updater = new AppSelfUpdater(new FakeFeed(Release("2.0.0", Sha)), new ReleaseCacheStore(Path.Combine(_root, "c.json")),
-            downloads, new IdleSelfUpdateGate(probe), swapper, Enabled(), new Version(1, 0, 0), CurrentExe, Path.Combine(_root, "update"));
+            downloads, new IdleSelfUpdateGate(probe), swapper, Enabled(), new Version(1, 0, 0), Path.Combine(_root, "update"));
 
         var result = await updater.ApplyAsync();
 
@@ -277,8 +409,8 @@ public sealed class AppSelfUpdaterTests : IDisposable
     {
         var downloads = new FakeDownloads();
         var updater = new AppSelfUpdater(new FakeFeed(Release("2.0.0", Sha)), new ReleaseCacheStore(Path.Combine(_root, "c.json")),
-            downloads, new IdleSelfUpdateGate(new FixedProbe(UpdateActivityState.Idle)), new FakeSwapper(),
-            new FakeSettings(new AppSettings()), new Version(1, 0, 0), CurrentExe, Path.Combine(_root, "update"));
+            downloads, new IdleSelfUpdateGate(new FixedProbe(UpdateActivityState.Idle)), new FakeInstaller(),
+            new FakeSettings(new AppSettings()), new Version(1, 0, 0), Path.Combine(_root, "update"));
 
         var result = await ((IMaintenanceTaskRunner)updater).RunAsync(background: true);
 
@@ -287,11 +419,11 @@ public sealed class AppSelfUpdaterTests : IDisposable
     }
 
     [Fact]
-    public void SwapperRejectsPathsThatWouldBreakCommandLine()
+    public async Task SwapperRejectsPathsThatWouldBreakCommandLine()
     {
-        var swapper = new CmdSelfUpdateSwapper();
+        var swapper = new MsiSelfUpdateInstaller();
 
-        var result = swapper.ScheduleReplace(@"C:\x""y\new.exe", @"C:\target.exe");
+        var result = await swapper.ScheduleInstallAsync(@"C:\x""y\new.msi");
 
         Assert.Equal(OperationErrorCode.InvalidArgument, result.ErrorCode);
     }
@@ -301,7 +433,7 @@ public sealed class AppSelfUpdaterTests : IDisposable
     {
         var json = """
             {"tag_name":"v3.1.0","assets":[
-              {"name":"winprovision.exe","browser_download_url":"https://example.invalid/winprovision.exe","size":1234}
+              {"name":"WinProvisionStore-3.1.0-x64.msi","browser_download_url":"https://example.invalid/w.msi","size":1234}
             ]}
             """;
         var handler = new StubHandler(request =>
@@ -328,6 +460,32 @@ public sealed class AppSelfUpdaterTests : IDisposable
     }
 
     [Fact]
+    public async Task GitHubFeedPicksTheNewestPrereleaseWithInstaller()
+    {
+        var json = """
+            [
+              {"tag_name":"v9.0.0","draft":true,"assets":[{"name":"WinProvisionStore-9.0.0-x64.msi","browser_download_url":"https://example.invalid/d.msi"}]},
+              {"tag_name":"v8.0.0","assets":[{"name":"outro.exe","browser_download_url":"https://example.invalid/o.exe"}]},
+              {"tag_name":"v2.0.0","body":"notas","assets":[{"name":"WinProvisionStore-2.0.0-x64.msi","browser_download_url":"https://example.invalid/b.msi"}]}
+            ]
+            """;
+        Uri? asked = null;
+        var handler = new StubHandler(request =>
+        {
+            asked = request.RequestUri;
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+        });
+        var feed = new GitHubReleaseFeed(new HttpClient(handler), new Uri("https://api.example.invalid/releases/latest"),
+            _ => Task.FromResult(true));
+
+        var result = await feed.FetchLatestAsync(null);
+
+        Assert.Equal("?per_page=20", asked!.Query);
+        Assert.Equal("2.0.0", result.Value!.Release!.Version);
+        Assert.Equal("notas", result.Value.Release.Notes);
+    }
+
+    [Fact]
     public async Task UnconfiguredFeedFailsWithInstructions()
     {
         var result = await new UnconfiguredReleaseFeed().FetchLatestAsync(null);
@@ -336,27 +494,71 @@ public sealed class AppSelfUpdaterTests : IDisposable
         Assert.Contains("WINPROVISION_RELEASE_API", result.Message);
     }
 
-    private (AppSelfUpdater Updater, FakeDownloads Downloads, FakeSwapper Swapper) BuildUpdater(
+    private (AppSelfUpdater Updater, FakeDownloads Downloads, FakeInstaller Swapper) BuildUpdater(
         IReleaseFeed feed,
         FakeDownloads downloads,
-        FakeSwapper swapper,
+        FakeInstaller swapper,
         IdleSelfUpdateGate gate,
         Version current,
         INotificationService? notifications = null) =>
         (new AppSelfUpdater(feed, new ReleaseCacheStore(Path.Combine(_root, "c.json")), downloads, gate, swapper,
-            Enabled(), current, CurrentExe, Path.Combine(_root, "update"), notifications), downloads, swapper);
+            Enabled(), current, Path.Combine(_root, "update"), notifications), downloads, swapper);
+
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, true)]
+    public async Task ScheduledRunFollowsOnlyTheSelfUpdateSetting(bool packages, bool self, bool updates)
+    {
+        var swapper = new FakeInstaller();
+        var settings = new FakeSettings(new AppSettings
+        {
+            AutoUpdate = new AutoUpdateSettings { Enabled = packages, SelfUpdateEnabled = self },
+        });
+        var updater = new AppSelfUpdater(new FakeFeed(Release("2.0.0", Sha)), new ReleaseCacheStore(Path.Combine(_root, "c.json")),
+            new FakeDownloads(), Idle(), swapper, settings, new Version(1, 0, 0), Path.Combine(_root, "update"));
+
+        var result = await updater.RunAsync(background: true);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(updates, swapper.Scheduled.Count == 1);
+    }
 
     private static IdleSelfUpdateGate Idle() => new(new FixedProbe(UpdateActivityState.Idle));
 
-    private static FakeSettings Enabled() => new(new AppSettings { AutoUpdate = new AutoUpdateSettings { Enabled = true } });
+    private static FakeSettings Enabled() => new(new AppSettings { AutoUpdate = new AutoUpdateSettings { SelfUpdateEnabled = true } });
 
     private static ReleaseFetch Release(string version, string? sha) =>
         new(NotModified: false, new AppRelease(version, new Uri("https://example.invalid/winprovision.exe"), sha, 1234), ETag: null);
 }
 
-internal sealed class FakeProvider(string providerId, params InstalledPackage[] upgrades) : IPackageProvider
+internal sealed class FakeProvider(string providerId, params InstalledPackage[] upgrades) : IPackageProvider, IPackageDetailsProvider, IPackageInstallerHostProvider
 {
+    /// <summary>Ids cujo instalador mudou de host; os demais não têm mudança.</summary>
+    public HashSet<string> HostChanged { get; } = [];
+
+    public Task<OperationResult<InstallerHostChange?>> CheckInstallerHostChangeAsync(
+        PackageIdentity identity, string installedVersion, string newVersion, CancellationToken cancellationToken = default) =>
+        Task.FromResult(OperationResults.Ok<InstallerHostChange?>(
+            HostChanged.Contains(identity.PackageId) ? new InstallerHostChange(["old.example"], ["new.example"]) : null));
+
     public string ProviderId { get; } = providerId;
+
+    /// <summary>Data de lançamento devolvida nos detalhes, por id de pacote; ausente = provedor sem data.</summary>
+    public Dictionary<string, string> ReleaseDates { get; } = [];
+
+    public int DetailsRequests { get; private set; }
+
+    public Task<OperationResult<PackageDetails>> GetDetailsAsync(PackageIdentity identity, CancellationToken cancellationToken = default)
+    {
+        DetailsRequests++;
+        return Task.FromResult(OperationResults.Ok(new PackageDetails(identity, identity.PackageId, "2.0.0")
+        {
+            ReleaseDate = ReleaseDates.GetValueOrDefault(identity.PackageId),
+        }));
+    }
+
+    public Task<OperationResult<IReadOnlyList<string>>> ListVersionsAsync(PackageIdentity identity, CancellationToken cancellationToken = default) =>
+        Task.FromResult(OperationResults.Ok<IReadOnlyList<string>>([]));
 
     public List<string> UpgradedIds { get; } = [];
 
@@ -444,14 +646,14 @@ internal sealed class FakeDownloads : IDownloadService
     }
 }
 
-internal sealed class FakeSwapper : ISelfUpdateSwapper
+internal sealed class FakeInstaller : ISelfUpdateInstaller
 {
-    public List<(string Staged, string Target)> Scheduled { get; } = [];
+    public List<string> Scheduled { get; } = [];
 
-    public OperationResult ScheduleReplace(string stagedPath, string targetPath)
+    public Task<OperationResult> ScheduleInstallAsync(string msiPath, CancellationToken cancellationToken = default)
     {
-        Scheduled.Add((stagedPath, targetPath));
-        return OperationResult.Ok("agendado");
+        Scheduled.Add(msiPath);
+        return Task.FromResult(OperationResult.Ok("agendado"));
     }
 }
 

@@ -12,6 +12,7 @@
     <ProjectReference Include="..\..\src\WinProvision.Contracts\WinProvision.Contracts.csproj" />
     <ProjectReference Include="..\..\src\WinProvision.Core\WinProvision.Core.csproj" />
     <ProjectReference Include="..\..\src\Platform\Platform.Settings\Platform.Settings.csproj" />
+    <ProjectReference Include="..\..\src\Platform\Platform.InstallOptions\Platform.InstallOptions.csproj" />
     <ProjectReference Include="..\..\src\Platform\Platform.Logs\Platform.Logs.csproj" />
     <ProjectReference Include="..\..\src\Platform\Platform.Notifications\Platform.Notifications.csproj" />
     <ProjectReference Include="..\..\src\Platform\Platform.Scheduler\Platform.Scheduler.csproj" />
@@ -19,6 +20,9 @@
     <ProjectReference Include="..\..\src\Platform\Platform.CloudBackup\Platform.CloudBackup.csproj" />
     <ProjectReference Include="..\..\src\Platform\Platform.LanDistribution\Platform.LanDistribution.csproj" />
     <ProjectReference Include="..\..\src\Platform\Platform.Icons\Platform.Icons.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Extensions.Drivers\Extensions.Drivers.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Extensions.GitRepositories\Extensions.GitRepositories.csproj" />
+    <ProjectReference Include="..\..\src\Extensions\Extensions.WindowsUpdate\Extensions.WindowsUpdate.csproj" />
     <ProjectReference Include="..\..\src\WinProvision.Orchestration\WinProvision.Orchestration.csproj" />
   </ItemGroup>
 </Project>

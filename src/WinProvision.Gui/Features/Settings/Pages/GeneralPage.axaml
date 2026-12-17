@@ -1,0 +1,36 @@
+<!-- Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-44). -->
+<s:SettingsLayout xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:WinProvision.Gui.Features.Settings"
+             xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             x:Class="WinProvision.Gui.Features.Settings.Pages.GeneralPage"
+             x:DataType="vm:SettingsViewModel"
+                  Title="Preferências gerais">
+  <s:SettingsSection Title="Idioma">
+    <s:ComboCard Text="Idioma de exibição do WinProvision Store:" UnavailableValue="Português (Brasil)"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Atualizador do WinProvision Store">
+    <s:ToggleCard Text="Atualizar o WinProvision Store automaticamente" Description="{Binding SelfUpdateTask.StatusText}"
+                  IsChecked="{Binding SelfUpdateTask.Enabled, Mode=OneWay}" Command="{Binding SelfUpdateTask.ToggleCommand}"/>
+    <s:ButtonCard Text="Procurar uma nova versão" Description="{Binding UpdateCheckText}" ButtonText="Verificar agora" Command="{Binding CheckForUpdatesCommand}"/>
+    <s:ToggleCard Text="Instalar as atualizações do aplicativo quando ele estiver ocioso"
+                  Description="Só funciona com o WinProvision Store executado como administrador; fora disso, apenas avisa."
+                  IsChecked="{Binding InstallWhenIdle}"/>
+    <s:ToggleCard Text="Instalar versões de pré-lançamento do WinProvision Store" IsChecked="{Binding IncludePrerelease}"/>
+    <s:ToggleCard Text="Mostrar as notas de versão depois de atualizar" IsChecked="{Binding ShowReleaseNotes}"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Privacidade e registros">
+    <s:ToggleCard Text="Ocultar meu nome de usuário nos registros" Description="Troca o nome por **** nos registros."
+                  IsChecked="{Binding RedactUsername}"/>
+    <s:TextCard Text="Tamanho máximo do log (MB) — vale após reiniciar" Placeholder="De 1 a 100" Value="{Binding LogMaxMegabytesText}"/>
+    <s:TextCard Text="Logs rotacionados mantidos" Placeholder="De 0 a 10" Value="{Binding LogBackupCountText}"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Gerenciar as configurações do WinProvision Store">
+    <s:ButtonCard Text="Importar configurações de um arquivo local" ButtonText="Importar" ButtonClick="Import_Click"/>
+    <s:ButtonCard Text="Exportar configurações para um arquivo local" ButtonText="Exportar" ButtonClick="Export_Click"/>
+    <s:ButtonCard Text="Redefinir o WinProvision Store" ButtonText="Redefinir" ButtonClick="Reset_Click"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="Configurações relacionadas">
+    <s:SettingsPageButton Page="Interface" Icon="paint_brush_20_regular" Text="Preferências da interface" UnderText="Tema do aplicativo, página inicial, ícones dos pacotes, limpeza automática de instalações"/>
+  </s:SettingsSection>
+</s:SettingsLayout>

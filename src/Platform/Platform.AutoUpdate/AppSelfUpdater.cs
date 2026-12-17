@@ -5,6 +5,7 @@ using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Scheduling;
 using WinProvision.Contracts.Settings;
 using WinProvision.Contracts.Updates;
+using WinProvision.Core.Elevation;
 
 namespace WinProvision.Platform.AutoUpdate;
 
@@ -27,33 +28,48 @@ public sealed class IdleSelfUpdateGate(IUpdateActivityProbe probe)
 }
 
 /// <summary>
-/// Agenda a troca do executável fora do processo atual. O processo atual não pode sobrescrever o próprio binário no
-/// Windows, então um <c>cmd.exe</c> oculto espera alguns segundos e move o arquivo já validado sobre o alvo.
+/// Agenda a instalação do MSI já validado fora do processo atual: o instalador só consegue substituir os executáveis
+/// depois que o WinProvision encerra.
 /// </summary>
-public interface ISelfUpdateSwapper
+public interface ISelfUpdateInstaller
 {
-    OperationResult ScheduleReplace(string stagedPath, string targetPath);
+    Task<OperationResult> ScheduleInstallAsync(string msiPath, CancellationToken cancellationToken = default);
 }
 
-/// <summary>Implementação com <c>cmd.exe /d /s /c</c>, sem janela e sem aguardar o término.</summary>
-public sealed class CmdSelfUpdateSwapper : ISelfUpdateSwapper
+/// <summary>
+/// Um <c>cmd.exe</c> oculto espera o WinProvision encerrar e inicia o <c>msiexec</c>. A permissão de administrador é
+/// pedida pelo WinProvision Elevator (o <c>msiexec</c> já nasce elevado, sem o UAC do Windows Installer). O Elevator
+/// fica na pasta que o MSI substitui: por isso ele não espera a instalação (<c>-n</c>) e o cache é encerrado (<c>-k</c>).
+/// </summary>
+public sealed class MsiSelfUpdateInstaller(IElevationService? elevation = null) : ISelfUpdateInstaller
 {
-    /// <summary>Pausa, em segundos, para o processo atual encerrar antes da troca.</summary>
+    /// <summary>Pausa, em segundos, para o processo atual encerrar antes da instalação.</summary>
     public const int DelaySeconds = 3;
 
-    public OperationResult ScheduleReplace(string stagedPath, string targetPath)
+    public async Task<OperationResult> ScheduleInstallAsync(string msiPath, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(stagedPath);
-        ArgumentException.ThrowIfNullOrWhiteSpace(targetPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(msiPath);
 
         // Aspas e '%' quebrariam a linha de comando do cmd; caminhos do WinProvision não contêm esses caracteres.
-        if (stagedPath.Contains('"') || targetPath.Contains('"') || stagedPath.Contains('%') || targetPath.Contains('%'))
-            return OperationResult.Fail(OperationErrorCode.InvalidArgument, "caminho com caractere não suportado para a troca do executável.");
+        if (msiPath.Contains('"') || msiPath.Contains('%'))
+            return OperationResult.Fail(OperationErrorCode.InvalidArgument, "caminho com caractere não suportado para a instalação.");
 
-        var command = $"ping -n {DelaySeconds + 1} 127.0.0.1 >nul & move /y \"{stagedPath}\" \"{targetPath}\"";
+        var msiexec = Path.Combine(Environment.SystemDirectory, "msiexec.exe");
+        var install = $"\"{msiexec}\" /i \"{msiPath}\" /passive /norestart";
+        if (elevation is not null)
+        {
+            var prepared = await elevation.PrepareAsync(msiexec, [], cancellationToken).ConfigureAwait(false);
+            if (!prepared.IsSuccess || prepared.Value is null)
+                return OperationResult.Fail(prepared.ErrorCode, prepared.Message ?? "permissão de administrador indisponível.");
+
+            var elevator = prepared.Value.FileName;
+            if (ElevatorCommandLine.IsElevator(elevator))
+                install = $"\"{elevator}\" -n {install} & \"{elevator}\" -k";
+        }
+
         var startInfo = new ProcessStartInfo("cmd.exe")
         {
-            Arguments = $"/d /s /c \"{command}\"",
+            Arguments = $"/d /s /c \"ping -n {DelaySeconds + 1} 127.0.0.1 >nul & {install}\"",
             UseShellExecute = false,
             CreateNoWindow = true,
             WindowStyle = ProcessWindowStyle.Hidden,
@@ -63,13 +79,13 @@ public sealed class CmdSelfUpdateSwapper : ISelfUpdateSwapper
         {
             using var process = Process.Start(startInfo);
             if (process is null)
-                return OperationResult.Fail(OperationErrorCode.ProcessLaunchFailed, "não foi possível iniciar o cmd.exe para a troca.");
+                return OperationResult.Fail(OperationErrorCode.ProcessLaunchFailed, "não foi possível iniciar o instalador.");
 
-            return OperationResult.Ok("troca do executável agendada.");
+            return OperationResult.Ok("instalação da nova versão iniciada.");
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            return OperationResult.Fail(OperationErrorCode.ProcessLaunchFailed, $"falha ao agendar a troca: {ex.Message}");
+            return OperationResult.Fail(OperationErrorCode.ProcessLaunchFailed, $"falha ao iniciar o instalador: {ex.Message}");
         }
     }
 }
@@ -83,26 +99,48 @@ public sealed class AppSelfUpdater(
     ReleaseCacheStore cache,
     IDownloadService downloads,
     IdleSelfUpdateGate gate,
-    ISelfUpdateSwapper swapper,
+    ISelfUpdateInstaller installer,
     ISettingsStore settings,
     Version currentVersion,
-    string currentExecutablePath,
     string stagingDirectory,
     INotificationService? notifications = null) : IAppSelfUpdater, IMaintenanceTaskRunner
 {
     public const string NotificationTag = "autoupdate.self";
+    public const string ReleaseNotesFile = "release-notes.txt";
+
+    /// <summary>Notas guardadas para a versão que está rodando; são entregues uma única vez.</summary>
+    public static string? TakeReleaseNotes(string stagingDirectory, Version current)
+    {
+        var path = Path.Combine(stagingDirectory, ReleaseNotesFile);
+        try
+        {
+            if (!File.Exists(path))
+                return null;
+
+            var parts = File.ReadAllText(path).Split('\n', 2);
+            if (parts.Length < 2 || !TryParseVersion(parts[0], out var version) || version != Normalize(current))
+                return null;
+
+            File.Delete(path);
+            return parts[1].Trim();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     public MaintenanceTaskKind Kind => MaintenanceTaskKind.SelfUpdate;
 
-    /// <summary>Execução agendada: respeita <c>autoUpdate.enabled</c>; o comando manual <c>self-update</c> não.</summary>
+    /// <summary>Execução agendada: respeita <c>update.selfEnabled</c>; o comando manual <c>self-update</c> não.</summary>
     public async Task<OperationResult> RunAsync(bool background, CancellationToken cancellationToken = default)
     {
         var loaded = await settings.LoadAsync(cancellationToken).ConfigureAwait(false);
         if (!loaded.IsSuccess || loaded.Value is null)
             return OperationResult.Fail(loaded.ErrorCode, loaded.Message ?? "configurações indisponíveis.");
 
-        if (!loaded.Value.AutoUpdate.Enabled)
-            return OperationResult.Ok("autoatualização do WinProvision desativada (autoUpdate.enabled = false).");
+        if (!loaded.Value.AutoUpdate.SelfUpdateEnabled)
+            return OperationResult.Ok("autoatualização do WinProvision desativada (update.selfEnabled = false).");
 
         return await ApplyAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -133,7 +171,8 @@ public sealed class AppSelfUpdater(
                     release.Version,
                     release.DownloadUrl.AbsoluteUri,
                     release.Sha256,
-                    release.SizeBytes), cancellationToken).ConfigureAwait(false);
+                    release.SizeBytes,
+                    release.Notes), cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -161,14 +200,14 @@ public sealed class AppSelfUpdater(
         var release = check.Value.Release;
         if (release.Sha256 is null)
             return OperationResult.Fail(OperationErrorCode.InvalidArgument,
-                "o release não publica SHA-256 (winprovision.exe.sha256); a atualização foi recusada.");
+                "o release não publica o SHA-256 do instalador; a atualização foi recusada.");
 
         var before = gate.Evaluate();
         if (!before.IsSuccess)
             return before;
 
         Directory.CreateDirectory(stagingDirectory);
-        var staged = Path.Combine(stagingDirectory, $"winprovision-{release.Version}.exe.new");
+        var staged = Path.Combine(stagingDirectory, $"WinProvisionStore-{release.Version}.msi");
         var downloaded = await downloads.DownloadAsync(
             new DownloadRequest(release.DownloadUrl, staged, release.Sha256, release.SizeBytes),
             progress: null,
@@ -183,14 +222,18 @@ public sealed class AppSelfUpdater(
             return after;
         }
 
-        var scheduled = swapper.ScheduleReplace(staged, currentExecutablePath);
+        var scheduled = await installer.ScheduleInstallAsync(staged, cancellationToken).ConfigureAwait(false);
+        if (scheduled.IsSuccess && !string.IsNullOrWhiteSpace(release.Notes))
+            await File.WriteAllTextAsync(Path.Combine(stagingDirectory, ReleaseNotesFile),
+                $"{release.Version}\n{release.Notes}", cancellationToken).ConfigureAwait(false);
         if (scheduled.IsSuccess && notifications is not null)
         {
             await notifications.NotifyAsync(new AppNotification(
                 "WinProvision atualizado",
                 $"A versão {release.Version} será aplicada ao encerrar o processo atual.",
                 NotificationSeverity.Success,
-                NotificationTag), cancellationToken).ConfigureAwait(false);
+                NotificationTag,
+                Category: NotificationCategory.Updates), cancellationToken).ConfigureAwait(false);
         }
 
         return scheduled;

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>WinProvision.Extensions.Drivers</AssemblyName>
+    <RootNamespace>WinProvision.Extensions.Drivers</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\WinProvision.Contracts\WinProvision.Contracts.csproj" />
+    <ProjectReference Include="..\..\WinProvision.Core\WinProvision.Core.csproj" />
+  </ItemGroup>
+</Project>

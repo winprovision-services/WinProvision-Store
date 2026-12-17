@@ -1,0 +1,173 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:WinProvision.Gui.Shared.Controls"
+             xmlns:vm="using:WinProvision.Gui.Features.Extensions.AgentSkills"
+             xmlns:ext="using:WinProvision.Extensions.AgentSkills"
+             x:Class="WinProvision.Gui.Features.Extensions.AgentSkills.AgentSkillsView"
+             x:DataType="vm:AgentSkillsViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="Border.sk-card">
+      <Setter Property="Background" Value="{DynamicResource SettingsCardBackground}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="20,17"/>
+    </Style>
+    <Style Selector="ToggleButton.sk-pill">
+      <Setter Property="CornerRadius" Value="17"/>
+      <Setter Property="Padding" Value="18,6"/>
+      <Setter Property="MinHeight" Value="34"/>
+    </Style>
+    <Style Selector="ToggleButton.sk-pill:not(:checked) /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SettingsCardBackground}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}"/>
+    </Style>
+    <!-- Selos contornados, como na referência. -->
+    <Style Selector="c|StatusBadge.status-success">
+      <Setter Property="BorderBrush" Value="#666CCB7F"/>
+    </Style>
+    <Style Selector="c|StatusBadge.status-success TextBlock.status-badge-text">
+      <Setter Property="Foreground" Value="#6CCB7F"/>
+    </Style>
+    <Style Selector="c|StatusBadge.status-info">
+      <Setter Property="BorderBrush" Value="#664CB4F5"/>
+    </Style>
+    <Style Selector="c|StatusBadge.status-info TextBlock.status-badge-text">
+      <Setter Property="Foreground" Value="#4CB4F5"/>
+    </Style>
+    <Style Selector="ListBox.ext-list ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="Button.sk-action">
+      <Setter Property="MinWidth" Value="132"/>
+      <Setter Property="MinHeight" Value="34"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+  </UserControl.Styles>
+
+  <!-- Molde único (BLOCO-87): Agent Skills troca o resumo e o cartão. -->
+  <c:ExtensionPageShell>
+    <c:ExtensionPageShell.SummaryContent>
+      <StackPanel Margin="4,0,0,14" Spacing="6">
+        <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="12">
+          <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Opacity="0.8"/>
+          <ItemsControl Grid.Column="1" ItemsSource="{Binding Tabs}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="12"/>
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="c:ExtensionFilterTab">
+                <ToggleButton Classes="sk-pill accent-toggle" Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=OneWay}"
+                              Command="{Binding $parent[c:ExtensionPageShell].((c:ExtensionPageViewModelBase)DataContext).SelectFilterCommand}"
+                              CommandParameter="{Binding}"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" VerticalAlignment="Center"/>
+          <Button Grid.Column="1" Content="Cancelar" IsVisible="{Binding IsBusy}" Command="{Binding CancelCommand}"/>
+        </Grid>
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" HorizontalAlignment="Left" Width="160"/>
+      </StackPanel>
+    </c:ExtensionPageShell.SummaryContent>
+
+    <c:ExtensionPageShell.ExtraContent>
+      <StackPanel IsEnabled="{Binding !IsBusy}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,8" IsVisible="{Binding IsSourcesTab}">
+          <TextBox Text="{Binding SourceInput}" PlaceholderText="Fonte: dono/repositório, URL git ou índice HTTPS"/>
+          <Button Grid.Column="1" Content="Adicionar" Command="{Binding AddSourceCommand}"/>
+        </Grid>
+
+        <StackPanel Spacing="8" Margin="0,0,0,8" IsVisible="{Binding IsDiscoverTab}">
+          <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+            <TextBox Text="{Binding Query}" PlaceholderText="Filtrar ao descobrir (opcional)"/>
+            <CheckBox Grid.Column="1" Content="Buscar no skills.sh" IsChecked="{Binding PublicCatalog}"/>
+            <Button Grid.Column="2" Content="Buscar" Command="{Binding DiscoverCommand}"/>
+            <Button Grid.Column="3" Content="Visualizar selecionada" Command="{Binding PreviewSkillCommand}"/>
+          </Grid>
+          <TextBox Text="{Binding Preview}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="160"
+                   IsVisible="{Binding Preview, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,8" IsVisible="{Binding IsProviderTab}">
+          <ComboBox ItemsSource="{Binding Providers}" SelectedItem="{Binding Provider}" MinWidth="200">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="ext:IAgentPluginService">
+                <TextBlock Text="{Binding Name}"/>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <Button Content="Carregar" Command="{Binding LoadPluginsCommand}"/>
+          <Button Content="Atualizar selecionado" IsVisible="{Binding IsPluginsTab}"
+                  Command="{Binding PluginActionCommand}" CommandParameter="Update"/>
+          <Button Content="Ativar/desativar" IsVisible="{Binding IsPluginsTab}"
+                  Command="{Binding PluginActionCommand}" CommandParameter="Enable"/>
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,8" IsVisible="{Binding IsMarketplacesTab}">
+          <TextBox Text="{Binding MarketplaceInput}" PlaceholderText="Marketplace: dono/repositório ou URL"/>
+          <Button Grid.Column="1" Content="Adicionar marketplace" Command="{Binding AddMarketplaceCommand}"/>
+        </Grid>
+      </StackPanel>
+    </c:ExtensionPageShell.ExtraContent>
+
+    <c:ExtensionPageShell.ItemTemplate>
+      <DataTemplate x:DataType="c:ExtensionItemViewModel">
+        <Border Classes="sk-card">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="20">
+            <c:SvgIcon Path="{Binding Icon}" Width="26" Height="26" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Text="{Binding Subtitle}" FontSize="12" Opacity="0.65" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+            <c:StatusBadge Grid.Column="2" Text="{Binding StatusText}" Severity="{Binding StatusTone}" IsVisible="{Binding HasStatus}"
+                           ShowGlyph="False" CornerRadius="13" Padding="14,4" BorderThickness="1"/>
+            <Panel Grid.Column="3" IsVisible="{Binding HasAction}">
+              <!-- Skills: botão com ícone; "Configurar" abre um menu. -->
+              <ContentControl Content="{Binding}">
+                <ContentControl.DataTemplates>
+                  <DataTemplate x:DataType="vm:SkillRow">
+                    <Panel>
+                      <Button Classes="sk-action" Classes.accent="{Binding IsUpdate}" IsVisible="{Binding IsPlainAction}"
+                              Command="{Binding ItemActionCommand}" CommandParameter="{Binding}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <c:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/arrow_sync_20_regular.svg" Width="16" Height="16"
+                                     IsVisible="{Binding IsUpdate}" Foreground="{Binding $parent[Button].Foreground}"/>
+                          <c:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/delete_20_regular.svg" Width="16" Height="16"
+                                     IsVisible="{Binding IsRemove}" Foreground="#F0706A"/>
+                          <TextBlock Text="{Binding ActionLabel}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                      </Button>
+                      <Button Classes="sk-action" IsVisible="{Binding IsConfigure}">
+                        <Button.Flyout>
+                          <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="Abrir pasta" Command="{Binding OpenFolderCommand}"/>
+                            <MenuItem Header="Remover" Command="{Binding RemoveCommand}"/>
+                          </MenuFlyout>
+                        </Button.Flyout>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <c:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/wrench_20_regular.svg" Width="16" Height="16"
+                                     Foreground="{Binding $parent[Button].Foreground}"/>
+                          <TextBlock Text="{Binding ActionLabel}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                      </Button>
+                    </Panel>
+                  </DataTemplate>
+                  <DataTemplate x:DataType="c:ExtensionItemViewModel">
+                    <Button Classes="sk-action" Content="{Binding ActionLabel}"
+                            Command="{Binding ItemActionCommand}" CommandParameter="{Binding}"/>
+                  </DataTemplate>
+                </ContentControl.DataTemplates>
+              </ContentControl>
+            </Panel>
+          </Grid>
+        </Border>
+      </DataTemplate>
+    </c:ExtensionPageShell.ItemTemplate>
+  </c:ExtensionPageShell>
+</UserControl>
