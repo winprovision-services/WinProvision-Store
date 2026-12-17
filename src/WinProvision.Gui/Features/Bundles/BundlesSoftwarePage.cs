@@ -56,8 +56,8 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
         Toolbar =
         [
             ToolbarItem.Separator,
-            new("collections_add_20_regular.svg", "Novo") { Run = () => _ = NewAsync() },
-            new("folder_open_16_regular.svg", "Abrir") { Run = () => _ = AskOpenAsync() },
+            new("collections_add_20_regular.svg", Localizer.T("New")) { Run = () => _ = NewAsync() },
+            new("folder_open_16_regular.svg", Localizer.T("Open")) { Run = () => _ = AskOpenAsync() },
             // Diferente do UniGetUI: coleção vazia não tem o que exportar. Vale a coleção inteira, não o filtro da busca.
             new(Symbols + "arrow_download_20_regular.svg", Localizer.T("Save as"))
                 { Run = () => _ = SaveAsync(), CanExecute = () => _service.Rows.Count > 0 },
