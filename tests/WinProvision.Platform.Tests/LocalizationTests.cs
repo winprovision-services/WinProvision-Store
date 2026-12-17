@@ -96,6 +96,19 @@ public sealed class LocalizationTests : IDisposable
     }
 
     [Fact]
+    public void MissingTranslationFallsBackToEnglishPerKey()
+    {
+        WriteFile("en/strings.json", """{ "Open": "Open", "Close": "Close" }""");
+        WriteFile("fr/strings.json", """{ "Open": "Ouvrir" }""");
+
+        var engine = LanguageEngine.Load(_temp, "fr");
+
+        Assert.Equal("Ouvrir", engine.Translate("Open"));
+        Assert.Equal("Close", engine.Translate("Close"));
+        Assert.Equal("Missing", engine.Translate("Missing"));
+    }
+
+    [Fact]
     public void LocalizerInitializeSwitchesCurrentLanguage()
     {
         try

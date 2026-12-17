@@ -13,10 +13,14 @@ public sealed class LanguageEngine
 
     private readonly Dictionary<string, string> _strings;
 
-    private LanguageEngine(string locale, Dictionary<string, string> strings)
+    // Inglês, usado chave a chave quando o idioma escolhido não tem a tradução (fallback).
+    private readonly Dictionary<string, string> _english;
+
+    private LanguageEngine(string locale, Dictionary<string, string> strings, Dictionary<string, string> english)
     {
         Locale = locale;
         _strings = strings;
+        _english = english;
     }
 
     /// <summary>Locale efetivamente carregado (pode diferir do pedido, por exemplo <c>pt</c> vira <c>pt-BR</c>).</summary>
@@ -42,7 +46,11 @@ public sealed class LanguageEngine
     public static LanguageEngine Load(string languagesRoot, string requestedLocale)
     {
         string locale = Resolve(languagesRoot, requestedLocale);
-        return new LanguageEngine(locale, ReadLocale(Path.Combine(languagesRoot, locale)));
+        Dictionary<string, string> english = ReadLocale(Path.Combine(languagesRoot, FallbackLocale));
+        Dictionary<string, string> strings = locale.Equals(FallbackLocale, StringComparison.OrdinalIgnoreCase)
+            ? english
+            : ReadLocale(Path.Combine(languagesRoot, locale));
+        return new LanguageEngine(locale, strings, english);
     }
 
     /// <summary>Resolve o nome da pasta do locale, sem carregar nada.</summary>
@@ -75,7 +83,11 @@ public sealed class LanguageEngine
         if (string.IsNullOrEmpty(key))
             return "";
 
-        return _strings.TryGetValue(key, out string? value) && value.Length > 0 ? value : key;
+        if (_strings.TryGetValue(key, out string? value) && value.Length > 0)
+            return value;
+
+        // Sem tradução neste idioma: usa o inglês da mesma chave (nunca outro idioma).
+        return _english.TryGetValue(key, out string? english) && english.Length > 0 ? english : key;
     }
 
     /// <summary>Traduz e substitui os marcadores <c>{0}</c>, <c>{1}</c>... pelos argumentos, sem <c>string.Format</c>.</summary>
