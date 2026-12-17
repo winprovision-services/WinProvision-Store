@@ -3,6 +3,7 @@
 // Mantém apenas o comportamento de janela do Windows (arrastar, minimizar, maximizar, fechar) e
 // trata os cliques do painel de operações. O restante do code-behind do UniGetUI
 // depende de serviços do UniGetUI.Core e não é portado nesta etapa.
+using WinProvision.Platform.Localization;
 using System.Diagnostics;
 using WinProvision.Gui.Shared.Dialogs;
 using WinProvision.Orchestration;
@@ -212,46 +213,46 @@ public partial class MainWindow : Window
             return;
 
         var flyout = new MenuFlyout { Placement = PlacementMode.TopEdgeAlignedRight };
-        flyout.Items.Add(OperationMenu.Item("Ver saída", "document_search_20_regular.svg",
+        flyout.Items.Add(OperationMenu.Item(Localizer.T("View output"), "document_search_20_regular.svg",
             () => _ = OperationLogDialog.ShowAsync(this, item.Run)));
         void Add(string header, string icon, Action action) => flyout.Items.Add(OperationMenu.Item(header, icon, action));
 
         if (item.IsQueued)
         {
-            Add("Executar agora", "arrow_repeat_all_16_regular.svg", () => viewModel.RunNow(item));
-            Add("Executar em seguida", "arrow_repeat_all_16_regular.svg", () => viewModel.RunNext(item));
-            Add("Executar por último", "arrow_undo_16_regular.svg", () => viewModel.RunLast(item));
+            Add(Localizer.T("Run now"), "arrow_repeat_all_16_regular.svg", () => viewModel.RunNow(item));
+            Add(Localizer.T("Run next"), "arrow_repeat_all_16_regular.svg", () => viewModel.RunNext(item));
+            Add(Localizer.T("Run last"), "arrow_undo_16_regular.svg", () => viewModel.RunLast(item));
         }
 
         if (!item.IsFinished)
         {
-            Add("Cancelar", "dismiss_16_regular.svg", item.Run.Cancel);
+            Add(Localizer.T("Cancel"), "dismiss_16_regular.svg", item.Run.Cancel);
         }
         else if (item.Run.DownloadDirectory is { } directory)
         {
             if (item.IsSucceeded)
-                Add("Abrir pasta", "document_search_20_regular.svg", () => _ = Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(directory)));
+                Add(Localizer.T("Open folder"), "document_search_20_regular.svg", () => _ = Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(directory)));
             else
-                Add("Tentar novamente", "arrow_repeat_all_16_regular.svg", () => viewModel.Retry(item, RetryMode.Retry));
+                Add(Localizer.T("Try again"), "arrow_repeat_all_16_regular.svg", () => viewModel.Retry(item, RetryMode.Retry));
             if (item.IsFailed && item.Run.Result is { } failure && OperationDiagnostics.IsHashMismatch(failure))
-                Add("Tentar sem verificar o hash", "arrow_repeat_all_16_regular.svg", () => viewModel.Retry(item, RetryMode.SkipHashCheck));
+                Add(Localizer.T("Try without hash check"), "arrow_repeat_all_16_regular.svg", () => viewModel.Retry(item, RetryMode.SkipHashCheck));
         }
         else if (!item.IsSucceeded && item.Run.Install is not null | item.Run.Uninstall is not null)
         {
             var run = item.Run;
-            Add("Tentar novamente", "arrow_repeat_all_16_regular.svg", () => viewModel.Retry(item, RetryMode.Retry));
+            Add(Localizer.T("Try again"), "arrow_repeat_all_16_regular.svg", () => viewModel.Retry(item, RetryMode.Retry));
             if (run.LockingProcesses.Count > 0)
-                Add("Fechar os programas e tentar novamente", "dismiss_16_regular.svg",
+                Add(Localizer.T("Close programs and try again"), "dismiss_16_regular.svg",
                     () => viewModel.Retry(item, RetryMode.CloseLockingProcesses));
-            Add("Tentar como administrador", "arrow_repeat_all_16_regular.svg",
+            Add(Localizer.T("Try as administrator"), "arrow_repeat_all_16_regular.svg",
                 () => viewModel.Retry(item, RetryMode.AsAdministrator));
-            Add("Tentar de modo interativo", "arrow_repeat_all_16_regular.svg",
+            Add(Localizer.T("Try in interactive mode"), "arrow_repeat_all_16_regular.svg",
                 () => viewModel.Retry(item, RetryMode.Interactive));
             if (run.Install is { SkipHashCheck: false } && run.Result is { } result && OperationDiagnostics.IsHashMismatch(result))
-                Add("Tentar sem verificar o hash", "arrow_repeat_all_16_regular.svg",
+                Add(Localizer.T("Try without hash check"), "arrow_repeat_all_16_regular.svg",
                     () => viewModel.Retry(item, RetryMode.SkipHashCheck));
             if (item.IsFailed && viewModel.RetryAfterRestart is { } store)
-                Add(store.IsQueued(run.Identity) ? "Não tentar após reiniciar" : "Tentar após reiniciar o computador",
+                Add(store.IsQueued(run.Identity) ? Localizer.T("Don't try after restart") : Localizer.T("Try after restarting the computer"),
                     "arrow_repeat_all_16_regular.svg", () => viewModel.ToggleRetryAfterRestart(item));
         }
 
@@ -274,23 +275,23 @@ public partial class MainWindow : Window
         };
 
         flyout.Items.Add(new Separator());
-        flyout.Items.Add(OperationMenu.Item("Detalhes do pacote", "document_search_20_regular.svg",
+        flyout.Items.Add(OperationMenu.Item(Localizer.T("Package details"), "document_search_20_regular.svg",
             () => _ = PackageDetailsDialog.ShowAsync(this, row,
                 new PackageDetailsActions(role, ShowInstallOptions: false, RunMainAction: null, LoadDetails: orchestrator.GetDetailsAsync))));
-        flyout.Items.Add(OperationMenu.Item("Opções de instalação", "document_search_20_regular.svg",
+        flyout.Items.Add(OperationMenu.Item(Localizer.T("Installation options"), "document_search_20_regular.svg",
             () => _ = InstallOptionsDialog.ShowAsync(this, row, proceedLabel: null, kind: kind)));
-        flyout.Items.Add(OperationMenu.Item("Abrir local de instalação", "document_search_20_regular.svg", async () =>
+        flyout.Items.Add(OperationMenu.Item(Localizer.T("Open install location"), "document_search_20_regular.svg", async () =>
         {
             var folder = await orchestrator.GetInstallLocationAsync(row.Identity, row.Name, row.Version);
             if (folder is null)
-                await MessageDialog.ShowAsync(this, row.Name, "Não foi possível descobrir onde o pacote está instalado.");
+                await MessageDialog.ShowAsync(this, row.Name, Localizer.T("Could not find where the package is installed."));
             else
                 await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(folder));
         }));
 
         if (run.Action == "upgrade" && run.State == OperationRunState.Failed && viewModel.IgnoredUpdates is { } ignored)
         {
-            flyout.Items.Add(OperationMenu.Item("Ignorar atualizações deste pacote", "dismiss_16_regular.svg", async () =>
+            flyout.Items.Add(OperationMenu.Item(Localizer.T("Ignore updates for this package"), "dismiss_16_regular.svg", async () =>
             {
                 try
                 {
@@ -299,7 +300,7 @@ public partial class MainWindow : Window
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    await MessageDialog.ShowAsync(this, row.Name, "Não foi possível salvar: " + ex.Message);
+                    await MessageDialog.ShowAsync(this, row.Name, Localizer.T("Could not save: ") + ex.Message);
                 }
             }));
         }
@@ -311,9 +312,9 @@ public partial class MainWindow : Window
             return;
 
         var names = string.Join("\n", store.Pending.Select(entry => "• " + entry.Name));
-        if (await MessageDialog.ShowAsync(this, "Reiniciar o computador?",
-            $"Estes pacotes só terminam depois de reiniciar:\n{names}\n\nSalve seu trabalho antes de continuar.",
-            "Reiniciar agora"))
+        if (await MessageDialog.ShowAsync(this, Localizer.T("Restart the computer?"),
+            Localizer.T("These packages only finish after restarting:") + "\n" + names + "\n\n" + Localizer.T("Save your work before continuing."),
+            Localizer.T("Restart now")))
         {
             using var process = Process.Start(new ProcessStartInfo(
                 Path.Combine(Environment.SystemDirectory, "shutdown.exe"), "/r /t 0") { UseShellExecute = false, CreateNoWindow = true });

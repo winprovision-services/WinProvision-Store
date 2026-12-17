@@ -1,5 +1,6 @@
 // Um diálogo sobre a janela: fundo escurecido e cartão com título e botão de fechar. Porte adaptado do ModalLayer do
 // UniGetUI — Copyright (c) 2025 Martí Climent — MIT License. Origem: https://github.com/Devolutions/UniGetUI.
+using WinProvision.Platform.Localization;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Automation;
@@ -51,8 +52,8 @@ internal sealed class ModalLayer : Grid
         close.Classes.Add("caption-close");
         cross.Bind(Shape.StrokeProperty, close.GetObservable(Avalonia.Controls.Primitives.TemplatedControl.ForegroundProperty));
         close.Click += (_, _) => _modal.Close();
-        AutomationProperties.SetName(close, "Fechar");
-        ToolTip.SetTip(close, "Fechar");
+        AutomationProperties.SetName(close, Localizer.T("Close"));
+        ToolTip.SetTip(close, Localizer.T("Close"));
         SetColumn(close, 1);
         var header = new Grid
         {

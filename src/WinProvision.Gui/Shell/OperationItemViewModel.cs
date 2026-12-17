@@ -1,5 +1,6 @@
 // Porte adaptado de UniGetUI.Avalonia.ViewModels.OperationViewModel — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-38).
+using WinProvision.Platform.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Gui.Features.History;
@@ -35,9 +36,9 @@ public sealed partial class OperationItemViewModel : ObservableObject
     /// <summary>Selos do UniGetUI: como a operação foi pedida.</summary>
     public string Badges => string.Join(" · ", new[]
     {
-        Run.Install?.RunElevated == true || Run.Uninstall?.RunElevated == true ? "Administrador" : null,
-        Run.Install?.Silent == false || Run.Uninstall?.Silent == false ? "Interativa" : null,
-        Run.Install?.SkipHashCheck == true ? "Sem verificar hash" : null,
+        Run.Install?.RunElevated == true || Run.Uninstall?.RunElevated == true ? Localizer.T("Administrator") : null,
+        Run.Install?.Silent == false || Run.Uninstall?.Silent == false ? Localizer.T("Interactive") : null,
+        Run.Install?.SkipHashCheck == true ? Localizer.T("No hash check") : null,
     }.OfType<string>());
 
     public bool HasBadges => Badges.Length > 0;
@@ -58,16 +59,16 @@ public sealed partial class OperationItemViewModel : ObservableObject
 
     public string LiveLine => _state switch
     {
-        OperationRunState.Queued => "Na fila...",
-        OperationRunState.Running => Run.LiveLine.Length > 0 ? Run.LiveLine : "Aguarde...",
+        OperationRunState.Queued => Localizer.T("Queued..."),
+        OperationRunState.Running => Run.LiveLine.Length > 0 ? Run.LiveLine : Localizer.T("Please wait..."),
         OperationRunState.Succeeded => OperationText.Success(Run),
         OperationRunState.Failed => Run.Result?.Message is { Length: > 0 } message
             ? $"{OperationText.Failure(Run)}: {message}"
             : OperationText.Failure(Run),
-        _ => "Operação cancelada",
+        _ => Localizer.T("Operation cancelled"),
     };
 
-    public string ButtonText => IsFinished ? "Fechar" : "Cancelar";
+    public string ButtonText => IsFinished ? Localizer.T("Close") : Localizer.T("Cancel");
 
     public bool ProgressIndeterminate => IsRunning && Run.Percentage is null;
 
