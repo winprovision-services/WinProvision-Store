@@ -22,7 +22,7 @@ namespace WinProvision.Providers.MicrosoftStore.Orchestrator;
 /// </list>
 /// Installed-package listings are cached in the shared snapshot and invalidated after every mutation.
 /// </summary>
-public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, IPackageLocationProvider, IPackageManagerInfoProvider, IPackageManualCommandProvider
+public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, IPackageDetailsProvider, IPackageLocationProvider, IPackageManagerInfoProvider, IPackageManualCommandProvider
 {
     public const string Id = StoreIdentity.ProviderId;
 
@@ -98,6 +98,19 @@ public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, I
         int limit = 25,
         CancellationToken cancellationToken = default) =>
         _catalog.SearchAsync(query, limit, cancellationToken);
+
+    /// <summary>Detalhes do produto via <c>store show</c> (aceita Product ID ou package family name).</summary>
+    public Task<OperationResult<PackageDetails>> GetDetailsAsync(PackageIdentity identity, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        return IsStore(identity)
+            ? _catalog.ShowAsync(identity.PackageId, cancellationToken)
+            : Task.FromResult(OperationResults.Fail<PackageDetails>(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor Microsoft Store."));
+    }
+
+    /// <summary>A Store só instala a versão mais recente: não há lista de versões.</summary>
+    public Task<OperationResult<IReadOnlyList<string>>> ListVersionsAsync(PackageIdentity identity, CancellationToken cancellationToken = default) =>
+        Task.FromResult(OperationResults.Ok<IReadOnlyList<string>>([]));
 
     public string? FindInstallLocation(PackageIdentity identity, string name, string version)
     {
