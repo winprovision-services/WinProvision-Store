@@ -1,6 +1,7 @@
 // Porte adaptado de UniGetUI.Avalonia.ViewModels.Pages.PackageWrapper — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-32a).
 // Reescrito sobre os contratos do WinProvision (PackageIdentity, InstalledPackage, PackageSearchResult).
+using WinProvision.Platform.Localization;
 using System.Diagnostics.CodeAnalysis;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -58,9 +59,9 @@ public sealed class PackageRow
     public string NewVersionString => NewVersion ?? "";
 
     /// <summary>A Store só informa a versão depois de instalado; o texto abaixo ocupa o lugar dela.</summary>
-    public const string AvailableOnceInstalled = "Disponível após a instalação";
+    public static string AvailableOnceInstalled => Localizer.T("Available after installation");
 
-    public const string LatestVersion = "Última";
+    public static string LatestVersion => Localizer.T("Latest");
 
     /// <summary>Pacote da Microsoft Store, pelo provedor próprio ou pela fonte <c>msstore</c> do WinGet.</summary>
     public bool IsFromStore => Identity.ProviderId == WinProvision.Orchestration.ProviderIds.MicrosoftStore
@@ -238,7 +239,7 @@ public sealed partial class PackageWrapper : ObservableObject
 
     public string InstallerHostChangeTooltip => Package.InstallerHostChange?.Describe() ?? "";
 
-    public string InstallerHostAutomationName => InstallerHostChanged ? "Endereço do instalador mudou" : "";
+    public string InstallerHostAutomationName => InstallerHostChanged ? Localizer.T("Installer address changed") : "";
 
     public string DownloadSizeText => "";
 

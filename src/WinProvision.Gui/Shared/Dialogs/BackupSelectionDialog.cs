@@ -1,4 +1,5 @@
 // Porte adaptado de UniGetUI (BackupViewModel.AskForBackupSelectionAsync) — Copyright (c) 2025 Martí Climent — MIT License.
+using WinProvision.Platform.Localization;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using WinProvision.Platform.CloudBackup;
@@ -21,13 +22,13 @@ public static class BackupSelectionDialog
             SelectedIndex = 0,
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
-        return await ModalDialog.ShowAsync<CloudBackupEntry>(anchor, "Selecionar backup", close =>
+        return await ModalDialog.ShowAsync<CloudBackupEntry>(anchor, Localizer.T("Select backup"), close =>
         {
             ModalDialog.FocusWhenShown(list);
             return ModalDialog.Confirmation(
                 list,
-                ModalDialog.Button("Selecionar backup", () => close(backups[list.SelectedIndex]), accent: true),
-                ModalDialog.Button("Cancelar", () => close(null!)));
+                ModalDialog.Button(Localizer.T("Select backup"), () => close(backups[list.SelectedIndex]), accent: true),
+                ModalDialog.Button(Localizer.T("Cancel"), () => close(null!)));
         }, ModalDialog.ConfirmationWidth);
     }
 }

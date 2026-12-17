@@ -1,4 +1,5 @@
 // Ações de arquivo comuns às páginas de pacotes (equivalentes a DownloadSelectedAsync e ExportPackagesToCsvAsync do UniGetUI, MIT — Martí Climent).
+using WinProvision.Platform.Localization;
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
@@ -32,7 +33,7 @@ public static class PackageFileActions
         if (packages.Count == 0 || storage is null)
             return;
 
-        var directory = await ChooseDirectoryAsync(storage, "Baixar instalador");
+        var directory = await ChooseDirectoryAsync(storage, Localizer.T("Download installer"));
         if (directory is null)
             return;
 
@@ -45,7 +46,7 @@ public static class PackageFileActions
         }
 
         if (failures.Count > 0)
-            await MessageDialog.ShowAsync(anchor, "Baixar instalador", string.Join("\n", failures));
+            await MessageDialog.ShowAsync(anchor, Localizer.T("Download installer"), string.Join("\n", failures));
     }
 
     public static async Task ExportCsvAsync(Control anchor, IReadOnlyList<PackageRow> rows, string suggestedName)
@@ -56,7 +57,7 @@ public static class PackageFileActions
 
         var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Exportar para CSV",
+            Title = Localizer.T("Export to CSV"),
             SuggestedFileName = suggestedName,
             DefaultExtension = "csv",
             FileTypeChoices = [new FilePickerFileType("CSV") { Patterns = ["*.csv"] }],
@@ -72,7 +73,7 @@ public static class PackageFileActions
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            await MessageDialog.ShowAsync(anchor, "Exportar para CSV", $"Não foi possível gravar o arquivo: {e.Message}");
+            await MessageDialog.ShowAsync(anchor, Localizer.T("Export to CSV"), string.Format(Localizer.T("Could not write the file: {0}"), e.Message));
         }
     }
 }

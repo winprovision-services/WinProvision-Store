@@ -1,4 +1,5 @@
 // Confirmação ou aviso no layout padrão dos diálogos (BLOCO-33, padronizado no BLOCO-89).
+using WinProvision.Platform.Localization;
 using Avalonia.Controls;
 using Avalonia.Media;
 
@@ -14,7 +15,7 @@ public static class MessageDialog
         ModalDialog.ShowAsync<bool>(anchor, title, close =>
         {
             var body = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap };
-            var dismiss = ModalDialog.Button(confirmLabel is null ? "OK" : "Cancelar", () => close(false));
+            var dismiss = ModalDialog.Button(confirmLabel is null ? "OK" : Localizer.T("Cancel"), () => close(false));
             ModalDialog.FocusWhenShown(dismiss);
             return confirmLabel is null
                 ? ModalDialog.Confirmation(body, dismiss, null)

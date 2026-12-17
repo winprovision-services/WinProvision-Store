@@ -1,5 +1,6 @@
 // Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-31).
+using WinProvision.Platform.Localization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
@@ -366,8 +367,8 @@ public class SettingsCard : UserControl
     protected static void ApplyToggleAutomationState(Control control, bool isChecked, string? baseName)
     {
         string state = isChecked
-            ? "Ativado"
-            : "Desativado";
+            ? Localizer.T("On")
+            : Localizer.T("Off");
         // ItemStatus: some screen readers read this separately
         AutomationProperties.SetItemStatus(control, state);
         // Name with state suffix: guarantees VoiceOver announces state on macOS

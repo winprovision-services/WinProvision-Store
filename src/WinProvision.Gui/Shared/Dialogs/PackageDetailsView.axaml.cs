@@ -3,6 +3,7 @@
 // Reescrito sobre os contratos do WinProvision. Mantidos: layout responsivo, texto rico selecionável com links,
 // menu do botão de ação, opções de instalação salvas por pacote, download do instalador e carrossel de capturas.
 // Não portados: telemetria e a física própria de rolagem por touchpad do carrossel.
+using WinProvision.Platform.Localization;
 using WinProvision.Gui.Shell;
 using System;
 using System.Collections.Generic;
@@ -182,7 +183,7 @@ public partial class PackageDetailsView : UserControl
             if (result.IsSuccess && result.Value is not null)
                 _vm.Details = result.Value;
             else
-                _vm.ErrorMessage = result.Message ?? "Não foi possível obter os detalhes deste pacote.";
+                _vm.ErrorMessage = result.Message ?? Localizer.T("Could not get the details of this package.");
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -276,7 +277,7 @@ public partial class PackageDetailsView : UserControl
         dot.Classes.Add("pip");
         var pip = new Button { Content = dot };
         pip.Classes.Add("pip");
-        Avalonia.Automation.AutomationProperties.SetName(pip, $"Captura {index + 1}");
+        Avalonia.Automation.AutomationProperties.SetName(pip, string.Format(Localizer.T("Screenshot {0}"), index + 1));
         pip.Click += (_, _) => ShowScreenshot(index);
         _pips.Children.Add(pip);
 
@@ -331,9 +332,9 @@ public partial class PackageDetailsView : UserControl
 
         var (adminLabel, interactiveLabel, extraLabel) = _vm.Role switch
         {
-            PackageDetailsRole.Update => ("Atualizar como administrador", "Atualização interativa", "Ignorar verificação de hash"),
-            PackageDetailsRole.Uninstall => ("Desinstalar como administrador", "Desinstalação interativa", "Desinstalar e remover dados"),
-            _ => ("Instalar como administrador", "Instalação interativa", "Ignorar verificação de hash"),
+            PackageDetailsRole.Update => (Localizer.T("Update as administrator"), Localizer.T("Interactive update"), Localizer.T("Skip hash check")),
+            PackageDetailsRole.Uninstall => (Localizer.T("Uninstall as administrator"), Localizer.T("Interactive uninstall"), Localizer.T("Uninstall and remove data")),
+            _ => (Localizer.T("Install as administrator"), Localizer.T("Interactive installation"), Localizer.T("Skip hash check")),
         };
 
         MenuItem Item(string header, bool enabled, Func<InstallOptions, InstallOptions> change)
@@ -387,7 +388,7 @@ public partial class PackageDetailsView : UserControl
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            await MessageDialog.ShowAsync(this, _vm.PackageName, "Não foi possível salvar as opções: " + ex.Message);
+            await MessageDialog.ShowAsync(this, _vm.PackageName, Localizer.T("Could not save the options: ") + ex.Message);
         }
     }
 
@@ -397,7 +398,7 @@ public partial class PackageDetailsView : UserControl
         if (top is null || _actions.DownloadInstaller is null)
             return;
 
-        if (await PackageFileActions.ChooseDirectoryAsync(top.StorageProvider, "Escolha onde salvar o instalador") is not { } directory)
+        if (await PackageFileActions.ChooseDirectoryAsync(top.StorageProvider, Localizer.T("Choose where to save the installer")) is not { } directory)
             return;
 
         _vm.IsLoading = true;
@@ -411,8 +412,8 @@ public partial class PackageDetailsView : UserControl
             _vm.IsLoading = false;
         }
 
-        await MessageDialog.ShowAsync(this, "Baixar instalador",
-            result.Message ?? (result.IsSuccess ? "Download concluído." : result.ErrorCode.ToString()));
+        await MessageDialog.ShowAsync(this, Localizer.T("Download installer"),
+            result.Message ?? (result.IsSuccess ? Localizer.T("Download completed.") : result.ErrorCode.ToString()));
     }
 
     private async Task OpenUriAsync(string url)
@@ -450,12 +451,12 @@ public partial class PackageDetailsView : UserControl
             AddSpacer(text);
         }
 
-        AddUrlRow(text, "Página inicial", details?.Homepage);
-        AddRow(text, "Editor", Pending(details?.Publisher ?? _vm.Package.Publisher));
-        AddRow(text, "Autor", Pending(details?.Author));
+        AddUrlRow(text, Localizer.T("Homepage"), details?.Homepage);
+        AddRow(text, Localizer.T("Publisher"), Pending(details?.Publisher ?? _vm.Package.Publisher));
+        AddRow(text, Localizer.T("Author"), Pending(details?.Author));
         AddLicenseRow(text);
-        AddRow(text, "Última atualização", Pending(details?.ReleaseDate));
-        AddRow(text, "Gerenciador de pacotes", _vm.SourceDisplay);
+        AddRow(text, Localizer.T("Last update"), Pending(details?.ReleaseDate));
+        AddRow(text, Localizer.T("Package manager"), _vm.SourceDisplay);
     }
 
     private void BuildDetailsInlines()
@@ -465,32 +466,32 @@ public partial class PackageDetailsView : UserControl
         var provider = _vm.Package.Identity.ProviderId;
         text.Clear();
 
-        AddRow(text, "ID do pacote", _vm.PackageId);
-        AddUrlRow(text, "Manifesto", details?.ManifestUrl);
+        AddRow(text, Localizer.T("Package ID"), _vm.PackageId);
+        AddUrlRow(text, Localizer.T("Manifest"), details?.ManifestUrl);
         AddRow(text, _vm.VersionLabel, _vm.VersionDisplay);
 
         AddSpacer(text);
 
-        AddRow(text, "Tipo de instalador", Pending(details?.InstallerType));
-        AddUrlRow(text, "URL do instalador", details?.InstallerUrl);
-        AddRow(text, provider == "chocolatey" ? "SHA512 do instalador" : "SHA256 do instalador", Pending(details?.InstallerSha256));
+        AddRow(text, Localizer.T("Installer type"), Pending(details?.InstallerType));
+        AddUrlRow(text, Localizer.T("Installer URL"), details?.InstallerUrl);
+        AddRow(text, provider == "chocolatey" ? Localizer.T("Installer SHA512") : Localizer.T("Installer SHA256"), Pending(details?.InstallerSha256));
 
         text.StartLine();
         if (_actions.DownloadInstaller is not null && provider == "winget" && details?.InstallerUrl is not null)
         {
-            text.AddLink("Baixar instalador", null, () => _ = DownloadInstallerAsync(), LinkBrush, FontWeight.SemiBold);
+            text.AddLink(Localizer.T("Download installer"), null, () => _ = DownloadInstallerAsync(), LinkBrush, FontWeight.SemiBold);
             if (_vm.InstallerSize is { } size)
                 text.AddRun(new Run($" ({size})"));
         }
         else
         {
-            text.AddRun(NotAvailableRun("Instalador não disponível"));
+            text.AddRun(NotAvailableRun(Localizer.T("Installer not available")));
         }
 
         AddSpacer(text);
 
         text.StartLine();
-        text.AddRun(new Run("Dependências:") { FontWeight = FontWeight.Bold });
+        text.AddRun(new Run(Localizer.T("Dependencies:")) { FontWeight = FontWeight.Bold });
         if (details is { Dependencies.Count: > 0 })
         {
             foreach (var dependency in details.Dependencies)
@@ -502,7 +503,7 @@ public partial class PackageDetailsView : UserControl
         else
         {
             var note = _vm.IsLoading ? PackageDetailsViewModel.Loading
-                : details is not null && provider == "winget" ? "Nenhuma dependência especificada"
+                : details is not null && provider == "winget" ? Localizer.T("No dependencies specified")
                 : PackageDetailsViewModel.NotAvailable;
             text.StartLine();
             text.AddRun(NotAvailableRun("  " + note));
@@ -511,11 +512,11 @@ public partial class PackageDetailsView : UserControl
         AddSpacer(text);
 
         text.StartLine();
-        text.AddRun(new Run("Notas da versão:") { FontWeight = FontWeight.Bold });
+        text.AddRun(new Run(Localizer.T("Release notes:")) { FontWeight = FontWeight.Bold });
         text.StartLine();
         text.AddRun(Pending(details?.ReleaseNotes) is { Length: > 0 } notes ? new Run(notes) : NotAvailableRun());
         AddSpacer(text);
-        AddUrlRow(text, "URL das notas da versão", details?.ReleaseNotesUrl);
+        AddUrlRow(text, Localizer.T("Release notes URL"), details?.ReleaseNotesUrl);
     }
 
     private void AddLicenseRow(LinkTextBlock text)
@@ -524,12 +525,12 @@ public partial class PackageDetailsView : UserControl
         var url = _vm.Details?.LicenseUrl;
         if (url is null)
         {
-            AddRow(text, "Licença", Pending(name));
+            AddRow(text, Localizer.T("License"), Pending(name));
             return;
         }
 
         text.StartLine();
-        text.AddRun(new Run("Licença: ") { FontWeight = FontWeight.Bold });
+        text.AddRun(new Run(Localizer.T("License: ")) { FontWeight = FontWeight.Bold });
         if (!string.IsNullOrWhiteSpace(name))
             text.AddRun(new Run(name + " "));
         text.AddLink(url, url, () => _ = OpenUriAsync(url), LinkBrush);

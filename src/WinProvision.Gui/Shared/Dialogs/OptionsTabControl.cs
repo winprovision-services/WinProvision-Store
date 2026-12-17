@@ -1,5 +1,6 @@
 // Abas do layout padrão de opções, com setas quando não cabem. Porte de InstallOptionsControl.axaml.cs do UniGetUI —
 // Copyright (c) 2025 Martí Climent — MIT License. Origem: https://github.com/Devolutions/UniGetUI.
+using WinProvision.Platform.Localization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -56,8 +57,8 @@ public sealed class OptionsTabControl : TabControl
         if (_previous is null || _next is null)
             return;
 
-        AutomationProperties.SetName(_previous, "Rolar a lista de abas para trás");
-        AutomationProperties.SetName(_next, "Rolar a lista de abas para a frente");
+        AutomationProperties.SetName(_previous, Localizer.T("Scroll tab list backward"));
+        AutomationProperties.SetName(_next, Localizer.T("Scroll tab list forward"));
         _previous.Click += (_, _) => Scroll(-ScrollStep);
         _next.Click += (_, _) => Scroll(ScrollStep);
     }

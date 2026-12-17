@@ -1,3 +1,4 @@
+using WinProvision.Platform.Localization;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -87,7 +88,7 @@ public abstract partial class ExtensionPageViewModelBase : ObservableObject
 
     public string Title { get; protected init; } = "";
 
-    protected string SearchPlaceholder { get; init; } = "Pesquisar";
+    protected string SearchPlaceholder { get; init; } = Localizer.T("Search");
 
     public ObservableCollection<ExtensionItemViewModel> VisibleItems { get; } = [];
 
