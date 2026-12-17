@@ -153,7 +153,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(CloudBackupEnabled), nameof(LocalBackupEnabled), nameof(BackupTimestamping), nameof(LocalDirectoryText),
         nameof(LocalFileNameText), nameof(SelectedMaxBackups), nameof(MaxBackupsCustomText),
         nameof(ProhibitElevation), nameof(CacheAdminOnce), nameof(CacheAdminPerBatch),
-        nameof(AllowCustomArguments), nameof(AllowPrePostCommands), nameof(AllowCustomManagerPaths),
+        nameof(AllowCustomArguments), nameof(AllowPrePostCommands), nameof(AllowCustomManagerPaths), nameof(AllowImportingArguments), nameof(AllowImportingCommands),
         nameof(WindowsUpdateEnabled), nameof(DriversEnabled), nameof(AgentSkillsEnabled), nameof(GitRepositoriesEnabled), nameof(ProvisioningEnabled), nameof(LanExtensionEnabled), nameof(OfficeExtensionEnabled),
         nameof(SelectedTheme), nameof(UseSystemFont), nameof(SelectedNavMode),
         nameof(ShowIcons), nameof(ShowIllustrations), nameof(SelectUpdatesByDefault), nameof(SelectedStartup), nameof(AutoSoftwareRendering),
@@ -514,6 +514,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool _allowCustomManagerPaths;
 
+    [ObservableProperty]
+    private bool _allowImportingArguments;
+
+    [ObservableProperty]
+    private bool _allowImportingCommands;
+
     /// <summary>Os cartões de cache só valem quando a elevação não está proibida.</summary>
     public bool IsElevationAllowed => !ProhibitElevation;
 
@@ -704,6 +710,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         AllowCustomArguments = settings.InstallOptions.AllowCustomArguments;
         AllowPrePostCommands = settings.InstallOptions.AllowPrePostCommands;
         AllowCustomManagerPaths = settings.Managers.AllowCustomPaths;
+        AllowImportingArguments = settings.InstallOptions.AllowImportingArguments;
+        AllowImportingCommands = settings.InstallOptions.AllowImportingCommands;
 
         WindowsUpdateEnabled = settings.Extensions.WindowsUpdate;
         DriversEnabled = settings.Extensions.Drivers;
@@ -920,6 +928,8 @@ public sealed partial class SettingsViewModel : ObservableObject
                 {
                     AllowCustomArguments = AllowCustomArguments,
                     AllowPrePostCommands = AllowPrePostCommands,
+                    AllowImportingArguments = AllowImportingArguments,
+                    AllowImportingCommands = AllowImportingCommands,
                 },
                 // Os caminhos em si são gravados pela tela Gerenciadores; aqui só a permissão.
                 Managers = baseline.Managers with { AllowCustomPaths = AllowCustomManagerPaths },

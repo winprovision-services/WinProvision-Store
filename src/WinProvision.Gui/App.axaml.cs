@@ -146,7 +146,7 @@ public partial class App : Application
             viewModel.RunDueRetries();
 
             // Coleções (BLOCO-43): como no UniGetUI, Descobrir e Instalados acrescentam à coleção aberta.
-            var bundlesService = new BundlesService(orchestrator);
+            var bundlesService = new BundlesService(orchestrator, services.Settings);
             var bundles = new BundlesSoftwarePage(bundlesService);
             async void AddToBundle(IReadOnlyList<PackageRow> rows)
             {

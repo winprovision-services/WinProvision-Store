@@ -50,7 +50,11 @@
                   IsChecked="{Binding AllowCustomManagerPaths}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Restrições ao importar coleções de pacotes">
-    <s:ToggleCard Text="Permitir importar argumentos de linha de comando personalizados" Unavailable="True"/>
-    <s:ToggleCard Text="Permitir importar comandos de pré e pós-instalação" Unavailable="True"/>
+    <s:ToggleCard Text="Permitir importar argumentos de linha de comando personalizados"
+                  WarningText="Argumentos mal formados podem quebrar pacotes ou até permitir execução privilegiada por quem criou o arquivo. Só vale com os argumentos personalizados permitidos acima."
+                  IsEnabled="{Binding AllowCustomArguments}" IsChecked="{Binding AllowImportingArguments}"/>
+    <s:ToggleCard Text="Permitir importar comandos de pré e pós-instalação"
+                  WarningText="Esses comandos podem fazer estragos se foram feitos para isso. Importe só de coleções em que você confia. Só vale com os comandos antes e depois permitidos acima."
+                  IsEnabled="{Binding AllowPrePostCommands}" IsChecked="{Binding AllowImportingCommands}"/>
   </s:SettingsSection>
 </s:SettingsLayout>

@@ -176,6 +176,12 @@ public sealed record InstallOptionsSettings
 
     public bool AllowPrePostCommands { get; set; }
 
+    /// <summary>Mantém, ao abrir uma coleção, os argumentos personalizados do arquivo. Só vale com <see cref="AllowCustomArguments"/>.</summary>
+    public bool AllowImportingArguments { get; set; }
+
+    /// <summary>Mantém, ao abrir uma coleção, os comandos pré e pós-operação do arquivo. Só vale com <see cref="AllowPrePostCommands"/>.</summary>
+    public bool AllowImportingCommands { get; set; }
+
     /// <summary>Encerra à força os processos que não fecham quando pedido.</summary>
     public bool ForceKillProcesses { get; set; }
 }

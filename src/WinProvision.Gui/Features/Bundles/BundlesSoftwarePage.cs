@@ -172,7 +172,7 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
         if (!await ConfirmDiscardAsync())
             return;
 
-        var read = BundlesService.Read(bytes);
+        var read = await _service.ReadAsync(bytes);
         if (!read.IsSuccess || read.Value is null)
         {
             await ShowInvalidAsync(read.Message ?? "");

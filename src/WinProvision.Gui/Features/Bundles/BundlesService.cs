@@ -1,6 +1,7 @@
 // Estado da coleção aberta. Porte adaptado de UniGetUI (PackageBundlesPage e PackageBundlesLoader)
 // — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-43).
 // A leitura e a escrita dos formatos ficam em BundleDocuments (Orchestration).
+using WinProvision.Contracts.Settings;
 using System.Text.Json.Nodes;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
@@ -14,7 +15,7 @@ namespace WinProvision.Gui.Features.Bundles;
 /// <summary>Coleção lida de um arquivo, ainda não aceita pelo usuário.</summary>
 public sealed record PendingBundle(PackageBundle Bundle, BundleSecurityReport Report);
 
-public sealed class BundlesService(MultiProviderOrchestrator orchestrator)
+public sealed class BundlesService(MultiProviderOrchestrator orchestrator, ISettingsStore? settings = null)
 {
     /// <summary>Limite de leitura de um bundle, para não carregar arquivos grandes na RAM.</summary>
     public const long MaxBundleBytes = 16 * 1024 * 1024;
@@ -70,7 +71,19 @@ public sealed class BundlesService(MultiProviderOrchestrator orchestrator)
     }
 
     /// <summary>Lê um arquivo sem alterar a coleção, com o relatório de segurança do que ele pede.</summary>
-    public static OperationResult<PendingBundle> Read(ReadOnlyMemory<byte> utf8Json)
+    public async Task<OperationResult<PendingBundle>> ReadAsync(ReadOnlyMemory<byte> utf8Json, CancellationToken cancellationToken = default)
+    {
+        // Configuração ilegível ou ausente equivale a "nada permitido".
+        var loaded = settings is null ? null : (await settings.LoadAsync(cancellationToken)).Value?.InstallOptions;
+        var policy = loaded is null
+            ? BundleImportPolicy.Default
+            : new BundleImportPolicy(
+                Arguments: loaded.AllowCustomArguments && loaded.AllowImportingArguments,
+                Commands: loaded.AllowPrePostCommands && loaded.AllowImportingCommands);
+        return Read(utf8Json, policy);
+    }
+
+    public static OperationResult<PendingBundle> Read(ReadOnlyMemory<byte> utf8Json, BundleImportPolicy? policy = null)
     {
         if (utf8Json.Length > MaxBundleBytes)
             return OperationResults.Fail<PendingBundle>(OperationErrorCode.InvalidArgument, "O arquivo de coleção excede 16 MB.");
@@ -83,7 +96,7 @@ public sealed class BundlesService(MultiProviderOrchestrator orchestrator)
         var entries = parsed.Value.Entries.Select(entry =>
         {
             var options = ParseOptions(entry.InstallationOptions);
-            var findings = BundleImportFilter.Apply(options);
+            var findings = BundleImportFilter.Apply(options, policy);
             if (findings.Count > 0)
                 reports.Add(new BundleReportPackage(entry.Name ?? entry.PackageId, entry.PackageId, entry.ProviderId, findings));
             return entry with { InstallationOptions = options.Count == 0 ? null : options.ToJsonString() };

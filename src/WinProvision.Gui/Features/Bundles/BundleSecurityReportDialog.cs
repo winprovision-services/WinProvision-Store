@@ -46,7 +46,7 @@ public static class BundleSecurityReportDialog
             foreach (var finding in package.Findings)
             {
                 var line = $"{(finding.HighRisk ? "Alto risco" : "Informação")}: {finding.Label}"
-                    + (finding.Removed ? " (removido)" : "")
+                    + (finding.Removed ? " (removido)" : finding.KeptByPermission ? " (mantido por permissão)" : "")
                     + (finding.Value.Length == 0 ? "" : "\n" + finding.Value);
                 section.Children.Add(new Border
                 {

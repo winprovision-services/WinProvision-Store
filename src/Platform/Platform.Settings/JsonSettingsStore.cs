@@ -177,6 +177,8 @@ public sealed class JsonSettingsStore : ISettingsStore
             {
                 AllowCustomArguments = settings.InstallOptions.AllowCustomArguments && current.AllowCustomArguments,
                 AllowPrePostCommands = settings.InstallOptions.AllowPrePostCommands && current.AllowPrePostCommands,
+                AllowImportingArguments = settings.InstallOptions.AllowImportingArguments && current.AllowImportingArguments,
+                AllowImportingCommands = settings.InstallOptions.AllowImportingCommands && current.AllowImportingCommands,
             },
             // Caminhos de executáveis também são restritos: sem a permissão local, o arquivo importado não os traz.
             Managers = allowManagerPaths

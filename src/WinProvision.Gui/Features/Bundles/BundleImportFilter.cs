@@ -6,7 +6,13 @@ using System.Text.Json.Nodes;
 
 namespace WinProvision.Gui.Features.Bundles;
 
-public sealed record BundleFinding(string Label, string Value, bool HighRisk, bool Removed);
+public sealed record BundleFinding(string Label, string Value, bool HighRisk, bool Removed, bool KeptByPermission = false);
+
+/// <summary>O que o usuário permitiu manter de um arquivo de coleção. Padrão: nada (remove tudo).</summary>
+public sealed record BundleImportPolicy(bool Arguments = false, bool Commands = false)
+{
+    public static readonly BundleImportPolicy Default = new();
+}
 
 public sealed record BundleReportPackage(string Name, string Id, string Manager, IReadOnlyList<BundleFinding> Findings)
 {
@@ -40,37 +46,34 @@ public static class BundleImportFilter
     ];
 
     /// <summary>Remove de <paramref name="options"/> o que não pode vir de um arquivo e devolve o que foi encontrado.</summary>
-    public static List<BundleFinding> Apply(JsonObject options)
+    public static List<BundleFinding> Apply(JsonObject options, BundleImportPolicy? policy = null)
     {
         ArgumentNullException.ThrowIfNull(options);
+        policy ??= BundleImportPolicy.Default;
         var findings = new List<BundleFinding>();
 
-        foreach (var (field, label) in ArgumentLists.Append(("KillBeforeOperation", "Processos encerrados antes da operação")))
+        foreach (var (field, label) in ArgumentLists)
         {
             var values = Strings(options, field);
-            if (values.Count == 0)
-                continue;
-
-            findings.Add(new BundleFinding(label, string.Join(", ", values), HighRisk: true, Removed: true));
-            options.Remove(field);
+            if (values.Count > 0)
+                Report(findings, options, field, label, string.Join(", ", values), policy.Arguments);
         }
+
+        // Processos a encerrar não têm permissão própria: continuam sempre removidos.
+        var kill = Strings(options, "KillBeforeOperation");
+        if (kill.Count > 0)
+            Report(findings, options, "KillBeforeOperation", "Processos encerrados antes da operação", string.Join(", ", kill), keep: false);
 
         foreach (var (field, label) in Commands)
         {
             var value = Text(options, field);
-            if (value.Length == 0)
-                continue;
-
-            findings.Add(new BundleFinding(label, value, HighRisk: true, Removed: true));
-            options.Remove(field);
+            if (value.Length > 0)
+                Report(findings, options, field, label, value, policy.Commands);
         }
 
         var installerArguments = Text(options, "CustomArguments");
         if (installerArguments.Length > 0)
-        {
-            findings.Add(new BundleFinding("Argumentos para o instalador", installerArguments, HighRisk: true, Removed: true));
-            options.Remove("CustomArguments");
-        }
+            Report(findings, options, "CustomArguments", "Argumentos para o instalador", installerArguments, policy.Arguments);
 
         var version = Text(options, "Version");
         if (version.Length > 0 && !BundleInstallScript.IsSafeValue(version))
@@ -92,6 +95,13 @@ public static class BundleImportFilter
         }
 
         return findings;
+    }
+
+    private static void Report(List<BundleFinding> findings, JsonObject options, string field, string label, string value, bool keep)
+    {
+        findings.Add(new BundleFinding(label, value, HighRisk: true, Removed: !keep, KeptByPermission: keep));
+        if (!keep)
+            options.Remove(field);
     }
 
     internal static string Text(JsonObject options, string field) =>

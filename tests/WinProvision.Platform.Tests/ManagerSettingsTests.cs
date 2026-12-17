@@ -75,3 +75,35 @@ public sealed class ManagerSettingsTests : IDisposable
         Assert.Equal(@"C:\Custom\winget.exe", imported.Value.Managers.Paths["winget"]);
     }
 }
+
+public sealed class InstallOptionsImportGateTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), $"wp-importgate-{Guid.NewGuid():N}");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root))
+            Directory.Delete(_root, recursive: true);
+    }
+
+    [Fact]
+    public async Task SettingsImportNeverEnablesImportingArgumentsOrCommands()
+    {
+        var source = new JsonSettingsStore(Path.Combine(_root, "a", "settings.json"));
+        var target = new JsonSettingsStore(Path.Combine(_root, "b", "settings.json"));
+        await source.SaveAsync(new AppSettings
+        {
+            InstallOptions = new InstallOptionsSettings
+            {
+                AllowCustomArguments = true, AllowPrePostCommands = true, AllowImportingArguments = true, AllowImportingCommands = true,
+            },
+        });
+        var bundle = Path.Combine(_root, "pacote.json");
+        Assert.True((await source.ExportAsync(bundle)).IsSuccess);
+
+        var imported = await target.ImportAsync(bundle);
+
+        Assert.False(imported.Value!.InstallOptions.AllowImportingArguments);
+        Assert.False(imported.Value.InstallOptions.AllowImportingCommands);
+    }
+}
