@@ -361,9 +361,28 @@ public sealed class AppSelfUpdaterTests : IDisposable
         (new AppSelfUpdater(feed, new ReleaseCacheStore(Path.Combine(_root, "c.json")), downloads, gate, swapper,
             Enabled(), current, CurrentExe, Path.Combine(_root, "update"), notifications), downloads, swapper);
 
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, true)]
+    public async Task ScheduledRunFollowsOnlyTheSelfUpdateSetting(bool packages, bool self, bool updates)
+    {
+        var swapper = new FakeSwapper();
+        var settings = new FakeSettings(new AppSettings
+        {
+            AutoUpdate = new AutoUpdateSettings { Enabled = packages, SelfUpdateEnabled = self },
+        });
+        var updater = new AppSelfUpdater(new FakeFeed(Release("2.0.0", Sha)), new ReleaseCacheStore(Path.Combine(_root, "c.json")),
+            new FakeDownloads(), Idle(), swapper, settings, new Version(1, 0, 0), CurrentExe, Path.Combine(_root, "update"));
+
+        var result = await updater.RunAsync(background: true);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(updates, swapper.Scheduled.Count == 1);
+    }
+
     private static IdleSelfUpdateGate Idle() => new(new FixedProbe(UpdateActivityState.Idle));
 
-    private static FakeSettings Enabled() => new(new AppSettings { AutoUpdate = new AutoUpdateSettings { Enabled = true } });
+    private static FakeSettings Enabled() => new(new AppSettings { AutoUpdate = new AutoUpdateSettings { SelfUpdateEnabled = true } });
 
     private static ReleaseFetch Release(string version, string? sha) =>
         new(NotModified: false, new AppRelease(version, new Uri("https://example.invalid/winprovision.exe"), sha, 1234), ETag: null);

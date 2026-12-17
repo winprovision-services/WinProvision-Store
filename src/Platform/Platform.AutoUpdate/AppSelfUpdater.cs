@@ -94,15 +94,15 @@ public sealed class AppSelfUpdater(
 
     public MaintenanceTaskKind Kind => MaintenanceTaskKind.SelfUpdate;
 
-    /// <summary>Execução agendada: respeita <c>autoUpdate.enabled</c>; o comando manual <c>self-update</c> não.</summary>
+    /// <summary>Execução agendada: respeita <c>update.selfEnabled</c>; o comando manual <c>self-update</c> não.</summary>
     public async Task<OperationResult> RunAsync(bool background, CancellationToken cancellationToken = default)
     {
         var loaded = await settings.LoadAsync(cancellationToken).ConfigureAwait(false);
         if (!loaded.IsSuccess || loaded.Value is null)
             return OperationResult.Fail(loaded.ErrorCode, loaded.Message ?? "configurações indisponíveis.");
 
-        if (!loaded.Value.AutoUpdate.Enabled)
-            return OperationResult.Ok("autoatualização do WinProvision desativada (autoUpdate.enabled = false).");
+        if (!loaded.Value.AutoUpdate.SelfUpdateEnabled)
+            return OperationResult.Ok("autoatualização do WinProvision desativada (update.selfEnabled = false).");
 
         return await ApplyAsync(cancellationToken).ConfigureAwait(false);
     }

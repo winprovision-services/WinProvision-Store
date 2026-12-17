@@ -176,6 +176,20 @@ public sealed class SettingsViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task EnablingSelfUpdateTurnsOnItsOwnSettingOnly()
+    {
+        var vm = NewViewModel();
+        await vm.LoadAsync();
+
+        await vm.ToggleScheduleAsync(vm.SelfUpdateTask);
+        await vm.PendingSave;
+
+        var saved = (await _store.LoadAsync()).Value!.AutoUpdate;
+        Assert.True(saved.SelfUpdateEnabled);
+        Assert.False(saved.Enabled);
+    }
+
+    [Fact]
     public async Task ChangingTheScheduleOfAnEnabledTaskRegistersItAgain()
     {
         _scheduler.Items = [new ScheduledTaskInfo(MaintenanceTaskKind.LocalBackup, true, 24, true)];

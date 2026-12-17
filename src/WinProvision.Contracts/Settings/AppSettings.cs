@@ -147,6 +147,9 @@ public sealed record AutoUpdateSettings
 {
     public bool Enabled { get; set; }
 
+    /// <summary>Autoatualização do próprio WinProvision, independente da atualização de pacotes.</summary>
+    public bool SelfUpdateEnabled { get; set; }
+
     /// <summary>Intervalo mínimo entre verificações, em horas (1 a 720).</summary>
     public int IntervalHours { get; set; } = 24;
 
