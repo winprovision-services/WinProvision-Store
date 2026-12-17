@@ -408,7 +408,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ShowFailedOperationBadge))]
     private bool _operationsPanelExpanded = true;
 
-    public string TitleBarText { get; } = "WinProvision Store";
+    private const string AppName = "WinProvision Store";
+
+    [ObservableProperty]
+    private string _titleBarText = AppName;
+
+    /// <summary>BLOCO-128: acrescenta a versão ao título quando a opção experimental está ligada.</summary>
+    public void SetTitleBarVersionVisible(bool visible) =>
+        TitleBarText = visible && typeof(MainWindowViewModel).Assembly.GetName().Version?.ToString(3) is { } version
+            ? $"{AppName} {version}"
+            : AppName;
 
     private ISearchBoxPage? CurrentSearch => _searchPages.GetValueOrDefault(SelectedNav.Key);
 

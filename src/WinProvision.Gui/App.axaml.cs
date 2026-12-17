@@ -245,6 +245,7 @@ public partial class App : Application
                 _background?.Configure(interfaceSettings.KeepRunningInBackground, interfaceSettings.ShowTrayIcon);
                 InterfaceAppearance.Apply(this, interfaceSettings);
                 viewModel.NavMenuMode = interfaceSettings.NavMenuMode;
+                viewModel.SetTitleBarVersionVisible(interfaceSettings.ShowVersionInTitleBar);
             };
             viewModel.NavigationLayoutChanged += async layout =>
             {

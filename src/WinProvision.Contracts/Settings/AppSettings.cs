@@ -122,6 +122,9 @@ public sealed record InterfaceSettings
 
     /// <summary>Deixa marcados, por padrão, os pacotes que a página Atualizações encontra.</summary>
     public bool SelectUpdatesByDefault { get; set; } = true;
+
+    /// <summary>Mostra o número da versão ao lado do nome na barra de título (BLOCO-128, experimental).</summary>
+    public bool ShowVersionInTitleBar { get; set; }
 }
 
 /// <summary>Extensões opcionais. Todas desligadas por padrão, como no UniGetUI; ligada, aparece no menu "Mais".</summary>

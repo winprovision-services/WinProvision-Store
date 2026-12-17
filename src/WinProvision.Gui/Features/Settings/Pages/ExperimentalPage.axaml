@@ -7,7 +7,7 @@
              x:DataType="vm:SettingsViewModel"
                   Title="Configurações experimentais">
   <s:SettingsSection>
-    <s:ToggleCard Text="Mostrar o número da versão na barra de título" Unavailable="True"/>
+    <s:ToggleCard Text="Mostrar o número da versão na barra de título" IsChecked="{Binding ShowVersionInTitleBar}"/>
   </s:SettingsSection>
   <s:SettingsSection>
     <s:ToggleCard Text="Ativar a API em segundo plano (widgets e compartilhamento)" Unavailable="True"/>

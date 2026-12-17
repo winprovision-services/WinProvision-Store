@@ -158,7 +158,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(WindowsUpdateEnabled), nameof(DriversEnabled), nameof(AgentSkillsEnabled), nameof(GitRepositoriesEnabled), nameof(ProvisioningEnabled), nameof(LanExtensionEnabled), nameof(OfficeExtensionEnabled),
         nameof(SelectedTheme), nameof(UseSystemFont), nameof(SelectedNavMode),
         nameof(ShowIcons), nameof(ShowIllustrations), nameof(SelectUpdatesByDefault), nameof(SelectedStartup), nameof(AutoSoftwareRendering),
-        nameof(KeepRunningInBackground), nameof(ShowTrayIcon),
+        nameof(KeepRunningInBackground), nameof(ShowTrayIcon), nameof(ShowVersionInTitleBar),
     ];
 
     /// <param name="settings">Preferências gerais (validadas na gravação).</param>
@@ -296,6 +296,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private bool _showIllustrations = true;
 
     [ObservableProperty]
+    private bool _showVersionInTitleBar;
+
+    [ObservableProperty]
     private bool _selectUpdatesByDefault = true;
 
     [ObservableProperty]
@@ -350,6 +353,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         ShowIcons = ShowIcons,
         ShowIllustrations = ShowIllustrations,
         SelectUpdatesByDefault = SelectUpdatesByDefault,
+        ShowVersionInTitleBar = ShowVersionInTitleBar,
     };
 
     // ── Opções das listas suspensas ───────────────────────────────────────
@@ -447,7 +451,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             ExtensionsChanged?.Invoke(CurrentExtensions);
         if (_autoSave && e.PropertyName is nameof(SelectedTheme) or nameof(UseSystemFont) or nameof(SelectedNavMode)
             or nameof(KeepRunningInBackground) or nameof(ShowTrayIcon)
-            or nameof(ShowIcons) or nameof(ShowIllustrations) or nameof(SelectUpdatesByDefault))
+            or nameof(ShowIcons) or nameof(ShowIllustrations) or nameof(SelectUpdatesByDefault) or nameof(ShowVersionInTitleBar))
             InterfaceChanged?.Invoke(CurrentInterface);
         if (_autoSave && e.PropertyName is { } name && PersistedProperties.Contains(name))
             PendingSave = SaveCoreAsync(CancellationToken.None);
@@ -823,6 +827,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         ShowIcons = settings.Interface.ShowIcons;
         ShowIllustrations = settings.Interface.ShowIllustrations;
         SelectUpdatesByDefault = settings.Interface.SelectUpdatesByDefault;
+        ShowVersionInTitleBar = settings.Interface.ShowVersionInTitleBar;
         _autoSave = autoSave;
         InterfaceChanged?.Invoke(CurrentInterface);
     }
@@ -987,6 +992,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                     ShowIcons = ShowIcons,
                     ShowIllustrations = ShowIllustrations,
                     SelectUpdatesByDefault = SelectUpdatesByDefault,
+                    ShowVersionInTitleBar = ShowVersionInTitleBar,
                 },
                 KeepSuccessfulOperations = !ClearSuccessfulOperations,
                 AskDeleteDesktopShortcuts = AskDesktopShortcuts,
