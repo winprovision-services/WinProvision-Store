@@ -16,7 +16,7 @@
     <s:ButtonCard Text="Ordem do menu de navegação" Description="Arraste as páginas no menu para reordenar. Redefinir traz todas de volta ao lugar padrão." ButtonText="Redefinir" ButtonClick="ResetNavigation_Click"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Renderização">
-    <s:ToggleCard Text="Alternar para renderização por software quando o Windows não tiver GPU" Unavailable="True"/>
+    <s:ToggleCard Text="Alternar para renderização por software quando o Windows não tiver GPU" Description="Vale na próxima vez que o WinProvision Store for aberto." IsChecked="{Binding AutoSoftwareRendering}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="WinProvision Store em segundo plano e bandeja do sistema">
     <s:ToggleCard Text="Manter o WinProvision Store em execução quando a janela for fechada" Unavailable="True"/>

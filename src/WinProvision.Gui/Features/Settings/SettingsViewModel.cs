@@ -156,7 +156,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(AllowCustomArguments), nameof(AllowPrePostCommands),
         nameof(WindowsUpdateEnabled), nameof(DriversEnabled), nameof(AgentSkillsEnabled), nameof(GitRepositoriesEnabled), nameof(ProvisioningEnabled), nameof(LanExtensionEnabled), nameof(OfficeExtensionEnabled),
         nameof(SelectedTheme), nameof(UseSystemFont), nameof(SelectedNavMode),
-        nameof(ShowIcons), nameof(ShowIllustrations), nameof(SelectUpdatesByDefault), nameof(SelectedStartup),
+        nameof(ShowIcons), nameof(ShowIllustrations), nameof(SelectUpdatesByDefault), nameof(SelectedStartup), nameof(AutoSoftwareRendering),
     ];
 
     /// <param name="settings">Preferências gerais (validadas na gravação).</param>
@@ -265,6 +265,10 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public void ResetNavigationOrder() => NavigationResetRequested?.Invoke();
 
+    /// <summary>Renderização por software sem GPU; lida só na inicialização do aplicativo.</summary>
+    [ObservableProperty]
+    private bool _autoSoftwareRendering = true;
+
     [ObservableProperty]
     private bool _showIcons = true;
 
@@ -320,6 +324,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         UseSystemFont = UseSystemFont,
         NavMenuMode = SelectedNavMode.Value,
         StartupPage = SelectedStartup.Value,
+        AutoSoftwareRendering = AutoSoftwareRendering,
         ShowIcons = ShowIcons,
         ShowIllustrations = ShowIllustrations,
         SelectUpdatesByDefault = SelectUpdatesByDefault,
@@ -713,6 +718,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         UseSystemFont = settings.Interface.UseSystemFont;
         SelectedNavMode = NavModeOptions.FirstOrDefault(option => option.Value == settings.Interface.NavMenuMode) ?? NavModeOptions[0];
         SelectedStartup = StartupOptions.FirstOrDefault(option => option.Value == settings.Interface.StartupPage) ?? StartupOptions[0];
+        AutoSoftwareRendering = settings.Interface.AutoSoftwareRendering;
         ShowIcons = settings.Interface.ShowIcons;
         ShowIllustrations = settings.Interface.ShowIllustrations;
         SelectUpdatesByDefault = settings.Interface.SelectUpdatesByDefault;
@@ -867,6 +873,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                     UseSystemFont = UseSystemFont,
                     NavMenuMode = SelectedNavMode.Value,
                     StartupPage = SelectedStartup.Value,
+                    AutoSoftwareRendering = AutoSoftwareRendering,
                     ShowIcons = ShowIcons,
                     ShowIllustrations = ShowIllustrations,
                     SelectUpdatesByDefault = SelectUpdatesByDefault,

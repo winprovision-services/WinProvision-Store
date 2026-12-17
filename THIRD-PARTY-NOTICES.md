@@ -277,6 +277,7 @@ Adaptado de UniGetUI (MIT, Copyright (c) 2025 Martí Climent): `ISearchBoxPage` 
 ## Layout padrão de diálogos (BLOCO-89)
 
 Portado de UniGetUI (MIT, Copyright (c) 2025 Martí Climent): ImmersiveDialog, ImmersiveConfirmationDialog, InstallOptionsWindow e InstallOptionsControl, em `Shared/Dialogs/{ModalDialog,OptionsSheet,OptionsTabControl}.cs`, `Shared/Styles/Styles.Options.axaml` e `Shell/ModalLayer.cs`.
+    - **Renderização por software (BLOCO-112)**, MIT — Copyright (c) 2025 Martí Climent: `src/WinProvision.Gui/Shell/RenderingPolicy.cs` ← `Infrastructure/WindowsAvaloniaRenderingPolicy.cs` (detecção de GPU de hardware por DXGI; preferência lida do `settings.json` do WinProvision, sem o `Logger` do UniGetUI).
 
 ## WiX Toolset (BLOCO-104a)
 

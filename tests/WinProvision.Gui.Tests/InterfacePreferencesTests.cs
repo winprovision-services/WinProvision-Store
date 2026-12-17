@@ -116,3 +116,59 @@ public sealed class StartupPageTests
         Assert.False(SettingCatalog.Apply(new AppSettings(), definition, "catalogo").IsSuccess);
     }
 }
+
+/// <summary>BLOCO-112: renderização por software sem GPU.</summary>
+public sealed class RenderingPolicyTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "wp-b112-" + Guid.NewGuid().ToString("N"));
+
+    public RenderingPolicyTests() => Directory.CreateDirectory(_dir);
+
+    public void Dispose() => Directory.Delete(_dir, recursive: true);
+
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, false)]
+    public void SoftwareOnlyWithoutGpuAndWithPreferenceOn(bool auto, bool gpu, bool expected) =>
+        Assert.Equal(expected, RenderingPolicy.ShouldUseSoftware(auto, gpu));
+
+    [Fact]
+    public void PreferenceDefaultsToOnWhenFileIsMissingBrokenOrWithoutTheKey()
+    {
+        Assert.True(RenderingPolicy.ReadAutoPreference(Path.Combine(_dir, "nao-existe.json")));
+
+        var broken = Path.Combine(_dir, "quebrado.json");
+        File.WriteAllText(broken, "{ não é json");
+        Assert.True(RenderingPolicy.ReadAutoPreference(broken));
+
+        var empty = Path.Combine(_dir, "vazio.json");
+        File.WriteAllText(empty, "{\"interface\":{\"theme\":\"dark\"}}");
+        Assert.True(RenderingPolicy.ReadAutoPreference(empty));
+    }
+
+    [Fact]
+    public void PreferenceReadsWhatTheSettingsStoreWrites()
+    {
+        var path = Path.Combine(_dir, "settings.json");
+        File.WriteAllText(path, "{\"interface\":{\"autoSoftwareRendering\":false}}");
+        Assert.False(RenderingPolicy.ReadAutoPreference(path));
+
+        File.WriteAllText(path, "{\"interface\":{\"autoSoftwareRendering\":true}}");
+        Assert.True(RenderingPolicy.ReadAutoPreference(path));
+    }
+
+    [Fact]
+    public async Task SettingsStoreWritesTheKeyTheStartupReaderExpects()
+    {
+        var path = Path.Combine(_dir, "gravado.json");
+        var store = new JsonSettingsStore(path);
+        var settings = new AppSettings();
+        settings.Interface.AutoSoftwareRendering = false;
+
+        Assert.True((await store.SaveAsync(settings)).IsSuccess);
+
+        Assert.False(RenderingPolicy.ReadAutoPreference(path));
+    }
+}
