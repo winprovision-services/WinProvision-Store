@@ -227,6 +227,8 @@ public sealed partial class SettingsViewModel : ObservableObject
                 "Salva a lista de pacotes instalados na pasta de backup local", "Symbols/hard_drive_24_regular"),
             NewTask(MaintenanceTaskKind.CloudBackup, "Backup de pacotes na nuvem",
                 "Salva a lista de pacotes instalados no backup na nuvem configurado", "Icons/fluent/mcp/cloud_20_regular"),
+            NewTask(MaintenanceTaskKind.CleanupCache, "Limpar o cache",
+                "Apaga instaladores e arquivos temporários do WinProvision com mais de 7 dias", "Symbols/hard_drive_24_regular"),
         ];
         SelfUpdateTask = NewTask(MaintenanceTaskKind.SelfUpdate, "Atualizar o WinProvision Store",
             "Verifica e aplica novas versões do aplicativo", "Icons/fluent/mcp/arrow_sync_20_regular");

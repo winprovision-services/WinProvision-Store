@@ -14,6 +14,8 @@ public sealed class SchedulerService(
     TimeProvider? clock = null,
     IEnumerable<IMaintenanceTaskRunner>? runners = null) : ISchedulerService
 {
+    private static readonly TimeSpan TaskTimeout = TimeSpan.FromMinutes(30);
+
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly Dictionary<MaintenanceTaskKind, IMaintenanceTaskRunner> _runners =
         (runners ?? []).ToDictionary(runner => runner.Kind);
@@ -119,7 +121,20 @@ public sealed class SchedulerService(
         // Executores são injetados pela raiz de composição (BLOCO-24 e BLOCO-25). Sem executor registrado, a tarefa não roda.
         if (_runners.TryGetValue(kind, out var runner))
         {
-            var result = await runner.RunAsync(background, cancellationToken).ConfigureAwait(false);
+            // Como no UniGetUI: uma tarefa travada é interrompida após 30 minutos e conta como falha.
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TaskTimeout);
+            OperationResult result;
+            try
+            {
+                result = await runner.RunAsync(background, timeout.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                result = OperationResult.Fail(OperationErrorCode.Unknown,
+                    $"{MaintenanceTaskNames.Name(kind)} não terminou em {TaskTimeout.TotalMinutes:0} minutos e foi interrompida.");
+            }
+
             await store.RecordRunAsync(kind, _clock.GetLocalNow(), result.IsSuccess, cancellationToken).ConfigureAwait(false);
 
             // "Após cada verificação": a instalação segue a verificação que deu certo.

@@ -265,6 +265,8 @@ public static class CliComposition
                 packageUpdater, selfUpdater, cloudBackupRunner,
                 new LocalBackupRunner(cloudBackup),
                 new UpdateCheckRunner(packages, notifications),
+                // Instaladores baixados para auto-update e cache LAN com mais de 7 dias.
+                new CacheCleanupRunner([Path.Combine(userData, "update"), Path.Combine(userData, "lan")], TimeSpan.FromDays(7)),
             });
 
         return new CliServices(

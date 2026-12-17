@@ -87,6 +87,10 @@ public static class ScheduledTaskDefinition
                     new XElement(TaskNs + "StartWhenAvailable", schedule.GraceMinutes != 0 ? "true" : "false"),
                     new XElement(TaskNs + "Enabled", "true"),
                     new XElement(TaskNs + "Hidden", "true"),
+                    // Como no UniGetUI: até 2 novas tentativas, 15 min depois de cada falha (código de saída diferente de 0).
+                    new XElement(TaskNs + "RestartOnFailure",
+                        new XElement(TaskNs + "Interval", "PT15M"),
+                        new XElement(TaskNs + "Count", "2")),
                     new XElement(TaskNs + "ExecutionTimeLimit", "PT2H")),
                 new XElement(TaskNs + "Actions",
                     new XAttribute("Context", "Author"),

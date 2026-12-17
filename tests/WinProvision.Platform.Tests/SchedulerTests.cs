@@ -89,7 +89,7 @@ public sealed class SchedulerTests : IDisposable
 
         var task = xml.Root!;
         Assert.Equal(TaskNs + "Task", task.Name);
-        Assert.Equal("PT6H", task.Descendants(TaskNs + "Interval").Single().Value);
+        Assert.Equal("PT6H", task.Descendants(TaskNs + "Repetition").Elements(TaskNs + "Interval").Single().Value);
         Assert.Equal(ExePath, task.Descendants(TaskNs + "Command").Single().Value);
         Assert.Equal("schedule run CheckUpdates --background", task.Descendants(TaskNs + "Arguments").Single().Value);
         Assert.Equal(@"C:\Program Files\WinProvision", task.Descendants(TaskNs + "WorkingDirectory").Single().Value);
@@ -347,7 +347,7 @@ public sealed class SchedulerTests : IDisposable
     {
         var task = ScheduledTaskDefinition.Build(MaintenanceTaskKind.CheckUpdates, new ScheduleSpec(IntervalMinutes: 30), ExePath, DateTimeOffset.UnixEpoch).Root!;
 
-        Assert.Equal("PT30M", task.Descendants(TaskNs + "Interval").Single().Value);
+        Assert.Equal("PT30M", task.Descendants(TaskNs + "Repetition").Elements(TaskNs + "Interval").Single().Value);
     }
 
     [Fact]
@@ -427,5 +427,15 @@ public sealed class SchedulerTests : IDisposable
             source is { } value
                 ? OperationResults.Ok(value)
                 : OperationResults.Fail<PowerSource>(OperationErrorCode.Unknown, "sem leitura de energia.");
+    }
+
+    [Fact]
+    public void TaskDefinitionRetriesTwiceAfterFifteenMinutesOnFailure()
+    {
+        var task = ScheduledTaskDefinition.Build(MaintenanceTaskKind.CheckUpdates, 6, ExePath, DateTimeOffset.UnixEpoch).Root!;
+
+        var restart = task.Descendants(TaskNs + "RestartOnFailure").Single();
+        Assert.Equal("PT15M", restart.Element(TaskNs + "Interval")!.Value);
+        Assert.Equal("2", restart.Element(TaskNs + "Count")!.Value);
     }
 }
