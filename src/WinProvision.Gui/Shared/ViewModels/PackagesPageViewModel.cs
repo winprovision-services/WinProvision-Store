@@ -2,6 +2,7 @@
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-32a).
 // Reescrito sobre PackageRow (contratos do WinProvision). A fonte de linhas é injetada pela página (BLOCO-32c),
 // sem referência a Providers/*. Preferências persistidas e ícones remotos entram nos blocos de página (32b/32c).
+using WinProvision.Orchestration;
 using System.Globalization;
 using System.Text;
 using System.Diagnostics.CodeAnalysis;
@@ -653,8 +654,9 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
             }
             foreach (var source in provider.Children)
             {
+                // A seleção só é lembrada quando o usuário a muda (OnSourceNodeChanged): o padrão automático
+                // (ex.: WinGet msstore desmarcado) não pode virar escolha do usuário a cada reconstrução.
                 source.PropertyChanged -= OnSourceNodeChanged;
-                if (source.SelectionKey is { } key) _rememberedSourceSelection[key] = source.IsSelected;
             }
         }
         SourceNodes.Clear();
@@ -662,7 +664,15 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
         var groups = _wrappedPackages
             .Select(w => w.Package.Source)
             .GroupBy(s => s.ProviderId, StringComparer.Ordinal)
-            .OrderBy(g => g.Key, StringComparer.Ordinal);
+            .OrderBy(g => g.Key, StringComparer.Ordinal)
+            .ToList();
+
+        // Como no UniGetUI: o mesmo app da Store vem do store.exe e da fonte msstore do WinGet (mesmo ID).
+        // Havendo resultados do provedor Microsoft Store, a fonte msstore do WinGet começa desmarcada; o usuário pode marcá-la.
+        bool storeProviderPresent = groups.Any(g => g.Key == ProviderIds.MicrosoftStore);
+        bool DefaultSelected(string providerId, string sourceName) =>
+            !(storeProviderPresent && providerId == ProviderIds.WinGet
+              && string.Equals(sourceName, "msstore", StringComparison.OrdinalIgnoreCase));
 
         foreach (var group in groups)
         {
@@ -678,7 +688,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
                     PackageName = ProviderDisplayNames.For(group.Key),
                     Source = sourceNames[0],
                     SelectionKey = leafKey,
-                    IsSelected = !_rememberedSourceSelection.TryGetValue(leafKey, out bool rememberedLeaf) || rememberedLeaf,
+                    IsSelected = _rememberedSourceSelection.TryGetValue(leafKey, out bool rememberedLeaf) ? rememberedLeaf : DefaultSelected(group.Key, sourceNames[0]),
                 };
                 leaf.PropertyChanged += OnSourceNodeChanged;
                 SourceNodes.Add(leaf);
@@ -699,7 +709,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
                     PackageName = sourceName,
                     Source = sourceName,
                     SelectionKey = key,
-                    IsSelected = !_rememberedSourceSelection.TryGetValue(key, out bool remembered) || remembered,
+                    IsSelected = _rememberedSourceSelection.TryGetValue(key, out bool remembered) ? remembered : DefaultSelected(group.Key, sourceName),
                 };
                 sourceNode.PropertyChanged += OnSourceNodeChanged;
                 providerNode.Children.Add(sourceNode);

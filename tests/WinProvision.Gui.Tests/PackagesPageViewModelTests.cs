@@ -110,6 +110,32 @@ public sealed class PackagesPageViewModelTests
     }
 
     [Fact]
+    public void WinGetMsstoreStartsUncheckedWhenTheStoreProviderHasResultsAndTheUserCanCheckIt()
+    {
+        var vm = NewVm();
+        PackageRow[] rows =
+        [
+            Row("winget", "msstore", "9PLM9XGG6VKS", "ChatGPT"),
+            Row("winget", "winget", "OpenAI.ChatGPT", "ChatGPT"),
+            Row(ProviderIds.MicrosoftStore, ProviderIds.MicrosoftStore, "9PLM9XGG6VKS", "ChatGPT"),
+        ];
+
+        vm.ReplaceRows(rows.Take(2).ToList()); // o WinGet responde primeiro: sem Store, msstore fica marcado
+        Assert.Equal(2, vm.FilteredPackages.Count);
+
+        vm.ReplaceRows(rows);
+        var msstore = vm.SourceNodes.Single(n => n.SelectionKey == "provider:winget").Children.Single(c => c.Source == "msstore");
+        Assert.False(msstore.IsSelected);
+        Assert.Equal(2, vm.FilteredPackages.Count);
+
+        msstore.IsSelected = true;
+        Assert.Equal(3, vm.FilteredPackages.Count);
+
+        vm.ReplaceRows(rows); // a escolha do usuário é mantida
+        Assert.Equal(3, vm.FilteredPackages.Count);
+    }
+
+    [Fact]
     public void SingleSourceNamedAfterItsProviderIsOneSelectableItem()
     {
         var vm = LoadedVm();

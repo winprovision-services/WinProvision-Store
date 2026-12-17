@@ -23,27 +23,6 @@ public sealed class DiscoverPageTests : IDisposable
     }
 
     [Fact]
-    public void StoreExeRowWinsOverWinGetMsstoreRowWithTheSameId()
-    {
-        static PackageRow Row(string provider, string id, string? source) =>
-            PackageRow.FromSearch(new PackageSearchResult(new PackageIdentity(provider, id, source), "ChatGPT", ""));
-
-        var rows = new[]
-        {
-            Row("winget", "9PLM9XGG6VKS", "msstore"),
-            Row("winget", "OpenAI.ChatGPT", "winget"),
-            Row(ProviderIds.MicrosoftStore, "9PLM9XGG6VKS", null),
-            Row("winget", "9NT1R1C2HH7J", "msstore"),
-        };
-
-        var result = DiscoverPackagesService.WithoutDuplicatedStoreRows(rows);
-
-        Assert.Equal(3, result.Count);
-        Assert.DoesNotContain(result, r => r.Identity.ProviderId == "winget" && r.Identity.PackageId == "9PLM9XGG6VKS");
-        Assert.Contains(result, r => r.Identity.PackageId == "9NT1R1C2HH7J"); // fallback: o store.exe não o devolveu
-    }
-
-    [Fact]
     public async Task EmptyQueryReturnsNothingWithoutQueryingProviders()
     {
         var provider = new FakeProvider("fake");
