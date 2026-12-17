@@ -18,12 +18,14 @@ Cada bloco: `dotnet test WinProvision.Next.slnx` com 0 falhas e commit próprio.
 - `AppSelfUpdater.RunAsync` passa a consultar essa chave; `FollowTaskState` passa a ligá-la e desligá-la.
 - Testes: pacotes ligado e app desligado (não atualiza); o inverso (atualiza).
 
-## BLOCO-104 — Atualizar o aplicativo inteiro
-Depende da decisão do formato de release (abaixo).
-- `GitHubReleaseFeed`: anexo do pacote completo + `.sha256` obrigatório; URL padrão do repositório oficial.
-- Troca feita após encerrar GUI **e** CLI, com cópia de reserva e restauração se falhar.
-- Cartão com **Verificar agora** (mostra versão atual, nova e erro). O campo de URL sai da tela e continua na CLI.
-- Testes com feed e swapper falsos; um teste manual de ponta a ponta com um release real.
+## BLOCO-104 — Instalador WiX e atualização do aplicativo inteiro
+Formato decidido: instalador **MSI com WiX Toolset**, com interface personalizada do WinProvision.
+- **104a, instalador:** projeto em `installer/`, a partir do publish (GUI, CLI e `Tools/`), com identidade visual, atalhos, atualização sobre a versão anterior (`MajorUpgrade`) e desinstalação que remove as tarefas agendadas. Script local de build que gera o `.msi` e o `.sha256`.
+- **104b, atualizador:** `GitHubReleaseFeed` baixa o `.msi` (SHA-256 obrigatório), com URL padrão do repositório oficial; o `msiexec` substitui o `CmdSelfUpdateSwapper`, depois de encerrar GUI e CLI.
+- Cartão com **Verificar agora** (versão atual, nova e erro). O campo de URL sai da tela e continua na CLI.
+- Testes com feed e instalador falsos; teste manual de instalar e atualizar em uma máquina ou VM.
+- Versão do WiX: 5.x, salvo decisão em contrário (6 em diante tem taxa de manutenção/EULA próprios).
+- Pendente: instalação por usuário ou por máquina.
 
 ## BLOCO-105 — Registros
 - CLI e GUI criam o `BoundedFileLogger` com `Logs.MaxMegabytes` e `Logs.BackupCount`.
@@ -49,8 +51,8 @@ Depende da decisão do formato de release (abaixo).
 - Remover a seção Telemetria (o WinProvision não coleta nada).
 - Manter o idioma como indisponível; tradução vira um projeto à parte.
 
-## Decisões pendentes (bloqueiam só o BLOCO-104)
-1. **Formato do release:** `.zip` da pasta publicada (recomendado: simples, serve para uso portátil) ou instalador (ex.: Inno Setup, trata elevação e atalhos, mas ainda não existe no projeto).
+## Decisões pendentes
+1. **Escopo da instalação** (BLOCO-104): por usuário ou por máquina.
 2. **Publicação:** o repositório não tem CI de release. Os anexos serão gerados por script local ou GitHub Actions.
 
 ## Ordem
