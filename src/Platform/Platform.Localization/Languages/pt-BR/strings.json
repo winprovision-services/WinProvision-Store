@@ -3992,5 +3992,17 @@
   "{0} of {1} manager(s) ready.": "{0} de {1} gerenciador(es) pronto(s).",
   "Search pages and tools": "Pesquisar páginas e ferramentas",
   "Release notes (more)": "Notas de versão",
-  "Filter by status (history)": "Filtrar por status"
+  "Filter by status (history)": "Filtrar por status",
+  "WinProvision Store is an app that makes it easier to manage your programs, gathering your command-line package managers into a single graphical interface.": "O WinProvision Store é um aplicativo que facilita o gerenciamento dos seus programas, reunindo em uma única interface gráfica os seus gerenciadores de pacotes de linha de comando.",
+  "You installed WinProvision Store version {0}": "Você instalou o WinProvision Store versão {0}",
+  "Report a problem or suggest a feature": "Relatar um problema ou sugerir um recurso",
+  "Homepage of WinProvision Store": "Página inicial do WinProvision Store",
+  "WinProvision Store repository": "Repositório do WinProvision Store",
+  "WinProvision Store license": "Licença do WinProvision Store",
+  "Using WinProvision Store implies accepting the MIT License.": "Usar o WinProvision Store implica a aceitação da Licença MIT.",
+  "WinProvision Store would not exist without the open-source projects below. The full notices are in THIRD-PARTY-NOTICES.md.": "O WinProvision Store não existiria sem os projetos de código aberto abaixo. Os avisos completos estão em THIRD-PARTY-NOTICES.md.",
+  "{0} components": "{0} componentes",
+  "Source code": "Código-fonte",
+  "Notice": "Aviso",
+  "WinProvision Store is independent and is not affiliated with any of the supported package managers.": "O WinProvision Store é independente e não é afiliado a nenhum dos gerenciadores de pacotes compatíveis."
 }

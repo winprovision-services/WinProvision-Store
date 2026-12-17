@@ -33,7 +33,7 @@ public static class AboutDialog
     ];
 
     public static Task ShowAsync(Control anchor) =>
-        ModalDialog.ShowAsync<bool>(anchor, "Sobre o WinProvision Store", close =>
+        ModalDialog.ShowAsync<bool>(anchor, Localizer.T("About WinProvision Store"), close =>
         {
             var tabs = new TabControl
             {
@@ -44,7 +44,7 @@ public static class AboutDialog
                     new TabItem { Header = Localizer.T("Third-party licenses"), Content = LicensesTab() },
                 },
             };
-            var closeButton = ModalDialog.Button("Fechar", () => close(false));
+            var closeButton = ModalDialog.Button(Localizer.T("Close"), () => close(false));
             ModalDialog.FocusWhenShown(closeButton);
             return ModalDialog.Confirmation(tabs, closeButton, null);
         }, ModalDialog.OptionsWidth, 640);
@@ -53,42 +53,42 @@ public static class AboutDialog
     {
         var version = typeof(AboutDialog).Assembly.GetName().Version?.ToString(3);
         var panel = new StackPanel { Spacing = 4, Margin = new Thickness(16, 8) };
-        panel.Children.Add(Heading("Sobre o WinProvision Store"));
+        panel.Children.Add(Heading(Localizer.T("About WinProvision Store")));
         panel.Children.Add(new TextBlock
         {
-            Text = "O WinProvision Store é um aplicativo que facilita o gerenciamento dos seus programas, reunindo em uma única interface gráfica os seus gerenciadores de pacotes de linha de comando.",
+            Text = Localizer.T("WinProvision Store is an app that makes it easier to manage your programs, gathering your command-line package managers into a single graphical interface."),
             FontSize = 14,
             TextWrapping = TextWrapping.Wrap,
         });
         panel.Children.Add(new SelectableTextBlock
         {
-            Text = $"Você instalou o WinProvision Store versão {version}",
+            Text = string.Format(Localizer.T("You installed WinProvision Store version {0}"), version),
             FontSize = 15,
             FontWeight = FontWeight.SemiBold,
             Margin = new Thickness(0, 10),
         });
         panel.Children.Add(Disclaimer());
-        var links = Heading("Links úteis");
+        var links = Heading(Localizer.T("Useful links"));
         links.Margin = new Thickness(0, 10, 0, 4);
         panel.Children.Add(links);
-        panel.Children.Add(Link("Página inicial do WinProvision Store", Repository));
-        panel.Children.Add(Link("Relatar um problema ou sugerir um recurso", Repository + "/issues/new/choose"));
-        panel.Children.Add(Link("Repositório do WinProvision Store", Repository));
+        panel.Children.Add(Link(Localizer.T("Homepage of WinProvision Store"), Repository));
+        panel.Children.Add(Link(Localizer.T("Report a problem or suggest a feature"), Repository + "/issues/new/choose"));
+        panel.Children.Add(Link(Localizer.T("WinProvision Store repository"), Repository));
         return Scroll(panel);
     }
 
     private static Control LicensesTab()
     {
         var panel = new StackPanel { Spacing = 4, Margin = new Thickness(16, 8) };
-        panel.Children.Add(Heading("Licença do WinProvision Store"));
-        panel.Children.Add(Body("Usar o WinProvision Store implica a aceitação da Licença MIT."));
+        panel.Children.Add(Heading(Localizer.T("WinProvision Store license")));
+        panel.Children.Add(Body(Localizer.T("Using WinProvision Store implies accepting the MIT License.")));
         var third = Heading(Localizer.T("Third-party licenses"));
         third.Margin = new Thickness(0, 10, 0, 0);
         panel.Children.Add(third);
-        panel.Children.Add(Body("O WinProvision Store não existiria sem os projetos de código aberto abaixo. Os avisos completos estão em THIRD-PARTY-NOTICES.md."));
+        panel.Children.Add(Body(Localizer.T("WinProvision Store would not exist without the open-source projects below. The full notices are in THIRD-PARTY-NOTICES.md.")));
         panel.Children.Add(new TextBlock
         {
-            Text = $"{Components.Length} componentes",
+            Text = string.Format(Localizer.T("{0} components"), Components.Length),
             FontSize = 14,
             Opacity = 0.75,
             Margin = new Thickness(0, 0, 0, 8),
@@ -116,7 +116,7 @@ public static class AboutDialog
             };
             ToolTip.SetTip(licenseText, license);
             Grid.SetColumn(licenseText, 1);
-            var source = Link("Código-fonte", url);
+            var source = Link(Localizer.T("Source code"), url);
             source.HorizontalAlignment = HorizontalAlignment.Right;
             Grid.SetColumn(source, 2);
             row.Children.Add(licenseText);
@@ -124,7 +124,7 @@ public static class AboutDialog
             panel.Children.Add(row);
         }
 
-        panel.Children.Add(Link("Abrir o arquivo completo de avisos", Repository + "/blob/main/THIRD-PARTY-NOTICES.md"));
+        panel.Children.Add(Link(Localizer.T("Open the full notices file"), Repository + "/blob/main/THIRD-PARTY-NOTICES.md"));
         return Scroll(panel);
     }
 
@@ -152,8 +152,8 @@ public static class AboutDialog
             Spacing = 4,
             Children =
             {
-                new TextBlock { Text = "Aviso", FontSize = 14, FontWeight = FontWeight.SemiBold },
-                Body("O WinProvision Store é independente e não é afiliado a nenhum dos gerenciadores de pacotes compatíveis."),
+                new TextBlock { Text = Localizer.T("Notice"), FontSize = 14, FontWeight = FontWeight.SemiBold },
+                Body(Localizer.T("WinProvision Store is independent and is not affiliated with any of the supported package managers.")),
             },
         };
         Grid.SetColumn(text, 1);
