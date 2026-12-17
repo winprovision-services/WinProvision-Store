@@ -11,6 +11,8 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using WinProvision.Contracts.Packages;
+using WinProvision.Contracts.Providers;
+using WinProvision.Gui.Features.Settings;
 using WinProvision.Gui.Shared.Controls;
 using WinProvision.Gui.Shared.Controls.Settings;
 using WinProvision.Gui.Shared.Models;
@@ -185,12 +187,7 @@ public partial class ManagersView : UserControl
             AddWinGetOptions(extras, model, row);
 
         extras.Children.Add(Heading("Segurança das atualizações"));
-        extras.Children.Add(new ComboCard
-        {
-            Text = "Idade mínima das atualizações",
-            UnavailableValue = "Sem idade mínima",
-            Description = $"O {name} não informa a data de lançamento dos pacotes, então esta opção não teria efeito",
-        });
+        AddMinimumAgeCards(extras, model, id, name);
         Body.Children.Add(extras);
 
         Body.Children.Add(Heading("Configurações relacionadas"));
@@ -200,6 +197,64 @@ public partial class ManagersView : UserControl
         logs.Click += (_, _) => model.OpenLogs();
         Body.Children.Add(logs);
         _search?.Refresh();
+    }
+
+    /// <summary>Idade mínima própria do gerenciador, que vale no lugar da global. Sem data de lançamento, fica desativada.</summary>
+    private static void AddMinimumAgeCards(StackPanel panel, ManagersViewModel model, string id, string name)
+    {
+        var support = model.GetReleaseDateSupport(id);
+        var choices = ManagersViewModel.MinimumAgeChoices;
+        var age = new ComboCard
+        {
+            Text = "Idade mínima das atualizações",
+            Description = support switch
+            {
+                ReleaseDateSupport.No => $"O {name} não informa a data de lançamento dos pacotes, então esta opção não tem efeito",
+                ReleaseDateSupport.Partial => $"O {name} só informa a data de lançamento de alguns pacotes; a idade mínima vale só para eles",
+                _ => "Substitui a idade mínima global para este gerenciador",
+            },
+            ItemsSource = choices,
+            SelectedItem = choices[0],
+            IsEnabled = support != ReleaseDateSupport.No,
+        };
+        var days = new TextCard { Text = "Idade mínima personalizada (dias)", Placeholder = "De 0 a 365", IsVisible = false, IsEnabled = support != ReleaseDateSupport.No };
+        var note = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.85, IsVisible = false };
+        panel.Children.Add(age);
+        panel.Children.Add(days);
+        panel.Children.Add(note);
+
+        var loading = true;
+        async Task Save()
+        {
+            if (loading || age.SelectedItem is not SettingsChoice choice)
+                return;
+
+            days.IsVisible = choice.Value == "custom";
+            var error = await model.SetMinimumUpdateAgeAsync(id, choice.Value, days.Value);
+            note.Text = error ?? "Idade mínima salva.";
+            note.IsVisible = true;
+        }
+
+        _ = LoadAsync();
+        async Task LoadAsync()
+        {
+            var (saved, savedDays) = await model.GetMinimumUpdateAgeAsync(id);
+            age.SelectedItem = choices.FirstOrDefault(choice => choice.Value == saved) ?? choices[0];
+            days.Value = savedDays;
+            days.IsVisible = saved == "custom";
+            loading = false;
+        }
+
+        age.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ComboCard.SelectedItemProperty)
+                _ = Save();
+        };
+        days.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == TextCard.ValueProperty)
+                _ = Save();
+        };
     }
 
     private static void AddInstallDefaults(StackPanel panel, string id)

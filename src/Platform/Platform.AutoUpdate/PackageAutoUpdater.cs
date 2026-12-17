@@ -57,7 +57,6 @@ public sealed class PackageAutoUpdater(
 
         var upgrades = await packages.GetUpgradesAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var ignored = new HashSet<string>(config.Packages.IgnoredPackages, StringComparer.OrdinalIgnoreCase);
-        var minimumDays = config.Packages.ResolveMinimumUpdateAgeDays();
         var warnHostChange = !config.Packages.DisableInstallerHostChangeWarning;
 
         var outcomes = new List<PackageUpdateOutcome>(upgrades.Items.Count);
@@ -91,6 +90,7 @@ public sealed class PackageAutoUpdater(
                 continue;
             }
 
+            var minimumDays = config.Packages.ResolveMinimumUpdateAgeDays(identity.ProviderId);
             if (minimumDays > 0 && await IsTooRecentAsync(identity, minimumDays, cancellationToken).ConfigureAwait(false))
             {
                 outcomes.Add(new PackageUpdateOutcome(identity, item.Name, item.InstalledVersion, PackageUpdateStatus.Skipped,

@@ -115,7 +115,11 @@ public partial class App : Application
             var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision");
             var ignoredUpdates = new IgnoredUpdatesStore(Path.Combine(appData, "ignored-updates.json"));
             var updatesService = new UpdatesPackagesService(orchestrator, ignoredUpdates, iconCache,
-                async () => (await services.Settings.LoadAsync()).Value?.Packages.ResolveMinimumUpdateAgeDays() ?? 0,
+                async () =>
+                {
+                    var packages = (await services.Settings.LoadAsync()).Value?.Packages;
+                    return (Func<string, int>)(providerId => packages?.ResolveMinimumUpdateAgeDays(providerId) ?? 0);
+                },
                 async () => (await services.Settings.LoadAsync()).Value?.Packages.DisableInstallerHostChangeWarning == false);
             var updates = new UpdatesSoftwarePage(updatesService);
             var installed = new InstalledSoftwarePage(new InstalledPackagesService(orchestrator, iconCache), updatesService);

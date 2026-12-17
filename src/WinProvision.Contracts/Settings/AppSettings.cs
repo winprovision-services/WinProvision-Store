@@ -226,13 +226,43 @@ public sealed record PackageSettings
     /// <summary>Desliga o aviso de que o instalador de uma atualização do WinGet vem de outro host (chave invertida, como no UniGetUI).</summary>
     public bool DisableInstallerHostChangeWarning { get; set; }
 
-    /// <summary>Idade mínima em dias; 0 não filtra. Valor desconhecido também não filtra.</summary>
-    public int ResolveMinimumUpdateAgeDays() => MinimumUpdateAge switch
+    /// <summary>
+    /// Idade mínima por gerenciador (<c>winget</c>, <c>pwsh</c>…): mesmos valores de <see cref="MinimumUpdateAge"/>. Sem entrada,
+    /// vale a idade mínima global.
+    /// </summary>
+    public Dictionary<string, string> ManagerMinimumUpdateAge
     {
-        "custom" => Math.Clamp(MinimumUpdateAgeCustomDays, 0, 365),
-        var text when int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var days) => Math.Clamp(days, 0, 365),
-        _ => 0,
-    };
+        get => _managerAge;
+        set => _managerAge = new Dictionary<string, string>(value ?? [], StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Dias do gerenciador cuja idade mínima é <c>custom</c> (0 a 365), como texto.</summary>
+    public Dictionary<string, string> ManagerMinimumUpdateAgeCustomDays
+    {
+        get => _managerAgeDays;
+        set => _managerAgeDays = new Dictionary<string, string>(value ?? [], StringComparer.OrdinalIgnoreCase);
+    }
+
+    private Dictionary<string, string> _managerAge = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, string> _managerAgeDays = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Idade mínima global em dias; 0 não filtra. Valor desconhecido também não filtra.</summary>
+    public int ResolveMinimumUpdateAgeDays() => ResolveDays(MinimumUpdateAge, MinimumUpdateAgeCustomDays.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+    /// <summary>Idade mínima em dias para um gerenciador: a dele, se houver; senão a global.</summary>
+    public int ResolveMinimumUpdateAgeDays(string providerId)
+    {
+        if (!string.IsNullOrEmpty(providerId) && _managerAge.TryGetValue(providerId, out var age) && !string.IsNullOrWhiteSpace(age))
+            return ResolveDays(age, _managerAgeDays.GetValueOrDefault(providerId));
+
+        return ResolveMinimumUpdateAgeDays();
+    }
+
+    private static int ResolveDays(string age, string? customDays) =>
+        (age == "custom" ? customDays : age) is { } text
+        && int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var days)
+            ? Math.Clamp(days, 0, 365)
+            : 0;
 
     // Arrays em records usam igualdade por referência; a comparação aqui é por conteúdo.
     public bool Equals(PackageSettings? other) =>
@@ -242,9 +272,14 @@ public sealed record PackageSettings
         && MinimumUpdateAge == other.MinimumUpdateAge
         && MinimumUpdateAgeCustomDays == other.MinimumUpdateAgeCustomDays
         && DisableInstallerHostChangeWarning == other.DisableInstallerHostChangeWarning
+        && SameEntries(_managerAge, other._managerAge)
+        && SameEntries(_managerAgeDays, other._managerAgeDays)
         && IgnoredPackages.AsSpan().SequenceEqual(other.IgnoredPackages);
 
-    public override int GetHashCode() => HashCode.Combine(DefaultSource, DefaultScope, IgnoredPackages.Length, MinimumUpdateAge, MinimumUpdateAgeCustomDays, DisableInstallerHostChangeWarning);
+    private static bool SameEntries(Dictionary<string, string> a, Dictionary<string, string> b) =>
+        a.Count == b.Count && a.All(p => b.TryGetValue(p.Key, out var v) && string.Equals(p.Value, v, StringComparison.OrdinalIgnoreCase));
+
+    public override int GetHashCode() => HashCode.Combine(DefaultSource, DefaultScope, IgnoredPackages.Length, MinimumUpdateAge, MinimumUpdateAgeCustomDays, DisableInstallerHostChangeWarning, _managerAge.Count);
 }
 
 /// <summary>Atualizações automáticas de pacotes e do próprio aplicativo (BLOCO-24).</summary>

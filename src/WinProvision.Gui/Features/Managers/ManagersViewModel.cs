@@ -123,6 +123,77 @@ public sealed partial class ManagersViewModel : ObservableObject
         return null;
     }
 
+    /// <summary>Opções da idade mínima de um gerenciador; o valor vazio herda a idade mínima global.</summary>
+    public static IReadOnlyList<WinProvision.Gui.Features.Settings.SettingsChoice> MinimumAgeChoices { get; } =
+    [
+        new WinProvision.Gui.Features.Settings.SettingsChoice("", "Usar o padrão global"),
+        new WinProvision.Gui.Features.Settings.SettingsChoice("none", "Sem mínimo"),
+        new WinProvision.Gui.Features.Settings.SettingsChoice("1", "1 dia"),
+        new WinProvision.Gui.Features.Settings.SettingsChoice("3", "3 dias"),
+        new WinProvision.Gui.Features.Settings.SettingsChoice("7", "7 dias"),
+        new WinProvision.Gui.Features.Settings.SettingsChoice("14", "14 dias"),
+        new WinProvision.Gui.Features.Settings.SettingsChoice("30", "30 dias"),
+        new WinProvision.Gui.Features.Settings.SettingsChoice("custom", "Personalizado..."),
+    ];
+
+    /// <summary>Se o gerenciador informa a data de lançamento dos pacotes (base da idade mínima).</summary>
+    public WinProvision.Contracts.Providers.ReleaseDateSupport GetReleaseDateSupport(string providerId) =>
+        _engines.GetReleaseDateSupport(providerId);
+
+    /// <summary>Idade mínima própria do gerenciador (vazio = herda a global) e os dias do modo personalizado.</summary>
+    public async Task<(string Age, string CustomDays)> GetMinimumUpdateAgeAsync(string providerId, CancellationToken cancellationToken = default)
+    {
+        if (_settings is null || (await _settings.LoadAsync(cancellationToken)).Value is not { } settings)
+            return (string.Empty, string.Empty);
+
+        return (settings.Packages.ManagerMinimumUpdateAge.GetValueOrDefault(providerId) ?? string.Empty,
+            settings.Packages.ManagerMinimumUpdateAgeCustomDays.GetValueOrDefault(providerId) ?? string.Empty);
+    }
+
+    /// <summary>
+    /// Grava a idade mínima do gerenciador. <paramref name="age"/> vazio volta a herdar a global; <c>custom</c> exige
+    /// dias de 0 a 365. Devolve a mensagem de erro, se houver.
+    /// </summary>
+    public async Task<string?> SetMinimumUpdateAgeAsync(string providerId, string age, string? customDays, CancellationToken cancellationToken = default)
+    {
+        if (_settings is null || (await _settings.LoadAsync(cancellationToken)).Value is not { } settings)
+            return "As configurações não estão disponíveis.";
+
+        var ages = new Dictionary<string, string>(settings.Packages.ManagerMinimumUpdateAge, StringComparer.OrdinalIgnoreCase);
+        var days = new Dictionary<string, string>(settings.Packages.ManagerMinimumUpdateAgeCustomDays, StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrEmpty(age))
+        {
+            ages.Remove(providerId);
+            days.Remove(providerId);
+        }
+        else if (MinimumAgeChoices.All(choice => choice.Value != age))
+        {
+            return "Idade mínima desconhecida.";
+        }
+        else
+        {
+            ages[providerId] = age;
+            if (age != "custom")
+            {
+                days.Remove(providerId);
+            }
+            else if (int.TryParse(customDays?.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var value) && value <= 365)
+            {
+                days[providerId] = value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+            else
+            {
+                return "Informe os dias com um número de 0 a 365.";
+            }
+        }
+
+        var saved = await _settings.SaveAsync(settings with
+        {
+            Packages = settings.Packages with { ManagerMinimumUpdateAge = ages, ManagerMinimumUpdateAgeCustomDays = days },
+        }, cancellationToken);
+        return saved.IsSuccess ? null : saved.Message ?? "Não foi possível salvar a idade mínima.";
+    }
+
     public ObservableCollection<ManagerHealthRow> Managers { get; }
 
     public ObservableCollection<SourceRow> Sources { get; }

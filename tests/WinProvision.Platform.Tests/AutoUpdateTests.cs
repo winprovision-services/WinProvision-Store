@@ -120,6 +120,48 @@ public sealed class PackageAutoUpdaterTests : IDisposable
     }
 
     [Fact]
+    public async Task ManagerMinimumAgeOverridesTheGlobalOne()
+    {
+        var now = new DateTimeOffset(2026, 6, 30, 12, 0, 0, TimeSpan.Zero);
+        var provider = new FakeProvider(ProviderIds.WinGet, Upgrade("Recente.App", "Recente"));
+        provider.ReleaseDates["Recente.App"] = now.AddDays(-2).ToString("O");
+        var settings = new FakeSettings(new AppSettings
+        {
+            AutoUpdate = new AutoUpdateSettings { Enabled = true },
+            Packages = new PackageSettings
+            {
+                MinimumUpdateAge = "7",
+                ManagerMinimumUpdateAge = new Dictionary<string, string> { [ProviderIds.WinGet] = "none" },
+            },
+        });
+        var updater = BuildUpdater(provider, settings, new FakeNotifications(), clock: new FixedClock(now));
+
+        await updater.RunAsync();
+
+        Assert.Equal(["Recente.App"], provider.UpgradedIds);
+        Assert.Equal(0, provider.DetailsRequests);
+    }
+
+    [Fact]
+    public async Task ManagerMinimumAgeAppliesEvenWithoutAGlobalOne()
+    {
+        var now = new DateTimeOffset(2026, 6, 30, 12, 0, 0, TimeSpan.Zero);
+        var provider = new FakeProvider(ProviderIds.WinGet, Upgrade("Recente.App", "Recente"));
+        provider.ReleaseDates["Recente.App"] = now.AddDays(-2).ToString("O");
+        var settings = new FakeSettings(new AppSettings
+        {
+            AutoUpdate = new AutoUpdateSettings { Enabled = true },
+            Packages = new PackageSettings { ManagerMinimumUpdateAge = new Dictionary<string, string> { [ProviderIds.WinGet] = "7" } },
+        });
+        var updater = BuildUpdater(provider, settings, new FakeNotifications(), clock: new FixedClock(now));
+
+        var result = await updater.RunAsync();
+
+        Assert.Empty(provider.UpgradedIds);
+        Assert.Equal(PackageUpdateStatus.Skipped, result.Value!.Single().Status);
+    }
+
+    [Fact]
     public async Task WithoutMinimumAgeNeverQueriesReleaseDates()
     {
         var provider = new FakeProvider(ProviderIds.WinGet, Upgrade("A.One", "One"));

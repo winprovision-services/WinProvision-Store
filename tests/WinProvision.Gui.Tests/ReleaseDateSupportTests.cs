@@ -27,6 +27,60 @@ public sealed class ReleaseDateSupportTests
     public void StatusText(ReleaseDateSupport support, string expected) =>
         Assert.Equal(expected, new ReleaseDateSupportRow("X", support).StatusText);
 
+    [Fact]
+    public async Task ManagersViewModel_GravaELeAIdadeMinimaDoGerenciador()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "wp-mgrage-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var store = new WinProvision.Platform.Settings.JsonSettingsStore(Path.Combine(root, "settings.json"));
+            await store.SaveAsync(new WinProvision.Contracts.Settings.AppSettings());
+            var model = new WinProvision.Gui.Features.Managers.ManagersViewModel(
+                new FakeEngines(new Dictionary<string, ReleaseDateSupport> { ["winget"] = ReleaseDateSupport.Partial }), settings: store);
+
+            Assert.Null(await model.SetMinimumUpdateAgeAsync("winget", "custom", "12"));
+            Assert.Equal(("custom", "12"), await model.GetMinimumUpdateAgeAsync("winget"));
+            Assert.Equal(12, (await store.LoadAsync()).Value!.Packages.ResolveMinimumUpdateAgeDays("winget"));
+
+            Assert.Null(await model.SetMinimumUpdateAgeAsync("winget", "3", "ignorado"));
+            Assert.Equal(("3", ""), await model.GetMinimumUpdateAgeAsync("winget"));
+
+            Assert.Null(await model.SetMinimumUpdateAgeAsync("winget", "", null));
+            Assert.Equal(("", ""), await model.GetMinimumUpdateAgeAsync("winget"));
+            Assert.Empty((await store.LoadAsync()).Value!.Packages.ManagerMinimumUpdateAge);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("custom", "abc")]
+    [InlineData("custom", "400")]
+    [InlineData("custom", "-1")]
+    [InlineData("42", null)]
+    public async Task ManagersViewModel_RecusaValoresInvalidosSemGravar(string age, string? days)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "wp-mgrage-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var store = new WinProvision.Platform.Settings.JsonSettingsStore(Path.Combine(root, "settings.json"));
+            await store.SaveAsync(new WinProvision.Contracts.Settings.AppSettings());
+            var model = new WinProvision.Gui.Features.Managers.ManagersViewModel(
+                new FakeEngines(new Dictionary<string, ReleaseDateSupport> { ["winget"] = ReleaseDateSupport.Partial }), settings: store);
+
+            Assert.NotNull(await model.SetMinimumUpdateAgeAsync("winget", age, days));
+            Assert.Empty((await store.LoadAsync()).Value!.Packages.ManagerMinimumUpdateAge);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     internal sealed class FakeEngines(Dictionary<string, ReleaseDateSupport> support) : IEngineManagement
     {
         public IReadOnlyList<string> KnownProviders => [.. support.Keys];

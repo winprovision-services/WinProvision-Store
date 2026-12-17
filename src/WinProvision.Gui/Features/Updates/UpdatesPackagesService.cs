@@ -11,7 +11,7 @@ public sealed class UpdatesPackagesService(
     MultiProviderOrchestrator orchestrator,
     IgnoredUpdatesStore ignored,
     BoundedIconCache iconCache,
-    Func<Task<int>>? minimumAgeDays = null,
+    Func<Task<Func<string, int>>>? minimumAgeDays = null,
     Func<Task<bool>>? warnInstallerHostChange = null)
 {
     private readonly HashSet<string> _pending = new(StringComparer.Ordinal);
@@ -66,17 +66,16 @@ public sealed class UpdatesPackagesService(
                 && !InstallOptionsStore.Load(row).SkipsUpdate(row.Version, row.NewVersion))
             .ToList();
 
-        // Com idade mínima, as datas precisam estar prontas antes de mostrar a lista.
-        var minimumDays = minimumAgeDays is null ? 0 : await minimumAgeDays();
-        if (minimumDays > 0)
+        // Com idade mínima (global ou do gerenciador), as datas precisam estar prontas antes de mostrar a lista.
+        var minimumDays = minimumAgeDays is null ? static _ => 0 : await minimumAgeDays();
+        var filtered = rows.Where(row => minimumDays(row.Identity.ProviderId) > 0).ToList();
+        if (filtered.Count > 0)
         {
-            await EnrichReleaseDatesAsync(rows, cancellationToken);
+            await EnrichReleaseDatesAsync(filtered, cancellationToken);
             rows = FilterByMinimumAge(rows, minimumDays, DateTimeOffset.UtcNow);
         }
-        else
-        {
-            StartReleaseDateEnrichment(rows);
-        }
+
+        StartReleaseDateEnrichment(rows);
 
         StartInstallerHostChecks(rows);
 
@@ -90,13 +89,15 @@ public sealed class UpdatesPackagesService(
     /// Tira as atualizações lançadas há menos de <paramref name="minimumDays"/> dias. Sem data de lançamento a
     /// atualização é mantida: o filtro só age sobre o que o provedor informa.
     /// </summary>
-    public static List<PackageRow> FilterByMinimumAge(IEnumerable<PackageRow> rows, int minimumDays, DateTimeOffset now)
+    public static List<PackageRow> FilterByMinimumAge(IEnumerable<PackageRow> rows, int minimumDays, DateTimeOffset now) =>
+        FilterByMinimumAge(rows, _ => minimumDays, now);
+
+    /// <summary>Igual ao filtro único, com a idade mínima decidida por gerenciador (id do provedor).</summary>
+    public static List<PackageRow> FilterByMinimumAge(IEnumerable<PackageRow> rows, Func<string, int> minimumDaysFor, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        if (minimumDays <= 0)
-            return rows.ToList();
-
-        return rows.Where(row => ReleaseDates.IsOldEnough(row.ReleaseDate, minimumDays, now)).ToList();
+        ArgumentNullException.ThrowIfNull(minimumDaysFor);
+        return rows.Where(row => ReleaseDates.IsOldEnough(row.ReleaseDate, minimumDaysFor(row.Identity.ProviderId), now)).ToList();
     }
 
     private CancellationTokenSource? _enrichment;

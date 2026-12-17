@@ -54,6 +54,48 @@ public sealed class MinimumUpdateAgeTests
     [Fact]
     public void ReleaseDates_SemDataSempreVale() => Assert.True(ReleaseDates.IsOldEnough(null, 30, Now));
 
+    [Theory]
+    [InlineData("7", "none", "", 0)]       // o gerenciador desliga o mínimo global
+    [InlineData("none", "30", "", 30)]     // o gerenciador cria um mínimo sem global
+    [InlineData("none", "custom", "5", 5)] // dias próprios
+    [InlineData("7", "custom", "x", 0)]    // dias inválidos não filtram
+    [InlineData("7", "", "", 7)]           // vazio herda a global
+    public void ResolvePorGerenciador_OPropriooTemPrioridade(string global, string managerAge, string managerDays, int expected)
+    {
+        var settings = new PackageSettings
+        {
+            MinimumUpdateAge = global,
+            ManagerMinimumUpdateAge = new Dictionary<string, string> { ["WINGET"] = managerAge },
+            ManagerMinimumUpdateAgeCustomDays = new Dictionary<string, string> { ["winget"] = managerDays },
+        };
+
+        Assert.Equal(expected, settings.ResolveMinimumUpdateAgeDays("winget"));
+    }
+
+    [Fact]
+    public void ResolvePorGerenciador_OutroGerenciadorUsaAGlobal()
+    {
+        var settings = new PackageSettings
+        {
+            MinimumUpdateAge = "14",
+            ManagerMinimumUpdateAge = new Dictionary<string, string> { ["winget"] = "none" },
+        };
+
+        Assert.Equal(0, settings.ResolveMinimumUpdateAgeDays("winget"));
+        Assert.Equal(14, settings.ResolveMinimumUpdateAgeDays("choco"));
+    }
+
+    [Fact]
+    public void Filter_PorGerenciadorAplicaOMinimoDeCadaUm()
+    {
+        var wingetNew = Row("WingetNovo", Now.AddDays(-2));
+        var chocoNew = new PackageRow(new PackageIdentity("choco", "ChocoNovo"), "ChocoNovo", "1.0", "2.0") { ReleaseDate = Now.AddDays(-2) };
+
+        var kept = UpdatesPackagesService.FilterByMinimumAge([wingetNew, chocoNew], id => id == "winget" ? 7 : 0, Now);
+
+        Assert.Equal(["ChocoNovo"], kept.Select(r => r.Id));
+    }
+
     [Fact]
     public void Filter_SemMinimoNaoRemoveNada()
     {
