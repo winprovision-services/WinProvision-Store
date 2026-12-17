@@ -26,6 +26,7 @@
     <Project Path="src/Platform/Platform.CloudBackup/Platform.CloudBackup.csproj" />
     <Project Path="src/Platform/Platform.LanDistribution/Platform.LanDistribution.csproj" />
     <Project Path="src/Platform/Platform.Icons/Platform.Icons.csproj" />
+    <Project Path="src/Platform/Platform.Localization/Platform.Localization.csproj" />
     <Project Path="src/Platform/Platform.InstallOptions/Platform.InstallOptions.csproj" />
   </Folder>
   <Folder Name="/src/Providers/WinGet/">

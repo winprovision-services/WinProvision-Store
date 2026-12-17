@@ -39,6 +39,7 @@ using WinProvision.Core.Storage;
 using WinProvision.Core.WindowsApi;
 using WinProvision.Orchestration;
 using WinProvision.Platform.Icons;
+using WinProvision.Platform.Localization;
 
 namespace WinProvision.Gui;
 
@@ -92,6 +93,9 @@ public partial class App : Application
             var services = GuiComposition.Create(
                 AppContext.BaseDirectory, () => ManagerPreferencesStore.Get(ProviderIds.WinGet).UsePinget,
                 isAppOnScreen: () => Volatile.Read(ref appOnScreen), decorateBackup: BundlesService.AttachSavedOptions);
+            // Idioma de exibição (AppSettings.DisplayLanguage) antes de montar as telas. Lido fora da thread de UI para não bloquear.
+            var displayLanguage = Task.Run(async () => (await services.Settings.LoadAsync()).Value?.DisplayLanguage).GetAwaiter().GetResult();
+            Localizer.Initialize(string.IsNullOrWhiteSpace(displayLanguage) ? Localizer.DefaultLocale : displayLanguage);
             var orchestrator = services.Packages;
             _orchestrator = orchestrator;
             AppLog.Info($"WinProvision {typeof(App).Assembly.GetName().Version} iniciado");

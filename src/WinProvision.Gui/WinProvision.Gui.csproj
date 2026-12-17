@@ -44,6 +44,7 @@
         <ProjectReference Include="..\Extensions\Extensions.AgentSkills\Extensions.AgentSkills.csproj" />
         <ProjectReference Include="..\Platform\Platform.Icons\Platform.Icons.csproj" />
         <ProjectReference Include="..\Platform\Platform.InstallOptions\Platform.InstallOptions.csproj" />
+        <ProjectReference Include="..\Platform\Platform.Localization\Platform.Localization.csproj" />
         <!-- Tipos de resultado do backup em nuvem (BLOCO-36). A composição, não a GUI, cria o serviço. -->
         <ProjectReference Include="..\Platform\Platform.CloudBackup\Platform.CloudBackup.csproj" />
     </ItemGroup>
@@ -78,6 +79,14 @@
         </ItemGroup>
         <Copy SourceFiles="@(_WinProvisionCliFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
     </Target>
+
+    <!-- Idiomas (Platform.Localization): Languages/<locale>/**.json, copiados ao lado do executável. -->
+    <ItemGroup>
+        <Content Include="..\Platform\Platform.Localization\Languages\**\*.json">
+            <Link>Languages\%(RecursiveDir)%(Filename)%(Extension)</Link>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </Content>
+    </ItemGroup>
 
     <ItemGroup>
         <AvaloniaResource Include="Assets\Symbols\*.svg" />

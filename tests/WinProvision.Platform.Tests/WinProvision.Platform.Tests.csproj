@@ -20,6 +20,7 @@
     <ProjectReference Include="..\..\src\Platform\Platform.CloudBackup\Platform.CloudBackup.csproj" />
     <ProjectReference Include="..\..\src\Platform\Platform.LanDistribution\Platform.LanDistribution.csproj" />
     <ProjectReference Include="..\..\src\Platform\Platform.Icons\Platform.Icons.csproj" />
+    <ProjectReference Include="..\..\src\Platform\Platform.Localization\Platform.Localization.csproj" />
     <ProjectReference Include="..\..\src\Extensions\Extensions.Drivers\Extensions.Drivers.csproj" />
     <ProjectReference Include="..\..\src\Extensions\Extensions.GitRepositories\Extensions.GitRepositories.csproj" />
     <ProjectReference Include="..\..\src\Extensions\Extensions.WindowsUpdate\Extensions.WindowsUpdate.csproj" />
