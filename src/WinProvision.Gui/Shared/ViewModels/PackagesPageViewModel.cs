@@ -714,7 +714,8 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
                 sourceNode.PropertyChanged += OnSourceNodeChanged;
                 providerNode.Children.Add(sourceNode);
             }
-            providerNode.IsSelected = providerNode.Children.All(c => c.IsSelected);
+            // Como no UniGetUI: o gerenciador fica marcado se ao menos uma fonte estiver marcada (ex.: WinGet com msstore desmarcada).
+            providerNode.IsSelected = providerNode.Children.Any(c => c.IsSelected);
             providerNode.PropertyChanged += OnSourceNodeChanged;
             SourceNodes.Add(providerNode);
         }

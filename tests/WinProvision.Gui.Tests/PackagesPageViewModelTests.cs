@@ -126,6 +126,7 @@ public sealed class PackagesPageViewModelTests
         vm.ReplaceRows(rows);
         var msstore = vm.SourceNodes.Single(n => n.SelectionKey == "provider:winget").Children.Single(c => c.Source == "msstore");
         Assert.False(msstore.IsSelected);
+        Assert.True(vm.SourceNodes.Single(n => n.SelectionKey == "provider:winget").IsSelected); // o WinGet fica marcado mesmo com msstore desmarcada
         Assert.Equal(2, vm.FilteredPackages.Count);
 
         msstore.IsSelected = true;
