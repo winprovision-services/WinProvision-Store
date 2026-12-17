@@ -919,7 +919,7 @@
                     </StackPanel>
                     <Button.Flyout>
                         <MenuFlyout Placement="TopEdgeAlignedRight">
-                            <MenuItem x:Name="OrderByRelevance_Menu" Header="Relevância" Command="{Binding SortByRelevanceCommand}"/>
+                            <MenuItem x:Name="OrderByRelevance_Menu" Header="{t:Translate Relevance}" Command="{Binding SortByRelevanceCommand}"/>
                             <MenuItem x:Name="OrderByName_Menu"       Header="{t:Translate Name}"        Command="{Binding SortByNameCommand}"/>
                             <MenuItem x:Name="OrderById_Menu"         Header="{t:Translate Id}"          Command="{Binding SortByIdCommand}"/>
                             <MenuItem x:Name="OrderByVersion_Menu"    Header="{t:Translate Version}"     Command="{Binding SortByVersionCommand}"/>

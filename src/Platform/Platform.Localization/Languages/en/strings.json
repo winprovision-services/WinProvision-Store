@@ -3305,5 +3305,6 @@
   "Version (optional)": "Version (optional)",
   "Profile (JSON)": "Profile (JSON)",
   "Validate": "Validate",
-  "Files; separated by semicolons": "Files; separated by semicolons"
+  "Files; separated by semicolons": "Files; separated by semicolons",
+  "Relevance": "Relevance"
 }
