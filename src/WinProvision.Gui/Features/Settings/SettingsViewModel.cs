@@ -15,6 +15,7 @@ using WinProvision.Core.Diagnostics;
 using WinProvision.Core.Elevation;
 using WinProvision.Gui.Shared.Models;
 using WinProvision.Platform.CloudBackup;
+using WinProvision.Platform.Localization;
 
 namespace WinProvision.Gui.Features.Settings;
 
@@ -72,6 +73,21 @@ public sealed partial class SettingsViewModel : ObservableObject
         new("docked", "Fixo e aberto"),
         new("overlay", "Sobreposto, deslizante"),
     ];
+
+    private static readonly Dictionary<string, string> LanguageNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["en"] = "English",
+        ["pt-BR"] = "Português (Brasil)",
+    };
+
+    /// <summary>Uma opção por pasta de idioma; o rótulo vem de <see cref="LanguageNames"/> ou do próprio código.</summary>
+    private static SettingsChoice[] LanguageChoices()
+    {
+        var choices = LanguageEngine.AvailableLocales(Localizer.DefaultLanguagesRoot)
+            .Select(locale => new SettingsChoice(locale, LanguageNames.GetValueOrDefault(locale, locale)))
+            .ToArray();
+        return choices.Length > 0 ? choices : [new SettingsChoice(LanguageEngine.FallbackLocale, "English")];
+    }
 
     private const string CustomChoice = "custom";
 
@@ -158,7 +174,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(ProhibitElevation), nameof(CacheAdminOnce), nameof(CacheAdminPerBatch),
         nameof(AllowCustomArguments), nameof(AllowPrePostCommands), nameof(AllowCustomManagerPaths), nameof(AllowImportingArguments), nameof(AllowImportingCommands), nameof(ForceKillProcesses), nameof(ExpandEnvVarsWithPercentSyntax),
         nameof(WindowsUpdateEnabled), nameof(DriversEnabled), nameof(AgentSkillsEnabled), nameof(GitRepositoriesEnabled), nameof(ProvisioningEnabled), nameof(LanExtensionEnabled), nameof(OfficeExtensionEnabled),
-        nameof(SelectedTheme), nameof(UseSystemFont), nameof(SelectedNavMode),
+        nameof(SelectedTheme), nameof(UseSystemFont), nameof(SelectedNavMode), nameof(SelectedLanguage),
         nameof(ShowIcons), nameof(ShowIllustrations), nameof(SelectUpdatesByDefault), nameof(SelectedStartup), nameof(AutoSoftwareRendering),
         nameof(KeepRunningInBackground), nameof(ShowTrayIcon), nameof(ShowVersionInTitleBar), nameof(DisableListingTimeout), nameof(OptimizeBackgroundCpu), nameof(InstallInstalledInBundles), nameof(IconDatabaseUrlText), nameof(CheckIntegrityAtStartup), nameof(WaitForInternet),
         nameof(ProxyEnabled), nameof(ProxyUrlText), nameof(ProxyAuthEnabled), nameof(ProxyUsernameText),
@@ -221,6 +237,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _selectedTheme = ThemeOptions[2];
         _selectedNavMode = NavModeOptions[0];
         _selectedStartup = StartupOptions[0];
+        _selectedLanguage = LanguageOptions[0];
 
         MaintenanceTasks =
         [
@@ -254,6 +271,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     public IReadOnlyList<SettingsChoice> ThemeOptions { get; } = ThemeChoices;
 
     public IReadOnlyList<SettingsChoice> NavModeOptions { get; } = NavModeChoices;
+
+    /// <summary>Idiomas encontrados em Languages/ (uma pasta por locale). Vale após reiniciar.</summary>
+    public IReadOnlyList<SettingsChoice> LanguageOptions { get; } = LanguageChoices();
+
+    [ObservableProperty]
+    private SettingsChoice _selectedLanguage;
 
     [ObservableProperty]
     private SettingsChoice _selectedTheme;
@@ -915,6 +938,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         UseSystemFont = settings.Interface.UseSystemFont;
         SelectedNavMode = NavModeOptions.FirstOrDefault(option => option.Value == settings.Interface.NavMenuMode) ?? NavModeOptions[0];
         SelectedStartup = StartupOptions.FirstOrDefault(option => option.Value == settings.Interface.StartupPage) ?? StartupOptions[0];
+        SelectedLanguage = LanguageOptions.FirstOrDefault(option => string.Equals(option.Value, settings.DisplayLanguage, StringComparison.OrdinalIgnoreCase)) ?? LanguageOptions[0];
         AutoSoftwareRendering = settings.Interface.AutoSoftwareRendering;
         KeepRunningInBackground = settings.Interface.KeepRunningInBackground;
         ShowTrayIcon = settings.Interface.ShowTrayIcon;
@@ -1060,6 +1084,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             var baseline = current.Value;
             var updated = baseline with
             {
+                DisplayLanguage = SelectedLanguage.Value,
                 Packages = baseline.Packages with
                 {
                     DefaultSource = SelectedSource.Value,

@@ -7,7 +7,8 @@
              x:DataType="vm:SettingsViewModel"
                   Title="Preferências gerais">
   <s:SettingsSection Title="Idioma">
-    <s:ComboCard Text="Idioma de exibição do WinProvision Store:" UnavailableValue="Português (Brasil)"/>
+    <s:ComboCard Text="Idioma de exibição do WinProvision Store:" Description="Vale após reiniciar o WinProvision Store."
+                 ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding SelectedLanguage}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Atualizador do WinProvision Store">
     <s:ToggleCard Text="Atualizar o WinProvision Store automaticamente" Description="{Binding SelfUpdateTask.StatusText}"
