@@ -133,7 +133,9 @@ public sealed class StoreClient
                     arguments,
                     Timeout: timeout ?? DefaultCommandTimeout,
                     OnStandardOutput: onOutput,
-                    OnStandardError: onOutput),
+                    OnStandardError: onOutput,
+                    // "store updates" termina perguntando "[y/n]"; sem stdin fechado, no app sem console ele espera até o timeout (UniGetUI faz o mesmo).
+                    CloseStandardInput: true),
                 cancellationToken).ConfigureAwait(false);
         }
         catch (InvalidOperationException ex)

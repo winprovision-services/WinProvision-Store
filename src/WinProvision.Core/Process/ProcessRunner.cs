@@ -24,6 +24,7 @@ public sealed class ProcessRunner : IProcessRunner
             CreateNoWindow = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            RedirectStandardInput = options.CloseStandardInput,
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8
         };
@@ -61,6 +62,9 @@ public sealed class ProcessRunner : IProcessRunner
 
         if (!process.Start())
             throw new InvalidOperationException($"Failed to start process '{options.FileName}'.");
+
+        if (options.CloseStandardInput)
+            process.StandardInput.Close();
 
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
