@@ -23,6 +23,9 @@ public sealed class IdleResourceGovernor(
     private bool _efficiency;
     private bool _wasBusy;
 
+    /// <summary>Devolve falso para nunca ligar o EcoQoS (opção experimental, BLOCO-130). Nulo = permitido. A liberação de memória não muda.</summary>
+    public Func<bool>? EfficiencyAllowed { get; set; }
+
     private bool IsBusy => _busySources.Any(isBusy => isBusy());
 
     /// <summary>Acompanha um estado de trabalho; reavalia a cada mudança de propriedade do objeto.</summary>
@@ -63,7 +66,7 @@ public sealed class IdleResourceGovernor(
 
     private void ApplyEfficiency(bool busy)
     {
-        var wanted = !_onScreen && !busy;
+        var wanted = !_onScreen && !busy && EfficiencyAllowed?.Invoke() != false;
         if (wanted != _efficiency && setEfficiencyMode(wanted))
             _efficiency = wanted;
     }

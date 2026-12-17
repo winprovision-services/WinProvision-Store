@@ -158,7 +158,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(WindowsUpdateEnabled), nameof(DriversEnabled), nameof(AgentSkillsEnabled), nameof(GitRepositoriesEnabled), nameof(ProvisioningEnabled), nameof(LanExtensionEnabled), nameof(OfficeExtensionEnabled),
         nameof(SelectedTheme), nameof(UseSystemFont), nameof(SelectedNavMode),
         nameof(ShowIcons), nameof(ShowIllustrations), nameof(SelectUpdatesByDefault), nameof(SelectedStartup), nameof(AutoSoftwareRendering),
-        nameof(KeepRunningInBackground), nameof(ShowTrayIcon), nameof(ShowVersionInTitleBar), nameof(DisableListingTimeout),
+        nameof(KeepRunningInBackground), nameof(ShowTrayIcon), nameof(ShowVersionInTitleBar), nameof(DisableListingTimeout), nameof(OptimizeBackgroundCpu),
     ];
 
     /// <param name="settings">Preferências gerais (validadas na gravação).</param>
@@ -302,6 +302,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private bool _disableListingTimeout;
 
     [ObservableProperty]
+    private bool _optimizeBackgroundCpu = true;
+
+    [ObservableProperty]
     private bool _selectUpdatesByDefault = true;
 
     [ObservableProperty]
@@ -358,6 +361,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         SelectUpdatesByDefault = SelectUpdatesByDefault,
         ShowVersionInTitleBar = ShowVersionInTitleBar,
         DisableListingTimeout = DisableListingTimeout,
+        OptimizeBackgroundCpu = OptimizeBackgroundCpu,
     };
 
     // ── Opções das listas suspensas ───────────────────────────────────────
@@ -456,7 +460,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (_autoSave && e.PropertyName is nameof(SelectedTheme) or nameof(UseSystemFont) or nameof(SelectedNavMode)
             or nameof(KeepRunningInBackground) or nameof(ShowTrayIcon)
             or nameof(ShowIcons) or nameof(ShowIllustrations) or nameof(SelectUpdatesByDefault) or nameof(ShowVersionInTitleBar)
-            or nameof(DisableListingTimeout))
+            or nameof(DisableListingTimeout) or nameof(OptimizeBackgroundCpu))
             InterfaceChanged?.Invoke(CurrentInterface);
         if (_autoSave && e.PropertyName is { } name && PersistedProperties.Contains(name))
             PendingSave = SaveCoreAsync(CancellationToken.None);
@@ -834,6 +838,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         SelectUpdatesByDefault = settings.Interface.SelectUpdatesByDefault;
         ShowVersionInTitleBar = settings.Interface.ShowVersionInTitleBar;
         DisableListingTimeout = settings.Interface.DisableListingTimeout;
+        OptimizeBackgroundCpu = settings.Interface.OptimizeBackgroundCpu;
         _autoSave = autoSave;
         InterfaceChanged?.Invoke(CurrentInterface);
     }
@@ -1000,6 +1005,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                     SelectUpdatesByDefault = SelectUpdatesByDefault,
                     ShowVersionInTitleBar = ShowVersionInTitleBar,
                     DisableListingTimeout = DisableListingTimeout,
+                    OptimizeBackgroundCpu = OptimizeBackgroundCpu,
                 },
                 KeepSuccessfulOperations = !ClearSuccessfulOperations,
                 AskDeleteDesktopShortcuts = AskDesktopShortcuts,

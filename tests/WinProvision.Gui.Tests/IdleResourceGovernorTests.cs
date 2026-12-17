@@ -47,6 +47,34 @@ public sealed class IdleResourceGovernorTests
     }
 
     [Fact]
+    public void EcoQosSoLigaQuandoMinimizadoEPermitido()
+    {
+        var allowed = false;
+        var governor = Create();
+        governor.EfficiencyAllowed = () => allowed;
+
+        governor.SetOnScreen(false);
+        Assert.Empty(_efficiency);
+
+        allowed = true;
+        governor.Refresh();
+        Assert.Equal([true], _efficiency);
+
+        allowed = false;
+        governor.Refresh();
+        Assert.Equal([true, false], _efficiency);
+    }
+
+    [Fact]
+    public void OpcaoDeCpuVemLigadaEPassaPeloCatalogo()
+    {
+        Assert.True(new WinProvision.Contracts.Settings.AppSettings().Interface.OptimizeBackgroundCpu);
+        Assert.True(WinProvision.Platform.Settings.SettingCatalog.TryFind("interface.optimizeBackgroundCpu", out var definition));
+        var off = WinProvision.Platform.Settings.SettingCatalog.Apply(new WinProvision.Contracts.Settings.AppSettings(), definition, "false").Value!;
+        Assert.False(off.Interface.OptimizeBackgroundCpu);
+    }
+
+    [Fact]
     public async Task NovaAtividadeCancelaALiberacaoPendente()
     {
         var governor = Create(Task.Delay);

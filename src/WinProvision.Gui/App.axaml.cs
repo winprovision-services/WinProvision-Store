@@ -360,7 +360,12 @@ public partial class App : Application
 
             // BLOCO-53: consumo só durante o processamento (memória liberada ao terminar, EcoQoS se minimizado).
             var governor = new IdleResourceGovernor(
-                ProcessIdleResources.TrimMemory, ProcessIdleResources.SetEfficiencyMode);
+                ProcessIdleResources.TrimMemory, ProcessIdleResources.SetEfficiencyMode)
+            {
+                EfficiencyAllowed = () => InterfacePreferences.Current.OptimizeBackgroundCpu,
+            };
+            // BLOCO-130: ligar ou desligar a opção vale na hora, sem esperar a janela mudar de estado.
+            settingsModel.InterfaceChanged += _ => governor.Refresh();
             foreach (var page in new[] { discover.ViewModel, updates.ViewModel, installed.ViewModel, bundles.ViewModel })
                 governor.Watch(page, () => page.IsLoading);
             governor.Watch(windowsUpdateModel, () => windowsUpdateModel.IsBusy);

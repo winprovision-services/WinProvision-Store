@@ -128,6 +128,9 @@ public sealed record InterfaceSettings
 
     /// <summary>Tira o limite de 1 minuto por provedor nas listagens de pacotes (BLOCO-129, experimental).</summary>
     public bool DisableListingTimeout { get; set; }
+
+    /// <summary>Liga o modo de eficiência (EcoQoS) com a janela minimizada e nada em andamento (BLOCO-130, experimental).</summary>
+    public bool OptimizeBackgroundCpu { get; set; } = true;
 }
 
 /// <summary>Extensões opcionais. Todas desligadas por padrão, como no UniGetUI; ligada, aparece no menu "Mais".</summary>
