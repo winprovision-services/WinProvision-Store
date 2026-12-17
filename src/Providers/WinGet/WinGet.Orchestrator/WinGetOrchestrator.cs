@@ -2,6 +2,7 @@ using WinProvision.Contracts.Execution;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
 using WinProvision.Contracts.Providers;
+using WinProvision.Core.Download;
 using WinProvision.Core.Elevation;
 using WinProvision.Engine.Base;
 using WinProvision.Providers.WinGet.Bootstrap;
@@ -70,6 +71,9 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
     /// <summary>Caminho personalizado do <c>winget.exe</c> (Direitos de administrador); nulo usa a resolução padrão.</summary>
     public Func<CancellationToken, Task<string?>>? CustomExecutable { get; set; }
 
+    /// <summary>Esquema de nome dos instaladores baixados (Operações de pacotes); nulo mantém o nome do WinGet.</summary>
+    public IInstallerDownloadPolicy? DownloadPolicy { get; set; }
+
     public async Task<ManagerExecutableInfo> GetManagerInfoAsync(CancellationToken cancellationToken = default)
     {
         var executable = await ResolveExecutableAsync(cancellationToken).ConfigureAwait(false);
@@ -132,9 +136,53 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
             return OperationResult.Fail(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor WinGet.");
 
         var executable = await ResolveExecutableAsync(cancellationToken).ConfigureAwait(false);
-        return executable.Value is null
-            ? FailFrom(executable)
-            : await _installer.DownloadAsync(identity, directory, executable.Value, progress, skipHashCheck, cancellationToken).ConfigureAwait(false);
+        if (executable.Value is null)
+            return FailFrom(executable);
+
+        var scheme = DownloadPolicy is null
+            ? InstallerNameScheme.PublisherName
+            : await DownloadPolicy.GetSchemeAsync(cancellationToken).ConfigureAwait(false);
+        var before = scheme is InstallerNameScheme.PublisherName ? null : ListFiles(directory);
+
+        var result = await _installer.DownloadAsync(identity, directory, executable.Value, progress, skipHashCheck, cancellationToken).ConfigureAwait(false);
+        if (before is null || !result.IsSuccess)
+            return result;
+
+        await RenameDownloadedAsync(identity, directory, before, scheme, cancellationToken).ConfigureAwait(false);
+        return result;
+    }
+
+    private static HashSet<string> ListFiles(string directory) =>
+        Directory.Exists(directory)
+            ? new HashSet<string>(Directory.EnumerateFiles(directory), StringComparer.OrdinalIgnoreCase)
+            : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Renomeia o instalador recém-baixado pelo esquema escolhido. Só age quando há exatamente um arquivo novo (fora
+    /// manifestos YAML) e nunca sobrescreve outro: em qualquer dúvida o nome do WinGet fica como está.
+    /// </summary>
+    private async Task RenameDownloadedAsync(PackageIdentity identity, string directory, HashSet<string> before,
+        InstallerNameScheme scheme, CancellationToken cancellationToken)
+    {
+        var added = ListFiles(directory).Where(f => !before.Contains(f)
+            && !f.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase) && !f.EndsWith(".yml", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (added.Count != 1)
+            return;
+
+        var details = await GetDetailsAsync(identity, cancellationToken).ConfigureAwait(false);
+        var target = Path.Combine(directory, InstallerFileNaming.Build(
+            Path.GetFileName(added[0]), details.Value?.Name, identity.PackageId, details.Value?.Version, details.Value?.InstallerType, scheme));
+        if (File.Exists(target) || string.Equals(target, added[0], StringComparison.OrdinalIgnoreCase))
+            return;
+
+        try
+        {
+            File.Move(added[0], target);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // O instalador já foi baixado: falhar ao renomear mantém o nome original, sem perder o arquivo.
+        }
     }
 
     public Task<OperationResult<IReadOnlyList<string>>> ListVersionsAsync(PackageIdentity identity, CancellationToken cancellationToken = default)

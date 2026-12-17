@@ -142,7 +142,7 @@ public static class GuiComposition
             new WinGetCatalog(winGetClient),
             new WinGetInventory(winGetClient, new ArpRegistryReader()),
             new WinGetInstaller(winGetClient, elevation: elevation),
-            environment) { PreferPinget = preferPinget, CustomExecutable = ct => managerPaths.GetCustomPathAsync("winget", ct) });
+            environment) { PreferPinget = preferPinget, CustomExecutable = ct => managerPaths.GetCustomPathAsync("winget", ct), DownloadPolicy = new SettingsInstallerDownloadPolicy(settings) });
 
         // Microsoft Store
         var storeFiles = new SystemStoreFileProbe();

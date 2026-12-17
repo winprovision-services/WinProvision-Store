@@ -146,7 +146,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(SelectedSource), nameof(SelectedScope), nameof(IgnoredPackagesText), nameof(NotificationsEnabled),
         nameof(NotifyUpdates), nameof(NotifyErrors), nameof(NotifySuccess), nameof(NotifyProgress),
         nameof(LogMaxMegabytesText), nameof(LogBackupCountText), nameof(RedactUsername), nameof(LanEnabled),
-        nameof(ClearSuccessfulOperations), nameof(SelectedParallel), nameof(AskDesktopShortcuts), nameof(AskStartMenuShortcuts), nameof(AutoUpdateEnabled), nameof(AutoUpdateOnlyMarked), nameof(AutoUpdateIntervalText),
+        nameof(ClearSuccessfulOperations), nameof(SelectedParallel), nameof(AskDesktopShortcuts), nameof(AskStartMenuShortcuts), nameof(InstallerDownloadDirectory), nameof(SelectedInstallerName), nameof(AutoUpdateEnabled), nameof(AutoUpdateOnlyMarked), nameof(AutoUpdateIntervalText),
         nameof(ReleaseApiUrlText), nameof(SelfUpdateEnabled), nameof(InstallWhenIdle), nameof(ShowReleaseNotes), nameof(IncludePrerelease),
         nameof(SkipOnMetered), nameof(SkipOnBattery), nameof(SkipOnBatterySaver),
         nameof(QuitAfterUpdates), nameof(QuitWhenNothingToInstall), nameof(QuitEvenWhenWindowOpen),
@@ -363,6 +363,28 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _askStartMenuShortcuts;
+
+    private static readonly SettingsChoice[] InstallerNameChoices =
+    [
+        new("publisher", "Padrão (nome do gerenciador)"),
+        new("name_version", "Nome e versão"),
+        new("id_version", "Identificador e versão"),
+        new("publisher_version", "Nome do gerenciador e versão"),
+    ];
+
+    public IReadOnlyList<SettingsChoice> InstallerNameOptions { get; } = InstallerNameChoices;
+
+    [ObservableProperty]
+    private SettingsChoice _selectedInstallerName = InstallerNameChoices[0];
+
+    /// <summary>Pasta padrão dos instaladores baixados; vazio = perguntar a cada download.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCustomDownloadDirectorySet), nameof(DownloadDirectoryLabel))]
+    private string _installerDownloadDirectory = string.Empty;
+
+    public bool IsCustomDownloadDirectorySet => !string.IsNullOrWhiteSpace(InstallerDownloadDirectory);
+
+    public string DownloadDirectoryLabel => IsCustomDownloadDirectorySet ? InstallerDownloadDirectory : "Nenhuma pasta padrão: o local é perguntado a cada download";
 
     public IReadOnlyList<SettingsChoice> ScopeOptions { get; }
 
@@ -702,6 +724,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         ClearSuccessfulOperations = !settings.KeepSuccessfulOperations;
         AskDesktopShortcuts = settings.AskDeleteDesktopShortcuts;
         AskStartMenuShortcuts = settings.AskDeleteStartMenuShortcuts;
+        InstallerDownloadDirectory = settings.InstallerDownloadDirectory ?? string.Empty;
+        SelectedInstallerName = InstallerNameChoices.FirstOrDefault(c => c.Value == settings.InstallerFileNameScheme) ?? InstallerNameChoices[0];
         SelectedParallel = ParallelOptions.FirstOrDefault(option => option == settings.ParallelOperations.ToString(System.Globalization.CultureInfo.InvariantCulture)) ?? "1";
 
         ProhibitElevation = settings.Elevation.Prohibited;
@@ -917,6 +941,8 @@ public sealed partial class SettingsViewModel : ObservableObject
                 KeepSuccessfulOperations = !ClearSuccessfulOperations,
                 AskDeleteDesktopShortcuts = AskDesktopShortcuts,
                 AskDeleteStartMenuShortcuts = AskStartMenuShortcuts,
+                InstallerDownloadDirectory = InstallerDownloadDirectory.Trim(),
+                InstallerFileNameScheme = SelectedInstallerName.Value,
                 ParallelOperations = int.Parse(SelectedParallel, System.Globalization.CultureInfo.InvariantCulture),
                 Elevation = baseline.Elevation with
                 {

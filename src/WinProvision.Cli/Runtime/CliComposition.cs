@@ -116,7 +116,7 @@ public static class CliComposition
             new WinGetCatalog(winGetClient),
             new WinGetInventory(winGetClient, new ArpRegistryReader()),
             new WinGetInstaller(winGetClient, elevation: elevation),
-            environment) { CustomExecutable = ct => managerPaths.GetCustomPathAsync("winget", ct) });
+            environment) { CustomExecutable = ct => managerPaths.GetCustomPathAsync("winget", ct), DownloadPolicy = new SettingsInstallerDownloadPolicy(settings) });
 
         // Microsoft Store
         var storeFiles = new SystemStoreFileProbe();

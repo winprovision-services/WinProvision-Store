@@ -18,8 +18,9 @@
     <s:ToggleCard Text="Tentar encerrar os processos que se recusam a fechar" Unavailable="True"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Download de instaladores">
-    <s:ButtonCard Text="Local padrão para os instaladores baixados" ButtonText="Selecionar" Unavailable="True"/>
-    <s:ComboCard Text="Nome dos arquivos de instalação baixados" UnavailableValue="Padrão"/>
+    <s:ButtonCard x:Name="DownloadDirectoryCard" Text="Local padrão para os instaladores baixados" ButtonText="Selecionar" Description="{Binding DownloadDirectoryLabel}"/>
+    <s:ButtonCard x:Name="ResetDownloadDirectoryCard" Text="Voltar a perguntar o local a cada download" ButtonText="Redefinir" IsEnabled="{Binding IsCustomDownloadDirectorySet}"/>
+    <s:ComboCard Text="Nome dos arquivos de instalação baixados" ItemsSource="{Binding InstallerNameOptions}" SelectedItem="{Binding SelectedInstallerName}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Variáveis de ambiente nas opções de instalação">
     <s:ToggleCard Text="Usar a sintaxe %VARIÁVEL% nos argumentos e locais personalizados" Unavailable="True"/>

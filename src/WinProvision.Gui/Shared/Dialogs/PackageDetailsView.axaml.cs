@@ -397,8 +397,7 @@ public partial class PackageDetailsView : UserControl
         if (top is null || _actions.DownloadInstaller is null)
             return;
 
-        var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Escolha onde salvar o instalador" });
-        if (folders.Count == 0 || folders[0].TryGetLocalPath() is not { } directory)
+        if (await PackageFileActions.ChooseDirectoryAsync(top.StorageProvider, "Escolha onde salvar o instalador") is not { } directory)
             return;
 
         _vm.IsLoading = true;

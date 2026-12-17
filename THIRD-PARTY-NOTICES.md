@@ -22,6 +22,8 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
   - **Ativação de extensões (BLOCO-65)**: `Features/Settings/Pages/ExtensionsPage.axaml` e a barra lateral seguem `ExtensionsHomepage`/`AppExtensions` do UniGetUI.
   - **Página "Mais" (BLOCO-67)**: `Features/More/MoreView.axaml(.cs)` ← `Views/Pages/MorePage`; `Shell/Navigation/NavigationDrag.cs` ← `Infrastructure/DragGhost.cs`, `EdgeAutoScroller.cs` e `NavigationDropTargets.cs`; o arraste da `SidebarView` e as regras de `NavigationPageOrder` foram adaptados em `Shell/`.
 
+  - **Download de instaladores (BLOCO-116)**: `src/WinProvision.Core/Download/InstallerFileNaming.cs` ← `UniGetUI.Core.Tools/InstallerFileNaming.cs` e `src/WinProvision.Core/Download/InstallerDownloadPolicy.cs` ← `UniGetUI.Core.Tools/InstallerDownloadLocation.cs`, com cabeçalho de atribuição.
+
   - **Arquivos portados (BLOCO-01)**, com cabeçalho de atribuição no topo de cada arquivo:
     - `src/WinProvision.Core/WindowsApi/WindowsInstallerLock.cs` ← `UniGetUI.PackageEngine.Managers.WinGet/Helpers/WindowsInstallerLock.cs`.
     - `src/WinProvision.Core/Storage/ArpRegistryReader.cs` ← `UniGetUI.PackageEngine.PackageManagerClasses/Manager/Helpers/ArpRegistryHelper.cs`.

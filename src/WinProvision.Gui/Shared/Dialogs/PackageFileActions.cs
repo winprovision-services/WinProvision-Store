@@ -10,6 +10,19 @@ namespace WinProvision.Gui.Shared.Dialogs;
 
 public static class PackageFileActions
 {
+    /// <summary>Pasta padrão de "Baixar instalador" (Operações de pacotes); ligada na inicialização. Nula = sempre perguntar.</summary>
+    public static Func<Task<string?>>? ConfiguredDirectory { get; set; }
+
+    /// <summary>Usa a pasta configurada, se houver; do contrário abre o seletor de pasta.</summary>
+    public static async Task<string?> ChooseDirectoryAsync(IStorageProvider storage, string title)
+    {
+        if (ConfiguredDirectory is { } configured && await configured() is { } directory)
+            return directory;
+
+        var folders = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = title });
+        return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
+    }
+
     public static async Task DownloadInstallersAsync(
         Control anchor,
         IReadOnlyList<PackageRow> packages,
@@ -19,8 +32,7 @@ public static class PackageFileActions
         if (packages.Count == 0 || storage is null)
             return;
 
-        var folders = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Baixar instalador" });
-        var directory = folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
+        var directory = await ChooseDirectoryAsync(storage, "Baixar instalador");
         if (directory is null)
             return;
 

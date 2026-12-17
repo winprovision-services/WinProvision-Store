@@ -50,6 +50,12 @@ public sealed record AppSettings
     public bool AskDeleteDesktopShortcuts { get; set; }
 
     public bool AskDeleteStartMenuShortcuts { get; set; }
+
+    /// <summary>Pasta padrão de "Baixar instalador"; vazio mantém a escolha a cada download.</summary>
+    public string InstallerDownloadDirectory { get; set; } = string.Empty;
+
+    /// <summary>Esquema de nome do instalador baixado: <c>publisher</c>, <c>name_version</c>, <c>id_version</c> ou <c>publisher_version</c>.</summary>
+    public string InstallerFileNameScheme { get; set; } = "publisher";
 }
 
 /// <summary>
