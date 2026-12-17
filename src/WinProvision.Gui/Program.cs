@@ -7,9 +7,27 @@ namespace WinProvision.Gui;
 
 internal static class Program
 {
+    /// <summary>Instância única, ativa só no modo segundo plano; vive até o processo terminar.</summary>
+    internal static SingleInstance? Instance { get; private set; }
+
     [STAThread]
-    public static void Main(string[] args)
-        => BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    public static int Main(string[] args)
+    {
+        // BLOCO-113: com o modo ligado, uma segunda abertura só traz a janela da instância que está na bandeja.
+        if (BackgroundMode.ReadBool(RenderingPolicy.DefaultSettingsPath(), "interface", "keepRunningInBackground", false))
+        {
+            var instance = new SingleInstance();
+            if (!instance.TryAcquire())
+            {
+                instance.Dispose();
+                return 0;
+            }
+
+            Instance = instance;
+        }
+
+        return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    }
 
     // Configuração do Avalonia, também usada pelo designer visual.
     public static AppBuilder BuildAvaloniaApp()

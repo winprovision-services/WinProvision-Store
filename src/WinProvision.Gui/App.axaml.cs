@@ -45,6 +45,7 @@ namespace WinProvision.Gui;
 public partial class App : Application
 {
     private MultiProviderOrchestrator? _orchestrator;
+    private BackgroundHost? _background;
 
     public override void Initialize()
     {
@@ -219,6 +220,7 @@ public partial class App : Application
             settingsModel.InterfaceChanged += interfaceSettings =>
             {
                 InterfacePreferences.Current = interfaceSettings;
+                _background?.Configure(interfaceSettings.KeepRunningInBackground, interfaceSettings.ShowTrayIcon);
                 InterfaceAppearance.Apply(this, interfaceSettings);
                 viewModel.NavMenuMode = interfaceSettings.NavMenuMode;
             };
@@ -418,18 +420,27 @@ public partial class App : Application
                         notes.Length > 1500 ? notes[..1500] + "…" : notes);
                 }
             };
+
+            // BLOCO-113: bandeja e "manter em execução ao fechar". Registrado antes da confirmação da coleção:
+            // esconder a janela não perde nada, então não pergunta.
+            var background = _background = new BackgroundHost(window, viewModel.Navigate);
             automaticQuit = new AutomaticQuit(
                 services.Settings,
                 () => viewModel.Operations.Any(item => !item.Run.IsFinished) || updatesService.IsBusy,
                 () => Volatile.Read(ref appOnScreen),
                 () => bundlesService.HasChangesToLose,
-                () => window.Close());
+                () => background.Quit());
+            updates.UpdatesCountChanged += background.SetUpdatesCount;
+            Program.Instance?.ListenForShow(() => Dispatcher.UIThread.Post(background.ShowFromTray));
+            settingsModel.StartupSettingsRequested += () =>
+                Process.Start(new ProcessStartInfo("ms-settings:startupapps") { UseShellExecute = true })?.Dispose();
+            desktop.ShutdownRequested += (_, _) => background.Dispose();
 
             // Coleção com alterações não salvas: pergunta antes de fechar, como no UniGetUI.
             var closeConfirmed = false;
             window.Closing += async (_, e) =>
             {
-                if (closeConfirmed || !bundlesService.HasChangesToLose)
+                if (e.Cancel || closeConfirmed || !bundlesService.HasChangesToLose)
                     return;
 
                 e.Cancel = true;
@@ -457,6 +468,7 @@ public partial class App : Application
                 if (stored.Value is { } preferences)
                 {
                     InterfacePreferences.Current = preferences.Interface;
+                    _background?.Configure(preferences.Interface.KeepRunningInBackground, preferences.Interface.ShowTrayIcon);
                     InterfaceAppearance.Apply(this, preferences.Interface);
                     viewModel.NavMenuMode = preferences.Interface.NavMenuMode;
                     viewModel.RestoreNavigation(preferences.Navigation, preferences.Extensions.Pinned);

@@ -65,6 +65,12 @@ public sealed record InterfaceSettings
     /// <summary>Página aberta ao iniciar (BLOCO-111): <c>default</c>, <c>discover</c>, <c>updates</c>, <c>installed</c>, <c>bundles</c> ou <c>settings</c>.</summary>
     public string StartupPage { get; set; } = "default";
 
+    /// <summary>Mantém o aplicativo em execução, na bandeja, quando a janela é fechada (BLOCO-113).</summary>
+    public bool KeepRunningInBackground { get; set; }
+
+    /// <summary>Mostra o ícone na bandeja; só tem efeito com <see cref="KeepRunningInBackground"/>.</summary>
+    public bool ShowTrayIcon { get; set; } = true;
+
     /// <summary>Usa renderização por software quando o Windows não tem GPU de hardware (BLOCO-112). Vale no próximo início.</summary>
     public bool AutoSoftwareRendering { get; set; } = true;
 

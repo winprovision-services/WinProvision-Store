@@ -19,9 +19,9 @@
     <s:ToggleCard Text="Alternar para renderização por software quando o Windows não tiver GPU" Description="Vale na próxima vez que o WinProvision Store for aberto." IsChecked="{Binding AutoSoftwareRendering}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="WinProvision Store em segundo plano e bandeja do sistema">
-    <s:ToggleCard Text="Manter o WinProvision Store em execução quando a janela for fechada" Unavailable="True"/>
-    <s:ToggleCard Text="Mostrar o ícone do WinProvision Store na bandeja do sistema" Unavailable="True"/>
-    <s:ButtonCard Text="Gerenciar a inicialização automática do WinProvision Store" ButtonText="Abrir" Unavailable="True"/>
+    <s:ToggleCard x:Name="KeepRunningCard" Text="Manter o WinProvision Store em execução quando a janela for fechada" IsChecked="{Binding KeepRunningInBackground}"/>
+    <s:ToggleCard x:Name="TrayIconCard" Text="Mostrar o ícone do WinProvision Store na bandeja do sistema" IsChecked="{Binding ShowTrayIcon}" IsEnabled="{Binding TrayIconCardEnabled}"/>
+    <s:ButtonCard Text="Gerenciar a inicialização automática do WinProvision Store" Description="Abre os aplicativos de inicialização do Windows." ButtonText="Abrir" ButtonClick="OpenStartup_Click"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Listas de pacotes">
     <s:ToggleCard Text="Mostrar ícones nos pacotes" Description="Vale para a janela de detalhes; as listas ainda não desenham ícones." IsChecked="{Binding ShowIcons}"/>

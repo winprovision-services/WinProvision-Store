@@ -82,6 +82,10 @@
     <ItemGroup>
         <AvaloniaResource Include="Assets\Symbols\*.svg" />
         <AvaloniaResource Include="Assets\package_color.png" />
+        <!-- BLOCO-113: ícone da bandeja do sistema. -->
+        <AvaloniaResource Include="..\..\installer\assets\winprovision.ico">
+            <Link>Assets\winprovision.ico</Link>
+        </AvaloniaResource>
         <AvaloniaResource Include="..\Platform\Platform.Icons\Assets\Icons\fluent\**\*.svg">
             <Link>Assets\Icons\fluent\%(RecursiveDir)%(Filename)%(Extension)</Link>
         </AvaloniaResource>

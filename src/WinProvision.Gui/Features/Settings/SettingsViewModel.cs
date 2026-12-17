@@ -157,6 +157,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(WindowsUpdateEnabled), nameof(DriversEnabled), nameof(AgentSkillsEnabled), nameof(GitRepositoriesEnabled), nameof(ProvisioningEnabled), nameof(LanExtensionEnabled), nameof(OfficeExtensionEnabled),
         nameof(SelectedTheme), nameof(UseSystemFont), nameof(SelectedNavMode),
         nameof(ShowIcons), nameof(ShowIllustrations), nameof(SelectUpdatesByDefault), nameof(SelectedStartup), nameof(AutoSoftwareRendering),
+        nameof(KeepRunningInBackground), nameof(ShowTrayIcon),
     ];
 
     /// <param name="settings">Preferências gerais (validadas na gravação).</param>
@@ -270,6 +271,22 @@ public sealed partial class SettingsViewModel : ObservableObject
     private bool _autoSoftwareRendering = true;
 
     [ObservableProperty]
+    private bool _keepRunningInBackground;
+
+    [ObservableProperty]
+    private bool _showTrayIcon = true;
+
+    /// <summary>O ícone só existe com o modo segundo plano ligado; o cartão dele acompanha.</summary>
+    public bool TrayIconCardEnabled => KeepRunningInBackground;
+
+    /// <summary>Abre as configurações de aplicativos de inicialização do Windows.</summary>
+    public event Action? StartupSettingsRequested;
+
+    public void OpenStartupSettings() => StartupSettingsRequested?.Invoke();
+
+    partial void OnKeepRunningInBackgroundChanged(bool value) => OnPropertyChanged(nameof(TrayIconCardEnabled));
+
+    [ObservableProperty]
     private bool _showIcons = true;
 
     [ObservableProperty]
@@ -325,6 +342,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         NavMenuMode = SelectedNavMode.Value,
         StartupPage = SelectedStartup.Value,
         AutoSoftwareRendering = AutoSoftwareRendering,
+        KeepRunningInBackground = KeepRunningInBackground,
+        ShowTrayIcon = ShowTrayIcon,
         ShowIcons = ShowIcons,
         ShowIllustrations = ShowIllustrations,
         SelectUpdatesByDefault = SelectUpdatesByDefault,
@@ -367,6 +386,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             or nameof(ProvisioningEnabled) or nameof(LanExtensionEnabled) or nameof(OfficeExtensionEnabled))
             ExtensionsChanged?.Invoke(CurrentExtensions);
         if (_autoSave && e.PropertyName is nameof(SelectedTheme) or nameof(UseSystemFont) or nameof(SelectedNavMode)
+            or nameof(KeepRunningInBackground) or nameof(ShowTrayIcon)
             or nameof(ShowIcons) or nameof(ShowIllustrations) or nameof(SelectUpdatesByDefault))
             InterfaceChanged?.Invoke(CurrentInterface);
         if (_autoSave && e.PropertyName is { } name && PersistedProperties.Contains(name))
@@ -719,6 +739,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         SelectedNavMode = NavModeOptions.FirstOrDefault(option => option.Value == settings.Interface.NavMenuMode) ?? NavModeOptions[0];
         SelectedStartup = StartupOptions.FirstOrDefault(option => option.Value == settings.Interface.StartupPage) ?? StartupOptions[0];
         AutoSoftwareRendering = settings.Interface.AutoSoftwareRendering;
+        KeepRunningInBackground = settings.Interface.KeepRunningInBackground;
+        ShowTrayIcon = settings.Interface.ShowTrayIcon;
         ShowIcons = settings.Interface.ShowIcons;
         ShowIllustrations = settings.Interface.ShowIllustrations;
         SelectUpdatesByDefault = settings.Interface.SelectUpdatesByDefault;
@@ -874,6 +896,8 @@ public sealed partial class SettingsViewModel : ObservableObject
                     NavMenuMode = SelectedNavMode.Value,
                     StartupPage = SelectedStartup.Value,
                     AutoSoftwareRendering = AutoSoftwareRendering,
+                    KeepRunningInBackground = KeepRunningInBackground,
+                    ShowTrayIcon = ShowTrayIcon,
                     ShowIcons = ShowIcons,
                     ShowIllustrations = ShowIllustrations,
                     SelectUpdatesByDefault = SelectUpdatesByDefault,

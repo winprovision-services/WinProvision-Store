@@ -172,3 +172,82 @@ public sealed class RenderingPolicyTests : IDisposable
         Assert.False(RenderingPolicy.ReadAutoPreference(path));
     }
 }
+
+/// <summary>BLOCO-113: segundo plano, bandeja e instância única.</summary>
+public sealed class BackgroundModeTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "wp-b113-" + Guid.NewGuid().ToString("N"));
+
+    public BackgroundModeTests() => Directory.CreateDirectory(_dir);
+
+    public void Dispose() => Directory.Delete(_dir, recursive: true);
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, false)]
+    public void TrayIconNeedsBackgroundModeAndThePreference(bool keep, bool show, bool visible) =>
+        Assert.Equal(visible, BackgroundMode.TrayIconVisible(keep, show));
+
+    [Theory]
+    [InlineData(true, false, Avalonia.Controls.WindowCloseReason.WindowClosing, true)]
+    [InlineData(true, true, Avalonia.Controls.WindowCloseReason.WindowClosing, false)]
+    [InlineData(false, false, Avalonia.Controls.WindowCloseReason.WindowClosing, false)]
+    [InlineData(true, false, Avalonia.Controls.WindowCloseReason.ApplicationShutdown, false)]
+    [InlineData(true, false, Avalonia.Controls.WindowCloseReason.OSShutdown, false)]
+    [InlineData(true, false, Avalonia.Controls.WindowCloseReason.OwnerWindowClosing, false)]
+    public void ClosingHidesOnlyWhenTheUserClosedAndTheModeIsOn(
+        bool keep, bool quit, Avalonia.Controls.WindowCloseReason reason, bool hides) =>
+        Assert.Equal(hides, BackgroundMode.ShouldHideOnClose(keep, quit, reason));
+
+    [Fact]
+    public void WarningsFollowTheState()
+    {
+        Assert.NotNull(BackgroundMode.KeepRunningWarning(false));
+        Assert.Null(BackgroundMode.KeepRunningWarning(true));
+        Assert.NotNull(BackgroundMode.TrayIconWarning(true, false));
+        Assert.Null(BackgroundMode.TrayIconWarning(true, true));
+        Assert.Null(BackgroundMode.TrayIconWarning(false, false));
+    }
+
+    [Fact]
+    public async Task StartupReaderSeesWhatTheSettingsStoreWrites()
+    {
+        var path = Path.Combine(_dir, "settings.json");
+        Assert.False(BackgroundMode.ReadBool(path, "interface", "keepRunningInBackground", false));
+
+        var settings = new AppSettings();
+        settings.Interface.KeepRunningInBackground = true;
+        Assert.True((await new JsonSettingsStore(path).SaveAsync(settings)).IsSuccess);
+
+        Assert.True(BackgroundMode.ReadBool(path, "interface", "keepRunningInBackground", false));
+    }
+
+    [Fact]
+    public void SecondInstanceIsRefusedAndSignalsTheFirst()
+    {
+        using var first = new SingleInstance();
+        if (!first.TryAcquire())
+            return; // Já há um WinProvision Store aberto nesta sessão: não dá para testar sem interferir.
+
+        using var shown = new ManualResetEventSlim();
+        first.ListenForShow(shown.Set);
+
+        using var second = new SingleInstance();
+        Assert.False(second.TryAcquire());
+        Assert.True(shown.Wait(TimeSpan.FromSeconds(5)));
+    }
+
+    [Fact]
+    public void CatalogAcceptsBackgroundKeys()
+    {
+        Assert.True(SettingCatalog.TryFind("interface.keepRunningInBackground", out var keep));
+        Assert.True(SettingCatalog.TryFind("interface.showTrayIcon", out var tray));
+        var applied = SettingCatalog.Apply(new AppSettings(), keep, "true").Value!;
+        Assert.True(applied.Interface.KeepRunningInBackground);
+        Assert.True(applied.Interface.ShowTrayIcon);
+        Assert.False(SettingCatalog.Apply(applied, tray, "false").Value!.Interface.ShowTrayIcon);
+        Assert.False(new AppSettings().Interface.KeepRunningInBackground);
+    }
+}
