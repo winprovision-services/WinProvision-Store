@@ -1,5 +1,6 @@
 // Porte adaptado de UniGetUI.Avalonia.Infrastructure.OperationHistoryLogDialog — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-38).
+using WinProvision.Platform.Localization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
@@ -15,7 +16,7 @@ namespace WinProvision.Gui.Features.History;
 /// <summary>Mostra a saída completa de uma operação, com copiar e exportar. Numa operação em curso, acompanha ao vivo.</summary>
 public static class OperationLogDialog
 {
-    private const string NoOutput = "Nenhuma saída foi registrada para esta operação.";
+    private static string NoOutput => Localizer.T("No output was recorded for this operation.");
 
     public static async Task ShowAsync(Window owner, OperationRun run)
     {
@@ -48,7 +49,7 @@ public static class OperationLogDialog
     }
 
     private static Task ShowAsync(Window owner, string target, Grid body) => ModalDialog.ShowAsync<bool>(
-        owner, $"Log da operação — {target}", close =>
+        owner, string.Format(Localizer.T("Operation log — {0}"), target), close =>
         {
             var button = ModalDialog.Button("Fechar", () => close(true), accent: true);
             button.HorizontalAlignment = HorizontalAlignment.Right;
@@ -73,20 +74,20 @@ public static class OperationLogDialog
             FontSize = 12,
         };
 
-        var copy = new Button { Content = "Copiar para a área de transferência" };
+        var copy = new Button { Content = Localizer.T("Copy to clipboard") };
         copy.Click += async (_, _) =>
         {
             if (owner.Clipboard is { } clipboard)
                 await clipboard.SetTextAsync(editor.Text ?? "");
         };
 
-        var export = new Button { Content = "Exportar para um arquivo" };
+        var export = new Button { Content = Localizer.T("Export to a file") };
         export.Click += async (_, _) =>
         {
             var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Exportar log",
-                SuggestedFileName = "Log do WinProvision Store",
+                Title = Localizer.T("Export log"),
+                SuggestedFileName = Localizer.T("WinProvision Store log"),
                 DefaultExtension = "txt",
                 FileTypeChoices = [new FilePickerFileType("Texto") { Patterns = ["*.txt"] }],
             });
