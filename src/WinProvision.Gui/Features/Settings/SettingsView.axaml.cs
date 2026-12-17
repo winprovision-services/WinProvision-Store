@@ -1,5 +1,6 @@
 // Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License.
 // Pilha de navegação de SettingsBasePage. Ver THIRD-PARTY-NOTICES.md (BLOCO-44).
+using WinProvision.Platform.Localization;
 using WinProvision.Gui.Shared;
 using WinProvision.Gui.Shared.Search;
 using Avalonia.Animation;
@@ -17,7 +18,7 @@ public partial class SettingsView : UserControl
 {
     private ViewSearch.Panels? _search;
 
-    public ISearchBoxPage Search => _search ??= new ViewSearch.Panels("Pesquisar configurações",
+    public ISearchBoxPage Search => _search ??= new ViewSearch.Panels(Localizer.T("Search settings"),
         () => Current?.SearchPanels ?? []);
 
     private const string Home = "Home";

@@ -45,33 +45,33 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private static readonly SettingsChoice[] ScopeChoices =
     [
-        new("default", "Padrão do instalador"),
-        new("user", "Usuário"),
-        new("machine", "Máquina"),
+        new("default", Localizer.T("Installer default")),
+        new("user", Localizer.T("Scope user")),
+        new("machine", Localizer.T("Scope machine")),
     ];
 
     private static readonly SettingsChoice[] ThemeChoices =
     [
-        new("light", "Claro"),
-        new("dark", "Escuro"),
-        new("auto", "Seguir o esquema de cores do sistema"),
+        new("light", Localizer.T("Light")),
+        new("dark", Localizer.T("Dark")),
+        new("auto", Localizer.T("Follow the system color scheme")),
     ];
 
     private static readonly SettingsChoice[] StartupChoices =
     [
-        new("default", "Padrão"),
-        new("discover", "Descobrir pacotes"),
-        new("updates", "Atualizações de software"),
-        new("installed", "Pacotes instalados"),
-        new("bundles", "Coleções de pacotes"),
-        new("settings", "Configurações"),
+        new("default", Localizer.T("Default")),
+        new("discover", Localizer.T("Start page: Discover")),
+        new("updates", Localizer.T("Start page: Updates")),
+        new("installed", Localizer.T("Start page: Installed")),
+        new("bundles", Localizer.T("Start page: Bundles")),
+        new("settings", Localizer.T("Start page: Settings")),
     ];
 
     private static readonly SettingsChoice[] NavModeChoices =
     [
-        new("auto", "Automático"),
-        new("docked", "Fixo e aberto"),
-        new("overlay", "Sobreposto, deslizante"),
+        new("auto", Localizer.T("Automatic")),
+        new("docked", Localizer.T("Docked and open")),
+        new("overlay", Localizer.T("Overlay, sliding")),
     ];
 
     private static readonly Dictionary<string, string> LanguageNames = new(StringComparer.OrdinalIgnoreCase)
@@ -93,12 +93,12 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private static readonly SettingsChoice[] MaxBackupChoices =
     [
-        new("0", "Manter todos os backups"),
-        new("5", "Manter os últimos 5 backups"),
-        new("10", "Manter os últimos 10 backups"),
-        new("25", "Manter os últimos 25 backups"),
-        new("50", "Manter os últimos 50 backups"),
-        new(CustomChoice, "Personalizado..."),
+        new("0", Localizer.T("Keep all backups")),
+        new("5", Localizer.T("Keep the last 5 backups")),
+        new("10", Localizer.T("Keep the last 10 backups")),
+        new("25", Localizer.T("Keep the last 25 backups")),
+        new("50", Localizer.T("Keep the last 50 backups")),
+        new(CustomChoice, Localizer.T("Custom...")),
     ];
 
     private readonly ISettingsStore _settings;
@@ -125,7 +125,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public IAsyncRelayCommand CheckForUpdatesCommand { get; }
 
     [ObservableProperty]
-    private string _updateCheckText = "Ainda não verificado nesta sessão.";
+    private string _updateCheckText = Localizer.T("Not checked yet in this session.");
 
     /// <summary>"Verificar agora": consulta o release e, com a confirmação do usuário, instala e fecha o app.</summary>
     public async Task CheckForUpdatesAsync(CancellationToken cancellationToken = default)
@@ -133,28 +133,28 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (_selfUpdater is null)
             return;
 
-        UpdateCheckText = "Verificando...";
+        UpdateCheckText = Localizer.T("Checking...");
         var check = await _selfUpdater.CheckAsync(cancellationToken);
         if (!check.IsSuccess || check.Value is null)
         {
-            UpdateCheckText = check.Message ?? "Não foi possível verificar.";
+            UpdateCheckText = check.Message ?? Localizer.T("Could not check.");
             return;
         }
 
         var info = check.Value;
         if (!info.UpdateAvailable)
         {
-            UpdateCheckText = $"Você já está na versão mais recente ({info.CurrentVersion}).";
+            UpdateCheckText = string.Format(Localizer.T("You are already on the latest version ({0})."), info.CurrentVersion);
             return;
         }
 
-        UpdateCheckText = $"Versão {info.LatestVersion} disponível (instalada: {info.CurrentVersion}).";
-        if (!await _confirmUpdate($"Instalar a versão {info.LatestVersion} agora? O WinProvision Store será fechado."))
+        UpdateCheckText = string.Format(Localizer.T("Version {0} available (installed: {1})."), info.LatestVersion, info.CurrentVersion);
+        if (!await _confirmUpdate(string.Format(Localizer.T("Install version {0} now? WinProvision Store will be closed."), info.LatestVersion)))
             return;
 
-        UpdateCheckText = "Baixando a nova versão...";
+        UpdateCheckText = Localizer.T("Downloading the new version...");
         var applied = await _selfUpdater.ApplyAsync(cancellationToken);
-        UpdateCheckText = applied.Message ?? (applied.IsSuccess ? "Instalação iniciada." : "Falha ao instalar.");
+        UpdateCheckText = applied.Message ?? (applied.IsSuccess ? Localizer.T("Installation started.") : Localizer.T("Install failed."));
         if (applied.IsSuccess)
             _quitForUpdate();
     }
@@ -241,19 +241,19 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         MaintenanceTasks =
         [
-            NewTask(MaintenanceTaskKind.CheckUpdates, "Verificar atualizações de pacotes",
-                "Procura novas versões dos pacotes instalados", "Icons/fluent/mcp/arrow_sync_20_regular"),
-            NewTask(MaintenanceTaskKind.AutoUpdatePackages, "Instalar atualizações disponíveis",
-                "Atualiza os pacotes, respeitando a lista de ignorados", "Icons/fluent/mcp/arrow_sync_circle_20_regular"),
-            NewTask(MaintenanceTaskKind.LocalBackup, "Backup local de pacotes",
-                "Salva a lista de pacotes instalados na pasta de backup local", "Symbols/hard_drive_24_regular"),
-            NewTask(MaintenanceTaskKind.CloudBackup, "Backup de pacotes na nuvem",
-                "Salva a lista de pacotes instalados no backup na nuvem configurado", "Icons/fluent/mcp/cloud_20_regular"),
-            NewTask(MaintenanceTaskKind.CleanupCache, "Limpar o cache",
-                "Apaga instaladores e arquivos temporários do WinProvision com mais de 7 dias", "Symbols/hard_drive_24_regular"),
+            NewTask(MaintenanceTaskKind.CheckUpdates, Localizer.T("Check package updates"),
+                Localizer.T("Looks for new versions of installed packages"), "Icons/fluent/mcp/arrow_sync_20_regular"),
+            NewTask(MaintenanceTaskKind.AutoUpdatePackages, Localizer.T("Install available updates (settings)"),
+                Localizer.T("Updates packages, respecting the ignored list"), "Icons/fluent/mcp/arrow_sync_circle_20_regular"),
+            NewTask(MaintenanceTaskKind.LocalBackup, Localizer.T("Local package backup (settings)"),
+                Localizer.T("Saves the list of installed packages to the local backup folder"), "Symbols/hard_drive_24_regular"),
+            NewTask(MaintenanceTaskKind.CloudBackup, Localizer.T("Cloud package backup (settings)"),
+                Localizer.T("Saves the list of installed packages to the configured cloud backup"), "Icons/fluent/mcp/cloud_20_regular"),
+            NewTask(MaintenanceTaskKind.CleanupCache, Localizer.T("Clear the cache"),
+                Localizer.T("Deletes installers and temporary WinProvision files older than 7 days"), "Symbols/hard_drive_24_regular"),
         ];
-        SelfUpdateTask = NewTask(MaintenanceTaskKind.SelfUpdate, "Atualizar o WinProvision Store",
-            "Verifica e aplica novas versões do aplicativo", "Icons/fluent/mcp/arrow_sync_20_regular");
+        SelfUpdateTask = NewTask(MaintenanceTaskKind.SelfUpdate, Localizer.T("Update WinProvision Store"),
+            Localizer.T("Checks for and applies new app versions"), "Icons/fluent/mcp/arrow_sync_20_regular");
         Schedules = [.. MaintenanceTasks, SelfUpdateTask];
 
         ReleaseElevationCacheCommand = new AsyncRelayCommand(ReleaseElevationCacheAsync);
@@ -415,7 +415,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     public void RefreshIconCacheText() =>
-        IconCacheText = _iconCache is null ? "" : $"Ocupa {FormatCacheSize(_iconCache.TotalBytes)} em disco.";
+        IconCacheText = _iconCache is null ? "" : string.Format(Localizer.T("Uses {0} on disk."), FormatCacheSize(_iconCache.TotalBytes));
 
     /// <summary>Esvazia o cache de ícones e atualiza o texto de tamanho.</summary>
     public void ClearIconCache()
@@ -424,8 +424,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             return;
 
         var freed = _iconCache.Clear();
-        IconCacheText = $"Cache limpo: {FormatCacheSize(freed)} liberados.";
-        StatusMessage = "Cache de ícones limpo.";
+        IconCacheText = string.Format(Localizer.T("Cache cleared: {0} freed."), FormatCacheSize(freed));
+        StatusMessage = Localizer.T("Icon cache cleared.");
     }
 
     private static string FormatCacheSize(long bytes) => bytes switch
@@ -492,10 +492,10 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private static readonly SettingsChoice[] InstallerNameChoices =
     [
-        new("publisher", "Padrão (nome do gerenciador)"),
-        new("name_version", "Nome e versão"),
-        new("id_version", "Identificador e versão"),
-        new("publisher_version", "Nome do gerenciador e versão"),
+        new("publisher", Localizer.T("Default (manager name)")),
+        new("name_version", Localizer.T("Name and version")),
+        new("id_version", Localizer.T("Identifier and version")),
+        new("publisher_version", Localizer.T("Manager name and version")),
     ];
 
     public IReadOnlyList<SettingsChoice> InstallerNameOptions { get; } = InstallerNameChoices;
@@ -510,19 +510,19 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public bool IsCustomDownloadDirectorySet => !string.IsNullOrWhiteSpace(InstallerDownloadDirectory);
 
-    public string DownloadDirectoryLabel => IsCustomDownloadDirectorySet ? InstallerDownloadDirectory : "Nenhuma pasta padrão: o local é perguntado a cada download";
+    public string DownloadDirectoryLabel => IsCustomDownloadDirectorySet ? InstallerDownloadDirectory : Localizer.T("No default folder: the location is asked for each download");
 
     public IReadOnlyList<SettingsChoice> ScopeOptions { get; }
 
     private static readonly SettingsChoice[] MinimumAgeChoices =
     [
-        new("none", "Sem mínimo"),
-        new("1", "1 dia"),
-        new("3", "3 dias"),
-        new("7", "7 dias"),
-        new("14", "14 dias"),
-        new("30", "30 dias"),
-        new(CustomChoice, "Personalizado..."),
+        new("none", Localizer.T("No minimum")),
+        new("1", Localizer.T("1 day")),
+        new("3", Localizer.T("3 days")),
+        new("7", Localizer.T("7 days")),
+        new("14", Localizer.T("14 days")),
+        new("30", Localizer.T("30 days")),
+        new(CustomChoice, Localizer.T("Custom...")),
     ];
 
     /// <summary>Idade mínima de uma atualização para aparecer na lista.</summary>
@@ -713,8 +713,8 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         var result = await _elevationCache.ReleaseAsync();
         StatusMessage = result.IsSuccess
-            ? "A permissão guardada foi encerrada."
-            : result.Message ?? "Não foi possível encerrar a permissão guardada.";
+            ? Localizer.T("The saved permission was ended.")
+            : result.Message ?? Localizer.T("Could not end the saved permission.");
     }
 
     // ── Atualizações ──────────────────────────────────────────────────────
@@ -772,7 +772,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private bool _isLoggedIn;
 
     [ObservableProperty]
-    private string _cloudStatusText = "Verificando login...";
+    private string _cloudStatusText = Localizer.T("Checking login...");
 
     [ObservableProperty]
     private string _cloudSubtitle = string.Empty;
@@ -817,7 +817,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     // ── Estado geral ──────────────────────────────────────────────────────
 
     [ObservableProperty]
-    private string _statusMessage = "Carregue as configurações para começar.";
+    private string _statusMessage = Localizer.T("Load the settings to start.");
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoadCommand))]
@@ -840,7 +840,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             var loaded = await _settings.LoadAsync(cancellationToken);
             if (!loaded.IsSuccess || loaded.Value is null)
             {
-                StatusMessage = loaded.Message ?? "Não foi possível ler as configurações.";
+                StatusMessage = loaded.Message ?? Localizer.T("Could not read the settings.");
                 return;
             }
 
@@ -848,7 +848,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             _autoSave = true;
             await RefreshCloudStatusAsync(cancellationToken);
             await RefreshSchedulesAsync(cancellationToken);
-            StatusMessage = "Configurações carregadas.";
+            StatusMessage = Localizer.T("Settings loaded.");
         }
         finally
         {
@@ -968,7 +968,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public async Task ExportSettingsAsync(string path, CancellationToken cancellationToken = default)
     {
         var result = await _settings.ExportAsync(path, cancellationToken);
-        StatusMessage = result.IsSuccess ? "Configurações exportadas." : result.Message ?? "Falha ao exportar.";
+        StatusMessage = result.IsSuccess ? Localizer.T("Settings exported.") : result.Message ?? Localizer.T("Export failed.");
     }
 
     public async Task ImportSettingsAsync(string path, CancellationToken cancellationToken = default)
@@ -977,7 +977,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         var result = await _settings.ImportAsync(path, cancellationToken);
         if (!result.IsSuccess || result.Value is null)
         {
-            StatusMessage = result.Message ?? "Falha ao importar.";
+            StatusMessage = result.Message ?? Localizer.T("Import failed.");
             return;
         }
 
@@ -985,13 +985,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         ApplyToFields(result.Value);
         var failure = await RegisterImportedSchedulesAsync(cancellationToken);
         await RefreshSchedulesAsync(cancellationToken);
-        StatusMessage = failure ?? "Configurações importadas. Argumentos personalizados e comandos pré/pós precisam ser ligados em Administrador.";
+        StatusMessage = failure ?? Localizer.T("Settings imported. Custom arguments and pre/post commands must be turned on in Administrator.");
     }
 
     public async Task ResetSettingsAsync(CancellationToken cancellationToken = default)
     {
-        if (!await _confirm("Redefinir todas as configurações do WinProvision Store para o padrão? Atualizações ignoradas, "
-                + "opções de instalação, repositórios Git e tarefas agendadas também serão apagados."))
+        if (!await _confirm(Localizer.T("Reset all WinProvision Store settings to default? Ignored updates, ")
+                + Localizer.T("installation options, Git repositories and scheduled tasks will also be deleted.")))
             return;
 
         await PendingSave;
@@ -1002,7 +1002,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             var disabled = await _scheduler.DisableAsync(row.Kind, cancellationToken);
             if (!disabled.IsSuccess)
             {
-                StatusMessage = disabled.Message ?? $"{row.Title}: não foi possível remover a tarefa agendada.";
+                StatusMessage = disabled.Message ?? string.Format(Localizer.T("{0}: could not remove the scheduled task."), row.Title);
                 return;
             }
         }
@@ -1010,14 +1010,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         var result = await _settings.ResetAsync(cancellationToken);
         if (!result.IsSuccess)
         {
-            StatusMessage = result.Message ?? "Falha ao redefinir.";
+            StatusMessage = result.Message ?? Localizer.T("Reset failed.");
             return;
         }
 
         _preferencesReplaced();
         ApplyToFields(new AppSettings());
         await RefreshSchedulesAsync(cancellationToken);
-        StatusMessage = "Configurações redefinidas.";
+        StatusMessage = Localizer.T("Settings reset.");
     }
 
     /// <summary>Deixa o Agendador de Tarefas igual ao agendamento importado. Devolve a primeira falha.</summary>
@@ -1025,7 +1025,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         var listed = await _scheduler.ListAsync(inspectTaskScheduler: false, cancellationToken);
         if (!listed.IsSuccess || listed.Value is null)
-            return listed.Message ?? "Importado, mas o agendamento não pôde ser lido.";
+            return listed.Message ?? Localizer.T("Imported, but the schedule could not be read.");
 
         string? failure = null;
         foreach (var info in listed.Value)
@@ -1035,7 +1035,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                     _cliExecutablePath, cancellationToken)
                 : await _scheduler.DisableAsync(info.Kind, cancellationToken);
             if (!result.IsSuccess)
-                failure ??= result.Message ?? "Importado, mas uma tarefa agendada não pôde ser registrada.";
+                failure ??= result.Message ?? Localizer.T("Imported, but a scheduled task could not be registered.");
         }
 
         return failure;
@@ -1067,7 +1067,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             !TryParseInt(AutoUpdateIntervalText, out var intervalHours) ||
             !TryParseInt(IsCustomMaxBackups ? MaxBackupsCustomText : SelectedMaxBackups.Value, out var maxBackups))
         {
-            StatusMessage = "Use somente números inteiros nos campos de logs, de atualização e de backup.";
+            StatusMessage = Localizer.T("Use whole numbers only in the logs, update and backup fields.");
             return OperationResult.Fail(OperationErrorCode.InvalidArgument, StatusMessage);
         }
 
@@ -1077,7 +1077,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             var current = await _settings.LoadAsync(cancellationToken);
             if (!current.IsSuccess || current.Value is null)
             {
-                StatusMessage = current.Message ?? "Não foi possível ler as configurações atuais.";
+                StatusMessage = current.Message ?? Localizer.T("Could not read the current settings.");
                 return OperationResult.Fail(current.ErrorCode, StatusMessage);
             }
 
@@ -1194,7 +1194,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             var saved = await _settings.SaveAsync(updated, cancellationToken);
             if (!saved.IsSuccess)
             {
-                StatusMessage = saved.Message ?? "Configurações recusadas pela validação.";
+                StatusMessage = saved.Message ?? Localizer.T("Settings rejected by validation.");
                 return saved;
             }
 
@@ -1206,7 +1206,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
             LocalDirectoryLabel = updated.CloudBackup.LocalDirectory
                 ?? (await _cloud.StatusAsync(cancellationToken)).Value?.LocalDirectory ?? string.Empty;
-            StatusMessage = "Configurações salvas.";
+            StatusMessage = Localizer.T("Settings saved.");
             return saved;
         }
         finally
@@ -1223,9 +1223,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            StatusMessage = "Conclua o login no navegador...";
+            StatusMessage = Localizer.T("Complete the login in the browser...");
             var result = await _cloud.LoginAsync(url => _onUiThread(() => _openUrl(url)), cancellationToken);
-            StatusMessage = result.Message ?? (result.IsSuccess ? "Login no GitHub concluído." : "Falha no login do GitHub.");
+            StatusMessage = result.Message ?? (result.IsSuccess ? Localizer.T("GitHub login completed.") : Localizer.T("GitHub login failed."));
             await RefreshCloudStatusAsync(cancellationToken);
         }
         finally
@@ -1241,7 +1241,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         try
         {
             var result = await _cloud.LogoutAsync(cancellationToken);
-            StatusMessage = result.Message ?? (result.IsSuccess ? "Login removido." : "Falha ao remover o login.");
+            StatusMessage = result.Message ?? (result.IsSuccess ? Localizer.T("Login removed.") : Localizer.T("Could not remove the login."));
             await RefreshCloudStatusAsync(cancellationToken);
         }
         finally
@@ -1256,7 +1256,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         try
         {
             var result = await _cloud.CloudBackupAsync(cancellationToken);
-            StatusMessage = result.Message ?? (result.IsSuccess ? "Backup enviado." : "Falha ao enviar o backup.");
+            StatusMessage = result.Message ?? (result.IsSuccess ? Localizer.T("Backup sent.") : Localizer.T("Could not send the backup."));
         }
         finally
         {
@@ -1273,30 +1273,30 @@ public sealed partial class SettingsViewModel : ObservableObject
             var listed = await _cloud.ListCloudBackupsAsync(cancellationToken);
             if (!listed.IsSuccess || listed.Value is null)
             {
-                StatusMessage = listed.Message ?? "Falha ao listar os backups.";
+                StatusMessage = listed.Message ?? Localizer.T("Could not list the backups.");
                 return;
             }
 
             if (listed.Value.Count == 0)
             {
-                StatusMessage = "Nenhum backup encontrado nesta conta.";
+                StatusMessage = Localizer.T("No backup found in this account.");
                 return;
             }
 
             if (await _chooseBackup(listed.Value) is not { } chosen)
             {
-                StatusMessage = "Restauração cancelada.";
+                StatusMessage = Localizer.T("Restore cancelled.");
                 return;
             }
 
             var contents = await _cloud.GetCloudBackupAsync(chosen.Key, cancellationToken);
             if (!contents.IsSuccess || contents.Value is null)
             {
-                StatusMessage = contents.Message ?? "Falha ao baixar o backup.";
+                StatusMessage = contents.Message ?? Localizer.T("Could not download the backup.");
                 return;
             }
 
-            StatusMessage = $"Backup de {chosen.Key} carregado.";
+            StatusMessage = string.Format(Localizer.T("Backup of {0} loaded."), chosen.Key);
             await _openBundle(contents.Value);
         }
         finally
@@ -1312,7 +1312,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             await PendingSave;
             var result = await _cloud.LocalBackupAsync(cancellationToken);
-            StatusMessage = result.Message ?? (result.IsSuccess ? "Backup local gravado." : "Falha ao gravar o backup local.");
+            StatusMessage = result.Message ?? (result.IsSuccess ? Localizer.T("Local backup saved.") : Localizer.T("Could not save the local backup."));
         }
         finally
         {
@@ -1328,7 +1328,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         var listed = await _scheduler.ListAsync(inspectTaskScheduler: true, cancellationToken);
         if (!listed.IsSuccess || listed.Value is null)
         {
-            StatusMessage = listed.Message ?? "Não foi possível consultar o Agendador de Tarefas.";
+            StatusMessage = listed.Message ?? Localizer.T("Could not query Task Scheduler.");
             return;
         }
 
@@ -1339,10 +1339,10 @@ public sealed partial class SettingsViewModel : ObservableObject
             row.Load(enabled, info?.Schedule ?? new ScheduleSpec(IntervalMinutes: (info?.IntervalHours ?? 24) * 60), info?.History);
             row.StatusText = info?.RegisteredInOs switch
             {
-                _ when enabled && row.Spec.NeverRuns => "Nenhum dia selecionado: a tarefa não será executada",
-                true => "Registrada no Agendador de Tarefas",
-                false => enabled ? "Ativa nas preferências, mas ausente no Agendador" : "Desativada",
-                null => enabled ? "Ativa" : "Desativada",
+                _ when enabled && row.Spec.NeverRuns => Localizer.T("No day selected: the task will not run"),
+                true => Localizer.T("Registered in Task Scheduler"),
+                false => enabled ? Localizer.T("Active in preferences, but missing from Task Scheduler") : Localizer.T("Disabled (settings)"),
+                null => enabled ? Localizer.T("Task active") : Localizer.T("Disabled (settings)"),
             };
         }
 
@@ -1372,8 +1372,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             await RefreshSchedulesAsync();
             row.SyncEnabled();
             StatusMessage = result.IsSuccess
-                ? $"{row.Title}: {(enable ? "ativada" : "desativada")}."
-                : result.Message ?? $"{row.Title}: falha ao alterar o agendamento.";
+                ? string.Format(Localizer.T("{0}: {1}."), row.Title, enable ? Localizer.T("enabled") : Localizer.T("disabled"))
+                : result.Message ?? string.Format(Localizer.T("{0}: failed to change the schedule."), row.Title);
         }
         finally
         {
@@ -1402,7 +1402,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             var result = await _scheduler.ApplyAsync(row.Kind, row.Spec, _cliExecutablePath);
             if (!result.IsSuccess)
-                StatusMessage = result.Message ?? $"{row.Title}: falha ao alterar o agendamento.";
+                StatusMessage = result.Message ?? string.Format(Localizer.T("{0}: failed to change the schedule."), row.Title);
 
             await RefreshSchedulesAsync();
         }
@@ -1414,12 +1414,12 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private async Task RunTaskAsync(ScheduledTaskViewModel row)
     {
-        StatusMessage = $"{row.Title}: executando...";
+        StatusMessage = string.Format(Localizer.T("{0}: running..."), row.Title);
         var result = await _runTask(row.Kind);
         await RefreshSchedulesAsync();
         StatusMessage = result.IsSuccess
-            ? $"{row.Title}: concluída."
-            : result.Message ?? $"{row.Title}: falhou.";
+            ? string.Format(Localizer.T("{0}: completed."), row.Title)
+            : result.Message ?? string.Format(Localizer.T("{0}: failed."), row.Title);
     }
 
     /// <summary>A preferência que o executor consulta acompanha a chave da tarefa; sem isso ela rodaria sem fazer nada.</summary>
@@ -1453,7 +1453,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (!status.IsSuccess || status.Value is null)
         {
             IsLoggedIn = false;
-            CloudStatusText = status.Message ?? "Estado do backup indisponível.";
+            CloudStatusText = status.Message ?? Localizer.T("Backup status unavailable.");
             return;
         }
 
@@ -1462,15 +1462,15 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (!IsLoggedIn)
         {
             Avatar = null;
-            CloudStatusText = "Estado atual: não conectado";
+            CloudStatusText = Localizer.T("Current state: not connected");
             CloudSubtitle = status.Value.LoginAvailable
-                ? "Entre para habilitar o backup na nuvem"
-                : "O login do GitHub não está configurado neste build";
+                ? Localizer.T("Sign in to enable cloud backup")
+                : Localizer.T("GitHub login is not configured in this build");
             return;
         }
 
-        CloudStatusText = status.Value.Login is { Length: > 0 } login ? $"Conectado como @{login}" : "Conectado ao GitHub";
-        CloudSubtitle = "Os backups são enviados a um Gist privado da sua conta";
+        CloudStatusText = status.Value.Login is { Length: > 0 } login ? string.Format(Localizer.T("Connected as @{0}"), login) : Localizer.T("Connected to GitHub");
+        CloudSubtitle = Localizer.T("Backups are sent to a private Gist in your account");
         PendingAccount = LoadAccountAsync(cancellationToken);
     }
 
@@ -1480,7 +1480,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (!IsLoggedIn || !account.IsSuccess || account.Value is null)
             return;
 
-        CloudStatusText = $"Conectado como {account.Value.DisplayName} (@{account.Value.Login})";
+        CloudStatusText = string.Format(Localizer.T("Connected as {0} (@{1})"), account.Value.DisplayName, account.Value.Login);
         if (account.Value.Avatar is { Length: > 0 } bytes)
         {
             try

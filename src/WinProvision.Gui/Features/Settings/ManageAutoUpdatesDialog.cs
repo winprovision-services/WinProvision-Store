@@ -1,5 +1,6 @@
 // Porte adaptado de UniGetUI.Avalonia.Views.DialogPages.ManageAutoUpdatesWindow — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md.
+using WinProvision.Platform.Localization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -11,7 +12,7 @@ namespace WinProvision.Gui.Features.Settings;
 
 internal static class ManageAutoUpdatesDialog
 {
-    private const string Title = "Pacotes marcados para atualização automática";
+    private static string Title => Localizer.T("Packages marked for automatic update");
 
     /// <summary>Lista os pacotes marcados e permite desmarcá-los.</summary>
     public static async Task ShowAsync(Control anchor)
@@ -27,14 +28,14 @@ internal static class ManageAutoUpdatesDialog
             list.Children.Clear();
             var marked = InstallOptionsStore.ListAutoUpdate();
             if (marked.Count == 0)
-                list.Children.Add(new TextBlock { Text = "Nenhum pacote marcado. Marque nas opções de instalação do pacote.", Opacity = 0.6, TextWrapping = TextWrapping.Wrap });
+                list.Children.Add(new TextBlock { Text = Localizer.T("No package marked. Mark it in the package's installation options."), Opacity = 0.6, TextWrapping = TextWrapping.Wrap });
 
             foreach (var (providerId, packageId) in marked)
             {
                 var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), ColumnSpacing = 12 };
                 Add(row, 0, new TextBlock { Text = packageId, TextTrimming = TextTrimming.CharacterEllipsis });
                 Add(row, 1, new TextBlock { Text = providerId, Opacity = 0.7 });
-                var remove = new Button { Content = "Remover" };
+                var remove = new Button { Content = Localizer.T("Remove") };
                 remove.Click += (_, _) =>
                 {
                     try
@@ -44,7 +45,7 @@ internal static class ManageAutoUpdatesDialog
                     }
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                     {
-                        error.Text = $"Não foi possível salvar a lista: {e.Message}";
+                        error.Text = string.Format(Localizer.T("Could not save the list: {0}"), e.Message);
                         error.IsVisible = true;
                     }
 

@@ -1,3 +1,4 @@
+using WinProvision.Platform.Localization;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 
@@ -23,7 +24,7 @@ public partial class OperationsPage : SettingsLayout
                 return;
 
             var folders = await top.StorageProvider.OpenFolderPickerAsync(
-                new FolderPickerOpenOptions { AllowMultiple = false, Title = "Local padrão dos instaladores baixados" });
+                new FolderPickerOpenOptions { AllowMultiple = false, Title = Localizer.T("Default folder for downloaded installers") });
             if (folders is [{ } folder] && folder.TryGetLocalPath() is { } path)
                 model.InstallerDownloadDirectory = path;
         };
