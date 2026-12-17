@@ -44,7 +44,7 @@ public sealed class InstallOptionsPipeline(
             SkipHashCheck = request.SkipHashCheck || options.SkipHashCheck,
             PreRelease = request.PreRelease || options.PreRelease,
             Architecture = request.Architecture ?? options.Architecture,
-            InstallLocation = ExpandLocation(options.InstallLocation, request.Identity.PackageId, packageName),
+            InstallLocation = ExpandLocation(options.InstallLocation, request.Identity.PackageId, packageName, allowed.ExpandEnvVarsWithPercentSyntax),
             ExtraArguments = [.. request.ExtraArguments, .. SplitArguments(update ? options.UpdateParameters : options.InstallParameters)],
             Options = options,
         };
@@ -109,12 +109,13 @@ public sealed class InstallOptionsPipeline(
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(allowed);
         var args = allowed.AllowCustomArguments;
+        var percent = allowed.ExpandEnvVarsWithPercentSyntax;
         var commands = allowed.AllowPrePostCommands;
         return options with
         {
-            InstallParameters = args ? Sanitize(options.InstallParameters) : null,
-            UpdateParameters = args ? Sanitize(options.UpdateParameters) : null,
-            UninstallParameters = args ? Sanitize(options.UninstallParameters) : null,
+            InstallParameters = args ? Sanitize(options.InstallParameters, percent) : null,
+            UpdateParameters = args ? Sanitize(options.UpdateParameters, percent) : null,
+            UninstallParameters = args ? Sanitize(options.UninstallParameters, percent) : null,
             PreInstallCommand = commands ? options.PreInstallCommand : null,
             PostInstallCommand = commands ? options.PostInstallCommand : null,
             PreUpdateCommand = commands ? options.PreUpdateCommand : null,
@@ -124,16 +125,17 @@ public sealed class InstallOptionsPipeline(
         };
     }
 
-    private static string? Sanitize(string? value)
+    private static string? Sanitize(string? value, bool percentSyntax)
     {
         if (string.IsNullOrWhiteSpace(value))
             return null;
-        var expanded = Environment.ExpandEnvironmentVariables(value);
+        // Expande antes de limpar: o resultado da variável também passa pelo filtro de operadores de shell.
+        var expanded = EnvironmentVariableExpander.Expand(value, percentSyntax);
         return new string([.. expanded.Where(c => c is not ('&' or '|' or ';' or '<' or '>' or '\r' or '\n'))]);
     }
 
     /// <summary>Expande <c>%PACKAGE%</c>, <c>%NAME%</c> e variáveis de ambiente na pasta de instalação.</summary>
-    public static string? ExpandLocation(string? location, string packageId, string packageName)
+    public static string? ExpandLocation(string? location, string packageId, string packageName, bool percentSyntax = false)
     {
         if (string.IsNullOrWhiteSpace(location))
             return null;
@@ -143,9 +145,9 @@ public sealed class InstallOptionsPipeline(
 
         var id = Legal(packageId);
         var name = Legal(packageName) is { Length: > 0 } legal ? legal : id;
-        return Environment.ExpandEnvironmentVariables(location.Trim().Replace('/', '\\')
+        return EnvironmentVariableExpander.Expand(location.Trim().Replace('/', '\\')
             .Replace("%PACKAGE%", id, StringComparison.OrdinalIgnoreCase)
-            .Replace("%NAME%", name, StringComparison.OrdinalIgnoreCase));
+            .Replace("%NAME%", name, StringComparison.OrdinalIgnoreCase), percentSyntax);
     }
 
     /// <summary>Divide como o Windows divide uma linha de comando (aspas e barras invertidas).</summary>

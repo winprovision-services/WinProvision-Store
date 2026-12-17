@@ -23,7 +23,7 @@
     <s:ComboCard Text="Nome dos arquivos de instalação baixados" ItemsSource="{Binding InstallerNameOptions}" SelectedItem="{Binding SelectedInstallerName}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Variáveis de ambiente nas opções de instalação">
-    <s:ToggleCard Text="Usar a sintaxe %VARIÁVEL% nos argumentos e locais personalizados" Unavailable="True"/>
+    <s:ToggleCard Text="Usar a sintaxe %VARIÁVEL% nos argumentos e locais personalizados" WarningText="Por padrão são expandidos os trechos &lt;VARIÁVEL&gt;, que não existem em caminhos reais. Com a sintaxe do Windows, o nome de uma pasta como %TEMP% pode ser expandido sem querer." IsChecked="{Binding ExpandEnvVarsWithPercentSyntax}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Gerenciamento de atalhos">
     <s:ToggleCard Text="Perguntar se devem ser excluídos os atalhos criados na área de trabalho" IsChecked="{Binding AskDesktopShortcuts}"/>

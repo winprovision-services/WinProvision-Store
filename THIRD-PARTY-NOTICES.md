@@ -24,6 +24,8 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
 
   - **Download de instaladores (BLOCO-116)**: `src/WinProvision.Core/Download/InstallerFileNaming.cs` ← `UniGetUI.Core.Tools/InstallerFileNaming.cs` e `src/WinProvision.Core/Download/InstallerDownloadPolicy.cs` ← `UniGetUI.Core.Tools/InstallerDownloadLocation.cs`, com cabeçalho de atribuição.
 
+  - **Variáveis de ambiente nas opções de instalação (BLOCO-118)**: `src/Platform/Platform.InstallOptions/EnvironmentVariableExpander.cs` ← `InstallOptionsFactory._expandEnvironmentVariables` do UniGetUI, com cabeçalho de atribuição.
+
   - **Arquivos portados (BLOCO-01)**, com cabeçalho de atribuição no topo de cada arquivo:
     - `src/WinProvision.Core/WindowsApi/WindowsInstallerLock.cs` ← `UniGetUI.PackageEngine.Managers.WinGet/Helpers/WindowsInstallerLock.cs`.
     - `src/WinProvision.Core/Storage/ArpRegistryReader.cs` ← `UniGetUI.PackageEngine.PackageManagerClasses/Manager/Helpers/ArpRegistryHelper.cs`.

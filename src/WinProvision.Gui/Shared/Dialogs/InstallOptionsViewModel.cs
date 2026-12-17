@@ -149,7 +149,11 @@ public sealed partial class InstallOptionsViewModel : ObservableObject
     public string ParamsUninstallLabel => "Argumentos de desinstalação:";
     public string CliArgsHintLabel => "Estes campos são independentes: um argumento de instalação não vale para atualização nem desinstalação, e vice-versa.";
     public string LocationPlaceholderHintLabel => "%PACKAGE% é substituído pelo ID do pacote, e %NAME% pelo nome.";
-    public string EnvVarSyntaxHintLabel => "Variáveis de ambiente usam a sintaxe %VARIAVEL%.";
+    public string EnvVarSyntaxHintLabel => _percentSyntax
+        ? "Variáveis de ambiente usam a sintaxe %VARIÁVEL%."
+        : "Variáveis de ambiente usam a sintaxe <VARIÁVEL>.";
+
+    private bool _percentSyntax;
     public string CopyInstallArgsLabel => "Copiar os argumentos de instalação para atualização e desinstalação";
     public string PreInstallLabel => "Comando antes de instalar:";
     public string PostInstallLabel => "Comando depois de instalar:";
@@ -434,6 +438,8 @@ public sealed partial class InstallOptionsViewModel : ObservableObject
         PrePostEnabled = settings?.InstallOptions.AllowPrePostCommands == true;
         ForceKillChecked = settings?.InstallOptions.ForceKillProcesses == true;
         _forceKillLoaded = settings is not null;
+        _percentSyntax = settings?.InstallOptions.ExpandEnvVarsWithPercentSyntax == true;
+        OnPropertyChanged(nameof(EnvVarSyntaxHintLabel));
         AutoUpdateHint_Content = settings?.AutoUpdate switch
         {
             null or { Enabled: false } => "Ligue a instalação automática de atualizações nas configurações para isto ter efeito.",

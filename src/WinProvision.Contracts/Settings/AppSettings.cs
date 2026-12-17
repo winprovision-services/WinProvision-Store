@@ -190,6 +190,9 @@ public sealed record InstallOptionsSettings
 
     /// <summary>Encerra à força os processos que não fecham quando pedido.</summary>
     public bool ForceKillProcesses { get; set; }
+
+    /// <summary>Usa <c>%VARIAVEL%</c> em vez de <c>&lt;VARIAVEL&gt;</c> nos argumentos e locais personalizados.</summary>
+    public bool ExpandEnvVarsWithPercentSyntax { get; set; }
 }
 
 /// <summary>Cache de instaladores na LAN antes da internet (BLOCO-27). Desligado por padrão.</summary>
