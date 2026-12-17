@@ -62,6 +62,9 @@ public sealed record InterfaceSettings
     /// <summary><c>auto</c> ancora o menu em janelas largas; <c>docked</c> sempre ancorado; <c>overlay</c> sempre deslizante.</summary>
     public string NavMenuMode { get; set; } = "auto";
 
+    /// <summary>Página aberta ao iniciar (BLOCO-111): <c>default</c>, <c>discover</c>, <c>updates</c>, <c>installed</c>, <c>bundles</c> ou <c>settings</c>.</summary>
+    public string StartupPage { get; set; } = "default";
+
     /// <summary>Mostra os ícones dos pacotes (BLOCO-110).</summary>
     public bool ShowIcons { get; set; } = true;
 

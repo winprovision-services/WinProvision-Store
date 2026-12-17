@@ -212,6 +212,7 @@ public partial class App : Application
             settingsView.DataContext = settingsModel;
             settingsModel.ExtensionsChanged += viewModel.SetExtensions;
             settingsModel.IconCache = iconCache;
+            settingsModel.NavigationResetRequested += viewModel.ResetNavigationPages;
             // BLOCO-110: atualizações novas chegam marcadas quando a preferência está ligada.
             updates.ViewModel.DefaultChecked = () => InterfacePreferences.Current.SelectUpdatesByDefault;
             // BLOCO-109: tema, fonte e modo do menu valem na hora.
@@ -460,6 +461,7 @@ public partial class App : Application
                     viewModel.NavMenuMode = preferences.Interface.NavMenuMode;
                     viewModel.RestoreNavigation(preferences.Navigation, preferences.Extensions.Pinned);
                     viewModel.SetExtensions(preferences.Extensions);
+                    viewModel.OpenStartPage(preferences.Interface.StartupPage);
                 }
             };
             // Como no UniGetUI, a verificação de atualizações começa junto com o app (e alimenta o badge).

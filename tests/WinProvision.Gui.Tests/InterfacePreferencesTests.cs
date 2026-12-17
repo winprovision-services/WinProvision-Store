@@ -79,3 +79,40 @@ public sealed class InterfacePreferencesTests
         Assert.False(SettingCatalog.Apply(settings, nav, "lateral").IsSuccess);
     }
 }
+
+/// <summary>BLOCO-111: página inicial e redefinição da ordem do menu.</summary>
+public sealed class StartupPageTests
+{
+    [Theory]
+    [InlineData("default", NavKeys.Discover)]
+    [InlineData("discover", NavKeys.Discover)]
+    [InlineData("updates", NavKeys.Updates)]
+    [InlineData("installed", NavKeys.Installed)]
+    [InlineData("bundles", NavKeys.Bundles)]
+    [InlineData("settings", NavKeys.Settings)]
+    [InlineData("desconhecida", NavKeys.Discover)]
+    public void StoredValueResolvesToSection(string stored, string expected) =>
+        Assert.Equal(expected, MainWindowViewModel.ResolveStartPage(stored));
+
+    [Fact]
+    public void OpenStartPageNavigatesOnlyFromTheInitialPage()
+    {
+        using var orchestrator = new MultiProviderOrchestrator(new ProviderRegistry());
+        var vm = new MainWindowViewModel(orchestrator);
+
+        vm.OpenStartPage("installed");
+        Assert.Equal(NavKeys.Installed, vm.SelectedNav.Key);
+
+        // Quem já foi para outra página (ex.: abriu uma coleção) não é desviado.
+        vm.OpenStartPage("updates");
+        Assert.Equal(NavKeys.Installed, vm.SelectedNav.Key);
+    }
+
+    [Fact]
+    public void CatalogAcceptsStartupPageChoices()
+    {
+        Assert.True(SettingCatalog.TryFind("interface.startupPage", out var definition));
+        Assert.Equal("updates", SettingCatalog.Apply(new AppSettings(), definition, "updates").Value!.Interface.StartupPage);
+        Assert.False(SettingCatalog.Apply(new AppSettings(), definition, "catalogo").IsSuccess);
+    }
+}

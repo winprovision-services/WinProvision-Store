@@ -54,6 +54,16 @@ public sealed partial class SettingsViewModel : ObservableObject
         new("auto", "Seguir o esquema de cores do sistema"),
     ];
 
+    private static readonly SettingsChoice[] StartupChoices =
+    [
+        new("default", "Padrão"),
+        new("discover", "Descobrir pacotes"),
+        new("updates", "Atualizações de software"),
+        new("installed", "Pacotes instalados"),
+        new("bundles", "Coleções de pacotes"),
+        new("settings", "Configurações"),
+    ];
+
     private static readonly SettingsChoice[] NavModeChoices =
     [
         new("auto", "Automático"),
@@ -146,7 +156,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(AllowCustomArguments), nameof(AllowPrePostCommands),
         nameof(WindowsUpdateEnabled), nameof(DriversEnabled), nameof(AgentSkillsEnabled), nameof(GitRepositoriesEnabled), nameof(ProvisioningEnabled), nameof(LanExtensionEnabled), nameof(OfficeExtensionEnabled),
         nameof(SelectedTheme), nameof(UseSystemFont), nameof(SelectedNavMode),
-        nameof(ShowIcons), nameof(ShowIllustrations), nameof(SelectUpdatesByDefault),
+        nameof(ShowIcons), nameof(ShowIllustrations), nameof(SelectUpdatesByDefault), nameof(SelectedStartup),
     ];
 
     /// <param name="settings">Preferências gerais (validadas na gravação).</param>
@@ -203,6 +213,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         SelectedScope = ScopeOptions[0];
         _selectedTheme = ThemeOptions[2];
         _selectedNavMode = NavModeOptions[0];
+        _selectedStartup = StartupOptions[0];
 
         MaintenanceTasks =
         [
@@ -243,6 +254,16 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     private SettingsChoice _selectedNavMode;
+
+    public IReadOnlyList<SettingsChoice> StartupOptions { get; } = StartupChoices;
+
+    [ObservableProperty]
+    private SettingsChoice _selectedStartup;
+
+    /// <summary>"Redefinir" a ordem do menu: quem hospeda o shell devolve as páginas ao lugar padrão.</summary>
+    public event Action? NavigationResetRequested;
+
+    public void ResetNavigationOrder() => NavigationResetRequested?.Invoke();
 
     [ObservableProperty]
     private bool _showIcons = true;
@@ -298,6 +319,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         Theme = SelectedTheme.Value,
         UseSystemFont = UseSystemFont,
         NavMenuMode = SelectedNavMode.Value,
+        StartupPage = SelectedStartup.Value,
         ShowIcons = ShowIcons,
         ShowIllustrations = ShowIllustrations,
         SelectUpdatesByDefault = SelectUpdatesByDefault,
@@ -690,6 +712,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         SelectedTheme = ThemeOptions.FirstOrDefault(option => option.Value == settings.Interface.Theme) ?? ThemeOptions[2];
         UseSystemFont = settings.Interface.UseSystemFont;
         SelectedNavMode = NavModeOptions.FirstOrDefault(option => option.Value == settings.Interface.NavMenuMode) ?? NavModeOptions[0];
+        SelectedStartup = StartupOptions.FirstOrDefault(option => option.Value == settings.Interface.StartupPage) ?? StartupOptions[0];
         ShowIcons = settings.Interface.ShowIcons;
         ShowIllustrations = settings.Interface.ShowIllustrations;
         SelectUpdatesByDefault = settings.Interface.SelectUpdatesByDefault;
@@ -843,6 +866,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                     Theme = SelectedTheme.Value,
                     UseSystemFont = UseSystemFont,
                     NavMenuMode = SelectedNavMode.Value,
+                    StartupPage = SelectedStartup.Value,
                     ShowIcons = ShowIcons,
                     ShowIllustrations = ShowIllustrations,
                     SelectUpdatesByDefault = SelectUpdatesByDefault,

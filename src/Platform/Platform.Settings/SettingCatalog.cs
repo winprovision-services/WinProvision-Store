@@ -14,6 +14,7 @@ public static class SettingCatalog
     private static readonly string[] Scopes = ["default", "user", "machine"];
     private static readonly string[] NotificationLevels = ["all", "errors"];
     private static readonly string[] Themes = ["auto", "light", "dark"];
+    private static readonly string[] StartupPages = ["default", "discover", "updates", "installed", "bundles", "settings"];
     private static readonly string[] NavMenuModes = ["auto", "docked", "overlay"];
 
     private static readonly SettingDefinition[] Definitions =
@@ -111,6 +112,9 @@ public static class SettingCatalog
         Choice("interface.navMenuMode", "Menu de navegação: auto, docked ou overlay.",
             s => s.Interface.NavMenuMode, NavMenuModes,
             (s, v) => s with { Interface = s.Interface with { NavMenuMode = v } }),
+        Choice("interface.startupPage", "Página inicial: default, discover, updates, installed, bundles ou settings.",
+            s => s.Interface.StartupPage, StartupPages,
+            (s, v) => s with { Interface = s.Interface with { StartupPage = v } }),
         Define("interface.showIcons", "Mostra os ícones dos pacotes: true ou false.",
             s => s.Interface.ShowIcons, ParseBool,
             (s, v) => s with { Interface = s.Interface with { ShowIcons = v } }, FormatBool),

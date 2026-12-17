@@ -181,6 +181,24 @@ public sealed partial class MainWindowViewModel : ObservableObject
         CommitLayout();
     }
 
+    /// <summary>Chave da seção para o valor gravado em "Página inicial"; <c>default</c> e valores desconhecidos abrem Descobrir.</summary>
+    public static string ResolveStartPage(string stored) => stored switch
+    {
+        "updates" => NavKeys.Updates,
+        "installed" => NavKeys.Installed,
+        "bundles" => NavKeys.Bundles,
+        "settings" => NavKeys.Settings,
+        _ => NavKeys.Discover,
+    };
+
+    /// <summary>Abre a página inicial escolhida, a menos que o usuário já tenha ido a outra (ex.: arquivo de coleção).</summary>
+    public void OpenStartPage(string stored)
+    {
+        var key = ResolveStartPage(stored);
+        if (SelectedNav.Key == NavKeys.Discover && key != NavKeys.Discover)
+            Navigate(key);
+    }
+
     public void ResetNavigationPages()
     {
         _order = [.. _movable.Select(item => item.Key)];
