@@ -1,3 +1,4 @@
+using WinProvision.Platform.Localization;
 using System.Collections.ObjectModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -22,7 +23,7 @@ public sealed partial class ManagerHealthRow : ObservableObject
         ProviderId = providerId;
         DisplayName = displayName;
         _repair = repair;
-        StatusText = "Verificando...";
+        StatusText = Localizer.T("Checking...");
         RepairCommand = new AsyncRelayCommand(() => _repair(this), () => !IsBusy);
     }
 
@@ -50,11 +51,11 @@ public sealed partial class ManagerHealthRow : ObservableObject
     public bool IsEnabled => !ManagerPreferencesStore.Get(ProviderId).Disabled;
 
     public (string Text, StatusBadgeSeverity Severity) Badge =>
-        !IsEnabled ? ("Desativado", StatusBadgeSeverity.Warning)
-        : !IsChecked ? ("Verificando...", StatusBadgeSeverity.Info)
-        : IsHealthy ? ("Pronto", StatusBadgeSeverity.Success)
-        : Info.ExecutablePath is not null ? ("Falhou", StatusBadgeSeverity.Error)
-        : ("Não encontrado", StatusBadgeSeverity.Error);
+        !IsEnabled ? (Localizer.T("Disabled"), StatusBadgeSeverity.Warning)
+        : !IsChecked ? (Localizer.T("Checking..."), StatusBadgeSeverity.Info)
+        : IsHealthy ? (Localizer.T("Ready"), StatusBadgeSeverity.Success)
+        : Info.ExecutablePath is not null ? (Localizer.T("Failed"), StatusBadgeSeverity.Error)
+        : (Localizer.T("Not found"), StatusBadgeSeverity.Error);
 }
 
 /// <summary>Fonte de pacotes exibida na lista de fontes do gerenciador selecionado.</summary>
@@ -100,23 +101,23 @@ public sealed partial class ManagersViewModel : ObservableObject
     public async Task<string?> SetCustomPathAsync(string providerId, string? path, CancellationToken cancellationToken = default)
     {
         if (_settings is null || (await _settings.LoadAsync(cancellationToken)).Value is not { } settings)
-            return "As configurações não estão disponíveis.";
+            return Localizer.T("Settings are not available.");
 
         if (!settings.Managers.AllowCustomPaths)
-            return "Ative a permissão em Configurações → Direitos de administrador.";
+            return Localizer.T("Enable the permission in Settings → Administrator rights.");
 
         path = path?.Trim().Trim('"');
         var paths = new Dictionary<string, string>(settings.Managers.Paths, StringComparer.OrdinalIgnoreCase);
         if (string.IsNullOrEmpty(path))
             paths.Remove(providerId);
         else if (!Path.IsPathFullyQualified(path) || !File.Exists(path))
-            return "Informe o caminho completo de um arquivo que exista.";
+            return Localizer.T("Enter the full path of an existing file.");
         else
             paths[providerId] = path;
 
         var saved = await _settings.SaveAsync(settings with { Managers = settings.Managers with { Paths = paths } }, cancellationToken);
         if (!saved.IsSuccess)
-            return saved.Message ?? "Não foi possível salvar o caminho.";
+            return saved.Message ?? Localizer.T("Could not save the path.");
 
         await RefreshAsync(cancellationToken);
         NotifyManagersChanged();
@@ -126,8 +127,8 @@ public sealed partial class ManagersViewModel : ObservableObject
     /// <summary>Opções da idade mínima de um gerenciador; o valor vazio herda a idade mínima global.</summary>
     public static IReadOnlyList<WinProvision.Gui.Features.Settings.SettingsChoice> MinimumAgeChoices { get; } =
     [
-        new WinProvision.Gui.Features.Settings.SettingsChoice("", "Usar o padrão global"),
-        new WinProvision.Gui.Features.Settings.SettingsChoice("none", "Sem mínimo"),
+        new WinProvision.Gui.Features.Settings.SettingsChoice("", Localizer.T("Use the global default")),
+        new WinProvision.Gui.Features.Settings.SettingsChoice("none", Localizer.T("No minimum")),
         new WinProvision.Gui.Features.Settings.SettingsChoice("1", "1 dia"),
         new WinProvision.Gui.Features.Settings.SettingsChoice("3", "3 dias"),
         new WinProvision.Gui.Features.Settings.SettingsChoice("7", "7 dias"),
@@ -157,7 +158,7 @@ public sealed partial class ManagersViewModel : ObservableObject
     public async Task<string?> SetMinimumUpdateAgeAsync(string providerId, string age, string? customDays, CancellationToken cancellationToken = default)
     {
         if (_settings is null || (await _settings.LoadAsync(cancellationToken)).Value is not { } settings)
-            return "As configurações não estão disponíveis.";
+            return Localizer.T("Settings are not available.");
 
         var ages = new Dictionary<string, string>(settings.Packages.ManagerMinimumUpdateAge, StringComparer.OrdinalIgnoreCase);
         var days = new Dictionary<string, string>(settings.Packages.ManagerMinimumUpdateAgeCustomDays, StringComparer.OrdinalIgnoreCase);
@@ -168,7 +169,7 @@ public sealed partial class ManagersViewModel : ObservableObject
         }
         else if (MinimumAgeChoices.All(choice => choice.Value != age))
         {
-            return "Idade mínima desconhecida.";
+            return Localizer.T("Unknown minimum age.");
         }
         else
         {
@@ -183,7 +184,7 @@ public sealed partial class ManagersViewModel : ObservableObject
             }
             else
             {
-                return "Informe os dias com um número de 0 a 365.";
+                return Localizer.T("Enter the days as a number from 0 to 365.");
             }
         }
 
@@ -191,7 +192,7 @@ public sealed partial class ManagersViewModel : ObservableObject
         {
             Packages = settings.Packages with { ManagerMinimumUpdateAge = ages, ManagerMinimumUpdateAgeCustomDays = days },
         }, cancellationToken);
-        return saved.IsSuccess ? null : saved.Message ?? "Não foi possível salvar a idade mínima.";
+        return saved.IsSuccess ? null : saved.Message ?? Localizer.T("Could not save the minimum age.");
     }
 
     public ObservableCollection<ManagerHealthRow> Managers { get; }
@@ -206,7 +207,7 @@ public sealed partial class ManagersViewModel : ObservableObject
     private ManagerHealthRow? _selectedManager;
 
     [ObservableProperty]
-    private string _statusMessage = "Atualize para verificar os gerenciadores.";
+    private string _statusMessage = Localizer.T("Refresh to check the managers.");
 
     [ObservableProperty]
     private bool _isBusy;
@@ -232,8 +233,8 @@ public sealed partial class ManagersViewModel : ObservableObject
                 row.IsChecked = true;
                 row.IsHealthy = result.IsSuccess && result.Value;
                 row.StatusText = row.IsHealthy
-                    ? "Pronto"
-                    : result.Message ?? "Indisponível. Use Reparar para provisionar.";
+                    ? Localizer.T("Ready")
+                    : result.Message ?? Localizer.T("Unavailable. Use Repair to provision.");
             }
 
             StatusMessage = $"{Managers.Count(r => r.IsHealthy)} de {Managers.Count} gerenciador(es) pronto(s).";
@@ -255,8 +256,8 @@ public sealed partial class ManagersViewModel : ObservableObject
             row.StatusText = "Reparando...";
             var result = await _engines.RepairAsync(row.ProviderId, null, cancellationToken);
             repairMessage = result.IsSuccess
-                ? $"{row.DisplayName}: reparo concluído."
-                : $"{row.DisplayName}: {result.Message ?? "falha no reparo."}";
+                ? string.Format(Localizer.T("{0}: repair completed."), row.DisplayName)
+                : string.Format(Localizer.T(Localizer.T("{0}: {1}")), row.DisplayName, result.Message ?? Localizer.T("repair failed."));
         }
         finally
         {
@@ -274,7 +275,7 @@ public sealed partial class ManagersViewModel : ObservableObject
         Sources.Clear();
         if (SelectedManager is null)
         {
-            StatusMessage = "Selecione um gerenciador para ver as fontes.";
+            StatusMessage = Localizer.T("Select a manager to see its sources.");
             return;
         }
 
@@ -284,7 +285,7 @@ public sealed partial class ManagersViewModel : ObservableObject
             var result = await _engines.GetSourcesAsync(SelectedManager.ProviderId, cancellationToken);
             if (!result.IsSuccess || result.Value is null)
             {
-                StatusMessage = result.Message ?? "Não foi possível listar as fontes.";
+                StatusMessage = result.Message ?? Localizer.T("Could not list the sources.");
                 return;
             }
 
@@ -292,7 +293,7 @@ public sealed partial class ManagersViewModel : ObservableObject
                 Sources.Add(new SourceRow(source.Name, source.Url ?? string.Empty));
 
             StatusMessage = Sources.Count == 0
-                ? "Nenhuma fonte configurada."
+                ? Localizer.T("No sources configured.")
                 : $"{Sources.Count} fonte(s) em {SelectedManager.DisplayName}.";
         }
         finally
@@ -328,7 +329,7 @@ public sealed partial class ManagersViewModel : ObservableObject
             : await _operations.AddSourceAsync(row.ProviderId, name, url);
         await LoadSourcesAsync();
         if (!result.IsSuccess)
-            StatusMessage = result.Message ?? "Não foi possível adicionar a fonte.";
+            StatusMessage = result.Message ?? Localizer.T("Could not add the source.");
     }
 
     public async Task RemoveSourceAsync(SourceRow source)
@@ -342,7 +343,7 @@ public sealed partial class ManagersViewModel : ObservableObject
             : await _operations.RemoveSourceAsync(row.ProviderId, source.Name);
         await LoadSourcesAsync();
         if (!result.IsSuccess)
-            StatusMessage = result.Message ?? "Não foi possível remover a fonte.";
+            StatusMessage = result.Message ?? Localizer.T("Could not remove the source.");
     }
 
     private Task RepairRowAsync(ManagerHealthRow row) => RepairAsync(row, CancellationToken.None);
