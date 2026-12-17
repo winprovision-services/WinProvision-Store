@@ -101,6 +101,38 @@ public sealed class PackageRow
 
     public event EventHandler? StateChanged;
 
+    private DateTimeOffset? _releaseDate;
+
+    /// <summary>Data de lançamento da versão nova, quando o provedor informa; preenchida depois do carregamento.</summary>
+    public DateTimeOffset? ReleaseDate
+    {
+        get => _releaseDate;
+        set
+        {
+            if (_releaseDate == value)
+                return;
+
+            _releaseDate = value;
+            ReleaseDateChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public event EventHandler? ReleaseDateChanged;
+
+    /// <summary>Texto da coluna "Data de lançamento"; vazio quando o provedor não informa.</summary>
+    public string ReleaseDateText => _releaseDate?.ToLocalTime().ToString("d", System.Globalization.CultureInfo.CurrentCulture) ?? "";
+
+    /// <summary>Chave de ordenação textual (ticks com largura fixa); linhas sem data ficam primeiro.</summary>
+    public string ReleaseDateSortKey => _releaseDate is { } date ? date.UtcTicks.ToString("D20", System.Globalization.CultureInfo.InvariantCulture) : "";
+
+    /// <summary>Interpreta a data devolvida pelos provedores (ISO 8601 do WinGet, data e hora da PowerShell Gallery).</summary>
+    public static DateTimeOffset? ParseReleaseDate(string? text) =>
+        !string.IsNullOrWhiteSpace(text)
+        && DateTimeOffset.TryParse(text, System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AssumeUniversal, out var parsed)
+            ? parsed
+            : null;
+
     public string AutomationName => $"{Name}, {Id}, {VersionDisplay}";
 
     /// <summary>Editor informado pelo provedor na busca; nulo quando não houver.</summary>
@@ -134,6 +166,7 @@ public sealed partial class PackageWrapper : ObservableObject
             OnPropertyChanged(nameof(TagSymbolIconPath));
             OnPropertyChanged(nameof(TagBackdropIconPath));
         };
+        Package.ReleaseDateChanged += (_, _) => OnPropertyChanged(nameof(ReleaseDateText));
     }
 
     public PackageRow Package { get; }
@@ -185,7 +218,7 @@ public sealed partial class PackageWrapper : ObservableObject
 
     public string DownloadSizeText => "";
 
-    public string ReleaseDateText => "";
+    public string ReleaseDateText => Package.ReleaseDateText;
 
     public bool HasPrice => false;
 

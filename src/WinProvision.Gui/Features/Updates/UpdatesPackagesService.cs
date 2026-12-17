@@ -67,7 +67,53 @@ public sealed class UpdatesPackagesService(
         _lastLoaded = rows;
         CountChanged?.Invoke(rows.Count);
         Loaded?.Invoke(rows);
+        StartReleaseDateEnrichment(rows);
         return rows;
+    }
+
+    private CancellationTokenSource? _enrichment;
+
+    /// <summary>Preenche <see cref="PackageRow.ReleaseDate"/> em segundo plano; uma nova carga cancela a anterior.</summary>
+    private void StartReleaseDateEnrichment(IReadOnlyList<PackageRow> rows)
+    {
+        _enrichment?.Cancel();
+        _enrichment?.Dispose();
+        _enrichment = new CancellationTokenSource();
+        _ = EnrichReleaseDatesAsync(rows, _enrichment.Token);
+    }
+
+    /// <summary>Consulta os detalhes de cada linha (no máximo 3 em paralelo) e guarda a data de lançamento; falhas são ignoradas.</summary>
+    public async Task EnrichReleaseDatesAsync(IReadOnlyList<PackageRow> rows, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+
+        using var gate = new SemaphoreSlim(3);
+        var tasks = rows.Where(row => row.ReleaseDate is null).Select(async row =>
+        {
+            try
+            {
+                await gate.WaitAsync(cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            try
+            {
+                var details = await orchestrator.GetDetailsAsync(row.Identity, cancellationToken);
+                if (details.IsSuccess && details.Value is { } value)
+                    row.ReleaseDate = PackageRow.ParseReleaseDate(value.ReleaseDate);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            finally
+            {
+                gate.Release();
+            }
+        });
+        await Task.WhenAll(tasks);
     }
 
     /// <summary>Atualiza uma linha com as opções escolhidas no diálogo (BLOCO-34). A versão exata não se aplica a atualizações.</summary>
