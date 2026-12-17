@@ -34,6 +34,7 @@ public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, I
     private readonly StoreIdentityMap _identities;
     private readonly InstalledAppxIndex _appx;
     private readonly IExecutionEnvironment _environment;
+    private readonly StoreProductIdLookup? _productIds;
 
     public StoreOrchestrator(
         StoreClient client,
@@ -45,9 +46,11 @@ public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, I
         InstalledAppxIndex appx,
         IExecutionEnvironment environment,
         TimeSpan? snapshotTtl = null,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        StoreProductIdLookup? productIds = null)
         : base(Id, snapshotTtl, clock)
     {
+        _productIds = productIds;
         _client = client ?? throw new ArgumentNullException(nameof(client));
         _bootstrap = bootstrap ?? throw new ArgumentNullException(nameof(bootstrap));
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
@@ -119,10 +122,38 @@ public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, I
     /// The Store has no "include unknown" flag (<c>store updates</c> has none), so <paramref name="includeUnknown"/>
     /// is accepted for the contract and ignored on purpose.
     /// </summary>
-    public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(
+    public async Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(
         bool includeUnknown = false,
-        CancellationToken cancellationToken = default) =>
-        _inventory.ListUpgradesAsync(cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        var listing = await _inventory.ListUpgradesAsync(cancellationToken).ConfigureAwait(false);
+        if (listing.Value is not { Count: > 0 } upgrades || _productIds is null)
+            return listing;
+
+        // "store updates" lista só o nome; o Product ID vem do catálogo pelo package family do app (como no UniGetUI).
+        var resolved = await Task.WhenAll(upgrades.Select(package => WithProductIdAsync(package, cancellationToken))).ConfigureAwait(false);
+        return OperationResults.Ok<IReadOnlyList<InstalledPackage>>(resolved);
+    }
+
+    private async Task<InstalledPackage> WithProductIdAsync(InstalledPackage package, CancellationToken cancellationToken)
+    {
+        if (StoreIdentity.IsProductId(package.Identity.PackageId))
+            return package;
+
+        var id = package.Identity.PackageId;
+        var family = StoreIdentity.IsPackageFamilyName(id)
+            ? id
+            : _appx.Find([], package.Name, package.InstalledVersion)?.FamilyName;
+        if (family is null)
+            return package;
+
+        var productId = await _productIds!.LookupAsync(family, cancellationToken).ConfigureAwait(false);
+        if (productId is null)
+            return package;
+
+        _identities.RememberFamily(family, productId);
+        return package with { Identity = new PackageIdentity(StoreIdentity.ProviderId, productId) };
+    }
 
     public OperationResult<string> BuildInstallCommand(InstallRequest request, bool update)
     {

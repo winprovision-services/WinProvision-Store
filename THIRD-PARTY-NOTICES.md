@@ -42,8 +42,9 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
   - **Arquivos portados (BLOCO-07)**, com cabeçalho de atribuição no topo de cada arquivo:
     - `src/WinProvision.Engine.Base/Parsing/BoxDrawingTableParser.cs` ← `UniGetUI.PackageEngine.Managers.MicrosoftStore/MicrosoftStoreOutput.cs` (`ParseBoxTable` e helpers de tabela com caixa, fusão de células quebradas).
     - `src/Providers/MicrosoftStore/MicrosoftStore.Catalog/StoreCatalog.cs` ← `MicrosoftStoreOutput.cs` (`ParseShow`, `ParseKeyValues`, seções de `store show`).
+    - `src/Providers/MicrosoftStore/MicrosoftStore.Catalog/StoreProductIdLookup.cs` ← `UniGetUI.PackageEngine.Managers.MicrosoftStore/Internal/MicrosoftStoreCatalog.cs` (`LookupProductId`, `BuildFamilyLookupUrl`, `ParseFamilyLookupResponse`, `DownloadString`; versão assíncrona sem o cache genérico).
     - `src/Providers/MicrosoftStore/MicrosoftStore.Inventory/StoreInventory.cs` ← `MicrosoftStoreOutput.cs` (`ParseInstalled`, `ParseUpdates`).
-    - `src/Providers/MicrosoftStore/MicrosoftStore.Inventory/InstalledAppxIndex.cs` ← `UniGetUI.PackageEngine.Managers.MicrosoftStore/Internal/InstalledAppxIndex.cs` (porte parcial: leitura do AppModel e índice com TTL; resolução de nomes `ms-resource:` não portada).
+    - `src/Providers/MicrosoftStore/MicrosoftStore.Inventory/InstalledAppxIndex.cs` ← `UniGetUI.PackageEngine.Managers.MicrosoftStore/Internal/InstalledAppxIndex.cs` (leitura do AppModel, índice com TTL e resolução de nomes localizados `ms-resource:`/`@{...}` via `SHLoadIndirectString`).
     - Fixtures de `tests/WinProvision.Providers.Tests/MicrosoftStoreTests.cs` ← `UniGetUI.PackageEngine.Tests/Fixtures/MicrosoftStore/` (saídas do `store.exe`, copiadas e recortadas onde indicado).
 
   - **Arquivos portados (BLOCO-08)**, com cabeçalho de atribuição no topo de cada arquivo:

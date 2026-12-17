@@ -3,6 +3,7 @@
     <AssemblyName>WinProvision.Providers.MicrosoftStore.Inventory</AssemblyName>
     <RootNamespace>WinProvision.Providers.MicrosoftStore.Inventory</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\WinProvision.Contracts\WinProvision.Contracts.csproj" />

@@ -158,7 +158,8 @@ public static class GuiComposition
             new StoreInstaller(storeClient, new WinRtAppxPackageRemover()),
             storeIdentities,
             appxIndex,
-            environment));
+            environment,
+            productIds: new StoreProductIdLookup()));
 
         // Chocolatey
         var chocoFiles = new SystemChocolateyFileProbe();

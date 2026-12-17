@@ -55,7 +55,7 @@ public sealed class UpdatesPackagesService(
     /// </summary>
     public async Task<IReadOnlyList<PackageRow>> LoadAsync(CancellationToken cancellationToken)
     {
-        var aggregated = await orchestrator.GetUpgradesAsync(cancellationToken: cancellationToken);
+        var aggregated = await orchestrator.GetUpgradesAsync(includeUnknown: true, cancellationToken: cancellationToken);
         if (aggregated.Items.Count == 0 && aggregated.Failures.Count > 0)
         {
             var first = aggregated.Failures[0];
