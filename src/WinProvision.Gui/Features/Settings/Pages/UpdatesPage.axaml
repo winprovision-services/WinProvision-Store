@@ -20,7 +20,6 @@
                  ItemsSource="{Binding MinimumAgeOptions}" SelectedItem="{Binding SelectedMinimumAge}"/>
     <s:TextCard Text="Idade mínima personalizada (dias)" Placeholder="De 0 a 365" IsVisible="{Binding IsCustomMinimumAge}" Value="{Binding MinimumAgeCustomText}"/>
   </s:SettingsSection>
-  <s:SettingsSection x:Name="ReleaseDateSupportSection" Title="Datas de lançamento por gerenciador"/>
   <s:SettingsSection>
     <s:ToggleCard Text="Avisar quando o endereço do instalador mudar (somente WinGet)" Description="Compara o host do instalador da versão instalada com o da nova. Atualizações marcadas não são instaladas sozinhas." IsChecked="{Binding WarnInstallerHostChange}"/>
   </s:SettingsSection>

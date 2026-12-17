@@ -20,13 +20,6 @@ public sealed class ReleaseDateSupportTests
         Assert.True(typeof(IPackageReleaseDateSupport).IsAssignableFrom(typeof(PowerShellModuleOrchestrator)));
     }
 
-    [Theory]
-    [InlineData(ReleaseDateSupport.Yes, "Informa a data de lançamento")]
-    [InlineData(ReleaseDateSupport.Partial, "Informa só para alguns pacotes")]
-    [InlineData(ReleaseDateSupport.No, "Não informa a data; a idade mínima não se aplica")]
-    public void StatusText(ReleaseDateSupport support, string expected) =>
-        Assert.Equal(expected, new ReleaseDateSupportRow("X", support).StatusText);
-
     [Fact]
     public async Task ManagersViewModel_GravaELeAIdadeMinimaDoGerenciador()
     {
