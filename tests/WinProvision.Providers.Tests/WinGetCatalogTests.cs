@@ -149,6 +149,34 @@ public sealed class WinGetCatalogTests
     }
 
     [Fact]
+    public async Task ShowWithVersionPassesVersionAndReadsInstallerUrl()
+    {
+        const string output = """
+            Found Git [Git.Git]
+            Version: 2.40.0
+            Installer:
+              Installer Url: https://github.com/git/Git-2.40.0-64-bit.exe
+            """;
+        var (catalog, runner) = Build(_ => Ok(output));
+
+        var result = await catalog.ShowAsync("Git.Git", "2.40.0");
+
+        Assert.Equal(["show", "--id", "Git.Git", "--exact", "--version", "2.40.0", "--disable-interactivity"], runner.Calls[0].Arguments.ToArray());
+        Assert.Equal("https://github.com/git/Git-2.40.0-64-bit.exe", result.Value!.InstallerUrl);
+    }
+
+    [Fact]
+    public async Task ShowRejectsVersionThatLooksLikeAnOption()
+    {
+        var (catalog, runner) = Build(_ => Ok("x"));
+
+        var result = await catalog.ShowAsync("Git.Git", "--source");
+
+        Assert.False(result.IsSuccess);
+        Assert.Empty(runner.Calls);
+    }
+
+    [Fact]
     public async Task ShowParsesPortugueseFields()
     {
         const string output = """

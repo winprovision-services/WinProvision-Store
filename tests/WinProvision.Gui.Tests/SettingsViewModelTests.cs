@@ -155,6 +155,25 @@ public sealed class SettingsViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task InstallerHostWarningIsOnByDefaultAndSavedInverted()
+    {
+        await _store.SaveAsync(new AppSettings());
+        var vm = NewViewModel();
+        await vm.LoadAsync();
+        Assert.True(vm.WarnInstallerHostChange);
+
+        vm.WarnInstallerHostChange = false;
+        var result = await vm.SaveAsync();
+
+        Assert.True(result.IsSuccess, result.Message);
+        Assert.True((await _store.LoadAsync()).Value!.Packages.DisableInstallerHostChangeWarning);
+
+        var reloaded = NewViewModel();
+        await reloaded.LoadAsync();
+        Assert.False(reloaded.WarnInstallerHostChange);
+    }
+
+    [Fact]
     public async Task MinimumUpdateAgeIsLoadedAndSaved()
     {
         await _store.SaveAsync(new AppSettings { Packages = new PackageSettings { MinimumUpdateAge = "custom", MinimumUpdateAgeCustomDays = 10 } });

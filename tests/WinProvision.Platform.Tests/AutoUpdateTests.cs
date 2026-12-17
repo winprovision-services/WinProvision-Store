@@ -87,6 +87,39 @@ public sealed class PackageAutoUpdaterTests : IDisposable
     }
 
     [Fact]
+    public async Task SkipsPackagesWhoseInstallerHostChanged()
+    {
+        var provider = new FakeProvider(ProviderIds.WinGet, Upgrade("Suspeito.App", "Suspeito"), Upgrade("Normal.App", "Normal"));
+        provider.HostChanged.Add("Suspeito.App");
+        var updater = BuildUpdater(provider, Enabled(), new FakeNotifications());
+
+        var result = await updater.RunAsync();
+
+        Assert.Equal(["Normal.App"], provider.UpgradedIds);
+        var skipped = result.Value!.Single(o => o.Identity.PackageId == "Suspeito.App");
+        Assert.Equal(PackageUpdateStatus.Skipped, skipped.Status);
+        Assert.Contains("old.example", skipped.Message);
+        Assert.Contains("new.example", skipped.Message);
+    }
+
+    [Fact]
+    public async Task UpdatesAnywayWhenTheInstallerHostWarningIsDisabled()
+    {
+        var provider = new FakeProvider(ProviderIds.WinGet, Upgrade("Suspeito.App", "Suspeito"));
+        provider.HostChanged.Add("Suspeito.App");
+        var settings = new FakeSettings(new AppSettings
+        {
+            AutoUpdate = new AutoUpdateSettings { Enabled = true },
+            Packages = new PackageSettings { DisableInstallerHostChangeWarning = true },
+        });
+        var updater = BuildUpdater(provider, settings, new FakeNotifications());
+
+        await updater.RunAsync();
+
+        Assert.Equal(["Suspeito.App"], provider.UpgradedIds);
+    }
+
+    [Fact]
     public async Task WithoutMinimumAgeNeverQueriesReleaseDates()
     {
         var provider = new FakeProvider(ProviderIds.WinGet, Upgrade("A.One", "One"));
@@ -456,8 +489,16 @@ public sealed class AppSelfUpdaterTests : IDisposable
         new(NotModified: false, new AppRelease(version, new Uri("https://example.invalid/winprovision.exe"), sha, 1234), ETag: null);
 }
 
-internal sealed class FakeProvider(string providerId, params InstalledPackage[] upgrades) : IPackageProvider, IPackageDetailsProvider
+internal sealed class FakeProvider(string providerId, params InstalledPackage[] upgrades) : IPackageProvider, IPackageDetailsProvider, IPackageInstallerHostProvider
 {
+    /// <summary>Ids cujo instalador mudou de host; os demais não têm mudança.</summary>
+    public HashSet<string> HostChanged { get; } = [];
+
+    public Task<OperationResult<InstallerHostChange?>> CheckInstallerHostChangeAsync(
+        PackageIdentity identity, string installedVersion, string newVersion, CancellationToken cancellationToken = default) =>
+        Task.FromResult(OperationResults.Ok<InstallerHostChange?>(
+            HostChanged.Contains(identity.PackageId) ? new InstallerHostChange(["old.example"], ["new.example"]) : null));
+
     public string ProviderId { get; } = providerId;
 
     /// <summary>Data de lançamento devolvida nos detalhes, por id de pacote; ausente = provedor sem data.</summary>

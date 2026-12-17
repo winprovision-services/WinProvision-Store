@@ -115,7 +115,8 @@ public partial class App : Application
             var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision");
             var ignoredUpdates = new IgnoredUpdatesStore(Path.Combine(appData, "ignored-updates.json"));
             var updatesService = new UpdatesPackagesService(orchestrator, ignoredUpdates, iconCache,
-                async () => (await services.Settings.LoadAsync()).Value?.Packages.ResolveMinimumUpdateAgeDays() ?? 0);
+                async () => (await services.Settings.LoadAsync()).Value?.Packages.ResolveMinimumUpdateAgeDays() ?? 0,
+                async () => (await services.Settings.LoadAsync()).Value?.Packages.DisableInstallerHostChangeWarning == false);
             var updates = new UpdatesSoftwarePage(updatesService);
             var installed = new InstalledSoftwarePage(new InstalledPackagesService(orchestrator, iconCache), updatesService);
             // Ignorar ou atualizar pela página Instalados muda o que a página Atualizações mostra.
@@ -126,7 +127,8 @@ public partial class App : Application
                 services.Settings, updates.UpdatePackagesAsync, services.DeferAutoUpdates, services.Notifications,
                 nothingToInstall => automaticQuit?.RequestAsync(nothingToInstall) ?? Task.CompletedTask,
                 async () => (await ScheduledTasksAsync(services)).All(task =>
-                    task.Kind != MaintenanceTaskKind.AutoUpdatePackages || !task.Enabled || task.Schedule?.IsTimeBased != true));
+                    task.Kind != MaintenanceTaskKind.AutoUpdatePackages || !task.Enabled || task.Schedule?.IsTimeBased != true),
+                installerHostChanged: row => updatesService.CheckInstallerHostAsync(row));
             updates.PackagesLoaded += rows => _ = autoInstaller.HandleAsync(rows);
 
             var operationNotifier = new OperationNotifier(services.Notifications);

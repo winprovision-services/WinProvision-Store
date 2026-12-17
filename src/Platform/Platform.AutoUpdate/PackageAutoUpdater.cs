@@ -58,6 +58,7 @@ public sealed class PackageAutoUpdater(
         var upgrades = await packages.GetUpgradesAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var ignored = new HashSet<string>(config.Packages.IgnoredPackages, StringComparer.OrdinalIgnoreCase);
         var minimumDays = config.Packages.ResolveMinimumUpdateAgeDays();
+        var warnHostChange = !config.Packages.DisableInstallerHostChangeWarning;
 
         var outcomes = new List<PackageUpdateOutcome>(upgrades.Items.Count);
         foreach (var item in upgrades.Items)
@@ -94,6 +95,14 @@ public sealed class PackageAutoUpdater(
             {
                 outcomes.Add(new PackageUpdateOutcome(identity, item.Name, item.InstalledVersion, PackageUpdateStatus.Skipped,
                     $"lançada há menos de {minimumDays} dia(s) (idade mínima das atualizações)"));
+                continue;
+            }
+
+            if (warnHostChange
+                && await packages.CheckInstallerHostChangeAsync(identity, item.InstalledVersion, item.AvailableVersion ?? "", cancellationToken).ConfigureAwait(false) is { } hostChange)
+            {
+                outcomes.Add(new PackageUpdateOutcome(identity, item.Name, item.InstalledVersion, PackageUpdateStatus.Skipped,
+                    $"o endereço do instalador mudou ({string.Join(", ", hostChange.OldHosts)} → {string.Join(", ", hostChange.NewHosts)}); atualize manualmente depois de conferir"));
                 continue;
             }
 

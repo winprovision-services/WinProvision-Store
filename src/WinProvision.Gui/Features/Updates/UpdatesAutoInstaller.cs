@@ -16,7 +16,8 @@ public sealed class UpdatesAutoInstaller(
     Func<AutoUpdateSettings, bool> shouldDefer,
     INotificationService? notifications = null,
     Func<bool, Task>? finished = null,
-    Func<Task<bool>>? installsAfterCheck = null)
+    Func<Task<bool>>? installsAfterCheck = null,
+    Func<PackageRow, Task<bool>>? installerHostChanged = null)
 {
     public const string NotificationTag = "updates.available";
 
@@ -47,6 +48,22 @@ public sealed class UpdatesAutoInstaller(
                 .Where(row => !config.AutoUpdate.OnlyMarked || InstallOptionsStore.Load(row).AutoUpdate)
                 .Where(row => !_attempted.Contains(Signature(row)))
                 .ToList();
+
+            // Instalador em outro host: não atualiza sozinho; o aviso fica na lista para o usuário decidir.
+            if (installerHostChanged is not null)
+            {
+                var safe = new List<PackageRow>(targets.Count);
+                foreach (var row in targets)
+                {
+                    if (await installerHostChanged(row))
+                        await NotifyAsync("Atualização não instalada", $"{row.Name}: o endereço do instalador mudou. Confira antes de atualizar.");
+                    else
+                        safe.Add(row);
+                }
+
+                targets = safe;
+            }
+
             if (targets.Count > 0)
             {
                 _attempted.UnionWith(targets.Select(Signature));

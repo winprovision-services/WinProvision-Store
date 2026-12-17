@@ -22,7 +22,7 @@ namespace WinProvision.Providers.WinGet.Orchestrator;
 /// </list>
 /// Installed-package listings are cached in the shared snapshot and invalidated after every mutation.
 /// </summary>
-public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider, IPackageInstallerDownloader, IPackageLocationProvider, IPackageManagerInfoProvider, IPackageManualCommandProvider, IPackageReleaseDateSupport
+public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, IPackageSourceProvider, IPackageDetailsProvider, IPackageInstallerDownloader, IPackageLocationProvider, IPackageManagerInfoProvider, IPackageManualCommandProvider, IPackageReleaseDateSupport, IPackageInstallerHostProvider
 {
     public const string Id = WinGetCatalog.ProviderId;
 
@@ -129,6 +129,33 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
         return identity.ProviderId == Id
             ? _catalog.ShowAsync(identity.PackageId, cancellationToken)
             : Task.FromResult(OperationResults.Fail<PackageDetails>(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor WinGet."));
+    }
+
+    /// <summary>
+    /// Compara os hosts da URL do instalador da versão instalada e da nova (um <c>winget show --version</c> para cada).
+    /// Sem resposta de um dos manifestos, a mudança é desconhecida e nada é sinalizado.
+    /// </summary>
+    public async Task<OperationResult<InstallerHostChange?>> CheckInstallerHostChangeAsync(
+        PackageIdentity identity, string installedVersion, string newVersion, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        if (!IsWinGet(identity))
+            return OperationResults.Fail<InstallerHostChange?>(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor WinGet.");
+        if (string.IsNullOrWhiteSpace(installedVersion) || string.IsNullOrWhiteSpace(newVersion)
+            || string.Equals(installedVersion, newVersion, StringComparison.OrdinalIgnoreCase))
+            return OperationResults.Ok<InstallerHostChange?>(null);
+
+        var installed = await _catalog.ShowAsync(identity.PackageId, installedVersion, cancellationToken).ConfigureAwait(false);
+        if (installed.Value is null)
+            return OperationResults.Ok<InstallerHostChange?>(null);
+
+        var upgrade = await _catalog.ShowAsync(identity.PackageId, newVersion, cancellationToken).ConfigureAwait(false);
+        if (upgrade.Value is null)
+            return OperationResults.Ok<InstallerHostChange?>(null);
+
+        return OperationResults.Ok(InstallerHosts.Compare(
+            InstallerHosts.FromUrls([installed.Value.InstallerUrl]),
+            InstallerHosts.FromUrls([upgrade.Value.InstallerUrl])));
     }
 
     public async Task<OperationResult> DownloadInstallerAsync(PackageIdentity identity, string directory,

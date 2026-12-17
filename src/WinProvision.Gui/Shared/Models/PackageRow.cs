@@ -5,6 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using WinProvision.Contracts.Packages;
+using WinProvision.Contracts.Providers;
 
 namespace WinProvision.Gui.Shared.Models;
 
@@ -128,6 +129,27 @@ public sealed class PackageRow
     /// <summary>Interpreta a data devolvida pelos provedores (ISO 8601 do WinGet, data e hora da PowerShell Gallery).</summary>
     public static DateTimeOffset? ParseReleaseDate(string? text) => ReleaseDates.Parse(text);
 
+    private InstallerHostChange? _installerHostChange;
+
+    /// <summary>Mudança de host do instalador em relação à versão instalada (WinGet); nulo quando não há ou não se sabe.</summary>
+    public InstallerHostChange? InstallerHostChange
+    {
+        get => _installerHostChange;
+        set
+        {
+            if (Equals(_installerHostChange, value))
+                return;
+
+            _installerHostChange = value;
+            InstallerHostChangeChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public event EventHandler? InstallerHostChangeChanged;
+
+    /// <summary>A verificação de host já rodou para esta linha (com ou sem mudança).</summary>
+    public bool InstallerHostChecked { get; set; }
+
     public string AutomationName => $"{Name}, {Id}, {VersionDisplay}";
 
     /// <summary>Editor informado pelo provedor na busca; nulo quando não houver.</summary>
@@ -162,6 +184,13 @@ public sealed partial class PackageWrapper : ObservableObject
             OnPropertyChanged(nameof(TagBackdropIconPath));
         };
         Package.ReleaseDateChanged += (_, _) => OnPropertyChanged(nameof(ReleaseDateText));
+        Package.InstallerHostChangeChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(InstallerHostChanged));
+            OnPropertyChanged(nameof(InstallerHostChangeTooltip));
+            OnPropertyChanged(nameof(ShowsNewVersionIcon));
+            OnPropertyChanged(nameof(InstallerHostAutomationName));
+        };
     }
 
     public PackageRow Package { get; }
@@ -189,7 +218,7 @@ public sealed partial class PackageWrapper : ObservableObject
 
     public string NewVersionComboString => Package.NewVersionDisplay;
 
-    public bool ShowsNewVersionIcon => Package.NewVersionDisplay.Length > 0;
+    public bool ShowsNewVersionIcon => Package.NewVersionDisplay.Length > 0 && !InstallerHostChanged;
 
     public bool ShowsReinstallIcon => false;
 
@@ -201,15 +230,15 @@ public sealed partial class PackageWrapper : ObservableObject
 
     public bool InstalledVersionIsUnverified => false;
 
-    public bool InstallerHostChanged => false;
+    public bool InstallerHostChanged => Package.InstallerHostChange is not null;
 
     public string InstallerHostText => "";
 
     public string InstallerHostTooltip => "";
 
-    public string InstallerHostChangeTooltip => "";
+    public string InstallerHostChangeTooltip => Package.InstallerHostChange?.Describe() ?? "";
 
-    public string InstallerHostAutomationName => "";
+    public string InstallerHostAutomationName => InstallerHostChanged ? "Endereço do instalador mudou" : "";
 
     public string DownloadSizeText => "";
 

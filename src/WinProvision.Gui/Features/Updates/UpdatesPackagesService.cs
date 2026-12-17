@@ -11,7 +11,8 @@ public sealed class UpdatesPackagesService(
     MultiProviderOrchestrator orchestrator,
     IgnoredUpdatesStore ignored,
     BoundedIconCache iconCache,
-    Func<Task<int>>? minimumAgeDays = null)
+    Func<Task<int>>? minimumAgeDays = null,
+    Func<Task<bool>>? warnInstallerHostChange = null)
 {
     private readonly HashSet<string> _pending = new(StringComparer.Ordinal);
     private IReadOnlyList<PackageRow> _lastLoaded = [];
@@ -77,6 +78,8 @@ public sealed class UpdatesPackagesService(
             StartReleaseDateEnrichment(rows);
         }
 
+        StartInstallerHostChecks(rows);
+
         _lastLoaded = rows;
         CountChanged?.Invoke(rows.Count);
         Loaded?.Invoke(rows);
@@ -105,6 +108,72 @@ public sealed class UpdatesPackagesService(
         _enrichment?.Dispose();
         _enrichment = new CancellationTokenSource();
         _ = EnrichReleaseDatesAsync(rows, _enrichment.Token);
+    }
+
+    private CancellationTokenSource? _hostChecks;
+
+    /// <summary>Marca em segundo plano as atualizações do WinGet cujo instalador mudou de host; nova carga cancela a anterior.</summary>
+    private void StartInstallerHostChecks(IReadOnlyList<PackageRow> rows)
+    {
+        _hostChecks?.Cancel();
+        _hostChecks?.Dispose();
+        _hostChecks = new CancellationTokenSource();
+        _ = CheckInstallerHostsAsync(rows, _hostChecks.Token);
+    }
+
+    /// <summary>Verifica as linhas (no máximo 2 em paralelo, pois cada uma roda dois <c>winget show</c>); falhas são ignoradas.</summary>
+    public async Task CheckInstallerHostsAsync(IReadOnlyList<PackageRow> rows, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        if (warnInstallerHostChange is null || !await warnInstallerHostChange())
+            return;
+
+        using var gate = new SemaphoreSlim(2);
+        await Task.WhenAll(rows.Select(async row =>
+        {
+            try
+            {
+                await gate.WaitAsync(cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            try
+            {
+                await CheckInstallerHostAsync(row, cancellationToken);
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }));
+    }
+
+    /// <summary>
+    /// Verifica uma linha uma única vez e guarda o resultado nela. Devolve <c>true</c> quando o instalador mudou de
+    /// host e o aviso está ligado; a instalação automática não atualiza esses pacotes.
+    /// </summary>
+    public async Task<bool> CheckInstallerHostAsync(PackageRow row, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        if (warnInstallerHostChange is null || !await warnInstallerHostChange())
+            return false;
+
+        if (!row.InstallerHostChecked && row.NewVersion is { } newVersion)
+        {
+            try
+            {
+                row.InstallerHostChange = await orchestrator.CheckInstallerHostChangeAsync(row.Identity, row.Version, newVersion, cancellationToken);
+                row.InstallerHostChecked = !cancellationToken.IsCancellationRequested;
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+
+        return row.InstallerHostChange is not null;
     }
 
     /// <summary>Consulta os detalhes de cada linha (no máximo 3 em paralelo) e guarda a data de lançamento; falhas são ignoradas.</summary>

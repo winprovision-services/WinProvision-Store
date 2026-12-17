@@ -174,6 +174,27 @@ public sealed class MultiProviderOrchestrator : IDisposable
         }
     }
 
+    /// <summary>
+    /// Detecta que o instalador da atualização vem de outro host que o da versão instalada. Provedor sem a capacidade,
+    /// versões iguais ou manifestos ilegíveis devolvem nulo: só há alerta quando a mudança é comprovada.
+    /// </summary>
+    public async Task<InstallerHostChange?> CheckInstallerHostChangeAsync(
+        PackageIdentity identity, string installedVersion, string newVersion, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        if (_registry.Resolve(identity.ProviderId).Value is not IPackageInstallerHostProvider provider)
+            return null;
+
+        try
+        {
+            return (await provider.CheckInstallerHostChangeAsync(identity, installedVersion, newVersion, cancellationToken).ConfigureAwait(false)).Value;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
+    }
+
     // CA1068: a descrição é opcional e vem depois do token para não quebrar os chamadores posicionais (CLI, perfis).
 #pragma warning disable CA1068
     /// <summary>

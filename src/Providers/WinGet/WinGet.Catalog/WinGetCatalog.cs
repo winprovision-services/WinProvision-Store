@@ -53,14 +53,27 @@ public sealed class WinGetCatalog
     }
 
     /// <summary>Full metadata for one package (exact id match).</summary>
-    public async Task<OperationResult<PackageDetails>> ShowAsync(string packageId, CancellationToken cancellationToken = default)
+    public async Task<OperationResult<PackageDetails>> ShowAsync(string packageId, CancellationToken cancellationToken = default) =>
+        await ShowAsync(packageId, null, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Full metadata for one version of a package; a null <paramref name="version"/> shows the latest.</summary>
+    public async Task<OperationResult<PackageDetails>> ShowAsync(string packageId, string? version, CancellationToken cancellationToken = default)
     {
         var id = packageId?.Trim() ?? string.Empty;
         if (!IsValidArgument(id))
             return Invalid<PackageDetails>("O identificador do pacote é obrigatório e não pode começar com '-'.");
 
+        var wanted = version?.Trim();
+        if (wanted is { Length: > 0 } && !IsValidArgument(wanted))
+            return Invalid<PackageDetails>("A versão não pode começar com '-'.");
+
+        List<string> arguments = ["show", "--id", id, "--exact"];
+        if (wanted is { Length: > 0 })
+            arguments.AddRange(["--version", wanted]);
+        arguments.Add("--disable-interactivity");
+
         var run = await _client.RunWinGetAsync(
-            ["show", "--id", id, "--exact", "--disable-interactivity"],
+            arguments,
             null,
             cancellationToken).ConfigureAwait(false);
 

@@ -223,6 +223,9 @@ public sealed record PackageSettings
     /// <summary>Dias usados quando <see cref="MinimumUpdateAge"/> é <c>custom</c> (0 a 365).</summary>
     public int MinimumUpdateAgeCustomDays { get; set; } = 7;
 
+    /// <summary>Desliga o aviso de que o instalador de uma atualização do WinGet vem de outro host (chave invertida, como no UniGetUI).</summary>
+    public bool DisableInstallerHostChangeWarning { get; set; }
+
     /// <summary>Idade mínima em dias; 0 não filtra. Valor desconhecido também não filtra.</summary>
     public int ResolveMinimumUpdateAgeDays() => MinimumUpdateAge switch
     {
@@ -238,9 +241,10 @@ public sealed record PackageSettings
         && DefaultScope == other.DefaultScope
         && MinimumUpdateAge == other.MinimumUpdateAge
         && MinimumUpdateAgeCustomDays == other.MinimumUpdateAgeCustomDays
+        && DisableInstallerHostChangeWarning == other.DisableInstallerHostChangeWarning
         && IgnoredPackages.AsSpan().SequenceEqual(other.IgnoredPackages);
 
-    public override int GetHashCode() => HashCode.Combine(DefaultSource, DefaultScope, IgnoredPackages.Length, MinimumUpdateAge, MinimumUpdateAgeCustomDays);
+    public override int GetHashCode() => HashCode.Combine(DefaultSource, DefaultScope, IgnoredPackages.Length, MinimumUpdateAge, MinimumUpdateAgeCustomDays, DisableInstallerHostChangeWarning);
 }
 
 /// <summary>Atualizações automáticas de pacotes e do próprio aplicativo (BLOCO-24).</summary>
