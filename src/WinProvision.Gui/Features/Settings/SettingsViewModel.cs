@@ -143,7 +143,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private static readonly HashSet<string> PersistedProperties =
     [
-        nameof(SelectedSource), nameof(SelectedScope), nameof(IgnoredPackagesText), nameof(NotificationsEnabled),
+        nameof(SelectedSource), nameof(SelectedScope), nameof(IgnoredPackagesText), nameof(SelectedMinimumAge), nameof(MinimumAgeCustomText), nameof(NotificationsEnabled),
         nameof(NotifyUpdates), nameof(NotifyErrors), nameof(NotifySuccess), nameof(NotifyProgress),
         nameof(LogMaxMegabytesText), nameof(LogBackupCountText), nameof(RedactUsername), nameof(LanEnabled),
         nameof(ClearSuccessfulOperations), nameof(SelectedParallel), nameof(AskDesktopShortcuts), nameof(AskStartMenuShortcuts), nameof(InstallerDownloadDirectory), nameof(SelectedInstallerName), nameof(AutoUpdateEnabled), nameof(AutoUpdateOnlyMarked), nameof(AutoUpdateIntervalText),
@@ -395,6 +395,29 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string DownloadDirectoryLabel => IsCustomDownloadDirectorySet ? InstallerDownloadDirectory : "Nenhuma pasta padrão: o local é perguntado a cada download";
 
     public IReadOnlyList<SettingsChoice> ScopeOptions { get; }
+
+    private static readonly SettingsChoice[] MinimumAgeChoices =
+    [
+        new("none", "Sem mínimo"),
+        new("1", "1 dia"),
+        new("3", "3 dias"),
+        new("7", "7 dias"),
+        new("14", "14 dias"),
+        new("30", "30 dias"),
+        new(CustomChoice, "Personalizado..."),
+    ];
+
+    /// <summary>Idade mínima de uma atualização para aparecer na lista.</summary>
+    public IReadOnlyList<SettingsChoice> MinimumAgeOptions { get; } = [.. MinimumAgeChoices];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCustomMinimumAge))]
+    private SettingsChoice _selectedMinimumAge = MinimumAgeChoices[0];
+
+    [ObservableProperty]
+    private string _minimumAgeCustomText = "7";
+
+    public bool IsCustomMinimumAge => SelectedMinimumAge.Value == CustomChoice;
 
     /// <summary>Tarefas da página Manutenção agendada.</summary>
     public IReadOnlyList<ScheduledTaskViewModel> MaintenanceTasks { get; }
@@ -713,6 +736,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         SelectedSource = SourceOptions.First(option => option.Value == settings.Packages.DefaultSource);
         SelectedScope = ScopeOptions.First(option => option.Value == settings.Packages.DefaultScope);
         IgnoredPackagesText = string.Join(", ", settings.Packages.IgnoredPackages);
+        SelectedMinimumAge = MinimumAgeOptions.FirstOrDefault(option => option.Value == settings.Packages.MinimumUpdateAge) ?? MinimumAgeOptions[0];
+        MinimumAgeCustomText = settings.Packages.MinimumUpdateAgeCustomDays.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         NotificationsEnabled = settings.Notifications.Enabled;
         // O antigo nível "errors" (CLI) aparece aqui como apenas o aviso de falhas ligado.
@@ -923,6 +948,12 @@ public sealed partial class SettingsViewModel : ObservableObject
                     DefaultSource = SelectedSource.Value,
                     DefaultScope = SelectedScope.Value,
                     IgnoredPackages = ParseList(IgnoredPackagesText),
+                    MinimumUpdateAge = SelectedMinimumAge.Value,
+                    // Texto inválido mantém o valor já gravado, sem impedir o resto da gravação.
+                    MinimumUpdateAgeCustomDays = int.TryParse(MinimumAgeCustomText?.Trim(), System.Globalization.NumberStyles.None,
+                        System.Globalization.CultureInfo.InvariantCulture, out var customDays)
+                        ? Math.Clamp(customDays, 0, 365)
+                        : baseline.Packages.MinimumUpdateAgeCustomDays,
                 },
                 Notifications = baseline.Notifications with
                 {

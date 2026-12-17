@@ -114,7 +114,8 @@ public partial class App : Application
             // Atualizações (BLOCO-33): ignorar uma versão grava em ignored-updates.json, ao lado do cache de ícones.
             var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision");
             var ignoredUpdates = new IgnoredUpdatesStore(Path.Combine(appData, "ignored-updates.json"));
-            var updatesService = new UpdatesPackagesService(orchestrator, ignoredUpdates, iconCache);
+            var updatesService = new UpdatesPackagesService(orchestrator, ignoredUpdates, iconCache,
+                async () => (await services.Settings.LoadAsync()).Value?.Packages.ResolveMinimumUpdateAgeDays() ?? 0);
             var updates = new UpdatesSoftwarePage(updatesService);
             var installed = new InstalledSoftwarePage(new InstalledPackagesService(orchestrator, iconCache), updatesService);
             // Ignorar ou atualizar pela página Instalados muda o que a página Atualizações mostra.

@@ -12,6 +12,7 @@ public static class SettingCatalog
 {
     private static readonly string[] Sources = ["winget", "msstore", "choco", "winps", "pwsh"];
     private static readonly string[] Scopes = ["default", "user", "machine"];
+    private static readonly string[] MinimumAges = ["none", "1", "3", "7", "14", "30", "custom"];
     private static readonly string[] NotificationLevels = ["all", "errors"];
     private static readonly string[] Themes = ["auto", "light", "dark"];
     private static readonly string[] StartupPages = ["default", "discover", "updates", "installed", "bundles", "settings"];
@@ -28,6 +29,12 @@ public static class SettingCatalog
         Define("packages.ignored", "Pacotes ignorados em atualizações automáticas (lista separada por vírgulas).",
             s => s.Packages.IgnoredPackages, ParsePackageList,
             (s, v) => s with { Packages = s.Packages with { IgnoredPackages = v } }, FormatList),
+        Choice("packages.minimumUpdateAge", "Idade mínima das atualizações: none, 1, 3, 7, 14, 30 (dias) ou custom.",
+            s => s.Packages.MinimumUpdateAge, MinimumAges,
+            (s, v) => s with { Packages = s.Packages with { MinimumUpdateAge = v } }),
+        Define("packages.minimumUpdateAgeCustomDays", "Dias da idade mínima personalizada (0 a 365).",
+            s => s.Packages.MinimumUpdateAgeCustomDays, v => ParseInt("packages.minimumUpdateAgeCustomDays", v, 0, 365),
+            (s, v) => s with { Packages = s.Packages with { MinimumUpdateAgeCustomDays = v } }, FormatInt),
         Define("autoUpdate.enabled", "Atualizações automáticas ativas: true ou false.",
             s => s.AutoUpdate.Enabled, ParseBool,
             (s, v) => s with { AutoUpdate = s.AutoUpdate with { Enabled = v } }, FormatBool),

@@ -217,14 +217,30 @@ public sealed record PackageSettings
     /// <summary>Identificadores de pacote ignorados em atualizações automáticas.</summary>
     public string[] IgnoredPackages { get; set; } = [];
 
+    /// <summary>Idade mínima de uma atualização: <c>none</c>, <c>1</c>, <c>3</c>, <c>7</c>, <c>14</c>, <c>30</c> (dias) ou <c>custom</c>.</summary>
+    public string MinimumUpdateAge { get; set; } = "none";
+
+    /// <summary>Dias usados quando <see cref="MinimumUpdateAge"/> é <c>custom</c> (0 a 365).</summary>
+    public int MinimumUpdateAgeCustomDays { get; set; } = 7;
+
+    /// <summary>Idade mínima em dias; 0 não filtra. Valor desconhecido também não filtra.</summary>
+    public int ResolveMinimumUpdateAgeDays() => MinimumUpdateAge switch
+    {
+        "custom" => Math.Clamp(MinimumUpdateAgeCustomDays, 0, 365),
+        var text when int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var days) => Math.Clamp(days, 0, 365),
+        _ => 0,
+    };
+
     // Arrays em records usam igualdade por referência; a comparação aqui é por conteúdo.
     public bool Equals(PackageSettings? other) =>
         other is not null
         && DefaultSource == other.DefaultSource
         && DefaultScope == other.DefaultScope
+        && MinimumUpdateAge == other.MinimumUpdateAge
+        && MinimumUpdateAgeCustomDays == other.MinimumUpdateAgeCustomDays
         && IgnoredPackages.AsSpan().SequenceEqual(other.IgnoredPackages);
 
-    public override int GetHashCode() => HashCode.Combine(DefaultSource, DefaultScope, IgnoredPackages.Length);
+    public override int GetHashCode() => HashCode.Combine(DefaultSource, DefaultScope, IgnoredPackages.Length, MinimumUpdateAge, MinimumUpdateAgeCustomDays);
 }
 
 /// <summary>Atualizações automáticas de pacotes e do próprio aplicativo (BLOCO-24).</summary>

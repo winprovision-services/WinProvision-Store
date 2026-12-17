@@ -129,6 +129,44 @@ public sealed class SettingsViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task MinimumUpdateAgeIsLoadedAndSaved()
+    {
+        await _store.SaveAsync(new AppSettings { Packages = new PackageSettings { MinimumUpdateAge = "custom", MinimumUpdateAgeCustomDays = 10 } });
+        var vm = NewViewModel();
+        await vm.LoadAsync();
+
+        Assert.True(vm.IsCustomMinimumAge);
+        Assert.Equal("10", vm.MinimumAgeCustomText);
+
+        vm.MinimumAgeCustomText = "21";
+        vm.SelectedMinimumAge = vm.MinimumAgeOptions.Single(option => option.Value == "14");
+        var result = await vm.SaveAsync();
+
+        Assert.True(result.IsSuccess, result.Message);
+        Assert.False(vm.IsCustomMinimumAge);
+        var packages = (await _store.LoadAsync()).Value!.Packages;
+        Assert.Equal("14", packages.MinimumUpdateAge);
+        Assert.Equal(21, packages.MinimumUpdateAgeCustomDays);
+    }
+
+    [Fact]
+    public async Task InvalidCustomMinimumAgeKeepsStoredValueAndStillSaves()
+    {
+        await _store.SaveAsync(new AppSettings { Packages = new PackageSettings { MinimumUpdateAgeCustomDays = 5 } });
+        var vm = NewViewModel();
+        await vm.LoadAsync();
+        vm.MinimumAgeCustomText = "abc";
+        vm.LanEnabled = true;
+
+        var result = await vm.SaveAsync();
+
+        Assert.True(result.IsSuccess, result.Message);
+        var reloaded = (await _store.LoadAsync()).Value!;
+        Assert.Equal(5, reloaded.Packages.MinimumUpdateAgeCustomDays);
+        Assert.True(reloaded.Lan.Enabled);
+    }
+
+    [Fact]
     public async Task SaveRejectedByStoreKeepsPreviousFileAndShowsItsMessage()
     {
         await _store.SaveAsync(new AppSettings());

@@ -10,7 +10,8 @@ namespace WinProvision.Gui.Features.Updates;
 public sealed class UpdatesPackagesService(
     MultiProviderOrchestrator orchestrator,
     IgnoredUpdatesStore ignored,
-    BoundedIconCache iconCache)
+    BoundedIconCache iconCache,
+    Func<Task<int>>? minimumAgeDays = null)
 {
     private readonly HashSet<string> _pending = new(StringComparer.Ordinal);
     private IReadOnlyList<PackageRow> _lastLoaded = [];
@@ -64,11 +65,36 @@ public sealed class UpdatesPackagesService(
                 && !InstallOptionsStore.Load(row).SkipsUpdate(row.Version, row.NewVersion))
             .ToList();
 
+        // Com idade mínima, as datas precisam estar prontas antes de mostrar a lista.
+        var minimumDays = minimumAgeDays is null ? 0 : await minimumAgeDays();
+        if (minimumDays > 0)
+        {
+            await EnrichReleaseDatesAsync(rows, cancellationToken);
+            rows = FilterByMinimumAge(rows, minimumDays, DateTimeOffset.UtcNow);
+        }
+        else
+        {
+            StartReleaseDateEnrichment(rows);
+        }
+
         _lastLoaded = rows;
         CountChanged?.Invoke(rows.Count);
         Loaded?.Invoke(rows);
-        StartReleaseDateEnrichment(rows);
         return rows;
+    }
+
+    /// <summary>
+    /// Tira as atualizações lançadas há menos de <paramref name="minimumDays"/> dias. Sem data de lançamento a
+    /// atualização é mantida: o filtro só age sobre o que o provedor informa.
+    /// </summary>
+    public static List<PackageRow> FilterByMinimumAge(IEnumerable<PackageRow> rows, int minimumDays, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        if (minimumDays <= 0)
+            return rows.ToList();
+
+        var limit = now - TimeSpan.FromDays(minimumDays);
+        return rows.Where(row => row.ReleaseDate is not { } released || released <= limit).ToList();
     }
 
     private CancellationTokenSource? _enrichment;

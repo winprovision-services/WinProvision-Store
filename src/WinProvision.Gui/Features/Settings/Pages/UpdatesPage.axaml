@@ -16,7 +16,9 @@
     <s:TextCard Text="Pacotes ignorados nas atualizações" Placeholder="Ex.: Git.Git, Microsoft.PowerToys" Value="{Binding IgnoredPackagesText}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Segurança das atualizações">
-    <s:ComboCard Text="Idade mínima das atualizações" UnavailableValue="Sem mínimo"/>
+    <s:ComboCard Text="Idade mínima das atualizações" Description="Só mostra atualizações lançadas há pelo menos esse tempo. Pacotes sem data de lançamento não são filtrados."
+                 ItemsSource="{Binding MinimumAgeOptions}" SelectedItem="{Binding SelectedMinimumAge}"/>
+    <s:TextCard Text="Idade mínima personalizada (dias)" Placeholder="De 0 a 365" IsVisible="{Binding IsCustomMinimumAge}" Value="{Binding MinimumAgeCustomText}"/>
   </s:SettingsSection>
   <s:SettingsSection>
     <s:ToggleCard Text="Avisar quando o endereço do instalador mudar (somente WinGet)" Unavailable="True"/>
