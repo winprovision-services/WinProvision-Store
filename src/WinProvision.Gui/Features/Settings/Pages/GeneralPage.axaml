@@ -12,7 +12,7 @@
   <s:SettingsSection Title="Atualizador do WinProvision Store">
     <s:ToggleCard Text="Atualizar o WinProvision Store automaticamente" Description="{Binding SelfUpdateTask.StatusText}"
                   IsChecked="{Binding SelfUpdateTask.Enabled, Mode=OneWay}" Command="{Binding SelfUpdateTask.ToggleCommand}"/>
-    <s:TextCard Text="Releases do aplicativo (HTTPS)" Placeholder="Vazio desabilita" Value="{Binding ReleaseApiUrlText}"/>
+    <s:ButtonCard Text="Procurar uma nova versão" Description="{Binding UpdateCheckText}" ButtonText="Verificar agora" Command="{Binding CheckForUpdatesCommand}"/>
     <s:ToggleCard Text="Instalar as atualizações do aplicativo quando ele estiver ocioso" Unavailable="True"/>
     <s:ToggleCard Text="Instalar versões de pré-lançamento do WinProvision Store" Unavailable="True"/>
     <s:ToggleCard Text="Mostrar as notas de versão depois de atualizar" Unavailable="True"/>

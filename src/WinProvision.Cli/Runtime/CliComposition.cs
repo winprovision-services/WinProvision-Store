@@ -193,7 +193,8 @@ public static class CliComposition
             new UserNotificationStateProbe(),
             new ShellNotificationSink(TimeSpan.FromSeconds(8)));
         var releaseHttp = new HttpClient();
-        var releaseApi = ResolveSetting("WINPROVISION_RELEASE_API", settings, s => s.AutoUpdate.ReleaseApiUrl);
+        var releaseApi = ResolveSetting("WINPROVISION_RELEASE_API", settings, s => s.AutoUpdate.ReleaseApiUrl)
+            ?? GitHubReleaseFeed.DefaultUrl;
         IReleaseFeed releaseFeed = Uri.TryCreate(releaseApi, UriKind.Absolute, out var releaseUri) && releaseUri.Scheme == Uri.UriSchemeHttps
             ? new GitHubReleaseFeed(releaseHttp, releaseUri)
             : new UnconfiguredReleaseFeed();
@@ -223,10 +224,9 @@ public static class CliComposition
             new ReleaseCacheStore(Path.Combine(userData, "update-cache.json")),
             downloads,
             new IdleSelfUpdateGate(new SystemUpdateActivityProbe()),
-            new CmdSelfUpdateSwapper(),
+            new MsiSelfUpdateInstaller(),
             settings,
             typeof(CliComposition).Assembly.GetName().Version ?? new Version(0, 0, 0),
-            executablePath,
             Path.Combine(userData, "update"),
             notifications);
 

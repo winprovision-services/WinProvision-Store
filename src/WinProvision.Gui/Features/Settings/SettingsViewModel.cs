@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Scheduling;
 using WinProvision.Contracts.Settings;
+using WinProvision.Contracts.Updates;
 using WinProvision.Core.Diagnostics;
 using WinProvision.Core.Elevation;
 using WinProvision.Platform.CloudBackup;
@@ -70,6 +71,46 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly Func<Task>? _manageAutoUpdates;
     private bool _loadingSchedules;
     private readonly Action _preferencesReplaced;
+    private readonly IAppSelfUpdater? _selfUpdater;
+    private readonly Func<string, Task<bool>> _confirmUpdate;
+    private readonly Action _quitForUpdate;
+
+    public IAsyncRelayCommand CheckForUpdatesCommand { get; }
+
+    [ObservableProperty]
+    private string _updateCheckText = "Ainda não verificado nesta sessão.";
+
+    /// <summary>"Verificar agora": consulta o release e, com a confirmação do usuário, instala e fecha o app.</summary>
+    public async Task CheckForUpdatesAsync(CancellationToken cancellationToken = default)
+    {
+        if (_selfUpdater is null)
+            return;
+
+        UpdateCheckText = "Verificando...";
+        var check = await _selfUpdater.CheckAsync(cancellationToken);
+        if (!check.IsSuccess || check.Value is null)
+        {
+            UpdateCheckText = check.Message ?? "Não foi possível verificar.";
+            return;
+        }
+
+        var info = check.Value;
+        if (!info.UpdateAvailable)
+        {
+            UpdateCheckText = $"Você já está na versão mais recente ({info.CurrentVersion}).";
+            return;
+        }
+
+        UpdateCheckText = $"Versão {info.LatestVersion} disponível (instalada: {info.CurrentVersion}).";
+        if (!await _confirmUpdate($"Instalar a versão {info.LatestVersion} agora? O WinProvision Store será fechado."))
+            return;
+
+        UpdateCheckText = "Baixando a nova versão...";
+        var applied = await _selfUpdater.ApplyAsync(cancellationToken);
+        UpdateCheckText = applied.Message ?? (applied.IsSuccess ? "Instalação iniciada." : "Falha ao instalar.");
+        if (applied.IsSuccess)
+            _quitForUpdate();
+    }
     private readonly SemaphoreSlim _scheduleGate = new(1, 1);
 
     private static readonly HashSet<string> PersistedProperties =
@@ -110,8 +151,15 @@ public sealed partial class SettingsViewModel : ObservableObject
         Func<string, Task>? openBundle = null,
         Func<MaintenanceTaskKind, Task<OperationResult>>? runTask = null,
         Func<Task>? manageAutoUpdates = null,
-        Action? preferencesReplaced = null)
+        Action? preferencesReplaced = null,
+        IAppSelfUpdater? selfUpdater = null,
+        Func<string, Task<bool>>? confirmUpdate = null,
+        Action? quitForUpdate = null)
     {
+        _selfUpdater = selfUpdater;
+        _confirmUpdate = confirmUpdate ?? (_ => Task.FromResult(false));
+        _quitForUpdate = quitForUpdate ?? (() => { });
+        CheckForUpdatesCommand = new AsyncRelayCommand(() => CheckForUpdatesAsync());
         _preferencesReplaced = preferencesReplaced ?? (() => { });
         _manageAutoUpdates = manageAutoUpdates;
         _runTask = runTask ?? (kind => scheduler.RunAsync(kind, background: false));

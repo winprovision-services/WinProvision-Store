@@ -73,7 +73,7 @@ public static class SettingCatalog
         Define("update.selfEnabled", "Atualização automática do próprio WinProvision: true ou false.",
             s => s.AutoUpdate.SelfUpdateEnabled, ParseBool,
             (s, v) => s with { AutoUpdate = s.AutoUpdate with { SelfUpdateEnabled = v } }, FormatBool),
-        Define("update.releaseApiUrl", "URL HTTPS de releases/latest do GitHub para self-update. Vazio limpa o valor.",
+        Define("update.releaseApiUrl", "URL HTTPS de releases/latest do GitHub para self-update. Vazio usa o repositório oficial.",
             s => s.AutoUpdate.ReleaseApiUrl, ParseReleaseApiUrl,
             (s, v) => s with { AutoUpdate = s.AutoUpdate with { ReleaseApiUrl = v } }, v => v ?? string.Empty),
         Define("backup.cloudEnabled", "Backup automático da lista de pacotes no Gist: true ou false.",

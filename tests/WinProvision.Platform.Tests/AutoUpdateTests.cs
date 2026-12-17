@@ -176,7 +176,6 @@ public sealed class PackageAutoUpdaterTests : IDisposable
 
 public sealed class AppSelfUpdaterTests : IDisposable
 {
-    private const string CurrentExe = @"C:\Program Files\WinProvision\winprovision.exe";
     private static readonly string Sha = new('a', 64);
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"wp-selfupdate-{Guid.NewGuid():N}");
@@ -190,8 +189,8 @@ public sealed class AppSelfUpdaterTests : IDisposable
     [Fact]
     public async Task CheckReportsNewerVersionAndIgnoresEqualVersion()
     {
-        var newer = BuildUpdater(new FakeFeed(Release("v2.0.0", Sha)), new FakeDownloads(), new FakeSwapper(), Idle(), new Version(1, 0, 0, 0));
-        var same = BuildUpdater(new FakeFeed(Release("1.0.0", Sha)), new FakeDownloads(), new FakeSwapper(), Idle(), new Version(1, 0, 0, 0));
+        var newer = BuildUpdater(new FakeFeed(Release("v2.0.0", Sha)), new FakeDownloads(), new FakeInstaller(), Idle(), new Version(1, 0, 0, 0));
+        var same = BuildUpdater(new FakeFeed(Release("1.0.0", Sha)), new FakeDownloads(), new FakeInstaller(), Idle(), new Version(1, 0, 0, 0));
 
         var newerCheck = await newer.Updater.CheckAsync();
         var sameCheck = await same.Updater.CheckAsync();
@@ -209,7 +208,7 @@ public sealed class AppSelfUpdaterTests : IDisposable
             new ReleaseFetch(NotModified: true, Release: null, ETag: "\"v2\""));
         var cache = new ReleaseCacheStore(Path.Combine(_root, "update-cache.json"));
         var updater = new AppSelfUpdater(feed, cache, new FakeDownloads(), new IdleSelfUpdateGate(new FixedProbe(UpdateActivityState.Idle)),
-            new FakeSwapper(), Enabled(), new Version(1, 0, 0), CurrentExe, Path.Combine(_root, "update"));
+            new FakeInstaller(), Enabled(), new Version(1, 0, 0), Path.Combine(_root, "update"));
 
         var first = await updater.CheckAsync();
         var second = await updater.CheckAsync();
@@ -225,7 +224,7 @@ public sealed class AppSelfUpdaterTests : IDisposable
     public async Task ApplyRefusesReleaseWithoutSha256AndNeverDownloads()
     {
         var downloads = new FakeDownloads();
-        var swapper = new FakeSwapper();
+        var swapper = new FakeInstaller();
         var built = BuildUpdater(new FakeFeed(Release("2.0.0", sha: null)), downloads, swapper, Idle(), new Version(1, 0, 0));
 
         var result = await built.Updater.ApplyAsync();
@@ -240,7 +239,7 @@ public sealed class AppSelfUpdaterTests : IDisposable
     public async Task ApplyDownloadsWithMandatoryHashAndSchedulesSwapWhenIdle()
     {
         var downloads = new FakeDownloads();
-        var swapper = new FakeSwapper();
+        var swapper = new FakeInstaller();
         var notifications = new FakeNotifications();
         var built = BuildUpdater(new FakeFeed(Release("2.0.0", Sha)), downloads, swapper, Idle(), new Version(1, 0, 0), notifications);
 
@@ -249,8 +248,7 @@ public sealed class AppSelfUpdaterTests : IDisposable
         Assert.True(result.IsSuccess);
         var request = Assert.Single(downloads.Requests);
         Assert.Equal(Sha, request.ExpectedSha256);
-        Assert.Equal(CurrentExe, swapper.Scheduled.Single().Target);
-        Assert.Equal(request.DestinationPath, swapper.Scheduled.Single().Staged);
+        Assert.Equal(request.DestinationPath, swapper.Scheduled.Single());
         Assert.Single(notifications.Sent);
     }
 
@@ -261,9 +259,9 @@ public sealed class AppSelfUpdaterTests : IDisposable
     public async Task GateBlocksDownloadAndSwapWhenSystemIsNotIdle(UpdateActivityState state)
     {
         var downloads = new FakeDownloads();
-        var swapper = new FakeSwapper();
+        var swapper = new FakeInstaller();
         var updater = new AppSelfUpdater(new FakeFeed(Release("2.0.0", Sha)), new ReleaseCacheStore(Path.Combine(_root, "c.json")),
-            downloads, new IdleSelfUpdateGate(new FixedProbe(state)), swapper, Enabled(), new Version(1, 0, 0), CurrentExe, Path.Combine(_root, "update"));
+            downloads, new IdleSelfUpdateGate(new FixedProbe(state)), swapper, Enabled(), new Version(1, 0, 0), Path.Combine(_root, "update"));
 
         var result = await updater.ApplyAsync();
 
@@ -276,10 +274,10 @@ public sealed class AppSelfUpdaterTests : IDisposable
     public async Task GateIsRechecksBeforeSwapAndDiscardsStagedFile()
     {
         var downloads = new FakeDownloads();
-        var swapper = new FakeSwapper();
+        var swapper = new FakeInstaller();
         var probe = new SequenceProbe(UpdateActivityState.Idle, UpdateActivityState.OtherWinProvisionRunning);
         var updater = new AppSelfUpdater(new FakeFeed(Release("2.0.0", Sha)), new ReleaseCacheStore(Path.Combine(_root, "c.json")),
-            downloads, new IdleSelfUpdateGate(probe), swapper, Enabled(), new Version(1, 0, 0), CurrentExe, Path.Combine(_root, "update"));
+            downloads, new IdleSelfUpdateGate(probe), swapper, Enabled(), new Version(1, 0, 0), Path.Combine(_root, "update"));
 
         var result = await updater.ApplyAsync();
 
@@ -292,8 +290,8 @@ public sealed class AppSelfUpdaterTests : IDisposable
     {
         var downloads = new FakeDownloads();
         var updater = new AppSelfUpdater(new FakeFeed(Release("2.0.0", Sha)), new ReleaseCacheStore(Path.Combine(_root, "c.json")),
-            downloads, new IdleSelfUpdateGate(new FixedProbe(UpdateActivityState.Idle)), new FakeSwapper(),
-            new FakeSettings(new AppSettings()), new Version(1, 0, 0), CurrentExe, Path.Combine(_root, "update"));
+            downloads, new IdleSelfUpdateGate(new FixedProbe(UpdateActivityState.Idle)), new FakeInstaller(),
+            new FakeSettings(new AppSettings()), new Version(1, 0, 0), Path.Combine(_root, "update"));
 
         var result = await ((IMaintenanceTaskRunner)updater).RunAsync(background: true);
 
@@ -304,9 +302,9 @@ public sealed class AppSelfUpdaterTests : IDisposable
     [Fact]
     public void SwapperRejectsPathsThatWouldBreakCommandLine()
     {
-        var swapper = new CmdSelfUpdateSwapper();
+        var swapper = new MsiSelfUpdateInstaller();
 
-        var result = swapper.ScheduleReplace(@"C:\x""y\new.exe", @"C:\target.exe");
+        var result = swapper.ScheduleInstall(@"C:\x""y\new.msi");
 
         Assert.Equal(OperationErrorCode.InvalidArgument, result.ErrorCode);
     }
@@ -316,7 +314,7 @@ public sealed class AppSelfUpdaterTests : IDisposable
     {
         var json = """
             {"tag_name":"v3.1.0","assets":[
-              {"name":"winprovision.exe","browser_download_url":"https://example.invalid/winprovision.exe","size":1234}
+              {"name":"WinProvisionStore-3.1.0-x64.msi","browser_download_url":"https://example.invalid/w.msi","size":1234}
             ]}
             """;
         var handler = new StubHandler(request =>
@@ -351,28 +349,28 @@ public sealed class AppSelfUpdaterTests : IDisposable
         Assert.Contains("WINPROVISION_RELEASE_API", result.Message);
     }
 
-    private (AppSelfUpdater Updater, FakeDownloads Downloads, FakeSwapper Swapper) BuildUpdater(
+    private (AppSelfUpdater Updater, FakeDownloads Downloads, FakeInstaller Swapper) BuildUpdater(
         IReleaseFeed feed,
         FakeDownloads downloads,
-        FakeSwapper swapper,
+        FakeInstaller swapper,
         IdleSelfUpdateGate gate,
         Version current,
         INotificationService? notifications = null) =>
         (new AppSelfUpdater(feed, new ReleaseCacheStore(Path.Combine(_root, "c.json")), downloads, gate, swapper,
-            Enabled(), current, CurrentExe, Path.Combine(_root, "update"), notifications), downloads, swapper);
+            Enabled(), current, Path.Combine(_root, "update"), notifications), downloads, swapper);
 
     [Theory]
     [InlineData(true, false, false)]
     [InlineData(false, true, true)]
     public async Task ScheduledRunFollowsOnlyTheSelfUpdateSetting(bool packages, bool self, bool updates)
     {
-        var swapper = new FakeSwapper();
+        var swapper = new FakeInstaller();
         var settings = new FakeSettings(new AppSettings
         {
             AutoUpdate = new AutoUpdateSettings { Enabled = packages, SelfUpdateEnabled = self },
         });
         var updater = new AppSelfUpdater(new FakeFeed(Release("2.0.0", Sha)), new ReleaseCacheStore(Path.Combine(_root, "c.json")),
-            new FakeDownloads(), Idle(), swapper, settings, new Version(1, 0, 0), CurrentExe, Path.Combine(_root, "update"));
+            new FakeDownloads(), Idle(), swapper, settings, new Version(1, 0, 0), Path.Combine(_root, "update"));
 
         var result = await updater.RunAsync(background: true);
 
@@ -478,13 +476,13 @@ internal sealed class FakeDownloads : IDownloadService
     }
 }
 
-internal sealed class FakeSwapper : ISelfUpdateSwapper
+internal sealed class FakeInstaller : ISelfUpdateInstaller
 {
-    public List<(string Staged, string Target)> Scheduled { get; } = [];
+    public List<string> Scheduled { get; } = [];
 
-    public OperationResult ScheduleReplace(string stagedPath, string targetPath)
+    public OperationResult ScheduleInstall(string stagedPath)
     {
-        Scheduled.Add((stagedPath, targetPath));
+        Scheduled.Add(stagedPath);
         return OperationResult.Ok("agendado");
     }
 }

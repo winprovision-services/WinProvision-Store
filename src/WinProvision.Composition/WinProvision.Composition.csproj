@@ -16,6 +16,7 @@
     <ProjectReference Include="..\Extensions\Extensions.Drivers\Extensions.Drivers.csproj" />
     <ProjectReference Include="..\Extensions\Extensions.GitRepositories\Extensions.GitRepositories.csproj" />
     <ProjectReference Include="..\Extensions\Extensions.WindowsUpdate\Extensions.WindowsUpdate.csproj" />
+    <ProjectReference Include="..\Platform\Platform.AutoUpdate\Platform.AutoUpdate.csproj" />
     <ProjectReference Include="..\Platform\Platform.CloudBackup\Platform.CloudBackup.csproj" />
     <ProjectReference Include="..\Platform\Platform.InstallOptions\Platform.InstallOptions.csproj" />
     <ProjectReference Include="..\Platform\Platform.LanDistribution\Platform.LanDistribution.csproj" />

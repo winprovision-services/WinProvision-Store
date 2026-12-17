@@ -27,30 +27,30 @@ public sealed class IdleSelfUpdateGate(IUpdateActivityProbe probe)
 }
 
 /// <summary>
-/// Agenda a troca do executável fora do processo atual. O processo atual não pode sobrescrever o próprio binário no
-/// Windows, então um <c>cmd.exe</c> oculto espera alguns segundos e move o arquivo já validado sobre o alvo.
+/// Agenda a instalação do MSI já validado fora do processo atual: o instalador só consegue substituir os executáveis
+/// depois que o WinProvision encerra.
 /// </summary>
-public interface ISelfUpdateSwapper
+public interface ISelfUpdateInstaller
 {
-    OperationResult ScheduleReplace(string stagedPath, string targetPath);
+    OperationResult ScheduleInstall(string msiPath);
 }
 
-/// <summary>Implementação com <c>cmd.exe /d /s /c</c>, sem janela e sem aguardar o término.</summary>
-public sealed class CmdSelfUpdateSwapper : ISelfUpdateSwapper
+/// <summary>Um <c>cmd.exe</c> oculto espera alguns segundos e chama o <c>msiexec</c>, que pede a elevação (UAC).</summary>
+public sealed class MsiSelfUpdateInstaller : ISelfUpdateInstaller
 {
-    /// <summary>Pausa, em segundos, para o processo atual encerrar antes da troca.</summary>
+    /// <summary>Pausa, em segundos, para o processo atual encerrar antes da instalação.</summary>
     public const int DelaySeconds = 3;
 
-    public OperationResult ScheduleReplace(string stagedPath, string targetPath)
+    public OperationResult ScheduleInstall(string msiPath)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(stagedPath);
-        ArgumentException.ThrowIfNullOrWhiteSpace(targetPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(msiPath);
 
         // Aspas e '%' quebrariam a linha de comando do cmd; caminhos do WinProvision não contêm esses caracteres.
-        if (stagedPath.Contains('"') || targetPath.Contains('"') || stagedPath.Contains('%') || targetPath.Contains('%'))
-            return OperationResult.Fail(OperationErrorCode.InvalidArgument, "caminho com caractere não suportado para a troca do executável.");
+        if (msiPath.Contains('"') || msiPath.Contains('%'))
+            return OperationResult.Fail(OperationErrorCode.InvalidArgument, "caminho com caractere não suportado para a instalação.");
 
-        var command = $"ping -n {DelaySeconds + 1} 127.0.0.1 >nul & move /y \"{stagedPath}\" \"{targetPath}\"";
+        var msiexec = Path.Combine(Environment.SystemDirectory, "msiexec.exe");
+        var command = $"ping -n {DelaySeconds + 1} 127.0.0.1 >nul & \"{msiexec}\" /i \"{msiPath}\" /passive /norestart";
         var startInfo = new ProcessStartInfo("cmd.exe")
         {
             Arguments = $"/d /s /c \"{command}\"",
@@ -63,13 +63,13 @@ public sealed class CmdSelfUpdateSwapper : ISelfUpdateSwapper
         {
             using var process = Process.Start(startInfo);
             if (process is null)
-                return OperationResult.Fail(OperationErrorCode.ProcessLaunchFailed, "não foi possível iniciar o cmd.exe para a troca.");
+                return OperationResult.Fail(OperationErrorCode.ProcessLaunchFailed, "não foi possível iniciar o instalador.");
 
-            return OperationResult.Ok("troca do executável agendada.");
+            return OperationResult.Ok("instalação da nova versão iniciada.");
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            return OperationResult.Fail(OperationErrorCode.ProcessLaunchFailed, $"falha ao agendar a troca: {ex.Message}");
+            return OperationResult.Fail(OperationErrorCode.ProcessLaunchFailed, $"falha ao iniciar o instalador: {ex.Message}");
         }
     }
 }
@@ -83,10 +83,9 @@ public sealed class AppSelfUpdater(
     ReleaseCacheStore cache,
     IDownloadService downloads,
     IdleSelfUpdateGate gate,
-    ISelfUpdateSwapper swapper,
+    ISelfUpdateInstaller installer,
     ISettingsStore settings,
     Version currentVersion,
-    string currentExecutablePath,
     string stagingDirectory,
     INotificationService? notifications = null) : IAppSelfUpdater, IMaintenanceTaskRunner
 {
@@ -161,14 +160,14 @@ public sealed class AppSelfUpdater(
         var release = check.Value.Release;
         if (release.Sha256 is null)
             return OperationResult.Fail(OperationErrorCode.InvalidArgument,
-                "o release não publica SHA-256 (winprovision.exe.sha256); a atualização foi recusada.");
+                "o release não publica o SHA-256 do instalador; a atualização foi recusada.");
 
         var before = gate.Evaluate();
         if (!before.IsSuccess)
             return before;
 
         Directory.CreateDirectory(stagingDirectory);
-        var staged = Path.Combine(stagingDirectory, $"winprovision-{release.Version}.exe.new");
+        var staged = Path.Combine(stagingDirectory, $"WinProvisionStore-{release.Version}.msi");
         var downloaded = await downloads.DownloadAsync(
             new DownloadRequest(release.DownloadUrl, staged, release.Sha256, release.SizeBytes),
             progress: null,
@@ -183,7 +182,7 @@ public sealed class AppSelfUpdater(
             return after;
         }
 
-        var scheduled = swapper.ScheduleReplace(staged, currentExecutablePath);
+        var scheduled = installer.ScheduleInstall(staged);
         if (scheduled.IsSuccess && notifications is not null)
         {
             await notifications.NotifyAsync(new AppNotification(

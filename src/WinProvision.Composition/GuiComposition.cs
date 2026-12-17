@@ -22,6 +22,8 @@ using WinProvision.Engine.Base.Bundles;
 using WinProvision.Platform.CloudBackup;
 using WinProvision.Platform.LanDistribution;
 using WinProvision.Platform.Logs;
+using WinProvision.Platform.AutoUpdate;
+using WinProvision.Contracts.Updates;
 using WinProvision.Platform.Notifications;
 using WinProvision.Platform.Scheduler;
 using WinProvision.Platform.InstallOptions;
@@ -87,7 +89,8 @@ public sealed record GuiServices(
     IDriverUpdatesExtension Drivers,
     IGitRepositoriesExtension GitRepositories,
     AgentSkillsService AgentSkills,
-    IReadOnlyList<IAgentPluginService> AgentPlugins);
+    IReadOnlyList<IAgentPluginService> AgentPlugins,
+    IAppSelfUpdater SelfUpdater);
 
 /// <summary>
 /// Raiz de composição da GUI. Espelha <c>CliComposition</c>: cada motor é criado sob demanda (<see cref="Lazy{T}"/>), e o
@@ -237,6 +240,23 @@ public static class GuiComposition
             new GitHubOAuthLogin(gitHub, GitHubOAuthCredentials.FromBuildOrEnvironment()),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "WinProvision"));
 
+        // Atualização do próprio app: a mesma cadeia da CLI, para o botão "Verificar agora".
+        var releaseApi = Environment.GetEnvironmentVariable("WINPROVISION_RELEASE_API") is { Length: > 0 } fromEnvironment
+            ? fromEnvironment
+            : Task.Run(() => settings.LoadAsync()).GetAwaiter().GetResult().Value?.AutoUpdate.ReleaseApiUrl ?? GitHubReleaseFeed.DefaultUrl;
+        IReleaseFeed releaseFeed = Uri.TryCreate(releaseApi, UriKind.Absolute, out var releaseUri) && releaseUri.Scheme == Uri.UriSchemeHttps
+            ? new GitHubReleaseFeed(new HttpClient(), releaseUri)
+            : new UnconfiguredReleaseFeed();
+        var selfUpdater = new AppSelfUpdater(
+            releaseFeed,
+            new ReleaseCacheStore(Path.Combine(userData, "update-cache.json")),
+            downloads,
+            new IdleSelfUpdateGate(new SystemUpdateActivityProbe()),
+            new MsiSelfUpdateInstaller(),
+            settings,
+            typeof(GuiComposition).Assembly.GetName().Version ?? new Version(0, 0, 0),
+            Path.Combine(userData, "update"));
+
         return new GuiServices(
             packages,
             engines,
@@ -262,7 +282,8 @@ public static class GuiComposition
             new DriverUpdatesExtension(processRunner, elevation),
             new GitRepositoriesExtension(Path.Combine(userData, "git-repositories.json")),
             new AgentSkillsService(),
-            [new ClaudePluginService(), new CodexPluginService(), new CursorPluginService(), new CopilotPluginService()]);
+            [new ClaudePluginService(), new CodexPluginService(), new CursorPluginService(), new CopilotPluginService()],
+            selfUpdater);
     }
 
     /// <summary>"Executar agora": a tarefa roda no processo da CLI, o mesmo que o agendador dispara.</summary>

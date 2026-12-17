@@ -18,13 +18,18 @@ public interface IReleaseFeed
 
 /// <summary>
 /// Consulta <c>releases/latest</c> da API do GitHub com cache por <c>ETag</c> (resposta 304 não consome cota nem banda).
-/// Um release só é aceito com o anexo <c>winprovision.exe</c> e o SHA-256 em <c>winprovision.exe.sha256</c>; sem o
+/// Um release só é aceito com o anexo <c>WinProvisionStore-X.Y.Z-x64.msi</c> e o SHA-256 no anexo de mesmo nome
+/// terminado em <c>.sha256</c>; sem o
 /// hash o release é entregue com <see cref="AppRelease.Sha256"/> nulo e a instalação é recusada.
 /// </summary>
 public sealed class GitHubReleaseFeed(HttpClient http, Uri latestReleaseUrl) : IReleaseFeed
 {
-    public const string BinaryAssetName = "winprovision.exe";
-    public const string ChecksumAssetName = "winprovision.exe.sha256";
+    /// <summary>Repositório oficial, usado quando nenhuma URL foi configurada.</summary>
+    public const string DefaultUrl = "https://api.github.com/repos/winprovision-services/WinProvision-Store/releases/latest";
+
+    private const string InstallerPrefix = "WinProvisionStore-";
+    private const string InstallerSuffix = "-x64.msi";
+    private const string ChecksumSuffix = ".sha256";
     public const int MaxMetadataBytes = 1024 * 1024;
     private const int MaxChecksumBytes = 4096;
 
@@ -52,11 +57,13 @@ public sealed class GitHubReleaseFeed(HttpClient http, Uri latestReleaseUrl) : I
                 return OperationResults.Fail<ReleaseFetch>(OperationErrorCode.CatalogError, "release sem tag_name.");
 
             var assets = dto.Assets ?? [];
-            var binary = assets.FirstOrDefault(a => string.Equals(a.Name, BinaryAssetName, StringComparison.OrdinalIgnoreCase));
+            var binary = assets.FirstOrDefault(a => a.Name is { } name
+                && name.StartsWith(InstallerPrefix, StringComparison.OrdinalIgnoreCase)
+                && name.EndsWith(InstallerSuffix, StringComparison.OrdinalIgnoreCase));
             if (binary?.BrowserDownloadUrl is not { Length: > 0 } binaryUrl || !Uri.TryCreate(binaryUrl, UriKind.Absolute, out var downloadUri))
-                return OperationResults.Fail<ReleaseFetch>(OperationErrorCode.CatalogError, $"release sem o anexo {BinaryAssetName}.");
+                return OperationResults.Fail<ReleaseFetch>(OperationErrorCode.CatalogError, "release sem o instalador MSI.");
 
-            var checksum = assets.FirstOrDefault(a => string.Equals(a.Name, ChecksumAssetName, StringComparison.OrdinalIgnoreCase));
+            var checksum = assets.FirstOrDefault(a => string.Equals(a.Name, binary.Name + ChecksumSuffix, StringComparison.OrdinalIgnoreCase));
             var sha256 = checksum?.BrowserDownloadUrl is { Length: > 0 } shaUrl
                 ? await FetchChecksumAsync(shaUrl, cancellationToken).ConfigureAwait(false)
                 : null;
