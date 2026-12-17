@@ -164,6 +164,30 @@ public sealed class OrchestrationTests
     }
 
     [Fact]
+    public async Task DisabledListingTimeoutLetsSlowProviderFinish()
+    {
+        var registry = new ProviderRegistry();
+        registry.Register("msstore", () => new ScriptedPackageProvider("msstore")
+        {
+            OnSearch = async token =>
+            {
+                await Task.Delay(300, token);
+                return OperationResults.Ok<IReadOnlyList<PackageSearchResult>>([Hit("msstore", "git")]);
+            }
+        });
+
+        var result = await new MultiProviderOrchestrator(registry) { ListingTimeoutDisabled = () => true }
+            .SearchAsync("git", providerTimeout: TimeSpan.FromMilliseconds(50));
+
+        Assert.Single(result.Items);
+        Assert.Empty(result.Failures);
+    }
+
+    [Fact]
+    public void DefaultListingTimeoutIsOneMinute() =>
+        Assert.Equal(TimeSpan.FromMinutes(1), MultiProviderOrchestrator.DefaultProviderTimeout);
+
+    [Fact]
     public async Task InstalledDeduplicatesSamePackageFromOneProvider()
     {
         var registry = new ProviderRegistry();

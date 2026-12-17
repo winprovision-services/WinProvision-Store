@@ -11,7 +11,7 @@
   </s:SettingsSection>
   <s:SettingsSection>
     <s:ToggleCard Text="Ativar a API em segundo plano (widgets e compartilhamento)" Unavailable="True"/>
-    <s:ToggleCard Text="Desativar o limite de 1 minuto para operações de pacotes" Unavailable="True"/>
+    <s:ToggleCard Text="Desativar o limite de 1 minuto para operações de pacotes" Description="Vale para buscas, instalados e atualizações; cada gerenciador passa a esperar sem prazo." IsChecked="{Binding DisableListingTimeout}"/>
   </s:SettingsSection>
   <s:SettingsSection>
     <s:TextCard Text="Endereço personalizado do banco de ícones e capturas de tela"  Unavailable="True"/>

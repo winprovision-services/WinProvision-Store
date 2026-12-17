@@ -125,6 +125,9 @@ public sealed record InterfaceSettings
 
     /// <summary>Mostra o número da versão ao lado do nome na barra de título (BLOCO-128, experimental).</summary>
     public bool ShowVersionInTitleBar { get; set; }
+
+    /// <summary>Tira o limite de 1 minuto por provedor nas listagens de pacotes (BLOCO-129, experimental).</summary>
+    public bool DisableListingTimeout { get; set; }
 }
 
 /// <summary>Extensões opcionais. Todas desligadas por padrão, como no UniGetUI; ligada, aparece no menu "Mais".</summary>

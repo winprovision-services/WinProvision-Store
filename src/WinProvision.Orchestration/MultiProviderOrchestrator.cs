@@ -27,7 +27,8 @@ public sealed record BundleItemResult(BundleEntry Entry, OperationResult Result)
 /// </summary>
 public sealed class MultiProviderOrchestrator : IDisposable
 {
-    public static readonly TimeSpan DefaultProviderTimeout = TimeSpan.FromSeconds(30);
+    /// <summary>Limite por provedor nas listagens (busca, instalados, atualizações); 1 minuto, como no UniGetUI (BLOCO-129).</summary>
+    public static readonly TimeSpan DefaultProviderTimeout = TimeSpan.FromSeconds(60);
 
     private readonly ProviderRegistry _registry;
     private readonly OperationHistory _history;
@@ -48,6 +49,9 @@ public sealed class MultiProviderOrchestrator : IDisposable
 
     /// <summary>Gerenciadores desativados ficam fora das consultas e recusam operações. Nulo = todos ativos.</summary>
     public Func<string, bool>? IsProviderEnabled { get; set; }
+
+    /// <summary>Quando devolve verdadeiro, as listagens não têm limite de tempo (opção experimental). Nulo = limite ativo.</summary>
+    public Func<bool>? ListingTimeoutDisabled { get; set; }
 
     /// <summary>Opções de instalação salvas, comandos e processos em volta das operações. Nulo = pedidos como vieram.</summary>
     public IInstallOptionsPipeline? InstallOptions { get; set; }
@@ -502,7 +506,7 @@ public sealed class MultiProviderOrchestrator : IDisposable
         }
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutCts.CancelAfter(timeout);
+        timeoutCts.CancelAfter(ListingTimeoutDisabled?.Invoke() == true ? Timeout.InfiniteTimeSpan : timeout);
 
         try
         {
