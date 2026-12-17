@@ -237,7 +237,7 @@ public static class GuiComposition
         var cliExecutable = Path.Combine(appDirectory, "winprovision.exe");
         var scheduler = new SchedulerService(
             new MaintenanceScheduleStore(Path.Combine(userData, "schedule.json")),
-            new WindowsTaskRegistrar(processRunner),
+            new WindowsTaskRegistrar(processRunner, elevation),
             new BackgroundEfficiencyGuard(new ProcessEfficiencyController(), new SystemPowerStatusProbe()),
             clock: null,
             runners: []);

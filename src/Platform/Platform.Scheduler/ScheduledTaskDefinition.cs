@@ -7,7 +7,7 @@ namespace WinProvision.Platform.Scheduler;
 /// <summary>
 /// Gera a definição XML do Task Scheduler (<c>schtasks /Create /XML</c>). Função pura: não toca o sistema, por isso
 /// é testável. A tarefa executa <c>winprovision schedule run &lt;tarefa&gt; --background</c> no contexto do usuário,
-/// sem privilégio elevado, em pasta própria <c>\WinProvision\</c>.
+/// com privilégio elevado só nas tarefas que instalam (<see cref="RequiresElevation"/>), em pasta própria <c>\WinProvision\</c>.
 /// </summary>
 public static class ScheduledTaskDefinition
 {
@@ -17,6 +17,13 @@ public static class ScheduledTaskDefinition
 
     /// <summary>Caminho completo da tarefa no Task Scheduler, por exemplo <c>\WinProvision\CheckUpdates</c>.</summary>
     public static string TaskPath(MaintenanceTaskKind kind) => Folder + MaintenanceTaskNames.Name(kind);
+
+    /// <summary>
+    /// Tarefas que instalam pacotes ou o próprio app precisam de administrador. Elas são registradas já elevadas
+    /// (uma única confirmação ao habilitar), para que o Task Scheduler as execute sem UAC no meio do uso do computador.
+    /// </summary>
+    public static bool RequiresElevation(MaintenanceTaskKind kind) =>
+        kind is MaintenanceTaskKind.AutoUpdatePackages or MaintenanceTaskKind.SelfUpdate;
 
     /// <summary>Argumentos passados ao executável quando o Task Scheduler dispara a tarefa.</summary>
     public static string Arguments(MaintenanceTaskKind kind) =>
@@ -79,7 +86,7 @@ public static class ScheduledTaskDefinition
                     new XElement(TaskNs + "Principal",
                         new XAttribute("id", "Author"),
                         new XElement(TaskNs + "LogonType", "InteractiveToken"),
-                        new XElement(TaskNs + "RunLevel", "LeastPrivilege"))),
+                        new XElement(TaskNs + "RunLevel", RequiresElevation(kind) ? "HighestAvailable" : "LeastPrivilege"))),
                 new XElement(TaskNs + "Settings",
                     new XElement(TaskNs + "MultipleInstancesPolicy", "IgnoreNew"),
                     new XElement(TaskNs + "DisallowStartIfOnBatteries", "false"),
