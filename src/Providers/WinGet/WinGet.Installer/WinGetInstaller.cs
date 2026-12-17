@@ -185,6 +185,9 @@ public sealed class WinGetInstaller
 
         arguments.Add(silent ? "--silent" : "--interactive");
 
+        if (action is WinGetInstallAction.Uninstall)
+            arguments.Add("--accept-source-agreements");
+
         if (action is WinGetInstallAction.Install or WinGetInstallAction.Upgrade)
         {
             arguments.AddRange(["--accept-package-agreements", "--accept-source-agreements"]);
@@ -331,6 +334,7 @@ public sealed class WinGetInstaller
                 progress?.Report(new OperationProgress(Stage, Message: line));
         }
 
+        var filtersDropped = false;
         for (var attempt = 0; ; attempt++)
         {
             var run = await _client.RunProcessAsync(executable, arguments, Forward, WinGetClient.InstallTimeout, cancellationToken).ConfigureAwait(false);
@@ -343,6 +347,34 @@ public sealed class WinGetInstaller
                 progress?.Report(new OperationProgress(Stage, Message: "Windows Installer ocupado; aguardando para tentar novamente..."));
                 await _waitForInstaller(cancellationToken).ConfigureAwait(false);
                 continue;
+            }
+
+            // Mesma escada do UniGetUI na desinstalação: erros de permissão repetem elevado e "nenhum pacote
+            // instalado" repete sem o filtro de fonte/escopo (o item pode vir do registro, com outra fonte).
+            if (action is WinGetInstallAction.Uninstall)
+            {
+                if (IsPermissionFailure(exitCode) && !wrapped && _elevation is not null)
+                {
+                    var elevatedRetry = await _elevation.PrepareAsync(executable, arguments, cancellationToken).ConfigureAwait(false);
+                    if (elevatedRetry.Value is not null && elevatedRetry.Value.FileName != executable)
+                    {
+                        progress?.Report(new OperationProgress(Stage, Message: "Permissão insuficiente; repetindo como administrador..."));
+                        (executable, arguments, wrapped) = (elevatedRetry.Value.FileName, elevatedRetry.Value.Arguments, true);
+                        continue;
+                    }
+                }
+
+                if (exitCode == NoApplicationsFoundCode && !filtersDropped)
+                {
+                    var relaxed = DropSourceAndScope(arguments);
+                    if (relaxed.Count != arguments.Count)
+                    {
+                        filtersDropped = true;
+                        progress?.Report(new OperationProgress(Stage, Message: "Pacote não encontrado com fonte/escopo; repetindo sem esses filtros..."));
+                        arguments = relaxed;
+                        continue;
+                    }
+                }
             }
 
             var outcome = MapOutcome(action, exitCode, identity.PackageId);
@@ -358,6 +390,30 @@ public sealed class WinGetInstaller
 
             (executable, arguments, wrapped) = (retry.Value.FileName, retry.Value.Arguments, true);
         }
+    }
+
+    private static readonly int NoApplicationsFoundCode = unchecked((int)0x8A150014);
+
+    /// <summary>0x8A150030 (acesso negado), 0x8A150019 e 0x80073D28: o desinstalador precisa de administrador.</summary>
+    public static bool IsPermissionFailure(int exitCode) =>
+        unchecked((uint)exitCode) is 0x8A150030 or 0x8A150019 or 0x80073D28;
+
+    /// <summary>Remove "--source X" e "--scope X" da lista de argumentos. Pure.</summary>
+    public static List<string> DropSourceAndScope(IReadOnlyList<string> arguments)
+    {
+        var result = new List<string>(arguments.Count);
+        for (var i = 0; i < arguments.Count; i++)
+        {
+            if (arguments[i] is "--source" or "--scope" && i + 1 < arguments.Count)
+            {
+                i++;
+                continue;
+            }
+
+            result.Add(arguments[i]);
+        }
+
+        return result;
     }
 
     private static OperationResult? Validate(PackageIdentity identity, string? version, string? customArguments)

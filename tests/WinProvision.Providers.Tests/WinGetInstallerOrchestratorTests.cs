@@ -48,7 +48,7 @@ public sealed class WinGetInstallerOrchestratorTests
         var args = WinGetInstaller.BuildArguments(WinGetInstallAction.Uninstall, Git, PackageScope.Machine, silent: false, version: "1.0", customArguments: "/x");
 
         Assert.Equal(
-            ["uninstall", "--id", "Git.Git", "--exact", "--source", "winget", "--scope", "machine", "--interactive", "--disable-interactivity"],
+            ["uninstall", "--id", "Git.Git", "--exact", "--source", "winget", "--scope", "machine", "--interactive", "--accept-source-agreements", "--disable-interactivity"],
             args.ToArray());
     }
 
