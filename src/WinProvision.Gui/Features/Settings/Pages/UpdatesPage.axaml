@@ -3,28 +3,29 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WinProvision.Gui.Features.Settings"
              xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
              x:Class="WinProvision.Gui.Features.Settings.Pages.UpdatesPage"
              x:DataType="vm:SettingsViewModel"
-                  Title="Atualização de pacotes">
+                  Title="{t:Translate Package update}">
   <s:SettingsSection>
-    <s:SettingsPageButton Page="Scheduler" Icon="clock_20_regular" Text="Manutenção agendada" UnderText="Escolha quando as atualizações são verificadas e instaladas e quando os backups são feitos"/>
+    <s:SettingsPageButton Page="Scheduler" Icon="clock_20_regular" Text="{t:Translate Scheduled maintenance}" UnderText="{t:Translate Choose when updates are checked and installed and when backups are made}"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="Atualizações automáticas">
-    <s:ToggleCard Text="Instalar as atualizações de pacotes automaticamente" IsChecked="{Binding AutoUpdateEnabled}"/>
-    <s:ToggleCard Text="Atualizar automaticamente só os pacotes marcados" Description="Marque cada pacote nas opções de instalação dele." IsChecked="{Binding AutoUpdateOnlyMarked}"/>
-    <s:TextCard Text="Intervalo (horas)" Placeholder="De 1 a 720" Value="{Binding AutoUpdateIntervalText}"/>
-    <s:TextCard Text="Pacotes ignorados nas atualizações" Placeholder="Ex.: Git.Git, Microsoft.PowerToys" Value="{Binding IgnoredPackagesText}"/>
+  <s:SettingsSection Title="{t:Translate Automatic updates}">
+    <s:ToggleCard Text="{t:Translate Install package updates automatically}" IsChecked="{Binding AutoUpdateEnabled}"/>
+    <s:ToggleCard Text="{t:Translate Automatically update only marked packages}" Description="{t:Translate Mark each package in its install options.}" IsChecked="{Binding AutoUpdateOnlyMarked}"/>
+    <s:TextCard Text="{t:Translate Interval (hours)}" Placeholder="{t:Translate From 1 to 720}" Value="{Binding AutoUpdateIntervalText}"/>
+    <s:TextCard Text="{t:Translate Packages ignored in updates}" Placeholder="Ex.: Git.Git, Microsoft.PowerToys" Value="{Binding IgnoredPackagesText}"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="Segurança das atualizações">
-    <s:ComboCard Text="Idade mínima das atualizações" Description="Só mostra atualizações lançadas há pelo menos esse tempo. Pacotes sem data de lançamento não são filtrados."
+  <s:SettingsSection Title="{t:Translate Update security}">
+    <s:ComboCard Text="{t:Translate Minimum update age}" Description="{t:Translate Only shows updates released at least this long ago. Packages without a release date are not filtered.}"
                  ItemsSource="{Binding MinimumAgeOptions}" SelectedItem="{Binding SelectedMinimumAge}"/>
-    <s:TextCard Text="Idade mínima personalizada (dias)" Placeholder="De 0 a 365" IsVisible="{Binding IsCustomMinimumAge}" Value="{Binding MinimumAgeCustomText}"/>
+    <s:TextCard Text="{t:Translate Custom minimum age (days)}" Placeholder="{t:Translate From 0 to 365}" IsVisible="{Binding IsCustomMinimumAge}" Value="{Binding MinimumAgeCustomText}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:ToggleCard Text="Avisar quando o endereço do instalador mudar (somente WinGet)" Description="Compara o host do instalador da versão instalada com o da nova. Atualizações marcadas não são instaladas sozinhas." IsChecked="{Binding WarnInstallerHostChange}"/>
+    <s:ToggleCard Text="{t:Translate Warn when the installer address changes (WinGet only)}" Description="{t:Translate Compares the installer host of the installed version with the new one. Marked updates are not installed on their own.}" IsChecked="{Binding WarnInstallerHostChange}"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="Configurações relacionadas">
-    <s:SettingsPageButton Page="Operations" Text="Preferências de operações de pacotes" UnderText="Como o WinProvision Store instala, atualiza e desinstala pacotes"/>
-    <s:SettingsPageButton Page="Administrator" Text="Direitos de administrador e outras configurações perigosas" UnderText="Reduza os avisos do UAC, eleve instalações por padrão, libere recursos perigosos etc."/>
+  <s:SettingsSection Title="{t:Translate Related settings}">
+    <s:SettingsPageButton Page="Operations" Text="{t:Translate Package operations preferences}" UnderText="{t:Translate How WinProvision Store installs; updates and uninstalls packages}"/>
+    <s:SettingsPageButton Page="Administrator" Text="{t:Translate Administrator rights and other dangerous settings}" UnderText="{t:Translate Reduce UAC prompts; elevate installs by default; enable dangerous features etc.}"/>
   </s:SettingsSection>
 </s:SettingsLayout>
