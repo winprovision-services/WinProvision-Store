@@ -17,9 +17,6 @@
     <s:ToggleCard Text="Instalar versões de pré-lançamento do WinProvision Store" Unavailable="True"/>
     <s:ToggleCard Text="Mostrar as notas de versão depois de atualizar" Unavailable="True"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="Telemetria">
-    <s:ButtonCard Text="Gerenciar configurações de telemetria" ButtonText="Gerenciar" Unavailable="True"/>
-  </s:SettingsSection>
   <s:SettingsSection Title="Privacidade e registros">
     <s:ToggleCard Text="Ocultar meu nome de usuário nos registros" Description="Troca o nome por **** nos registros."
                   IsChecked="{Binding RedactUsername}"/>
