@@ -1,15 +1,16 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="using:WinProvision.Gui.Shared.Dialogs"
              xmlns:c="using:WinProvision.Gui.Shared.Controls"
              x:Class="WinProvision.Gui.Features.Office.OfficeOptionsView">
 
-  <d:OptionsSheet Title="Opções de instalação do Office">
+  <d:OptionsSheet Title="{t:Translate Office installation options}">
     <d:OptionsSheet.IconContent>
       <c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/apps_20_regular.svg" Width="32" Height="32"/>
     </d:OptionsSheet.IconContent>
     <StackPanel Spacing="12">
-      <TextBlock Text="As configurações abaixo valem para todos os produtos do Office instalados ou baixados."
+      <TextBlock Text="{t:Translate The settings below apply to all installed or downloaded Office products.}"
                  Opacity="0.7" TextWrapping="Wrap" Margin="4,0"/>
       <d:OptionsTabControl x:Name="Tabs"/>
     </StackPanel>

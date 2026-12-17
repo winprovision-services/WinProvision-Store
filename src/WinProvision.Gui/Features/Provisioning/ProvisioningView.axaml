@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="using:WinProvision.Gui.Shared.Controls"
              xmlns:vm="using:WinProvision.Gui.Features.Provisioning"
@@ -75,7 +76,7 @@
         <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="4,0"
                    IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
         <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" HorizontalAlignment="Left" Width="160"/>
-        <TextBlock Text="Nenhum perfil foi aplicado ainda." IsVisible="{Binding IsHistoryEmpty}" Margin="4,8" Opacity="0.65"/>
+        <TextBlock Text="{t:Translate No profile has been applied yet.}" IsVisible="{Binding IsHistoryEmpty}" Margin="4,8" Opacity="0.65"/>
       </StackPanel>
     </c:ExtensionPageShell.SummaryContent>
 
@@ -83,20 +84,20 @@
       <StackPanel Spacing="8" Margin="0,0,0,8" IsVisible="{Binding IsPackagesTab}" IsEnabled="{Binding !IsBusy}">
         <TextBlock Text="{Binding Summary}" FontSize="12" Opacity="0.65" Margin="4,0"/>
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-          <TextBox Text="{Binding FilePath}" PlaceholderText="Caminho do perfil .json"/>
-          <Button Grid.Column="1" Content="Salvar" Command="{Binding SaveCommand}"/>
+          <TextBox Text="{Binding FilePath}" PlaceholderText="{t:Translate Profile path (.json)}"/>
+          <Button Grid.Column="1" Content="{t:Translate Save}" Command="{Binding SaveCommand}"/>
         </Grid>
         <Grid ColumnDefinitions="110,*,140,130,Auto" ColumnSpacing="8">
           <TextBox Text="{Binding NewProvider}" PlaceholderText="winget|choco|msstore"/>
-          <TextBox Grid.Column="1" Text="{Binding NewId}" PlaceholderText="Identificador do pacote"/>
-          <TextBox Grid.Column="2" Text="{Binding NewVersion}" PlaceholderText="Versão (opcional)"/>
+          <TextBox Grid.Column="1" Text="{Binding NewId}" PlaceholderText="{t:Translate Package identifier}"/>
+          <TextBox Grid.Column="2" Text="{Binding NewVersion}" PlaceholderText="{t:Translate Version (optional)}"/>
           <TextBox Grid.Column="3" Text="{Binding NewScope}" PlaceholderText="Machine|User|Default"/>
-          <Button Grid.Column="4" Content="Adicionar" Command="{Binding AddPackageCommand}"/>
+          <Button Grid.Column="4" Content="{t:Translate Add}" Command="{Binding AddPackageCommand}"/>
         </Grid>
-        <Expander Header="Perfil (JSON)" HorizontalAlignment="Stretch">
+        <Expander Header="{t:Translate Profile (JSON)}" HorizontalAlignment="Stretch">
           <StackPanel Spacing="8">
             <TextBox Text="{Binding ProfileText}" AcceptsReturn="True" TextWrapping="NoWrap" FontFamily="Consolas" Height="180"/>
-            <Button Content="Validar" Command="{Binding ValidateCommand}"/>
+            <Button Content="{t:Translate Validate}" Command="{Binding ValidateCommand}"/>
           </StackPanel>
         </Expander>
       </StackPanel>

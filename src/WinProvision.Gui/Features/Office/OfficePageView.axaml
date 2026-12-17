@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="using:WinProvision.Gui.Shared.Controls"
              xmlns:vm="using:WinProvision.Gui.Features.Office"
@@ -88,13 +89,13 @@
           <Border Classes="of-card" IsVisible="{Binding IsConfigurationTab}">
             <StackPanel Spacing="10">
               <SelectableTextBlock Text="{Binding ConfigurationXml}" FontFamily="Cascadia Mono,Consolas" FontSize="12" TextWrapping="Wrap"/>
-              <Button Content="Editar opções de instalação" Command="{Binding EditOptionsCommand}"/>
+              <Button Content="{t:Translate Edit installation options}" Command="{Binding EditOptionsCommand}"/>
             </StackPanel>
           </Border>
           <Border Classes="of-card" IsVisible="{Binding IsComputerTab}">
             <StackPanel Spacing="10">
               <TextBlock Text="{Binding ComputerDetails}" TextWrapping="Wrap" LineHeight="22"/>
-              <Button Content="Verificar novamente" Command="{Binding RefreshCommand}"/>
+              <Button Content="{t:Translate Check again}" Command="{Binding RefreshCommand}"/>
             </StackPanel>
           </Border>
         </Panel>

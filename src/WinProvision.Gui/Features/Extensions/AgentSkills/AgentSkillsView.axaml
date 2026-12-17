@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="using:WinProvision.Gui.Shared.Controls"
              xmlns:vm="using:WinProvision.Gui.Features.Extensions.AgentSkills"
@@ -70,7 +71,7 @@
         </Grid>
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
           <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" VerticalAlignment="Center"/>
-          <Button Grid.Column="1" Content="Cancelar" IsVisible="{Binding IsBusy}" Command="{Binding CancelCommand}"/>
+          <Button Grid.Column="1" Content="{t:Translate Cancel}" IsVisible="{Binding IsBusy}" Command="{Binding CancelCommand}"/>
         </Grid>
         <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" HorizontalAlignment="Left" Width="160"/>
       </StackPanel>
@@ -79,16 +80,16 @@
     <c:ExtensionPageShell.ExtraContent>
       <StackPanel IsEnabled="{Binding !IsBusy}">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,8" IsVisible="{Binding IsSourcesTab}">
-          <TextBox Text="{Binding SourceInput}" PlaceholderText="Fonte: dono/repositório, URL git ou índice HTTPS"/>
-          <Button Grid.Column="1" Content="Adicionar" Command="{Binding AddSourceCommand}"/>
+          <TextBox Text="{Binding SourceInput}" PlaceholderText="{t:Translate Source: owner/repository; git URL or HTTPS index}"/>
+          <Button Grid.Column="1" Content="{t:Translate Add}" Command="{Binding AddSourceCommand}"/>
         </Grid>
 
         <StackPanel Spacing="8" Margin="0,0,0,8" IsVisible="{Binding IsDiscoverTab}">
           <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
-            <TextBox Text="{Binding Query}" PlaceholderText="Filtrar ao descobrir (opcional)"/>
-            <CheckBox Grid.Column="1" Content="Buscar no skills.sh" IsChecked="{Binding PublicCatalog}"/>
-            <Button Grid.Column="2" Content="Buscar" Command="{Binding DiscoverCommand}"/>
-            <Button Grid.Column="3" Content="Visualizar selecionada" Command="{Binding PreviewSkillCommand}"/>
+            <TextBox Text="{Binding Query}" PlaceholderText="{t:Translate Filter while discovering (optional)}"/>
+            <CheckBox Grid.Column="1" Content="{t:Translate Search skills.sh}" IsChecked="{Binding PublicCatalog}"/>
+            <Button Grid.Column="2" Content="{t:Translate Search}" Command="{Binding DiscoverCommand}"/>
+            <Button Grid.Column="3" Content="{t:Translate Preview selected}" Command="{Binding PreviewSkillCommand}"/>
           </Grid>
           <TextBox Text="{Binding Preview}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="160"
                    IsVisible="{Binding Preview, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
@@ -102,16 +103,16 @@
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
-          <Button Content="Carregar" Command="{Binding LoadPluginsCommand}"/>
-          <Button Content="Atualizar selecionado" IsVisible="{Binding IsPluginsTab}"
+          <Button Content="{t:Translate Load}" Command="{Binding LoadPluginsCommand}"/>
+          <Button Content="{t:Translate Update selected}" IsVisible="{Binding IsPluginsTab}"
                   Command="{Binding PluginActionCommand}" CommandParameter="Update"/>
-          <Button Content="Ativar/desativar" IsVisible="{Binding IsPluginsTab}"
+          <Button Content="{t:Translate Enable/disable}" IsVisible="{Binding IsPluginsTab}"
                   Command="{Binding PluginActionCommand}" CommandParameter="Enable"/>
         </StackPanel>
 
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,8" IsVisible="{Binding IsMarketplacesTab}">
-          <TextBox Text="{Binding MarketplaceInput}" PlaceholderText="Marketplace: dono/repositório ou URL"/>
-          <Button Grid.Column="1" Content="Adicionar marketplace" Command="{Binding AddMarketplaceCommand}"/>
+          <TextBox Text="{Binding MarketplaceInput}" PlaceholderText="{t:Translate Marketplace: owner/repository or URL}"/>
+          <Button Grid.Column="1" Content="{t:Translate Add marketplace}" Command="{Binding AddMarketplaceCommand}"/>
         </Grid>
       </StackPanel>
     </c:ExtensionPageShell.ExtraContent>
@@ -146,8 +147,8 @@
                       <Button Classes="sk-action" IsVisible="{Binding IsConfigure}">
                         <Button.Flyout>
                           <MenuFlyout Placement="BottomEdgeAlignedRight">
-                            <MenuItem Header="Abrir pasta" Command="{Binding OpenFolderCommand}"/>
-                            <MenuItem Header="Remover" Command="{Binding RemoveCommand}"/>
+                            <MenuItem Header="{t:Translate Open folder}" Command="{Binding OpenFolderCommand}"/>
+                            <MenuItem Header="{t:Translate Remove}" Command="{Binding RemoveCommand}"/>
                           </MenuFlyout>
                         </Button.Flyout>
                         <StackPanel Orientation="Horizontal" Spacing="8">
