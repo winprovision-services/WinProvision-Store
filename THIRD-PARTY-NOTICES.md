@@ -277,3 +277,8 @@ Adaptado de UniGetUI (MIT, Copyright (c) 2025 Martí Climent): `ISearchBoxPage` 
 ## Layout padrão de diálogos (BLOCO-89)
 
 Portado de UniGetUI (MIT, Copyright (c) 2025 Martí Climent): ImmersiveDialog, ImmersiveConfirmationDialog, InstallOptionsWindow e InstallOptionsControl, em `Shared/Dialogs/{ModalDialog,OptionsSheet,OptionsTabControl}.cs`, `Shared/Styles/Styles.Options.axaml` e `Shell/ModalLayer.cs`.
+
+## WiX Toolset (BLOCO-104a)
+
+Usado apenas para gerar o instalador (`installer/`): WixToolset.Sdk, WixToolset.UI.wixext e WixToolset.Util.wixext 5.0.2,
+licença Microsoft Reciprocal License (MS-RL). https://github.com/wixtoolset/wix

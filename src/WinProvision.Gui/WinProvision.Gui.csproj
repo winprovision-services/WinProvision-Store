@@ -4,6 +4,7 @@
         <AssemblyName>WinProvision.Gui</AssemblyName>
         <RootNamespace>WinProvision.Gui</RootNamespace>
         <OutputType>WinExe</OutputType>
+        <ApplicationIcon>..\..\installer\assets\winprovision.ico</ApplicationIcon>
         <ApplicationManifest>app.manifest</ApplicationManifest>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <!-- BLOCO-37: publicação NativeAOT com o mesmo rigor da CLI (sem avisos de trimming/ILC). -->
