@@ -1,4 +1,5 @@
 // Página Office sobre o molde único das extensões (BLOCO-87): só liga diálogos, seletores e preferências.
+using WinProvision.Platform.Localization;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using WinProvision.Contracts.Settings;
@@ -16,7 +17,7 @@ public sealed class OfficeView : UserControl
     {
         _settings = settings;
         _model = new OfficeViewModel(
-            actions, message => MessageDialog.ShowAsync(this, "Instalar o Office", message, "Instalar"), toolUrl, toolSha256)
+            actions, message => MessageDialog.ShowAsync(this, Localizer.T("Install Office"), message, Localizer.T("Install")), toolUrl, toolSha256)
         {
             PickDownloadFolder = PickFolderAsync,
             PickExportPath = PickExportAsync,
@@ -55,7 +56,7 @@ public sealed class OfficeView : UserControl
         if (_settings is not null && (await _settings.LoadAsync()).Value is { } stored)
         {
             _model.Load(stored.Office);
-            _model.StatusMessage = "Configurações carregadas.";
+            _model.StatusMessage = Localizer.T("Settings loaded.");
         }
 
         _model.Refresh();
@@ -66,12 +67,12 @@ public sealed class OfficeView : UserControl
     {
         var before = _model.ToSettings();
         var ids = _model.SelectedIds();
-        var proceed = await ModalDialog.ShowAsync<bool?>(this, "Opções de instalação do Office", close =>
+        var proceed = await ModalDialog.ShowAsync<bool?>(this, Localizer.T("Office installation options"), close =>
         {
-            var save = ModalDialog.Button("Salvar e fechar", () => close(false));
+            var save = ModalDialog.Button(Localizer.T("Save and close"), () => close(false));
             var install = ids.Count == 0 || _model.IsBusy
                 ? null
-                : ModalDialog.Button("Instalar", () => close(true), accent: true);
+                : ModalDialog.Button(Localizer.T("Install"), () => close(true), accent: true);
             ModalDialog.FocusWhenShown(save);
             return ModalDialog.Options(new OfficeOptionsView { DataContext = _model }, save, install);
         });
@@ -86,7 +87,7 @@ public sealed class OfficeView : UserControl
         {
             var saved = await _settings.SaveAsync(stored with { Office = _model.ToSettings() });
             if (!saved.IsSuccess)
-                _model.StatusMessage = "Não foi possível salvar as opções: " + saved.Message;
+                _model.StatusMessage = Localizer.T("Could not save the options: ") + saved.Message;
         }
 
         if (proceed == true)
