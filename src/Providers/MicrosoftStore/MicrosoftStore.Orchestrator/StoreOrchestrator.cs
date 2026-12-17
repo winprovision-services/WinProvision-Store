@@ -164,7 +164,8 @@ public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, I
         if (RejectUnsupportedOptions(request.Scope, request.Version) is { } unsupported)
             return OperationResults.Fail<string>(unsupported.ErrorCode, unsupported.Message ?? "Opção não suportada.");
 
-        return ManualCommandLine.Format("store", update ? ["update", id, "--apply"] : ["install", id]);
+        var target = update && StoreIdentity.IsProductId(id) ? _identities.FamilyForProductId(id) ?? id : id;
+        return ManualCommandLine.Format("store", update ? ["update", target, "--apply"] : ["install", id]);
     }
 
     public OperationResult<string> BuildUninstallCommand(UninstallRequest request)
@@ -220,7 +221,25 @@ public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, I
         if (RejectUnsupportedOptions(request.Scope, request.Version) is { } unsupported)
             return unsupported;
 
-        return Complete(await _installer.UpdateAsync(request.Identity.PackageId, progress, cancellationToken).ConfigureAwait(false));
+        var target = await ResolveUpdateTargetAsync(request.Identity.PackageId.Trim(), cancellationToken).ConfigureAwait(false);
+        return Complete(await _installer.UpdateAsync(target, progress, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// O que <c>store update</c> aceita: o package family name de um app MSIX (o Product ID dele é recusado com
+    /// "Could not find installed product metadata"), como no GetUpdateTarget do UniGetUI. Apps Win32 (<c>XP...</c>)
+    /// e ids já em família seguem como estão. Sem família conhecida, <c>store show</c> a descobre.
+    /// </summary>
+    private async Task<string> ResolveUpdateTargetAsync(string id, CancellationToken cancellationToken)
+    {
+        if (!StoreIdentity.IsProductId(id) || id.StartsWith("XP", StringComparison.OrdinalIgnoreCase))
+            return id;
+
+        if (_identities.FamilyForProductId(id) is { } known)
+            return known;
+
+        await _catalog.ShowAsync(id, cancellationToken).ConfigureAwait(false);
+        return _identities.FamilyForProductId(id) ?? id;
     }
 
     /// <summary>

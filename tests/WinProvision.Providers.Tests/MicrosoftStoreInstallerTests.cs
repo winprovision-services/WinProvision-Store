@@ -244,6 +244,18 @@ public sealed class MicrosoftStoreOrchestratorTests
     private static PackageIdentity Store(string id) => new(StoreIdentity.ProviderId, id);
 
     [Fact]
+    public async Task UpgradeOfAnMsixProductUsesItsPackageFamilyAsTheUpdateTarget()
+    {
+        var harness = Build();
+        harness.Identities.RememberFamily("Microsoft.PowerAutomateDesktop_8wekyb3d8bbwe", "9NFTCH6J7FHV");
+
+        await harness.Orchestrator.UpgradeAsync(new InstallRequest(Store("9NFTCH6J7FHV")));
+
+        var call = Assert.Single(harness.Runner.Calls);
+        Assert.Equal(["update", "Microsoft.PowerAutomateDesktop_8wekyb3d8bbwe", "--apply"], call.Arguments);
+    }
+
+    [Fact]
     public async Task SystemDefersStoreInstallToAUserSession()
     {
         var harness = Build(PrivilegeLevel.System);
