@@ -180,6 +180,42 @@ public sealed class BundlesAndOptionsTests : IDisposable
         Assert.False(outcomes[1].Result.IsSuccess);
     }
 
+    [Fact]
+    public async Task InstalledPackagesAreSkippedUnlessTheOptionIsOn()
+    {
+        var provider = new FakeProvider("winget") { FailIds = [] };
+        using var orchestrator = new MultiProviderOrchestrator(RegistryWith(provider));
+        var service = OpenedService(orchestrator, """
+            {"export_version":3,"packages":[{"Id":"a","ManagerName":"WinGet","Source":"winget"}]}
+            """);
+
+        await service.InstallAsync(service.Rows, CancellationToken.None);
+        Assert.Single(provider.Installs);
+
+        // Já instalado: sem a opção, nada acontece.
+        await service.InstallAsync(service.Rows, CancellationToken.None);
+        Assert.Single(provider.Installs);
+
+        // Com a opção, reinstala; se falhar, continua marcado como instalado.
+        service.IncludeInstalled = () => true;
+        await service.InstallAsync(service.Rows, CancellationToken.None);
+        Assert.Equal(2, provider.Installs.Count);
+
+        provider.FailIds.Add("a");
+        await service.InstallAsync(service.Rows, CancellationToken.None);
+        Assert.Equal(3, provider.Installs.Count);
+        Assert.Equal(PackageRowState.AlreadyInstalled, service.Rows[0].State);
+    }
+
+    [Fact]
+    public void InstallInstalledOptionDefaultsOffAndRoundTripsThroughCatalog()
+    {
+        Assert.False(new WinProvision.Contracts.Settings.AppSettings().Interface.InstallInstalledInBundles);
+        Assert.True(WinProvision.Platform.Settings.SettingCatalog.TryFind("interface.installInstalledInBundles", out var definition));
+        var on = WinProvision.Platform.Settings.SettingCatalog.Apply(new WinProvision.Contracts.Settings.AppSettings(), definition, "true").Value!;
+        Assert.True(on.Interface.InstallInstalledInBundles);
+    }
+
     private static ProviderRegistry RegistryWith(IPackageProvider provider)
     {
         var registry = new ProviderRegistry();

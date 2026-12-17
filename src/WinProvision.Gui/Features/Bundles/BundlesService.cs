@@ -31,6 +31,9 @@ public sealed class BundlesService(MultiProviderOrchestrator orchestrator, ISett
         public string SourceText { get; init; } = "";
     }
 
+    /// <summary>Quando devolve verdadeiro, a instalação em lote também reinstala os pacotes já instalados (BLOCO-131, experimental).</summary>
+    public Func<bool>? IncludeInstalled { get; set; }
+
     private readonly List<Item> _items = [];
     private bool _hasUnsavedChanges;
 
@@ -249,10 +252,14 @@ public sealed class BundlesService(MultiProviderOrchestrator orchestrator, ISett
         bool? skipHash = null)
     {
         ArgumentNullException.ThrowIfNull(rows);
+        var includeInstalled = IncludeInstalled?.Invoke() == true;
         var pending = rows.Select(Find)
             .OfType<Item>()
-            .Where(item => !item.Incompatible && item.Row.State == PackageRowState.Idle)
+            .Where(item => !item.Incompatible
+                && (item.Row.State == PackageRowState.Idle || (includeInstalled && item.Row.State == PackageRowState.AlreadyInstalled)))
             .ToList();
+        // Quem já estava instalado volta a esse estado se a reinstalação falhar ou for cancelada.
+        var restore = pending.ToDictionary(item => item, item => item.Row.State);
         foreach (var item in pending)
             item.Row.State = PackageRowState.Queued;
 
@@ -272,14 +279,14 @@ public sealed class BundlesService(MultiProviderOrchestrator orchestrator, ISett
 
                 var result = await orchestrator.InstallAsync(options.ToInstallRequest(item.Row), null, cancellationToken,
                     new OperationDescription(item.Row.Name, VersionAfter: options.Version ?? item.Row.Version));
-                item.Row.State = result.IsSuccess ? PackageRowState.AlreadyInstalled : PackageRowState.Idle;
+                item.Row.State = result.IsSuccess ? PackageRowState.AlreadyInstalled : restore[item];
                 outcomes.Add(new PackageOperationOutcome(item.Row, result));
             }
         }
         finally
         {
             foreach (var item in pending.Where(item => item.Row.State is PackageRowState.Queued or PackageRowState.Processing))
-                item.Row.State = PackageRowState.Idle;
+                item.Row.State = restore[item];
         }
 
         return outcomes;

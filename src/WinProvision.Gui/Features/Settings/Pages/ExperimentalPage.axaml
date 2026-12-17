@@ -23,6 +23,6 @@
     <s:ToggleCard Text="Verificar a integridade ao iniciar" Unavailable="True"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:ToggleCard Text="Ao instalar uma coleção em lote, instalar também os pacotes já instalados" Unavailable="True"/>
+    <s:ToggleCard Text="Ao instalar uma coleção em lote, instalar também os pacotes já instalados" IsChecked="{Binding InstallInstalledInBundles}"/>
   </s:SettingsSection>
 </s:SettingsLayout>
