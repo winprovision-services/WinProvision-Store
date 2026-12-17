@@ -446,6 +446,26 @@ public partial class App : Application
             idleTimer.Start();
             window.Opened += async (_, _) =>
             {
+                // BLOCO-133: sem a pasta Tools (execução de desenvolvimento) não há o que conferir, como no UniGetUI sem IntegrityTree.json.
+                if (InterfacePreferences.Current.CheckIntegrityAtStartup
+                    && Directory.Exists(Path.Combine(AppContext.BaseDirectory, "Tools")))
+                {
+                    var registry = new WinProvision.Core.Tools.ToolRegistry(
+                        Path.Combine(AppContext.BaseDirectory, "Tools"), pins: WinProvision.Core.Tools.ToolPins.Official);
+                    var report = await Task.Run(() => WinProvision.Core.Tools.ToolIntegrityChecker.CheckAsync(
+                        registry, WinProvision.Core.Tools.ToolIntegrityChecker.ExpectedFor(registry.RuntimeId, WinProvision.Core.Tools.ToolPins.Official)));
+                    if (report.Passed)
+                    {
+                        AppLog.Info($"Integridade das ferramentas confirmada ({report.Verified.Count}).");
+                    }
+                    else
+                    {
+                        AppLog.Info("Integridade das ferramentas falhou: " + report.ToText().ReplaceLineEndings(" | "));
+                        await Shared.Dialogs.MessageDialog.ShowAsync(window, "Verificação de integridade",
+                            "Algumas ferramentas da pasta Tools estão ausentes ou foram alteradas. Reinstale o WinProvision.\n\n" + report.ToText());
+                    }
+                }
+
                 if (services.TakeReleaseNotes() is { Length: > 0 } notes
                     && (await services.Settings.LoadAsync()).Value?.AutoUpdate.ShowReleaseNotes == true)
                 {

@@ -137,6 +137,9 @@ public sealed record InterfaceSettings
 
     /// <summary>URL HTTPS de uma base própria de ícones e capturas de tela; nulo não usa base remota (BLOCO-132, experimental).</summary>
     public string? IconDatabaseUrl { get; set; }
+
+    /// <summary>Confere as ferramentas de Tools/ ao abrir o aplicativo (BLOCO-133, experimental). Padrão ligado, como no UniGetUI.</summary>
+    public bool CheckIntegrityAtStartup { get; set; } = true;
 }
 
 /// <summary>Extensões opcionais. Todas desligadas por padrão, como no UniGetUI; ligada, aparece no menu "Mais".</summary>
