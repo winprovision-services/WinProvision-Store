@@ -3987,5 +3987,9 @@
   "Open location": "Abrir local",
   "Package generated at {0} ({1} log file(s), {2} Tools item(s)).": "Pacote gerado em {0} ({1} arquivo(s) de log, {2} item(ns) de Tools).",
   "Could not delete:": "Não foi possível excluir:",
-  "provider{0}package id (e.g.: winget{0}Mozilla.Firefox)": "provedor{0}id do pacote (ex.: winget{0}Mozilla.Firefox)"
+  "provider{0}package id (e.g.: winget{0}Mozilla.Firefox)": "provedor{0}id do pacote (ex.: winget{0}Mozilla.Firefox)",
+  "{0} line(s) loaded.": "{0} linha(s) carregada(s).",
+  "{0} of {1} manager(s) ready.": "{0} de {1} gerenciador(es) pronto(s).",
+  "Search pages and tools": "Pesquisar páginas e ferramentas",
+  "Release notes (more)": "Notas de versão"
 }

@@ -1,6 +1,6 @@
 // Porte de UniGetUI.Avalonia.Views.DialogPages.AboutWindow e Pages.AboutPages (About, ThirdPartyLicenses)
 // — Copyright (c) 2025 Martí Climent — MIT License. Origem: https://github.com/Devolutions/UniGetUI.
-// Como no original: janela com abas "Sobre" e "Licenças de terceiros"; aviso de isenção, versão e links úteis.
+// Como no original: janela com abas "Sobre" e Localizer.T("Third-party licenses"); aviso de isenção, versão e links úteis.
 // Colaboradores e tradutores não se aplicam (sem traduções comunitárias nesta etapa).
 using System.Diagnostics;
 using Avalonia;
@@ -10,6 +10,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using WinProvision.Core.Diagnostics;
+using WinProvision.Platform.Localization;
 using WinProvision.Gui.Shared.Dialogs;
 
 namespace WinProvision.Gui.Features.More;
@@ -39,8 +40,8 @@ public static class AboutDialog
                 Margin = new Thickness(8, 0, 8, 8),
                 Items =
                 {
-                    new TabItem { Header = "Sobre", Content = AboutTab() },
-                    new TabItem { Header = "Licenças de terceiros", Content = LicensesTab() },
+                    new TabItem { Header = Localizer.T("About"), Content = AboutTab() },
+                    new TabItem { Header = Localizer.T("Third-party licenses"), Content = LicensesTab() },
                 },
             };
             var closeButton = ModalDialog.Button("Fechar", () => close(false));
@@ -81,7 +82,7 @@ public static class AboutDialog
         var panel = new StackPanel { Spacing = 4, Margin = new Thickness(16, 8) };
         panel.Children.Add(Heading("Licença do WinProvision Store"));
         panel.Children.Add(Body("Usar o WinProvision Store implica a aceitação da Licença MIT."));
-        var third = Heading("Licenças de terceiros");
+        var third = Heading(Localizer.T("Third-party licenses"));
         third.Margin = new Thickness(0, 10, 0, 0);
         panel.Children.Add(third);
         panel.Children.Add(Body("O WinProvision Store não existiria sem os projetos de código aberto abaixo. Os avisos completos estão em THIRD-PARTY-NOTICES.md."));

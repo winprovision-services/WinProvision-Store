@@ -237,7 +237,7 @@ public sealed partial class ManagersViewModel : ObservableObject
                     : result.Message ?? Localizer.T("Unavailable. Use Repair to provision.");
             }
 
-            StatusMessage = $"{Managers.Count(r => r.IsHealthy)} de {Managers.Count} gerenciador(es) pronto(s).";
+            StatusMessage = string.Format(Localizer.T("{0} of {1} manager(s) ready."), Managers.Count(r => r.IsHealthy), Managers.Count);
         }
         finally
         {

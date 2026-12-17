@@ -16,6 +16,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using WinProvision.Core.Diagnostics;
+using WinProvision.Platform.Localization;
 using WinProvision.Gui.Shared.Controls;
 using WinProvision.Gui.Shared.Dialogs;
 using WinProvision.Gui.Shell;
@@ -27,7 +28,7 @@ public partial class MoreView : UserControl, INavigationDropTarget
 {
     private ViewSearch.Panels? _search;
 
-    public ISearchBoxPage Search => _search ??= new ViewSearch.Panels("Pesquisar páginas e ferramentas",
+    public ISearchBoxPage Search => _search ??= new ViewSearch.Panels(Localizer.T("Search pages and tools"),
         () => [PageTiles, ToolTiles]);
 
     private const double DragThreshold = 6d;
@@ -88,10 +89,10 @@ public partial class MoreView : UserControl, INavigationDropTarget
         _viewModel.MoreNavItems.CollectionChanged += MorePages_Changed;
         foreach (var tool in _viewModel.ToolItems)
             ToolTiles.Children.Add(CreateTile(tool));
-        ToolTiles.Children.Add(CreateTile(Tool("ReleaseNotes", "Notas de versão", "document_20_regular.svg"),
+        ToolTiles.Children.Add(CreateTile(Tool("ReleaseNotes", Localizer.T("Release notes (more)"), "document_20_regular.svg"),
             () => Open(Repository + "/releases")));
-        ToolTiles.Children.Add(CreateTile(Tool("Help", "Ajuda", "globe_20_regular.svg"), () => Open(Repository + "#readme")));
-        ToolTiles.Children.Add(CreateTile(Tool("About", "Sobre", "info_20_regular.svg"), ShowAbout));
+        ToolTiles.Children.Add(CreateTile(Tool("Help", Localizer.T("Help"), "globe_20_regular.svg"), () => Open(Repository + "#readme")));
+        ToolTiles.Children.Add(CreateTile(Tool("About", Localizer.T("About"), "info_20_regular.svg"), ShowAbout));
         RebuildPageTiles();
 
         static NavItem Tool(string key, string title, string icon) => new(key, title, Icons + icon, "BLOCO-67");

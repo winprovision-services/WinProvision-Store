@@ -3987,5 +3987,9 @@
   "Open location": "Open location",
   "Package generated at {0} ({1} log file(s), {2} Tools item(s)).": "Package generated at {0} ({1} log file(s), {2} Tools item(s)).",
   "Could not delete:": "Could not delete:",
-  "provider{0}package id (e.g.: winget{0}Mozilla.Firefox)": "provider{0}package id (e.g.: winget{0}Mozilla.Firefox)"
+  "provider{0}package id (e.g.: winget{0}Mozilla.Firefox)": "provider{0}package id (e.g.: winget{0}Mozilla.Firefox)",
+  "{0} line(s) loaded.": "{0} line(s) loaded.",
+  "{0} of {1} manager(s) ready.": "{0} of {1} manager(s) ready.",
+  "Search pages and tools": "Search pages and tools",
+  "Release notes (more)": "Release notes (more)"
 }

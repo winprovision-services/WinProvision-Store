@@ -137,7 +137,7 @@ public sealed partial class LogsViewModel : ObservableObject
 
             StatusMessage = Entries.Count == 0
                 ? Localizer.T("No line found for the current filter.")
-                : $"{Entries.Count} linha(s) carregada(s).";
+                : string.Format(Localizer.T("{0} line(s) loaded."), Entries.Count);
         }
         finally
         {
