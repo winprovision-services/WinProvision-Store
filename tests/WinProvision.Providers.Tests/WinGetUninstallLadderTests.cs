@@ -1,4 +1,5 @@
 using WinProvision.Contracts.Packages;
+using WinProvision.Providers.Chocolatey.Installer;
 using WinProvision.Providers.WinGet.Installer;
 using Xunit;
 
@@ -32,4 +33,19 @@ public sealed class WinGetUninstallLadderTests
     public void UninstallAcceptsSourceAgreements() =>
         Assert.Contains("--accept-source-agreements",
             WinGetInstaller.BuildArguments(WinGetInstallAction.Uninstall, new PackageIdentity("winget", "Foo.Bar")));
+}
+
+public sealed class ChocolateyUninstallOutcomeTests
+{
+    [Theory]
+    [InlineData(1605)]
+    [InlineData(1614)]
+    public void MsiAlreadyRemovedCodesAreSuccessOnUninstall(int code) =>
+        Assert.True(ChocolateyInstaller.MapOutcome(
+            ChocolateyInstallAction.Uninstall, code, "x").IsSuccess);
+
+    [Fact]
+    public void MsiCodesStillFailOnInstall() =>
+        Assert.False(ChocolateyInstaller.MapOutcome(
+            ChocolateyInstallAction.Install, 1605, "x").IsSuccess);
 }

@@ -27,6 +27,12 @@ public sealed class ChocolateyInstaller
     /// <summary>Win32 <c>ERROR_SUCCESS_REBOOT_INITIATED</c>.</summary>
     public const int RebootInitiatedExitCode = 1641;
 
+    /// <summary>MSI <c>ERROR_UNKNOWN_PRODUCT</c>.</summary>
+    public const int MsiUnknownProductExitCode = 1605;
+
+    /// <summary>MSI <c>ERROR_PRODUCT_UNINSTALLED</c>.</summary>
+    public const int MsiProductUninstalledExitCode = 1614;
+
     private const string Stage = "chocolatey.installer";
 
     private readonly ChocolateyClient _client;
@@ -138,6 +144,10 @@ public sealed class ChocolateyInstaller
 
         if (exitCode is RebootRequiredExitCode or RebootInitiatedExitCode)
             return OperationResult.RebootRequired($"{VerbPastOf(action)}: {packageId}. Reinicialização necessária.");
+
+        // Como no UniGetUI: 1605 (produto não instalado) e 1614 (produto já desinstalado) do MSI significam que não há mais o que remover.
+        if (action is ChocolateyInstallAction.Uninstall && exitCode is MsiUnknownProductExitCode or MsiProductUninstalledExitCode)
+            return OperationResult.Ok($"{VerbPastOf(action)}: {packageId} (já não estava instalado).");
 
         return OperationResult.Fail(
             OperationErrorCode.ProcessNonZeroExit,

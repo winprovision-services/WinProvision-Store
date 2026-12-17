@@ -26,6 +26,8 @@ public abstract class PowerShellModuleInstaller
         _elevation = elevation ?? throw new ArgumentNullException(nameof(elevation));
     }
 
+    private static readonly string[] AdminRequiredMarkers = ["AdminPrivilegesAreRequired", "AdminPrivilegeRequired"];
+
     /// <summary>Cmdlet name and its arguments, unquoted. Pure.</summary>
     public abstract (string Cmdlet, IReadOnlyList<string> Arguments) BuildCommand(
         PowerShellModuleAction action, string packageId, PackageScope scope, string repository, string? version, bool force);
@@ -105,17 +107,40 @@ public abstract class PowerShellModuleInstaller
 
         const string stage = "powershell.installer";
         progress?.Report(new OperationProgress(stage, Message: $"{cmdlet} {identity.PackageId}..."));
-        var run = await _host.RunProcessAsync(executable, launch, line =>
+
+        var elevated = scope == PackageScope.Machine;
+        while (true)
         {
-            if (!string.IsNullOrWhiteSpace(line))
+            var sawAdminRequired = false;
+            var run = await _host.RunProcessAsync(executable, launch, line =>
+            {
+                if (string.IsNullOrWhiteSpace(line))
+                    return;
+                if (AdminRequiredMarkers.Any(marker => line.Contains(marker, StringComparison.OrdinalIgnoreCase)))
+                    sawAdminRequired = true;
                 progress?.Report(new OperationProgress(stage, Message: line));
-        }, PowerShellHost.InstallTimeout, cancellationToken).ConfigureAwait(false);
+            }, PowerShellHost.InstallTimeout, cancellationToken).ConfigureAwait(false);
 
-        if (run.Value is null)
-            return OperationResult.Fail(run.ErrorCode, run.Message ?? "Falha ao executar o PowerShell.");
+            if (run.Value is null)
+                return OperationResult.Fail(run.ErrorCode, run.Message ?? "Falha ao executar o PowerShell.");
 
-        return run.Value.Succeeded
-            ? OperationResult.Ok($"{cmdlet}: {identity.PackageId} concluído.")
-            : OperationResult.Fail(OperationErrorCode.ProcessNonZeroExit, run.Value.FailureMessage(cmdlet), run.Value.ExitCode);
+            if (run.Value.Succeeded)
+                return OperationResult.Ok($"{cmdlet}: {identity.PackageId} concluído.");
+
+            // Como no UniGetUI: módulo instalado para todos os usuários pede administrador; repete uma vez elevado.
+            if (sawAdminRequired && !elevated)
+            {
+                var retry = await _elevation.PrepareAsync(executable, launch, cancellationToken).ConfigureAwait(false);
+                if (retry.Value is not null && retry.Value.FileName != executable)
+                {
+                    progress?.Report(new OperationProgress(stage, Message: "Permissão insuficiente; repetindo como administrador..."));
+                    (executable, launch) = (retry.Value.FileName, retry.Value.Arguments);
+                    elevated = true;
+                    continue;
+                }
+            }
+
+            return OperationResult.Fail(OperationErrorCode.ProcessNonZeroExit, run.Value.FailureMessage(cmdlet), run.Value.ExitCode);
+        }
     }
 }
