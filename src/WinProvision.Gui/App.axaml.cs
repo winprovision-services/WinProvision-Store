@@ -103,6 +103,12 @@ public partial class App : Application
             TaskScheduler.UnobservedTaskException += (_, e) => AppLog.Error(e.Exception, "unobserved-task");
             Dispatcher.UIThread.UnhandledException += (_, e) => AppLog.Error(e.Exception, "ui");
             orchestrator.IsProviderEnabled = id => !ManagerPreferencesStore.Get(id).Disabled;
+            var internet = new WinProvision.Core.Network.InternetConnectivity();
+            orchestrator.WaitForInternet = async token =>
+            {
+                if (InterfacePreferences.Current.WaitForInternet)
+                    await internet.WaitAsync(cancellationToken: token);
+            };
             orchestrator.ListingTimeoutDisabled = () => InterfacePreferences.Current.DisableListingTimeout;
             orchestrator.ReadParallelLimit = async () => (await services.Settings.LoadAsync()).Value?.ParallelOperations ?? 1;
             var downloadPolicy = new WinProvision.Core.Download.SettingsInstallerDownloadPolicy(services.Settings);

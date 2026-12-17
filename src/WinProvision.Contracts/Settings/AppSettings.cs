@@ -140,6 +140,9 @@ public sealed record InterfaceSettings
 
     /// <summary>Confere as ferramentas de Tools/ ao abrir o aplicativo (BLOCO-133, experimental). Padrão ligado, como no UniGetUI.</summary>
     public bool CheckIntegrityAtStartup { get; set; } = true;
+
+    /// <summary>Espera o computador ter Internet (até 30 s) antes de listar pacotes (BLOCO-134, experimental). Padrão ligado.</summary>
+    public bool WaitForInternet { get; set; } = true;
 }
 
 /// <summary>Extensões opcionais. Todas desligadas por padrão, como no UniGetUI; ligada, aparece no menu "Mais".</summary>

@@ -158,7 +158,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(WindowsUpdateEnabled), nameof(DriversEnabled), nameof(AgentSkillsEnabled), nameof(GitRepositoriesEnabled), nameof(ProvisioningEnabled), nameof(LanExtensionEnabled), nameof(OfficeExtensionEnabled),
         nameof(SelectedTheme), nameof(UseSystemFont), nameof(SelectedNavMode),
         nameof(ShowIcons), nameof(ShowIllustrations), nameof(SelectUpdatesByDefault), nameof(SelectedStartup), nameof(AutoSoftwareRendering),
-        nameof(KeepRunningInBackground), nameof(ShowTrayIcon), nameof(ShowVersionInTitleBar), nameof(DisableListingTimeout), nameof(OptimizeBackgroundCpu), nameof(InstallInstalledInBundles), nameof(IconDatabaseUrlText), nameof(CheckIntegrityAtStartup),
+        nameof(KeepRunningInBackground), nameof(ShowTrayIcon), nameof(ShowVersionInTitleBar), nameof(DisableListingTimeout), nameof(OptimizeBackgroundCpu), nameof(InstallInstalledInBundles), nameof(IconDatabaseUrlText), nameof(CheckIntegrityAtStartup), nameof(WaitForInternet),
     ];
 
     /// <param name="settings">Preferências gerais (validadas na gravação).</param>
@@ -314,6 +314,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private bool _checkIntegrityAtStartup = true;
 
     [ObservableProperty]
+    private bool _waitForInternet = true;
+
+    [ObservableProperty]
     private bool _selectUpdatesByDefault = true;
 
     [ObservableProperty]
@@ -374,6 +377,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         InstallInstalledInBundles = InstallInstalledInBundles,
         IconDatabaseUrl = HttpsUrlOrNull(IconDatabaseUrlText),
         CheckIntegrityAtStartup = CheckIntegrityAtStartup,
+        WaitForInternet = WaitForInternet,
     };
 
     // ── Opções das listas suspensas ───────────────────────────────────────
@@ -472,7 +476,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (_autoSave && e.PropertyName is nameof(SelectedTheme) or nameof(UseSystemFont) or nameof(SelectedNavMode)
             or nameof(KeepRunningInBackground) or nameof(ShowTrayIcon)
             or nameof(ShowIcons) or nameof(ShowIllustrations) or nameof(SelectUpdatesByDefault) or nameof(ShowVersionInTitleBar)
-            or nameof(DisableListingTimeout) or nameof(OptimizeBackgroundCpu) or nameof(InstallInstalledInBundles) or nameof(IconDatabaseUrlText) or nameof(CheckIntegrityAtStartup))
+            or nameof(DisableListingTimeout) or nameof(OptimizeBackgroundCpu) or nameof(InstallInstalledInBundles) or nameof(IconDatabaseUrlText) or nameof(CheckIntegrityAtStartup) or nameof(WaitForInternet))
             InterfaceChanged?.Invoke(CurrentInterface);
         if (_autoSave && e.PropertyName is { } name && PersistedProperties.Contains(name))
             PendingSave = SaveCoreAsync(CancellationToken.None);
@@ -854,6 +858,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         InstallInstalledInBundles = settings.Interface.InstallInstalledInBundles;
         IconDatabaseUrlText = settings.Interface.IconDatabaseUrl ?? string.Empty;
         CheckIntegrityAtStartup = settings.Interface.CheckIntegrityAtStartup;
+        WaitForInternet = settings.Interface.WaitForInternet;
         _autoSave = autoSave;
         InterfaceChanged?.Invoke(CurrentInterface);
     }
@@ -1024,6 +1029,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                     InstallInstalledInBundles = InstallInstalledInBundles,
                     IconDatabaseUrl = HttpsUrlOrNull(IconDatabaseUrlText),
                     CheckIntegrityAtStartup = CheckIntegrityAtStartup,
+                    WaitForInternet = WaitForInternet,
                 },
                 KeepSuccessfulOperations = !ClearSuccessfulOperations,
                 AskDeleteDesktopShortcuts = AskDesktopShortcuts,

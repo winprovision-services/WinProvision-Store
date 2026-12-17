@@ -184,6 +184,31 @@ public sealed class OrchestrationTests
     }
 
     [Fact]
+    public async Task WaitsForInternetBeforeQueryingAndOutsideTheProviderTimeout()
+    {
+        var order = new List<string>();
+        var registry = new ProviderRegistry();
+        registry.Register("winget", () => new ScriptedPackageProvider("winget")
+        {
+            OnInstalled = _ =>
+            {
+                order.Add("query");
+                return Task.FromResult(OperationResults.Ok<IReadOnlyList<InstalledPackage>>([Installed("winget", "Git.Git")]));
+            }
+        });
+
+        var result = await new MultiProviderOrchestrator(registry)
+        {
+            // A espera dura mais que o limite do provedor e não pode virar timeout.
+            WaitForInternet = async _ => { await Task.Delay(200); order.Add("wait"); },
+        }.GetInstalledAsync(TimeSpan.FromMilliseconds(100));
+
+        Assert.Equal(["wait", "query"], order);
+        Assert.Single(result.Items);
+        Assert.Empty(result.Failures);
+    }
+
+    [Fact]
     public void DefaultListingTimeoutIsOneMinute() =>
         Assert.Equal(TimeSpan.FromMinutes(1), MultiProviderOrchestrator.DefaultProviderTimeout);
 

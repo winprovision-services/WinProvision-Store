@@ -53,6 +53,9 @@ public sealed class MultiProviderOrchestrator : IDisposable
     /// <summary>Quando devolve verdadeiro, as listagens não têm limite de tempo (opção experimental). Nulo = limite ativo.</summary>
     public Func<bool>? ListingTimeoutDisabled { get; set; }
 
+    /// <summary>Espera pela Internet antes de consultar os provedores (opção experimental). Nulo = não espera.</summary>
+    public Func<CancellationToken, Task>? WaitForInternet { get; set; }
+
     /// <summary>Opções de instalação salvas, comandos e processos em volta das operações. Nulo = pedidos como vieram.</summary>
     public IInstallOptionsPipeline? InstallOptions { get; set; }
 
@@ -504,6 +507,10 @@ public sealed class MultiProviderOrchestrator : IDisposable
             return new ProviderOutcome<T>(providerId, [],
                 OperationResult.Fail(resolved.ErrorCode, resolved.Message ?? "Provedor indisponível."));
         }
+
+        // A espera pela rede fica fora do limite do provedor, que só conta a partir da consulta.
+        if (WaitForInternet is { } wait)
+            await wait(cancellationToken).ConfigureAwait(false);
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutCts.CancelAfter(ListingTimeoutDisabled?.Invoke() == true ? Timeout.InfiniteTimeSpan : timeout);
