@@ -16,15 +16,25 @@ public sealed class LogHub
 
     private readonly string _directory;
 
-    public LogHub(string directory)
+    private readonly long _maxBytes;
+    private readonly int _backupCount;
+
+    /// <param name="directory">Pasta dos logs.</param>
+    /// <param name="maxBytes">Tamanho máximo escolhido nas preferências; gerenciadores e downloads não passam de <see cref="ManagerMaxBytes"/>.</param>
+    /// <param name="backupCount">Arquivos rotacionados mantidos.</param>
+    public LogHub(string directory, long maxBytes = BoundedFileLogger.DefaultMaxBytes,
+        int backupCount = BoundedFileLogger.DefaultBackupCount)
     {
+        _maxBytes = maxBytes;
+        _backupCount = backupCount;
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         _directory = directory;
     }
 
     public AppendLogWriter For(string source) => new(
         Path.Combine(_directory, source + ".log"),
-        source == LogSources.App ? BoundedFileLogger.DefaultMaxBytes : ManagerMaxBytes);
+        source == LogSources.App ? _maxBytes : Math.Min(_maxBytes, ManagerMaxBytes),
+        _backupCount);
 
     public IProcessRunner Manager(string source, IProcessRunner inner) => new LoggingProcessRunner(inner, For(source), source);
 

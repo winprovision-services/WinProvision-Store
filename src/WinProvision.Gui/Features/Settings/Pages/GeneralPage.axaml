@@ -21,8 +21,9 @@
     <s:ButtonCard Text="Gerenciar configurações de telemetria" ButtonText="Gerenciar" Unavailable="True"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Privacidade e registros">
-    <s:ToggleCard Text="Ocultar meu nome de usuário nos registros" Unavailable="True"/>
-    <s:TextCard Text="Tamanho máximo do log (MB)" Placeholder="De 1 a 100" Value="{Binding LogMaxMegabytesText}"/>
+    <s:ToggleCard Text="Ocultar meu nome de usuário nos registros" Description="Troca o nome por **** nos registros."
+                  IsChecked="{Binding RedactUsername}"/>
+    <s:TextCard Text="Tamanho máximo do log (MB) — vale após reiniciar" Placeholder="De 1 a 100" Value="{Binding LogMaxMegabytesText}"/>
     <s:TextCard Text="Logs rotacionados mantidos" Placeholder="De 0 a 10" Value="{Binding LogBackupCountText}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Gerenciar as configurações do WinProvision Store">

@@ -12,6 +12,15 @@ public static partial class LogSanitizer
     public const string Redacted = "***";
     public const string UserProfileToken = "%USERPROFILE%";
 
+    private static volatile string? _hiddenUserName;
+
+    /// <summary>Nome de usuário trocado por <c>****</c> (preferência <c>logs.redactUsername</c>); nulo desliga.</summary>
+    public static string? HiddenUserName
+    {
+        get => _hiddenUserName;
+        set => _hiddenUserName = string.IsNullOrWhiteSpace(value) ? null : value;
+    }
+
     public static string Sanitize(string text)
     {
         if (string.IsNullOrEmpty(text))
@@ -20,7 +29,13 @@ public static partial class LogSanitizer
         var result = SecretAssignment().Replace(text, "$1$2" + Redacted);
         result = BearerToken().Replace(result, "Bearer " + Redacted);
         result = GitHubToken().Replace(result, Redacted);
-        return UserProfilePath().Replace(result, UserProfileToken);
+        result = UserProfilePath().Replace(result, UserProfileToken);
+
+        // Só o nome inteiro: um usuário "ana" não pode apagar parte de "banana".
+        return HiddenUserName is { } name
+            ? Regex.Replace(result, $@"(?<![\p{{L}}\p{{N}}]){Regex.Escape(name)}(?![\p{{L}}\p{{N}}])", "****",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
+            : result;
     }
 
     // "Authorization" fica de fora de propósito: com "Authorization: Bearer x" a regra genérica consumiria só o

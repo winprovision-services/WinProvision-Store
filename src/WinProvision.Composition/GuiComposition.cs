@@ -106,7 +106,10 @@ public static class GuiComposition
         var settings = new JsonSettingsStore(Path.Combine(userData, "settings.json"));
         var logDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "WinProvision", "Logs");
-        var logHub = new LogHub(logDirectory);
+        // Task.Run evita travar a thread da interface na leitura síncrona. Arquivo ilegível usa os padrões.
+        var logPreferences = Task.Run(() => settings.LoadAsync()).GetAwaiter().GetResult().Value?.Logs ?? new LogSettings();
+        LogSanitizer.HiddenUserName = logPreferences.RedactUsername ? Environment.UserName : null;
+        var logHub = new LogHub(logDirectory, logPreferences.MaxMegabytes * 1024L * 1024, logPreferences.BackupCount);
         AppLog.Initialize(logHub.For(LogSources.App));
         var environment = new ExecutionEnvironment();
         var elevationModule = ElevationModule.Create(environment, tools, settings, () => Environment.UserInteractive);

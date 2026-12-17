@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Scheduling;
 using WinProvision.Contracts.Settings;
+using WinProvision.Core.Diagnostics;
 using WinProvision.Core.Elevation;
 using WinProvision.Platform.CloudBackup;
 
@@ -74,7 +75,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [
         nameof(SelectedSource), nameof(SelectedScope), nameof(IgnoredPackagesText), nameof(NotificationsEnabled),
         nameof(NotifyUpdates), nameof(NotifyErrors), nameof(NotifySuccess), nameof(NotifyProgress),
-        nameof(LogMaxMegabytesText), nameof(LogBackupCountText), nameof(LanEnabled),
+        nameof(LogMaxMegabytesText), nameof(LogBackupCountText), nameof(RedactUsername), nameof(LanEnabled),
         nameof(ClearSuccessfulOperations), nameof(SelectedParallel), nameof(AskDesktopShortcuts), nameof(AskStartMenuShortcuts), nameof(AutoUpdateEnabled), nameof(AutoUpdateOnlyMarked), nameof(AutoUpdateIntervalText),
         nameof(ReleaseApiUrlText), nameof(SelfUpdateEnabled),
         nameof(SkipOnMetered), nameof(SkipOnBattery), nameof(SkipOnBatterySaver),
@@ -245,6 +246,9 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     private string _logBackupCountText = "1";
+
+    [ObservableProperty]
+    private bool _redactUsername;
 
     [ObservableProperty]
     private bool _lanEnabled;
@@ -476,6 +480,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         LogMaxMegabytesText = settings.Logs.MaxMegabytes.ToString(System.Globalization.CultureInfo.InvariantCulture);
         LogBackupCountText = settings.Logs.BackupCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
+        RedactUsername = settings.Logs.RedactUsername;
+        ApplyRedaction(settings);
+
         LanEnabled = settings.Lan.Enabled;
         ClearSuccessfulOperations = !settings.KeepSuccessfulOperations;
         AskDesktopShortcuts = settings.AskDeleteDesktopShortcuts;
@@ -519,6 +526,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         SelectedMaxBackups = MaxBackupsOptions.FirstOrDefault(option => option.Value == max) ?? MaxBackupsOptions[^1];
         _autoSave = autoSave;
     }
+
+    private static void ApplyRedaction(AppSettings settings) =>
+        LogSanitizer.HiddenUserName = settings.Logs.RedactUsername ? Environment.UserName : null;
 
     // ── Importar, exportar e redefinir ────────────────────────────────────
 
@@ -616,7 +626,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                     Success = NotifySuccess,
                     Progress = NotifyProgress,
                 },
-                Logs = baseline.Logs with { MaxMegabytes = maxMegabytes, BackupCount = backupCount },
+                Logs = baseline.Logs with { MaxMegabytes = maxMegabytes, BackupCount = backupCount, RedactUsername = RedactUsername },
                 Lan = baseline.Lan with { Enabled = LanEnabled },
                 KeepSuccessfulOperations = !ClearSuccessfulOperations,
                 AskDeleteDesktopShortcuts = AskDesktopShortcuts,
@@ -674,6 +684,8 @@ public sealed partial class SettingsViewModel : ObservableObject
                 StatusMessage = saved.Message ?? "Configurações recusadas pela validação.";
                 return saved;
             }
+
+            ApplyRedaction(updated);
 
             // Regras novas: a permissão guardada com as antigas é encerrada.
             if (baseline.Elevation != updated.Elevation && _elevationCache is not null)

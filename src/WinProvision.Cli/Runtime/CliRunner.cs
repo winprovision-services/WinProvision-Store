@@ -598,7 +598,7 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
             ? ProvisioningPaths.Default.BuildResumeCommand(services.ExecutablePath)
             : null;
 
-        using var log = OpenPhaseLog(phase);
+        using var log = await OpenPhaseLog(phase);
         log?.Log(LogLevel.Info, "apply", $"Início da fase {phase} com o perfil {fullPath}.");
 
         var result = await services.Provisioning.ApplyAsync(
@@ -1136,7 +1136,7 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
     private ConsoleProgress? ProgressFor(CliArguments cli) =>
         cli.Has("json") ? null : new ConsoleProgress(stderr);
 
-    private BoundedFileLogger? OpenPhaseLog(ExecutionPhase phase)
+    private async Task<BoundedFileLogger?> OpenPhaseLog(ExecutionPhase phase)
     {
         if (services.LogDirectory is null)
             return null;
@@ -1151,7 +1151,9 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
         try
         {
             Directory.CreateDirectory(services.LogDirectory);
-            return new BoundedFileLogger(Path.Combine(services.LogDirectory, $"{name}.log"));
+            var limits = (await services.Settings.LoadAsync()).Value?.Logs ?? new LogSettings();
+            return new BoundedFileLogger(Path.Combine(services.LogDirectory, $"{name}.log"),
+                limits.MaxMegabytes * 1024L * 1024, limits.BackupCount);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

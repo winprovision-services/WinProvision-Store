@@ -14,6 +14,34 @@ public sealed class LoggingTests : IDisposable
             Directory.Delete(_directory, recursive: true);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public void AppendWriterKeepsTheChosenNumberOfBackups(int backups)
+    {
+        var path = Path.Combine(_directory, "limite.log");
+        var writer = new AppendLogWriter(path, maxBytes: 1024, backupCount: backups);
+
+        for (var i = 0; i < 60; i++)
+            writer.Log(LogLevel.Info, "teste", new string('x', 200));
+
+        Assert.Equal(backups + 1, Directory.GetFiles(_directory, "limite.log*").Length);
+    }
+
+    [Fact]
+    public void HiddenUserNameIsReplacedOnlyAsAWholeWord()
+    {
+        LogSanitizer.HiddenUserName = "zuleide";
+        try
+        {
+            Assert.Equal("de **** para zuleideira", LogSanitizer.Sanitize("de Zuleide para zuleideira"));
+        }
+        finally
+        {
+            LogSanitizer.HiddenUserName = null;
+        }
+    }
+
     [Fact]
     public void WriterRotatesAndKeepsOnlyOneBackup()
     {

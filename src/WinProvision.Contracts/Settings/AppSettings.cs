@@ -214,6 +214,9 @@ public sealed record LogSettings
 
     /// <summary>Quantidade de arquivos rotacionados mantidos (0 a 10).</summary>
     public int BackupCount { get; set; } = 1;
+
+    /// <summary>Troca o nome do usuário por <c>****</c> nos registros.</summary>
+    public bool RedactUsername { get; set; }
 }
 
 /// <summary>Backup da lista de pacotes (nuvem e local). O token do GitHub não entra aqui.</summary>

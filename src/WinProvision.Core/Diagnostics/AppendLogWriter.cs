@@ -18,17 +18,22 @@ public sealed class AppendLogWriter : IStructuredLogger
 
     private readonly Lock _gate = new();
 
-    public AppendLogWriter(string path, long maxBytes = BoundedFileLogger.DefaultMaxBytes)
+    public AppendLogWriter(string path, long maxBytes = BoundedFileLogger.DefaultMaxBytes,
+        int backupCount = BoundedFileLogger.DefaultBackupCount)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentOutOfRangeException.ThrowIfLessThan(maxBytes, 1024L);
         LogFilePath = Path.GetFullPath(path);
         MaxBytes = maxBytes;
+        ArgumentOutOfRangeException.ThrowIfNegative(backupCount);
+        BackupCount = backupCount;
     }
 
     public string LogFilePath { get; }
 
     public long MaxBytes { get; }
+
+    public int BackupCount { get; }
 
     public void Log(LogLevel level, string moduleName, string message, Exception? exception = null) =>
         Write([Format(level, moduleName, message, exception)]);
@@ -81,7 +86,22 @@ public sealed class AppendLogWriter : IStructuredLogger
     private void Rotate()
     {
         var file = new FileInfo(LogFilePath);
-        if (file.Exists && file.Length >= MaxBytes)
-            File.Move(LogFilePath, LogFilePath + ".1", overwrite: true);
+        if (!file.Exists || file.Length < MaxBytes)
+            return;
+
+        if (BackupCount == 0)
+        {
+            File.Delete(LogFilePath);
+            return;
+        }
+
+        // .1 é o mais recente; o mais antigo é sobrescrito.
+        for (var index = BackupCount - 1; index >= 1; index--)
+        {
+            if (File.Exists($"{LogFilePath}.{index}"))
+                File.Move($"{LogFilePath}.{index}", $"{LogFilePath}.{index + 1}", overwrite: true);
+        }
+
+        File.Move(LogFilePath, LogFilePath + ".1", overwrite: true);
     }
 }
