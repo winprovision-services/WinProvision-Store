@@ -135,10 +135,15 @@ public partial class App : Application
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "shortcut-verdicts.json"));
             ShortcutHost.Store = shortcutVerdicts;
             ShortcutHost.Settings = services.Settings;
+            var startMenuFolders = new StartMenuFolderStore(Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "startmenu-folders.json"));
+            var startMenuRelocator = new StartMenuRelocator(startMenuFolders);
+            ShortcutHost.Folders = startMenuFolders;
+            ShortcutHost.Relocator = startMenuRelocator;
             var shortcuts = new ShortcutWatcher(
                 async () => (await services.Settings.LoadAsync()).Value,
                 created => Dispatcher.UIThread.Post(async () => await AskToDeleteShortcutsAsync(desktop.MainWindow, created)),
-                verdicts: shortcutVerdicts);
+                verdicts: shortcutVerdicts, relocator: startMenuRelocator, folders: startMenuFolders);
             orchestrator.OperationStarted += shortcuts.Track;
 
             var viewModel = new MainWindowViewModel(

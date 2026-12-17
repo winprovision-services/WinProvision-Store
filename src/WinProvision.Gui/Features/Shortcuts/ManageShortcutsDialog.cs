@@ -12,7 +12,13 @@ namespace WinProvision.Gui.Features.Shortcuts;
 /// <summary>Lista os atalhos já decididos (ou todos, na área de trabalho) e deixa marcar quais excluir.</summary>
 public static class ManageShortcutsDialog
 {
-    public static async Task ShowAsync(Control anchor, ShortcutKind kind, ShortcutVerdictStore store, ISettingsStore settings)
+    public static async Task ShowAsync(
+        Control anchor,
+        ShortcutKind kind,
+        ShortcutVerdictStore store,
+        ISettingsStore settings,
+        StartMenuFolderStore? folders = null,
+        StartMenuRelocator? relocator = null)
     {
         ArgumentNullException.ThrowIfNull(anchor);
         ArgumentNullException.ThrowIfNull(store);
@@ -51,6 +57,50 @@ public static class ManageShortcutsDialog
         showAll.IsCheckedChanged += (_, _) => Reload();
         Reload();
 
+        // Pastas por pacote (só Menu Iniciar): edição em memória, gravada junto com "Salvar".
+        var rules = folders is null || desktop
+            ? null
+            : new Dictionary<string, string>(folders.Rules(), StringComparer.OrdinalIgnoreCase);
+        var rulesPanel = new StackPanel { Spacing = 4 };
+        void RenderRules()
+        {
+            rulesPanel.Children.Clear();
+            if (rules is null)
+                return;
+            foreach (var key in rules.Keys.OrderBy(k => k, StringComparer.CurrentCultureIgnoreCase).ToList())
+            {
+                var box = new TextBox { Text = rules[key], MinWidth = 180, Watermark = "Pasta em Programas" };
+                var captured = key;
+                box.TextChanged += (_, _) => rules[captured] = box.Text ?? "";
+                var remove = new Button { Content = "Remover", Padding = new Thickness(8, 2) };
+                remove.Click += (_, _) =>
+                {
+                    rules.Remove(captured);
+                    RenderRules();
+                };
+                var line = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), ColumnSpacing = 6 };
+                line.Children.Add(new TextBlock { Text = key, VerticalAlignment = VerticalAlignment.Center, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis });
+                Grid.SetColumn(box, 1);
+                Grid.SetColumn(remove, 2);
+                line.Children.Add(box);
+                line.Children.Add(remove);
+                rulesPanel.Children.Add(line);
+            }
+        }
+
+        var newPackage = new TextBox { Watermark = "provedor\\id do pacote (ex.: winget\\Mozilla.Firefox)", MinWidth = 240 };
+        var newFolder = new TextBox { Watermark = "Pasta (ex.: Navegadores)", MinWidth = 140 };
+        var add = new Button { Content = "Adicionar regra", Padding = new Thickness(8, 2) };
+        add.Click += (_, _) =>
+        {
+            if (rules is null || string.IsNullOrWhiteSpace(newPackage.Text) || string.IsNullOrWhiteSpace(newFolder.Text))
+                return;
+            rules[newPackage.Text.Trim()] = newFolder.Text.Trim();
+            newPackage.Text = newFolder.Text = "";
+            RenderRules();
+        };
+        RenderRules();
+
         var saved = await ModalDialog.ShowAsync<bool>(anchor, desktop ? "Gerenciar atalhos da área de trabalho" : "Gerenciar atalhos do Menu Iniciar", close =>
         {
             var body = new StackPanel
@@ -70,6 +120,18 @@ public static class ManageShortcutsDialog
                     new ScrollViewer { MaxHeight = 360, Content = rows },
                 },
             };
+            if (rules is not null)
+            {
+                body.Children.Add(new TextBlock
+                {
+                    Text = "Pasta por pacote: os atalhos que a instalação deste pacote criar vão para essa subpasta do Menu Iniciar (e saem junto na desinstalação).",
+                    TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+                    Opacity = 0.7,
+                    Margin = new Thickness(0, 8, 0, 0),
+                });
+                body.Children.Add(rulesPanel);
+                body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { newPackage, newFolder, add } });
+            }
 
             var reset = ModalDialog.Button("Redefinir lista", () =>
             {
@@ -92,11 +154,34 @@ public static class ManageShortcutsDialog
             return;
 
         var failed = ShortcutManager.Apply(store, entries);
+        if (rules is not null && folders is not null && relocator is not null)
+            ApplyRules(folders, relocator, rules);
         if (desktop && (await settings.LoadAsync()).Value is { } current && current.RemoveAllDesktopShortcuts != (autoDelete.IsChecked == true))
             await settings.SaveAsync(current with { RemoveAllDesktopShortcuts = autoDelete.IsChecked == true });
 
         if (failed.Count > 0)
             await MessageDialog.ShowAsync(anchor, "Gerenciar atalhos", "Não foi possível excluir:\n" + string.Join("\n", failed));
+    }
+
+    /// <summary>Grava as regras editadas e move, para a pasta nova, os atalhos soltos que parecem do pacote.</summary>
+    public static void ApplyRules(StartMenuFolderStore folders, StartMenuRelocator relocator, IReadOnlyDictionary<string, string> edited)
+    {
+        foreach (var key in folders.Rules().Keys.Where(key => !edited.ContainsKey(key)))
+            folders.SetRule(key, "");
+
+        foreach (var (key, folder) in edited)
+        {
+            if (relocator.ResolveTargetDirectory(folder) is null)
+            {
+                // Pasta inválida (absoluta, com "..") não vira regra.
+                folders.SetRule(key, "");
+                continue;
+            }
+
+            folders.SetRule(key, folder);
+            var split = key.IndexOf('\\');
+            relocator.ApplyRule(key, relocator.FindRelocatable(key, split >= 0 ? key[(split + 1)..] : key));
+        }
     }
 
     private static Control Row(ShortcutEntry entry, Action changed)

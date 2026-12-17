@@ -11,7 +11,7 @@ public partial class OperationsPage : SettingsLayout
     private async Task ManageAsync(ShortcutKind kind)
     {
         if (ShortcutHost.Store is { } store && ShortcutHost.Settings is { } settings)
-            await ManageShortcutsDialog.ShowAsync(this, kind, store, settings);
+            await ManageShortcutsDialog.ShowAsync(this, kind, store, settings, ShortcutHost.Folders, ShortcutHost.Relocator);
     }
 
     public OperationsPage()

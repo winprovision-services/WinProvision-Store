@@ -10,13 +10,32 @@ public sealed class ShortcutWatcher(
     Func<Task<AppSettings?>> settings,
     Action<IReadOnlyList<string>> created,
     Func<bool, bool, IReadOnlyCollection<string>>? scan = null,
-    ShortcutVerdictStore? verdicts = null)
+    ShortcutVerdictStore? verdicts = null,
+    StartMenuRelocator? relocator = null,
+    StartMenuFolderStore? folders = null)
 {
     private readonly Func<bool, bool, IReadOnlyCollection<string>> _scan = scan ?? Scan;
 
     public void Track(OperationRun run)
     {
         ArgumentNullException.ThrowIfNull(run);
+        var key = StartMenuFolderStore.KeyFor(run.Identity.ProviderId, run.Identity.PackageId);
+        if (run.Action is "uninstall")
+        {
+            // Os atalhos que movemos para a pasta da regra saem junto com o programa.
+            void OnUninstall(OperationRun changed)
+            {
+                if (!changed.IsFinished)
+                    return;
+                run.Changed -= OnUninstall;
+                if (changed.State == OperationRunState.Succeeded)
+                    relocator?.CleanupForPackage(key);
+            }
+
+            run.Changed += OnUninstall;
+            return;
+        }
+
         if (run.Action is not ("install" or "upgrade"))
             return;
 
@@ -32,7 +51,7 @@ public sealed class ShortcutWatcher(
             {
                 run.Changed -= OnChanged;
                 if (changed.State == OperationRunState.Succeeded && before is not null)
-                    _ = ReportAsync(before);
+                    _ = ReportAsync(before, key, run.Identity.PackageId);
             }
         }
 
@@ -59,8 +78,16 @@ public sealed class ShortcutWatcher(
         return failed;
     }
 
-    private async Task ReportAsync(IReadOnlySet<string> before)
+    private async Task ReportAsync(IReadOnlySet<string> before, string packageKey, string packageId)
     {
+        // A regra de pasta vem primeiro: o que ela mover não é mais perguntado nem excluído por ser "novo".
+        relocator?.HandleNewShortcuts(packageKey, packageId, "", before);
+        var relocated = folders is null
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : new HashSet<string>(folders.AllRelocated(), StringComparer.OrdinalIgnoreCase);
+        if (relocated.Count > 0)
+            before = new HashSet<string>(before.Concat(relocated), StringComparer.OrdinalIgnoreCase);
+
         var current = await settings();
         if (current is null || !(current.AskDeleteDesktopShortcuts || current.AskDeleteStartMenuShortcuts))
             return;

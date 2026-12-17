@@ -26,7 +26,8 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
 
   - **Variáveis de ambiente nas opções de instalação (BLOCO-118)**: `src/Platform/Platform.InstallOptions/EnvironmentVariableExpander.cs` ← `InstallOptionsFactory._expandEnvironmentVariables` do UniGetUI, com cabeçalho de atribuição.
 
-  - **Gerenciar atalhos (BLOCO-119)**: `src/WinProvision.Gui/Features/Shortcuts/{ShortcutVerdictStore,ShortcutManager,ManageShortcutsDialog}.cs` e a regra de `ShortcutWatcher.Decide` ← `DesktopShortcutsDatabase`, `StartMenuShortcutsDatabase` e `ManageShortcutsViewModel` do UniGetUI (apenas veredito manter/excluir; sem regras de pasta do Menu Iniciar), com cabeçalho de atribuição.
+  - **Gerenciar atalhos (BLOCO-119)**: `src/WinProvision.Gui/Features/Shortcuts/{ShortcutVerdictStore,ShortcutManager,ManageShortcutsDialog}.cs` e a regra de `ShortcutWatcher.Decide` ← `DesktopShortcutsDatabase`, `StartMenuShortcutsDatabase` e `ManageShortcutsViewModel` do UniGetUI (veredito manter/excluir), com cabeçalho de atribuição.
+  - **Pastas do Menu Iniciar (BLOCO-120)**: `src/WinProvision.Gui/Features/Shortcuts/{StartMenuFolderStore,StartMenuRelocator}.cs` ← `StartMenuShortcutsDatabase` do UniGetUI (regras pacote→pasta, correspondência atalho↔pacote, mover sem sobrescrever, limpar na desinstalação), com cabeçalho de atribuição. Fora do porte: fila de pendentes e renomear atalhos.
 
   - **Arquivos portados (BLOCO-01)**, com cabeçalho de atribuição no topo de cada arquivo:
     - `src/WinProvision.Core/WindowsApi/WindowsInstallerLock.cs` ← `UniGetUI.PackageEngine.Managers.WinGet/Helpers/WindowsInstallerLock.cs`.
