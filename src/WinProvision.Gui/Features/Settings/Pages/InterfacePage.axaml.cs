@@ -9,5 +9,9 @@ public partial class InterfacePage : SettingsLayout
     public InterfacePage()
     {
         InitializeComponent();
+        DataContextChanged += (_, _) => (DataContext as SettingsViewModel)?.RefreshIconCacheText();
     }
+
+    private void ClearIconCache_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        (DataContext as SettingsViewModel)?.ClearIconCache();
 }

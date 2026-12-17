@@ -211,9 +211,13 @@ public partial class App : Application
                 });
             settingsView.DataContext = settingsModel;
             settingsModel.ExtensionsChanged += viewModel.SetExtensions;
+            settingsModel.IconCache = iconCache;
+            // BLOCO-110: atualizações novas chegam marcadas quando a preferência está ligada.
+            updates.ViewModel.DefaultChecked = () => InterfacePreferences.Current.SelectUpdatesByDefault;
             // BLOCO-109: tema, fonte e modo do menu valem na hora.
             settingsModel.InterfaceChanged += interfaceSettings =>
             {
+                InterfacePreferences.Current = interfaceSettings;
                 InterfaceAppearance.Apply(this, interfaceSettings);
                 viewModel.NavMenuMode = interfaceSettings.NavMenuMode;
             };
@@ -451,6 +455,7 @@ public partial class App : Application
                 var stored = await services.Settings.LoadAsync();
                 if (stored.Value is { } preferences)
                 {
+                    InterfacePreferences.Current = preferences.Interface;
                     InterfaceAppearance.Apply(this, preferences.Interface);
                     viewModel.NavMenuMode = preferences.Interface.NavMenuMode;
                     viewModel.RestoreNavigation(preferences.Navigation, preferences.Extensions.Pinned);

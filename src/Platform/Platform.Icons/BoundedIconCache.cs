@@ -86,6 +86,19 @@ public sealed class BoundedIconCache
         get { lock (_gate) return _entries.Count; }
     }
 
+    /// <summary>Apaga todas as entradas do cache e devolve quantos bytes foram liberados.</summary>
+    public long Clear()
+    {
+        lock (_gate)
+        {
+            var before = _totalBytes;
+            foreach (var name in _entries.Keys.ToArray())
+                RemoveEntryLocked(name);
+
+            return before - _totalBytes;
+        }
+    }
+
     /// <summary>Devolve o caminho do item em cache e o marca como usado recentemente; <c>null</c> se ausente.</summary>
     public string? TryGetPath(string cacheKey)
     {

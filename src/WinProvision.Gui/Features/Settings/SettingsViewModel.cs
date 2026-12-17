@@ -146,6 +146,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(AllowCustomArguments), nameof(AllowPrePostCommands),
         nameof(WindowsUpdateEnabled), nameof(DriversEnabled), nameof(AgentSkillsEnabled), nameof(GitRepositoriesEnabled), nameof(ProvisioningEnabled), nameof(LanExtensionEnabled), nameof(OfficeExtensionEnabled),
         nameof(SelectedTheme), nameof(UseSystemFont), nameof(SelectedNavMode),
+        nameof(ShowIcons), nameof(ShowIllustrations), nameof(SelectUpdatesByDefault),
     ];
 
     /// <param name="settings">Preferências gerais (validadas na gravação).</param>
@@ -243,6 +244,52 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private SettingsChoice _selectedNavMode;
 
+    [ObservableProperty]
+    private bool _showIcons = true;
+
+    [ObservableProperty]
+    private bool _showIllustrations = true;
+
+    [ObservableProperty]
+    private bool _selectUpdatesByDefault = true;
+
+    [ObservableProperty]
+    private string _iconCacheText = "";
+
+    private WinProvision.Platform.Icons.BoundedIconCache? _iconCache;
+
+    /// <summary>Cache de ícones em disco: mostra o tamanho e permite limpar (BLOCO-110).</summary>
+    public WinProvision.Platform.Icons.BoundedIconCache? IconCache
+    {
+        get => _iconCache;
+        set
+        {
+            _iconCache = value;
+            RefreshIconCacheText();
+        }
+    }
+
+    public void RefreshIconCacheText() =>
+        IconCacheText = _iconCache is null ? "" : $"Ocupa {FormatCacheSize(_iconCache.TotalBytes)} em disco.";
+
+    /// <summary>Esvazia o cache de ícones e atualiza o texto de tamanho.</summary>
+    public void ClearIconCache()
+    {
+        if (_iconCache is null)
+            return;
+
+        var freed = _iconCache.Clear();
+        IconCacheText = $"Cache limpo: {FormatCacheSize(freed)} liberados.";
+        StatusMessage = "Cache de ícones limpo.";
+    }
+
+    private static string FormatCacheSize(long bytes) => bytes switch
+    {
+        < 1024 => $"{bytes} B",
+        < 1024 * 1024 => $"{bytes / 1024d:0.#} KB",
+        _ => $"{bytes / (1024d * 1024d):0.#} MB",
+    };
+
     /// <summary>Disparado quando o usuário muda tema, fonte ou menu, e depois de carregar, importar ou redefinir.</summary>
     public event Action<InterfaceSettings>? InterfaceChanged;
 
@@ -251,6 +298,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         Theme = SelectedTheme.Value,
         UseSystemFont = UseSystemFont,
         NavMenuMode = SelectedNavMode.Value,
+        ShowIcons = ShowIcons,
+        ShowIllustrations = ShowIllustrations,
+        SelectUpdatesByDefault = SelectUpdatesByDefault,
     };
 
     // ── Opções das listas suspensas ───────────────────────────────────────
@@ -289,7 +339,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             or nameof(AgentSkillsEnabled) or nameof(GitRepositoriesEnabled)
             or nameof(ProvisioningEnabled) or nameof(LanExtensionEnabled) or nameof(OfficeExtensionEnabled))
             ExtensionsChanged?.Invoke(CurrentExtensions);
-        if (_autoSave && e.PropertyName is nameof(SelectedTheme) or nameof(UseSystemFont) or nameof(SelectedNavMode))
+        if (_autoSave && e.PropertyName is nameof(SelectedTheme) or nameof(UseSystemFont) or nameof(SelectedNavMode)
+            or nameof(ShowIcons) or nameof(ShowIllustrations) or nameof(SelectUpdatesByDefault))
             InterfaceChanged?.Invoke(CurrentInterface);
         if (_autoSave && e.PropertyName is { } name && PersistedProperties.Contains(name))
             PendingSave = SaveCoreAsync(CancellationToken.None);
@@ -639,6 +690,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         SelectedTheme = ThemeOptions.FirstOrDefault(option => option.Value == settings.Interface.Theme) ?? ThemeOptions[2];
         UseSystemFont = settings.Interface.UseSystemFont;
         SelectedNavMode = NavModeOptions.FirstOrDefault(option => option.Value == settings.Interface.NavMenuMode) ?? NavModeOptions[0];
+        ShowIcons = settings.Interface.ShowIcons;
+        ShowIllustrations = settings.Interface.ShowIllustrations;
+        SelectUpdatesByDefault = settings.Interface.SelectUpdatesByDefault;
         _autoSave = autoSave;
         InterfaceChanged?.Invoke(CurrentInterface);
     }
@@ -789,6 +843,9 @@ public sealed partial class SettingsViewModel : ObservableObject
                     Theme = SelectedTheme.Value,
                     UseSystemFont = UseSystemFont,
                     NavMenuMode = SelectedNavMode.Value,
+                    ShowIcons = ShowIcons,
+                    ShowIllustrations = ShowIllustrations,
+                    SelectUpdatesByDefault = SelectUpdatesByDefault,
                 },
                 KeepSuccessfulOperations = !ClearSuccessfulOperations,
                 AskDeleteDesktopShortcuts = AskDesktopShortcuts,

@@ -3,6 +3,7 @@
 // Reescrito sobre os contratos do WinProvision. Mantidos: layout responsivo, texto rico selecionável com links,
 // menu do botão de ação, opções de instalação salvas por pacote, download do instalador e carrossel de capturas.
 // Não portados: telemetria e a física própria de rolagem por touchpad do carrossel.
+using WinProvision.Gui.Shell;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -216,10 +217,10 @@ public partial class PackageDetailsView : UserControl
             var identity = _vm.Package.Identity;
             var media = await Task.Run(() => PackageMediaDatabase.FindAsync(identity.ProviderId, identity.PackageId, identity.Source, token), token);
 
-            if (!_vm.HasPackageIcon && media.IconUrl is not null && await DecodeAsync(media.IconUrl, 224, token) is { } icon)
+            if (InterfacePreferences.Current.ShowIcons && !_vm.HasPackageIcon && media.IconUrl is not null && await DecodeAsync(media.IconUrl, 224, token) is { } icon)
                 _vm.PackageIcon = icon;
 
-            if (_screenshots.Count > 0)
+            if (_screenshots.Count > 0 || !InterfacePreferences.Current.ShowIllustrations)
                 return;
 
             foreach (var url in media.ScreenshotUrls)

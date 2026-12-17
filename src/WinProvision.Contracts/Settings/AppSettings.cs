@@ -61,6 +61,15 @@ public sealed record InterfaceSettings
 
     /// <summary><c>auto</c> ancora o menu em janelas largas; <c>docked</c> sempre ancorado; <c>overlay</c> sempre deslizante.</summary>
     public string NavMenuMode { get; set; } = "auto";
+
+    /// <summary>Mostra os ícones dos pacotes (BLOCO-110).</summary>
+    public bool ShowIcons { get; set; } = true;
+
+    /// <summary>Mostra as ilustrações (capturas de tela) dos pacotes.</summary>
+    public bool ShowIllustrations { get; set; } = true;
+
+    /// <summary>Deixa marcados, por padrão, os pacotes que a página Atualizações encontra.</summary>
+    public bool SelectUpdatesByDefault { get; set; } = true;
 }
 
 /// <summary>Extensões opcionais. Todas desligadas por padrão, como no UniGetUI; ligada, aparece no menu "Mais".</summary>

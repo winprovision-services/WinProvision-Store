@@ -24,11 +24,11 @@
     <s:ButtonCard Text="Gerenciar a inicialização automática do WinProvision Store" ButtonText="Abrir" Unavailable="True"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Listas de pacotes">
-    <s:ToggleCard Text="Mostrar ícones nas listas de pacotes" Unavailable="True"/>
-    <s:ToggleCard Text="Mostrar ilustrações nas listas de pacotes" Unavailable="True"/>
-    <s:ButtonCard Text="Cache de ícones" ButtonText="Limpar cache" Unavailable="True"/>
+    <s:ToggleCard Text="Mostrar ícones nos pacotes" Description="Vale para a janela de detalhes; as listas ainda não desenham ícones." IsChecked="{Binding ShowIcons}"/>
+    <s:ToggleCard Text="Mostrar ilustrações dos pacotes" Description="Capturas de tela na janela de detalhes." IsChecked="{Binding ShowIllustrations}"/>
+    <s:ButtonCard Text="Cache de ícones" Description="{Binding IconCacheText}" ButtonText="Limpar cache" ButtonClick="ClearIconCache_Click"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:ToggleCard Text="Selecionar os pacotes atualizáveis por padrão" Unavailable="True"/>
+    <s:ToggleCard Text="Selecionar os pacotes atualizáveis por padrão" IsChecked="{Binding SelectUpdatesByDefault}"/>
   </s:SettingsSection>
 </s:SettingsLayout>

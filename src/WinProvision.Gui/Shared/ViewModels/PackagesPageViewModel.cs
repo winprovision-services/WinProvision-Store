@@ -470,6 +470,9 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
         }
     }
 
+    /// <summary>Marcação padrão das linhas novas; nulo usa o estado de "marcar todos" da página.</summary>
+    public Func<bool>? DefaultChecked { get; set; }
+
     public void TriggerReload() => _ = ReloadAsync();
 
     /// <summary>Recarrega ao abrir a página, caso ainda não exista nenhuma lista carregada.</summary>
@@ -486,7 +489,9 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
             .Where(w => w.IsChecked)
             .Select(w => w.Package.RowKey)
             .ToHashSet(StringComparer.Ordinal);
-        bool defaultChecked = AllPackagesChecked == true;
+        bool defaultChecked = DefaultChecked?.Invoke() ?? AllPackagesChecked == true;
+        // Só as linhas novas recebem a marcação padrão: o que o usuário desmarcou continua desmarcado.
+        var known = _wrappedPackages.Select(w => w.Package.RowKey).ToHashSet(StringComparer.Ordinal);
 
         _wrappedPackages.Clear();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -495,7 +500,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
             if (!seen.Add(row.RowKey)) continue;
             _wrappedPackages.Add(new PackageWrapper(row)
             {
-                IsChecked = previouslyChecked.Contains(row.RowKey) || defaultChecked,
+                IsChecked = previouslyChecked.Contains(row.RowKey) || (defaultChecked && !known.Contains(row.RowKey)),
             });
         }
 
