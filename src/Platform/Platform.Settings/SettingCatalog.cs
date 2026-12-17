@@ -13,6 +13,8 @@ public static class SettingCatalog
     private static readonly string[] Sources = ["winget", "msstore", "choco", "winps", "pwsh"];
     private static readonly string[] Scopes = ["default", "user", "machine"];
     private static readonly string[] NotificationLevels = ["all", "errors"];
+    private static readonly string[] Themes = ["auto", "light", "dark"];
+    private static readonly string[] NavMenuModes = ["auto", "docked", "overlay"];
 
     private static readonly SettingDefinition[] Definitions =
     [
@@ -100,6 +102,15 @@ public static class SettingCatalog
         Define("backup.timestamping", "Um arquivo por backup, com data no nome: true ou false.",
             s => s.CloudBackup.Timestamping, ParseBool,
             (s, v) => s with { CloudBackup = s.CloudBackup with { Timestamping = v } }, FormatBool),
+        Choice("interface.theme", "Tema do aplicativo: auto, light ou dark.",
+            s => s.Interface.Theme, Themes,
+            (s, v) => s with { Interface = s.Interface with { Theme = v } }),
+        Define("interface.useSystemFont", "Usa a fonte de interface do Windows: true ou false.",
+            s => s.Interface.UseSystemFont, ParseBool,
+            (s, v) => s with { Interface = s.Interface with { UseSystemFont = v } }, FormatBool),
+        Choice("interface.navMenuMode", "Menu de navegação: auto, docked ou overlay.",
+            s => s.Interface.NavMenuMode, NavMenuModes,
+            (s, v) => s with { Interface = s.Interface with { NavMenuMode = v } }),
         Define("backup.maxCount", "Backups com data mantidos (0 mantém todos, até 1000).",
             s => s.CloudBackup.MaxLocalBackups, v => ParseInt("backup.maxCount", v, 0, 1000),
             (s, v) => s with { CloudBackup = s.CloudBackup with { MaxLocalBackups = v } }, FormatInt),

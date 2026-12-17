@@ -34,6 +34,8 @@ public sealed record AppSettings
 
     public OfficeSettings Office { get; set; } = new();
 
+    public InterfaceSettings Interface { get; set; } = new();
+
     /// <summary>
     /// Mantém no painel as operações bem-sucedidas. Desligado, elas somem após 5 segundos (padrão do UniGetUI).
     /// </summary>
@@ -46,6 +48,19 @@ public sealed record AppSettings
     public bool AskDeleteDesktopShortcuts { get; set; }
 
     public bool AskDeleteStartMenuShortcuts { get; set; }
+}
+
+/// <summary>Aparência e navegação (BLOCO-109): tema, fonte do Windows e modo do menu lateral.</summary>
+public sealed record InterfaceSettings
+{
+    /// <summary><c>auto</c> segue o Windows; <c>light</c> ou <c>dark</c> fixam o tema.</summary>
+    public string Theme { get; set; } = "auto";
+
+    /// <summary>Usa a fonte de interface configurada no Windows no lugar da padrão do aplicativo.</summary>
+    public bool UseSystemFont { get; set; }
+
+    /// <summary><c>auto</c> ancora o menu em janelas largas; <c>docked</c> sempre ancorado; <c>overlay</c> sempre deslizante.</summary>
+    public string NavMenuMode { get; set; } = "auto";
 }
 
 /// <summary>Extensões opcionais. Todas desligadas por padrão, como no UniGetUI; ligada, aparece no menu "Mais".</summary>

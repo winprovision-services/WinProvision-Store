@@ -211,6 +211,12 @@ public partial class App : Application
                 });
             settingsView.DataContext = settingsModel;
             settingsModel.ExtensionsChanged += viewModel.SetExtensions;
+            // BLOCO-109: tema, fonte e modo do menu valem na hora.
+            settingsModel.InterfaceChanged += interfaceSettings =>
+            {
+                InterfaceAppearance.Apply(this, interfaceSettings);
+                viewModel.NavMenuMode = interfaceSettings.NavMenuMode;
+            };
             viewModel.NavigationLayoutChanged += async layout =>
             {
                 var stored = await services.Settings.LoadAsync();
@@ -445,6 +451,8 @@ public partial class App : Application
                 var stored = await services.Settings.LoadAsync();
                 if (stored.Value is { } preferences)
                 {
+                    InterfaceAppearance.Apply(this, preferences.Interface);
+                    viewModel.NavMenuMode = preferences.Interface.NavMenuMode;
                     viewModel.RestoreNavigation(preferences.Navigation, preferences.Extensions.Pinned);
                     viewModel.SetExtensions(preferences.Extensions);
                 }

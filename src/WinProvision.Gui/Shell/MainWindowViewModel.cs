@@ -355,16 +355,36 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(OverlayActive))]
     private double _windowWidth = 1450;
 
-    public bool IsDocked => WindowWidth >= DockThreshold;
+    /// <summary>Modo do menu (BLOCO-109): <c>auto</c>, <c>docked</c> (sempre ancorado) ou <c>overlay</c> (sempre deslizante).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDocked))]
+    [NotifyPropertyChangedFor(nameof(SidebarWidth))]
+    [NotifyPropertyChangedFor(nameof(SidebarLabelsVisible))]
+    [NotifyPropertyChangedFor(nameof(OverlayActive))]
+    private string _navMenuMode = "auto";
+
+    public bool IsDocked => IsDockedAt(WindowWidth, NavMenuMode);
 
     public bool OverlayActive => !IsDocked && IsNavExpanded;
+
+    /// <summary>Decide se o menu fica ancorado numa largura de janela, conforme o modo escolhido.</summary>
+    public static bool IsDockedAt(double width, string mode) => mode switch
+    {
+        "docked" => width >= RailThreshold,
+        "overlay" => false,
+        _ => width >= DockThreshold,
+    };
 
     // Ao cruzar o limite, o painel abre quando ancora e recolhe quando deixa de ancorar (como no UniGetUI).
     partial void OnWindowWidthChanged(double oldValue, double newValue)
     {
-        if (oldValue >= DockThreshold != newValue >= DockThreshold)
-            IsNavExpanded = newValue >= DockThreshold;
+        var was = IsDockedAt(oldValue, NavMenuMode);
+        var now = IsDockedAt(newValue, NavMenuMode);
+        if (was != now)
+            IsNavExpanded = now;
     }
+
+    partial void OnNavMenuModeChanged(string value) => IsNavExpanded = IsDockedAt(WindowWidth, value);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowFailedOperationBadge))]

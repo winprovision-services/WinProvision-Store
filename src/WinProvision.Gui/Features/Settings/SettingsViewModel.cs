@@ -17,7 +17,11 @@ using WinProvision.Platform.CloudBackup;
 namespace WinProvision.Gui.Features.Settings;
 
 /// <summary>Opção de uma lista suspensa: <see cref="Value"/> é o valor gravado; <see cref="Label"/> é o texto exibido.</summary>
-public sealed record SettingsChoice(string Value, string Label);
+public sealed record SettingsChoice(string Value, string Label)
+{
+    /// <summary>A lista suspensa mostra o rótulo, não a representação padrão do record.</summary>
+    public override string ToString() => Label;
+}
 
 /// <summary>
 /// Configurações gerais do WinProvision: pacotes, notificações, logs, LAN, atualizações, agendamentos e backup em nuvem.
@@ -41,6 +45,20 @@ public sealed partial class SettingsViewModel : ObservableObject
         new("default", "Padrão do instalador"),
         new("user", "Usuário"),
         new("machine", "Máquina"),
+    ];
+
+    private static readonly SettingsChoice[] ThemeChoices =
+    [
+        new("light", "Claro"),
+        new("dark", "Escuro"),
+        new("auto", "Seguir o esquema de cores do sistema"),
+    ];
+
+    private static readonly SettingsChoice[] NavModeChoices =
+    [
+        new("auto", "Automático"),
+        new("docked", "Fixo e aberto"),
+        new("overlay", "Sobreposto, deslizante"),
     ];
 
     private const string CustomChoice = "custom";
@@ -127,6 +145,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(ProhibitElevation), nameof(CacheAdminOnce), nameof(CacheAdminPerBatch),
         nameof(AllowCustomArguments), nameof(AllowPrePostCommands),
         nameof(WindowsUpdateEnabled), nameof(DriversEnabled), nameof(AgentSkillsEnabled), nameof(GitRepositoriesEnabled), nameof(ProvisioningEnabled), nameof(LanExtensionEnabled), nameof(OfficeExtensionEnabled),
+        nameof(SelectedTheme), nameof(UseSystemFont), nameof(SelectedNavMode),
     ];
 
     /// <param name="settings">Preferências gerais (validadas na gravação).</param>
@@ -181,6 +200,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         ScopeOptions = [.. ScopeChoices];
         SelectedSource = SourceOptions[0];
         SelectedScope = ScopeOptions[0];
+        _selectedTheme = ThemeOptions[2];
+        _selectedNavMode = NavModeOptions[0];
 
         MaintenanceTasks =
         [
@@ -206,6 +227,31 @@ public sealed partial class SettingsViewModel : ObservableObject
         RestoreCloudCommand = new AsyncRelayCommand(() => RestoreCloudAsync(), () => !IsBusy);
         LocalBackupNowCommand = new AsyncRelayCommand(() => LocalBackupNowAsync(), () => !IsBusy);
     }
+
+    // ── Interface (BLOCO-109) ─────────────────────────────────────────────
+
+    public IReadOnlyList<SettingsChoice> ThemeOptions { get; } = ThemeChoices;
+
+    public IReadOnlyList<SettingsChoice> NavModeOptions { get; } = NavModeChoices;
+
+    [ObservableProperty]
+    private SettingsChoice _selectedTheme;
+
+    [ObservableProperty]
+    private bool _useSystemFont;
+
+    [ObservableProperty]
+    private SettingsChoice _selectedNavMode;
+
+    /// <summary>Disparado quando o usuário muda tema, fonte ou menu, e depois de carregar, importar ou redefinir.</summary>
+    public event Action<InterfaceSettings>? InterfaceChanged;
+
+    private InterfaceSettings CurrentInterface => new()
+    {
+        Theme = SelectedTheme.Value,
+        UseSystemFont = UseSystemFont,
+        NavMenuMode = SelectedNavMode.Value,
+    };
 
     // ── Opções das listas suspensas ───────────────────────────────────────
 
@@ -243,6 +289,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             or nameof(AgentSkillsEnabled) or nameof(GitRepositoriesEnabled)
             or nameof(ProvisioningEnabled) or nameof(LanExtensionEnabled) or nameof(OfficeExtensionEnabled))
             ExtensionsChanged?.Invoke(CurrentExtensions);
+        if (_autoSave && e.PropertyName is nameof(SelectedTheme) or nameof(UseSystemFont) or nameof(SelectedNavMode))
+            InterfaceChanged?.Invoke(CurrentInterface);
         if (_autoSave && e.PropertyName is { } name && PersistedProperties.Contains(name))
             PendingSave = SaveCoreAsync(CancellationToken.None);
     }
@@ -587,7 +635,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         var max = backup.MaxLocalBackups.ToString(System.Globalization.CultureInfo.InvariantCulture);
         MaxBackupsCustomText = max;
         SelectedMaxBackups = MaxBackupsOptions.FirstOrDefault(option => option.Value == max) ?? MaxBackupsOptions[^1];
+
+        SelectedTheme = ThemeOptions.FirstOrDefault(option => option.Value == settings.Interface.Theme) ?? ThemeOptions[2];
+        UseSystemFont = settings.Interface.UseSystemFont;
+        SelectedNavMode = NavModeOptions.FirstOrDefault(option => option.Value == settings.Interface.NavMenuMode) ?? NavModeOptions[0];
         _autoSave = autoSave;
+        InterfaceChanged?.Invoke(CurrentInterface);
     }
 
     private static void ApplyRedaction(AppSettings settings) =>
@@ -731,6 +784,12 @@ public sealed partial class SettingsViewModel : ObservableObject
                 },
                 Logs = baseline.Logs with { MaxMegabytes = maxMegabytes, BackupCount = backupCount, RedactUsername = RedactUsername },
                 Lan = baseline.Lan with { Enabled = LanEnabled },
+                Interface = baseline.Interface with
+                {
+                    Theme = SelectedTheme.Value,
+                    UseSystemFont = UseSystemFont,
+                    NavMenuMode = SelectedNavMode.Value,
+                },
                 KeepSuccessfulOperations = !ClearSuccessfulOperations,
                 AskDeleteDesktopShortcuts = AskDesktopShortcuts,
                 AskDeleteStartMenuShortcuts = AskStartMenuShortcuts,

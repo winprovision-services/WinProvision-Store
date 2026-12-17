@@ -7,10 +7,10 @@
              x:DataType="vm:SettingsViewModel"
                   Title="Preferências da interface">
   <s:SettingsSection Title="Aparência">
-    <s:ComboCard Text="Tema do aplicativo:" UnavailableValue="Seguir o esquema de cores do sistema"/>
-    <s:ToggleCard Text="Usar a fonte configurada no Windows em vez da fonte padrão" Unavailable="True"/>
+    <s:ComboCard Text="Tema do aplicativo:" ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding SelectedTheme}"/>
+    <s:ToggleCard Text="Usar a fonte configurada no Windows em vez da fonte padrão" IsChecked="{Binding UseSystemFont}"/>
     <s:ComboCard Text="Página inicial do WinProvision Store:" UnavailableValue="Padrão"/>
-    <s:ComboCard Text="Menu de navegação:" UnavailableValue="Automático"/>
+    <s:ComboCard Text="Menu de navegação:" ItemsSource="{Binding NavModeOptions}" SelectedItem="{Binding SelectedNavMode}"/>
   </s:SettingsSection>
   <s:SettingsSection>
     <s:ButtonCard Text="Ordem do menu de navegação" ButtonText="Redefinir" Unavailable="True"/>
