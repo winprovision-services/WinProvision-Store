@@ -9,7 +9,8 @@ namespace WinProvision.Gui.Features.Shortcuts;
 public sealed class ShortcutWatcher(
     Func<Task<AppSettings?>> settings,
     Action<IReadOnlyList<string>> created,
-    Func<bool, bool, IReadOnlyCollection<string>>? scan = null)
+    Func<bool, bool, IReadOnlyCollection<string>>? scan = null,
+    ShortcutVerdictStore? verdicts = null)
 {
     private readonly Func<bool, bool, IReadOnlyCollection<string>> _scan = scan ?? Scan;
 
@@ -58,20 +59,78 @@ public sealed class ShortcutWatcher(
         return failed;
     }
 
-    private async Task ReportAsync(HashSet<string> before)
+    private async Task ReportAsync(IReadOnlySet<string> before)
     {
         var current = await settings();
         if (current is null || !(current.AskDeleteDesktopShortcuts || current.AskDeleteStartMenuShortcuts))
             return;
 
-        var added = _scan(current.AskDeleteDesktopShortcuts, current.AskDeleteStartMenuShortcuts)
-            .Where(path => !before.Contains(path))
-            .ToList();
-        if (added.Count > 0)
-            created(added);
+        List<string> toDelete = [];
+        List<string> toAsk = [];
+        if (current.AskDeleteDesktopShortcuts)
+        {
+            var (delete, ask) = Decide(_scan(true, false), before, verdicts, current.RemoveAllDesktopShortcuts);
+            toDelete.AddRange(delete);
+            toAsk.AddRange(ask);
+        }
+
+        if (current.AskDeleteStartMenuShortcuts)
+        {
+            var (delete, ask) = Decide(_scan(false, true), before, verdicts, autoDelete: false);
+            toDelete.AddRange(delete);
+            toAsk.AddRange(ask);
+        }
+
+        if (toDelete.Count > 0)
+            Delete(toDelete);
+        if (toAsk.Count > 0)
+            created(toAsk);
     }
 
-    private static List<string> Scan(bool desktop, bool startMenu)
+    /// <summary>
+    /// Regra do UniGetUI: "manter" nunca exclui; "excluir" exclui sempre (mesmo atalho antigo); sem decisão, só atalhos
+    /// criados pela operação contam, e são excluídos de uma vez com <paramref name="autoDelete"/> ou perguntados.
+    /// </summary>
+    public static (IReadOnlyList<string> Delete, IReadOnlyList<string> Ask) Decide(
+        IEnumerable<string> current,
+        IReadOnlySet<string> before,
+        ShortcutVerdictStore? verdicts,
+        bool autoDelete)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+        ArgumentNullException.ThrowIfNull(before);
+        List<string> delete = [];
+        List<string> ask = [];
+        foreach (var path in current)
+        {
+            switch (verdicts?.Get(path) ?? ShortcutVerdict.Unknown)
+            {
+                case ShortcutVerdict.Maintain:
+                    break;
+                case ShortcutVerdict.Delete:
+                    delete.Add(path);
+                    break;
+                default:
+                    if (before.Contains(path))
+                        break;
+                    if (autoDelete)
+                    {
+                        verdicts?.Set(path, ShortcutVerdict.Delete);
+                        delete.Add(path);
+                    }
+                    else
+                    {
+                        ask.Add(path);
+                    }
+
+                    break;
+            }
+        }
+
+        return (delete, ask);
+    }
+
+    public static List<string> Scan(bool desktop, bool startMenu)
     {
         List<Environment.SpecialFolder> folders = [];
         if (desktop)

@@ -26,6 +26,8 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
 
   - **Variáveis de ambiente nas opções de instalação (BLOCO-118)**: `src/Platform/Platform.InstallOptions/EnvironmentVariableExpander.cs` ← `InstallOptionsFactory._expandEnvironmentVariables` do UniGetUI, com cabeçalho de atribuição.
 
+  - **Gerenciar atalhos (BLOCO-119)**: `src/WinProvision.Gui/Features/Shortcuts/{ShortcutVerdictStore,ShortcutManager,ManageShortcutsDialog}.cs` e a regra de `ShortcutWatcher.Decide` ← `DesktopShortcutsDatabase`, `StartMenuShortcutsDatabase` e `ManageShortcutsViewModel` do UniGetUI (apenas veredito manter/excluir; sem regras de pasta do Menu Iniciar), com cabeçalho de atribuição.
+
   - **Arquivos portados (BLOCO-01)**, com cabeçalho de atribuição no topo de cada arquivo:
     - `src/WinProvision.Core/WindowsApi/WindowsInstallerLock.cs` ← `UniGetUI.PackageEngine.Managers.WinGet/Helpers/WindowsInstallerLock.cs`.
     - `src/WinProvision.Core/Storage/ArpRegistryReader.cs` ← `UniGetUI.PackageEngine.PackageManagerClasses/Manager/Helpers/ArpRegistryHelper.cs`.

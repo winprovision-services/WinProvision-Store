@@ -1,12 +1,19 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 
+using WinProvision.Gui.Features.Shortcuts;
 using WinProvision.Gui.Shared.Controls.Settings;
 
 namespace WinProvision.Gui.Features.Settings.Pages;
 
 public partial class OperationsPage : SettingsLayout
 {
+    private async Task ManageAsync(ShortcutKind kind)
+    {
+        if (ShortcutHost.Store is { } store && ShortcutHost.Settings is { } settings)
+            await ManageShortcutsDialog.ShowAsync(this, kind, store, settings);
+    }
+
     public OperationsPage()
     {
         InitializeComponent();
@@ -20,6 +27,8 @@ public partial class OperationsPage : SettingsLayout
             if (folders is [{ } folder] && folder.TryGetLocalPath() is { } path)
                 model.InstallerDownloadDirectory = path;
         };
+        ManageDesktopShortcutsCard.ButtonClick += async (_, _) => await ManageAsync(ShortcutKind.Desktop);
+        ManageStartMenuShortcutsCard.ButtonClick += async (_, _) => await ManageAsync(ShortcutKind.StartMenu);
         ResetDownloadDirectoryCard.ButtonClick += (_, _) =>
         {
             if (DataContext is SettingsViewModel model)

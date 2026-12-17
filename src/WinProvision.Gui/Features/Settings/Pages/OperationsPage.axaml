@@ -27,7 +27,9 @@
   </s:SettingsSection>
   <s:SettingsSection Title="Gerenciamento de atalhos">
     <s:ToggleCard Text="Perguntar se devem ser excluídos os atalhos criados na área de trabalho" IsChecked="{Binding AskDesktopShortcuts}"/>
+    <s:ButtonCard x:Name="ManageDesktopShortcutsCard" Text="Gerenciar atalhos da área de trabalho" ButtonText="Gerenciar atalhos"/>
     <s:ToggleCard Text="Perguntar sobre os atalhos criados no Menu Iniciar" IsChecked="{Binding AskStartMenuShortcuts}"/>
+    <s:ButtonCard x:Name="ManageStartMenuShortcutsCard" Text="Gerenciar atalhos do Menu Iniciar" ButtonText="Gerenciar atalhos do Menu Iniciar"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Configurações relacionadas">
     <s:SettingsPageButton Page="Updates" Text="Preferências de atualização de pacotes" UnderText="Frequência de verificação, instalação automática de atualizações etc."/>

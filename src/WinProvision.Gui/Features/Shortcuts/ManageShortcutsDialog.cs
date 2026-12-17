@@ -1,0 +1,140 @@
+// Porte simplificado de ManageShortcutsWindow do UniGetUI — Copyright (c) 2025 Martí Climent — MIT License.
+// Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-119).
+using System.Diagnostics;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using WinProvision.Contracts.Settings;
+using WinProvision.Gui.Shared.Dialogs;
+
+namespace WinProvision.Gui.Features.Shortcuts;
+
+/// <summary>Lista os atalhos já decididos (ou todos, na área de trabalho) e deixa marcar quais excluir.</summary>
+public static class ManageShortcutsDialog
+{
+    public static async Task ShowAsync(Control anchor, ShortcutKind kind, ShortcutVerdictStore store, ISettingsStore settings)
+    {
+        ArgumentNullException.ThrowIfNull(anchor);
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(settings);
+        var desktop = kind is ShortcutKind.Desktop;
+        var loaded = (await settings.LoadAsync()).Value;
+        var autoDelete = new CheckBox
+        {
+            Content = "Excluir automaticamente os novos atalhos da área de trabalho, sem perguntar",
+            IsChecked = loaded?.RemoveAllDesktopShortcuts == true,
+            IsVisible = desktop,
+        };
+        var showAll = new CheckBox { Content = "Mostrar todos os atalhos do Menu Iniciar", IsVisible = !desktop };
+        var rows = new StackPanel { Spacing = 6 };
+        var empty = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap, Opacity = 0.7 };
+        IReadOnlyList<ShortcutEntry> entries = [];
+
+        void Reload()
+        {
+            entries = ShortcutManager.Build(kind, store, showAll.IsChecked == true);
+            Render();
+        }
+
+        void Render()
+        {
+            rows.Children.Clear();
+            var visible = entries.Where(entry => !entry.Forgotten).ToList();
+            empty.IsVisible = visible.Count == 0;
+            empty.Text = desktop
+                ? "Nenhum atalho na área de trabalho."
+                : "Nenhum atalho do Menu Iniciar foi tratado ainda. Eles aparecem aqui depois que uma instalação os cria.";
+            foreach (var entry in visible)
+                rows.Children.Add(Row(entry, () => Render()));
+        }
+
+        showAll.IsCheckedChanged += (_, _) => Reload();
+        Reload();
+
+        var saved = await ModalDialog.ShowAsync<bool>(anchor, desktop ? "Gerenciar atalhos da área de trabalho" : "Gerenciar atalhos do Menu Iniciar", close =>
+        {
+            var body = new StackPanel
+            {
+                Spacing = 8,
+                Children =
+                {
+                    new TextBlock
+                    {
+                        Text = "Atalhos marcados são excluídos agora e sempre que uma instalação ou atualização os criar de novo. Os desmarcados são mantidos.",
+                        TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+                        Opacity = 0.7,
+                    },
+                    autoDelete,
+                    showAll,
+                    empty,
+                    new ScrollViewer { MaxHeight = 360, Content = rows },
+                },
+            };
+
+            var reset = ModalDialog.Button("Redefinir lista", () =>
+            {
+                foreach (var entry in entries)
+                    entry.Forgotten = true;
+                Render();
+            });
+            var save = ModalDialog.Button("Salvar", () => close(true), accent: true);
+            var cancel = ModalDialog.Button("Cancelar", () => close(false));
+            var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { cancel, save } };
+            var left = new StackPanel { Orientation = Orientation.Horizontal, Children = { reset } };
+            var footer = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 8, 0, 0), Children = { left, actions } };
+            Grid.SetColumn(actions, 1);
+            body.Children.Add(footer);
+            return new ScrollViewer { Content = new Border { Padding = new Thickness(16, 4, 16, 16), Child = body } };
+        }, ModalDialog.OptionsWidth);
+
+        // Só "Salvar" devolve true; fechar de outro modo descarta as alterações.
+        if (!saved)
+            return;
+
+        var failed = ShortcutManager.Apply(store, entries);
+        if (desktop && (await settings.LoadAsync()).Value is { } current && current.RemoveAllDesktopShortcuts != (autoDelete.IsChecked == true))
+            await settings.SaveAsync(current with { RemoveAllDesktopShortcuts = autoDelete.IsChecked == true });
+
+        if (failed.Count > 0)
+            await MessageDialog.ShowAsync(anchor, "Gerenciar atalhos", "Não foi possível excluir:\n" + string.Join("\n", failed));
+    }
+
+    private static Control Row(ShortcutEntry entry, Action changed)
+    {
+        var delete = new CheckBox { Content = entry.Name, IsChecked = entry.IsDeletable };
+        delete.IsCheckedChanged += (_, _) => entry.IsDeletable = delete.IsChecked == true;
+        var open = new Button { Content = "Abrir local", Padding = new Thickness(8, 2) };
+        open.Click += (_, _) => Reveal(entry.Path);
+        var forget = new Button { Content = "Esquecer", Padding = new Thickness(8, 2) };
+        forget.Click += (_, _) =>
+        {
+            entry.Forgotten = true;
+            changed();
+        };
+        open.IsEnabled = entry.ExistsOnDisk;
+        var info = new StackPanel
+        {
+            Children =
+            {
+                delete,
+                new TextBlock { Text = entry.Path, FontSize = 11, Opacity = 0.6, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis, Margin = new Thickness(28, 0, 0, 0) },
+            },
+        };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center, Children = { open, forget } };
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { info, buttons } };
+        Grid.SetColumn(buttons, 1);
+        return grid;
+    }
+
+    private static void Reveal(string path)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = false })?.Dispose();
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            // Sem o Explorer não há o que mostrar; a lista segue utilizável.
+        }
+    }
+}

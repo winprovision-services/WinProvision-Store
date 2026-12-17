@@ -59,12 +59,15 @@ public partial class App : Application
 
         var names = string.Join("\n", created.Select(path => "• " + path));
         if (!await Shared.Dialogs.MessageDialog.ShowAsync(window, "Novos atalhos",
-                $"A instalação criou estes atalhos. Excluir?\n{names}", "Excluir"))
+                $"A instalação criou estes atalhos. Excluir? A escolha fica salva e vale nas próximas instalações; para mudar, use Gerenciar atalhos em Operações de pacotes.\n{names}", "Excluir"))
         {
+            ShortcutHost.Store?.SetMany(created.Select(path => (path, ShortcutVerdict.Maintain)));
             return;
         }
 
         var failed = ShortcutWatcher.Delete(created);
+        // Excluir vira decisão permanente; Cancelar também: o atalho passa a ser mantido e não é mais perguntado.
+        ShortcutHost.Store?.SetMany(created.Select(path => (path, ShortcutVerdict.Delete)));
         if (failed.Count > 0)
             await Shared.Dialogs.MessageDialog.ShowAsync(window, "Novos atalhos", "Não foi possível excluir:\n" + string.Join("\n", failed));
     }
@@ -128,9 +131,14 @@ public partial class App : Application
             var operationNotifier = new OperationNotifier(services.Notifications);
             orchestrator.OperationStarted += operationNotifier.Track;
 
+            var shortcutVerdicts = new ShortcutVerdictStore(Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "shortcut-verdicts.json"));
+            ShortcutHost.Store = shortcutVerdicts;
+            ShortcutHost.Settings = services.Settings;
             var shortcuts = new ShortcutWatcher(
                 async () => (await services.Settings.LoadAsync()).Value,
-                created => Dispatcher.UIThread.Post(async () => await AskToDeleteShortcutsAsync(desktop.MainWindow, created)));
+                created => Dispatcher.UIThread.Post(async () => await AskToDeleteShortcutsAsync(desktop.MainWindow, created)),
+                verdicts: shortcutVerdicts);
             orchestrator.OperationStarted += shortcuts.Track;
 
             var viewModel = new MainWindowViewModel(

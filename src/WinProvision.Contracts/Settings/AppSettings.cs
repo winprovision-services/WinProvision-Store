@@ -51,6 +51,9 @@ public sealed record AppSettings
 
     public bool AskDeleteStartMenuShortcuts { get; set; }
 
+    /// <summary>Exclui sem perguntar os atalhos novos da área de trabalho criados por uma instalação (só vale com <see cref="AskDeleteDesktopShortcuts"/>).</summary>
+    public bool RemoveAllDesktopShortcuts { get; set; }
+
     /// <summary>Pasta padrão de "Baixar instalador"; vazio mantém a escolha a cada download.</summary>
     public string InstallerDownloadDirectory { get; set; } = string.Empty;
 
