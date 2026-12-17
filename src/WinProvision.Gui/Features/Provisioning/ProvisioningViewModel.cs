@@ -1,3 +1,4 @@
+using WinProvision.Platform.Localization;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -83,15 +84,15 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
         _cardAction = new AsyncRelayCommand<ExtensionItemViewModel>(CardActionAsync);
 
         Title = "Provisionamento";
-        SearchPlaceholder = "Pesquisar perfis e pacotes";
+        SearchPlaceholder = Localizer.T("Search profiles and packages");
         Actions.Add(new("Importar JSON", ImportCommand, icon: IconRoot + "Icons/fluent/mcp/arrow_import_20_regular.svg"));
-        Actions.Add(new("Aplicar perfil", new AsyncRelayCommand(ConfirmAndRunAsync), IsPrimary: true,
+        Actions.Add(new(Localizer.T("Apply profile"), new AsyncRelayCommand(ConfirmAndRunAsync), IsPrimary: true,
             icon: IconRoot + "Icons/fluent/mcp/play_20_regular.svg"));
-        MenuActions.Add(new("Abrir pasta de perfis", new RelayCommand(OpenProfilesFolder)));
+        MenuActions.Add(new(Localizer.T("Open profiles folder"), new RelayCommand(OpenProfilesFolder)));
         AddFilters(
             new("Perfis", item => item.Source is ProfileEntry),
             new("Pacotes", item => item.Source is ProfilePackageRow),
-            new("Histórico", item => item.Source is ProfileRun));
+            new(Localizer.T("History"), item => item.Source is ProfileRun));
 
         LoadLibrary(office);
         LoadHistory();
@@ -115,7 +116,7 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
     public bool IsHistoryEmpty => FilterIndex == 2 && _history.Count == 0;
 
     public string Header =>
-        $"{_profiles.Count} {(_profiles.Count == 1 ? "perfil disponível" : "perfis disponíveis")} • Modo: WinGet + GSudo";
+        string.Format(Localizer.T("{0} • Mode: WinGet + GSudo"), _profiles.Count == 1 ? Localizer.T("1 profile available") : string.Format(Localizer.T("{0} profiles available"), _profiles.Count));
 
     protected override void OnFilterChanged()
     {
@@ -176,7 +177,7 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            StatusMessage = $"Perfil carregado, mas não copiado para a biblioteca: {ex.Message}";
+            StatusMessage = string.Format(Localizer.T("Profile loaded, but not copied to the library: {0}"), ex.Message);
         }
     }
 
@@ -266,7 +267,7 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
         _ when entry == _selected => ("Selecionado", StatusBadgeSeverity.Info),
         _ when entry.Profile.Office is not null => ("Pronto", StatusBadgeSeverity.Success),
         { Key: BuiltInProfiles.Office } => ("Pendente", StatusBadgeSeverity.Warning),
-        { Key: BuiltInProfiles.Essentials } => ("Padrão", StatusBadgeSeverity.Info),
+        { Key: BuiltInProfiles.Essentials } => (Localizer.T("Default"), StatusBadgeSeverity.Info),
         _ => ("", StatusBadgeSeverity.Info),
     };
 
@@ -282,16 +283,16 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
 
         var parts = new List<string> { first };
         if (modules > 0)
-            parts.Add(modules == 1 ? "1 módulo PowerShell" : $"{modules} módulos PowerShell");
+            parts.Add(modules == 1 ? Localizer.T("1 PowerShell module") : string.Format(Localizer.T("{0} PowerShell modules"), modules));
         if (profile.Tweaks is { Count: > 0 } tweaks)
-            parts.Add(tweaks.Count == 1 ? "1 ajuste do Windows" : $"{tweaks.Count} ajustes do Windows");
+            parts.Add(tweaks.Count == 1 ? Localizer.T("1 Windows tweak") : string.Format(Localizer.T("{0} Windows tweaks"), tweaks.Count));
 
         if (profile.Office is not null)
-            parts.Add("Office vinculado");
+            parts.Add(Localizer.T("Office linked"));
         else if (entry.Key == BuiltInProfiles.Office)
-            parts.Add("Office ainda não vinculado");
+            parts.Add(Localizer.T("Office not linked yet"));
         else if (profile.Tweaks is not { Count: > 0 })
-            parts.Add(profile.IsEmpty ? "Vazio" : "Pronto para aplicar");
+            parts.Add(profile.IsEmpty ? Localizer.T("Empty") : Localizer.T("Ready to apply"));
 
         return string.Join(" • ", parts);
     }
@@ -306,7 +307,7 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
                 Source = row,
                 Icon = Symbols + "box_24_regular.svg",
                 Title = row.Id,
-                Subtitle = $"Versão: {row.Version} · Escopo: {row.Scope}",
+                Subtitle = string.Format(Localizer.T("Version: {0} · Scope: {1}"), row.Version, row.Scope),
                 StatusText = row.Provider,
                 ActionLabel = "Remover",
                 ItemActionCommand = _removeItem,
@@ -366,7 +367,7 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            StatusMessage = $"{result} O histórico não foi gravado: {ex.Message}";
+            StatusMessage = string.Format(Localizer.T("{0} The history was not saved: {1}"), result, ex.Message);
         }
     }
 
@@ -417,13 +418,13 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
     {
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
         {
-            StatusMessage = "Arquivo de perfil não encontrado.";
+            StatusMessage = Localizer.T("Profile file not found.");
             return;
         }
 
         if (new FileInfo(path).Length > MaxProfileBytes)
         {
-            StatusMessage = "Perfil maior que 1 MB; não será carregado.";
+            StatusMessage = Localizer.T("Profile larger than 1 MB; it will not be loaded.");
             return;
         }
 
@@ -432,12 +433,12 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
         if (!parsed.IsSuccess || parsed.Value is null)
         {
             ProfileText = text;
-            StatusMessage = parsed.Message ?? "Perfil inválido.";
+            StatusMessage = parsed.Message ?? Localizer.T("Invalid profile.");
             return;
         }
 
         Select(Upsert(Path.GetFileNameWithoutExtension(path), parsed.Value, path));
-        StatusMessage = $"Perfil carregado de {path}.";
+        StatusMessage = string.Format(Localizer.T("Profile loaded from {0}."), path);
     }
 
     /// <summary>Grava o perfil validado. Se o texto editado for inválido, nada é gravado.</summary>
@@ -448,7 +449,7 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
 
         if (string.IsNullOrWhiteSpace(path))
         {
-            StatusMessage = "Informe o caminho para salvar o perfil.";
+            StatusMessage = Localizer.T("Enter the path to save the profile.");
             return;
         }
 
@@ -456,7 +457,7 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
             Directory.CreateDirectory(_directory);
         await File.WriteAllTextAsync(path.Trim(), ProvisioningProfileCodec.Serialize(_current), cancellationToken);
         FilePath = path.Trim();
-        StatusMessage = $"Perfil salvo em {FilePath}.";
+        StatusMessage = string.Format(Localizer.T("Profile saved to {0}."), FilePath);
     }
 
     /// <summary>Valida o JSON digitado e atualiza a lista e o resumo. Devolve <c>false</c> com a mensagem de erro.</summary>
@@ -465,12 +466,12 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
         var parsed = ProvisioningProfileCodec.Parse(ProfileText);
         if (!parsed.IsSuccess || parsed.Value is null)
         {
-            StatusMessage = parsed.Message ?? "Perfil inválido.";
+            StatusMessage = parsed.Message ?? Localizer.T("Invalid profile.");
             return false;
         }
 
         SetProfile(parsed.Value);
-        StatusMessage = "Perfil válido.";
+        StatusMessage = Localizer.T("Valid profile.");
         return true;
     }
 
@@ -483,13 +484,13 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
         var provider = NewProvider.Trim().ToLowerInvariant();
         if (!KnownProfileProviders.Contains(provider))
         {
-            StatusMessage = "Provedor inválido. Use winget, choco ou msstore.";
+            StatusMessage = Localizer.T("Invalid provider. Use winget, choco or msstore.");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(NewId))
         {
-            StatusMessage = "Informe o identificador do pacote.";
+            StatusMessage = Localizer.T("Enter the package identifier.");
             return;
         }
 
@@ -525,18 +526,18 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
 
         if (_current.IsEmpty)
         {
-            StatusMessage = "O perfil está vazio: nada a executar.";
+            StatusMessage = Localizer.T("The profile is empty: nothing to run.");
             return;
         }
 
         IsBusy = true;
         try
         {
-            StatusMessage = "Executando o perfil...";
+            StatusMessage = Localizer.T("Running the profile...");
             var result = await _runner(_current, ExecutionPhase.Interactive, cancellationToken);
             var message = result.IsSuccess
-                ? "Perfil executado com sucesso."
-                : result.Message ?? "Falha ao executar o perfil.";
+                ? Localizer.T("Profile ran successfully.")
+                : result.Message ?? Localizer.T("Failed to run the profile.");
             StatusMessage = message;
             Record(message);
         }
@@ -551,7 +552,7 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
         var validation = ProvisioningProfileCodec.Validate(profile);
         if (!validation.IsSuccess)
         {
-            StatusMessage = validation.Message ?? "Alteração inválida.";
+            StatusMessage = validation.Message ?? Localizer.T("Invalid change.");
             return;
         }
 
@@ -573,15 +574,15 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
                 index++,
                 package.Provider,
                 package.Id,
-                package.Version ?? "última",
+                package.Version ?? Localizer.T("latest"),
                 package.Scope ?? "Default",
                 RemovePackage));
         }
 
         var tweaks = profile.Tweaks?.Count ?? 0;
         var appx = profile.AppxCleanup?.Packages.Count ?? 0;
-        var office = profile.Office is null ? "não" : "sim";
-        Summary = $"{Packages.Count} pacote(s) · {tweaks} ajuste(s) · remoção Appx: {appx} · Office: {office}";
+        var office = profile.Office is null ? Localizer.T("no") : Localizer.T("yes");
+        Summary = string.Format(Localizer.T("{0} package(s) · {1} tweak(s) · Appx removal: {2} · Office: {3}"), Packages.Count, tweaks, appx, office);
         if (_selected is not null)
             _selected.Profile = profile;
         Publish();

@@ -1,3 +1,4 @@
+using WinProvision.Platform.Localization;
 using WinProvision.Gui.Shared.Dialogs;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
@@ -17,8 +18,8 @@ public partial class ProvisioningView : UserControl
 
             model.ConfirmRun = () => MessageDialog.ShowAsync(
                 this,
-                "Aplicar perfil",
-                $"O perfil \"{model.SelectedProfile?.Name}\" será aplicado agora e pode alterar programas, ajustes e o Windows. Deseja continuar?",
+                Localizer.T("Apply profile"),
+                string.Format(Localizer.T("The profile {0} will be applied now and may change programs, settings and Windows. Continue?"), "\"" + model.SelectedProfile?.Name + "\""),
                 "Aplicar");
             model.PickFile = async () =>
             {
