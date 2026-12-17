@@ -1,3 +1,4 @@
+using WinProvision.Platform.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Extensions;
@@ -56,22 +57,22 @@ public sealed class GitRepositoryRow : ExtensionItemViewModel
         if (Status is { Ahead: > 0 })
             parts.Add($"↑ {Count(Status.Ahead, "commit", "commits")}");
         if (NeedsCleanup)
-            parts.Add($"{Count(Orphans.Count, "worktree antigo", "worktrees antigos")} ({Size(OrphanBytes)})");
+            parts.Add($"{Count(Orphans.Count, Localizer.T("old worktree"), Localizer.T("old worktrees"))} ({Size(OrphanBytes)})");
         Subtitle = string.Join("  •  ", parts);
 
         (StatusText, StatusTone) = Status?.State switch
         {
-            null => ("Não verificado", StatusBadgeSeverity.Info),
-            GitRepositoryState.Behind => ("Desatualizado", StatusBadgeSeverity.Info),
-            GitRepositoryState.Error => ("Erro: " + Status.Error?.Split('\n')[0].Trim(), StatusBadgeSeverity.Error),
-            _ when NeedsCleanup => ("Limpeza", StatusBadgeSeverity.Warning),
-            GitRepositoryState.UpToDate => ("Em dia", StatusBadgeSeverity.Success),
-            GitRepositoryState.Ahead => ("À frente do remoto", StatusBadgeSeverity.Info),
-            GitRepositoryState.Diverged => ("Divergiu", StatusBadgeSeverity.Warning),
-            GitRepositoryState.HasLocalChanges => ("Com alterações locais", StatusBadgeSeverity.Warning),
-            GitRepositoryState.NotOnDefaultBranch => ("Fora do branch padrão", StatusBadgeSeverity.Info),
-            GitRepositoryState.DetachedHead => ("HEAD solto", StatusBadgeSeverity.Info),
-            _ => ("Sem remoto para comparar", StatusBadgeSeverity.Info),
+            null => (Localizer.T("Not checked"), StatusBadgeSeverity.Info),
+            GitRepositoryState.Behind => (Localizer.T("Outdated"), StatusBadgeSeverity.Info),
+            GitRepositoryState.Error => (Localizer.T("Error: ") + Status.Error?.Split('\n')[0].Trim(), StatusBadgeSeverity.Error),
+            _ when NeedsCleanup => (Localizer.T("Cleanup"), StatusBadgeSeverity.Warning),
+            GitRepositoryState.UpToDate => (Localizer.T("Up to date (Git)"), StatusBadgeSeverity.Success),
+            GitRepositoryState.Ahead => (Localizer.T("Ahead of remote"), StatusBadgeSeverity.Info),
+            GitRepositoryState.Diverged => (Localizer.T("Diverged"), StatusBadgeSeverity.Warning),
+            GitRepositoryState.HasLocalChanges => (Localizer.T("With local changes"), StatusBadgeSeverity.Warning),
+            GitRepositoryState.NotOnDefaultBranch => (Localizer.T("Not on default branch"), StatusBadgeSeverity.Info),
+            GitRepositoryState.DetachedHead => (Localizer.T("Detached HEAD"), StatusBadgeSeverity.Info),
+            _ => (Localizer.T("No remote to compare"), StatusBadgeSeverity.Info),
         };
     }
 
@@ -104,23 +105,23 @@ public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBas
     {
         _git = git ?? throw new ArgumentNullException(nameof(git));
         _confirm = confirm ?? throw new ArgumentNullException(nameof(confirm));
-        Title = "Repositórios Git";
-        SearchPlaceholder = "Pesquisar repositórios";
+        Title = Localizer.T("Git repositories");
+        SearchPlaceholder = Localizer.T("Search repositories");
 
         var pickAndAdd = new AsyncRelayCommand(PickAndAddAsync);
-        _cleanBranches = new("Limpar branches", CleanBranchesCommand, icon: BroomIcon);
-        _updateAll = new("Atualizar todos", UpdateAllCommand, IsPrimary: true, icon: DownloadIcon);
-        _addFolder = new("Adicionar pasta", pickAndAdd, IsPrimary: true);
+        _cleanBranches = new(Localizer.T("Clean branches"), CleanBranchesCommand, icon: BroomIcon);
+        _updateAll = new(Localizer.T("Update all repositories"), UpdateAllCommand, IsPrimary: true, icon: DownloadIcon);
+        _addFolder = new(Localizer.T("Add folder"), pickAndAdd, IsPrimary: true);
         Actions.Add(_cleanBranches);
         Actions.Add(_updateAll);
         Actions.Add(_addFolder);
-        MenuActions.Add(new("Adicionar pasta", pickAndAdd));
-        MenuActions.Add(new("Verificar agora", CheckAllCommand));
+        MenuActions.Add(new(Localizer.T("Add folder"), pickAndAdd));
+        MenuActions.Add(new(Localizer.T("Check now"), CheckAllCommand));
 
         AddFilters(
-            new("Todos"),
-            new("Desatualizados", item => ((GitRepositoryRow)item).IsOutdated),
-            new("Limpeza", item => ((GitRepositoryRow)item).NeedsCleanup));
+            new(Localizer.T("All")),
+            new(Localizer.T("Outdated filter"), item => ((GitRepositoryRow)item).IsOutdated),
+            new(Localizer.T("Cleanup"), item => ((GitRepositoryRow)item).NeedsCleanup));
         _pull = new AsyncRelayCommand<ExtensionItemViewModel>(PullAsync);
         _clean = new AsyncRelayCommand<ExtensionItemViewModel>(CleanAsync);
         Publish();
@@ -139,7 +140,7 @@ public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBas
         _loaded = true;
         if (await _git.GetGitVersionAsync() is null)
         {
-            StatusMessage = "Git não encontrado no PATH. Instale o pacote \"Git.Git\" em Descobrir Pacotes.";
+            StatusMessage = Localizer.T("Git was not found in PATH. Install the Git.Git package in Discover packages.");
             _loaded = false;
             return;
         }
@@ -153,14 +154,14 @@ public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBas
         var added = await _git.AddFolderAsync(folder);
         await ReloadAsync();
         await FetchAsync();
-        Detail = added == 0 ? "Nenhum clone novo nessa pasta." : $"{added} clone(s) adicionado(s).";
+        Detail = added == 0 ? Localizer.T("No new clone in this folder.") : $"{added} clone(s) adicionado(s).";
     });
 
     public Task RemoveFromListAsync(GitRepositoryRow row) => RunAsync(async () =>
     {
         _git.Remove(row.Path);
         await ReloadAsync();
-        Detail = $"{row.Name} saiu da lista. A pasta não foi apagada.";
+        Detail = string.Format(Localizer.T("{0} was removed from the list. The folder was not deleted."), row.Name);
     });
 
     private async Task PickAndAddAsync()
@@ -183,7 +184,7 @@ public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBas
         var rows = Pending.ToList();
         foreach (var row in rows)
         {
-            Detail = $"Atualizando {row.Name}…";
+            Detail = string.Format(Localizer.T("Updating {0}…"), row.Name);
             var result = await _git.UpdateAsync(row.Path);
             row.Apply(result.Status);
             if (result.Outcome == GitUpdateOutcome.Updated)
@@ -191,7 +192,7 @@ public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBas
         }
 
         Publish();
-        Detail = $"{updated} de {rows.Count} clone(s) atualizado(s).";
+        Detail = string.Format(Localizer.T("{0} of {1} clone(s) updated."), updated, rows.Count);
     });
 
     private Task PullAsync(ExtensionItemViewModel? item) => item is GitRepositoryRow row
@@ -201,8 +202,8 @@ public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBas
             row.Apply(result.Status);
             Publish();
             Detail = result.Outcome == GitUpdateOutcome.Updated
-                ? $"{row.Name} atualizado."
-                : $"{row.Name} não precisou ou não permite fast-forward.";
+                ? string.Format(Localizer.T("{0} repository updated."), row.Name)
+                : string.Format(Localizer.T("{0} did not need or does not allow fast-forward."), row.Name);
         })
         : Task.CompletedTask;
 
@@ -212,8 +213,8 @@ public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBas
             return;
 
         var list = string.Join('\n', row.Orphans.Select(tree => tree.Path));
-        if (!await _confirm("Limpar worktrees",
-            $"Remover de {row.Name} as worktrees abaixo? Os branches são mantidos.\n\n{list}"))
+        if (!await _confirm(Localizer.T("Clean worktrees"),
+            string.Format(Localizer.T("Remove the worktrees below from {0}? The branches are kept."), row.Name) + "\n\n" + list))
             return;
 
         await RunAsync(async () =>
@@ -231,7 +232,7 @@ public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBas
 
             await ScanWorktreesAsync(row);
             Publish();
-            Detail = $"{removed} worktree(s) removida(s).{failure}";
+            Detail = string.Format(Localizer.T("{0} worktree(s) removed.{1}"), removed, failure);
         });
     }
 
@@ -249,15 +250,15 @@ public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBas
             }
 
             if (merged.Count == 0)
-                Detail = "Nenhum branch já incorporado para apagar.";
+                Detail = Localizer.T("No merged branch to delete.");
         });
 
         if (merged.Count == 0)
             return;
 
         var list = string.Join('\n', merged.Select(entry => $"{entry.Row.Name}: {entry.Branch}"));
-        if (!await _confirm("Limpar branches",
-            $"Apagar os branches locais abaixo, que já estão no branch padrão?\n\n{list}"))
+        if (!await _confirm(Localizer.T("Clean branches"),
+            Localizer.T("Delete the local branches below, which are already on the default branch?") + "\n\n" + list))
             return;
 
         await RunAsync(async () =>
@@ -273,7 +274,7 @@ public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBas
                     failure = " " + result.Output;
             }
 
-            Detail = $"{removed} branch(es) apagado(s).{failure}";
+            Detail = string.Format(Localizer.T("{0} branch(es) deleted.{1}"), removed, failure);
         });
     }
 
@@ -304,7 +305,7 @@ public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBas
         var failed = 0;
         foreach (var row in Repositories.ToList())
         {
-            Detail = $"Buscando {row.Name}…";
+            Detail = string.Format(Localizer.T("Fetching {0}…"), row.Name);
             var status = await _git.CheckAsync(row.Path);
             if (status.RemoteRefreshFailed)
                 failed++;
@@ -313,7 +314,7 @@ public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBas
         }
 
         Publish();
-        Detail = failed == 0 ? "" : $"Não foi possível consultar o remoto de {failed} clone(s); mostrando o estado local.";
+        Detail = failed == 0 ? "" : string.Format(Localizer.T("Could not query the remote of {0} clone(s); showing the local state."), failed);
     }
 
     private async Task ScanWorktreesAsync(GitRepositoryRow row)
@@ -357,25 +358,25 @@ public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBas
             (row.ActionLabel, row.ActionIcon, row.ItemActionCommand) = row switch
             {
                 { IsOutdated: true } => ("Pull", DownloadIcon, _pull),
-                { NeedsCleanup: true } => ("Limpar", BroomIcon, _clean),
+                { NeedsCleanup: true } => (Localizer.T("Clean"), BroomIcon, _clean),
                 _ => ("", "", null),
             };
         }
 
         SetItems(Repositories);
         StatusMessage = Repositories.Count == 0
-            ? "Adicione uma pasta com clones git."
+            ? Localizer.T("Add a folder with git clones.")
             : string.Join("  •  ",
-                GitRepositoryRow.Count(Repositories.Count, "repositório", "repositórios"),
-                GitRepositoryRow.Count(Repositories.Count(row => row.IsOutdated), "desatualizado", "desatualizados"),
-                GitRepositoryRow.Count(Repositories.Sum(row => row.Orphans.Count), "worktree órfão", "worktrees órfãos"));
+                GitRepositoryRow.Count(Repositories.Count, Localizer.T("repository"), Localizer.T("repositories")),
+                GitRepositoryRow.Count(Repositories.Count(row => row.IsOutdated), Localizer.T("outdated repository"), Localizer.T("outdated repositories")),
+                GitRepositoryRow.Count(Repositories.Sum(row => row.Orphans.Count), Localizer.T("orphan worktree"), Localizer.T("orphan worktrees")));
         RefreshHeader();
     }
 
     private void RefreshHeader()
     {
         var pending = Pending.Count();
-        _updateAll.Label = $"Atualizar todos ({pending})";
+        _updateAll.Label = string.Format(Localizer.T("Update all ({0})"), pending);
         _updateAll.IsVisible = pending > 0;
         _cleanBranches.IsVisible = Repositories.Count > 0;
         _addFolder.IsVisible = Repositories.Count == 0;
