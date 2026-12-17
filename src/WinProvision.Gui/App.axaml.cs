@@ -264,7 +264,8 @@ public partial class App : Application
             var officeView = new OfficeView(
                 new OfficeActions(
                     (tool, plan, progress, ct) => services.Provisioning.InstallOfficeAsync(tool, plan, progress, ct),
-                    (tool, plan, folder, progress, ct) => services.Provisioning.DownloadOfficeAsync(tool, plan, folder, progress, ct)),
+                    (tool, plan, folder, progress, ct) => services.Provisioning.DownloadOfficeAsync(tool, plan, folder, progress, ct),
+                    services.Provisioning.DetectOffice),
                 services.Settings,
                 Environment.GetEnvironmentVariable("WINPROVISION_ODT_URL"),
                 Environment.GetEnvironmentVariable("WINPROVISION_ODT_SHA256"));

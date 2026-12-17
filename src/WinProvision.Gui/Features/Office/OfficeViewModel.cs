@@ -16,10 +16,21 @@ public sealed record OfficeChoice(string Value, string Label)
 /// <summary>Aplicativo mostrado como linha. <see cref="ProductId"/> preenchido = produto à parte (Visio, Project).</summary>
 public sealed record OfficeApp(string Id, string Name, string? ProductId = null);
 
-/// <summary>As duas ações do motor que alteram o disco ou o sistema.</summary>
+/// <summary>As ações do motor que alteram o disco ou o sistema e a leitura do que já está instalado.</summary>
 public sealed record OfficeActions(
     Func<OfficeDeploymentToolSource, OfficeDeploymentPlan, IProgress<OperationProgress>, CancellationToken, Task<OperationResult>> Install,
-    Func<OfficeDeploymentToolSource, OfficeDeploymentPlan, string, IProgress<OperationProgress>, CancellationToken, Task<OperationResult>> Download);
+    Func<OfficeDeploymentToolSource, OfficeDeploymentPlan, string, IProgress<OperationProgress>, CancellationToken, Task<OperationResult>> Download,
+    Func<OfficeInstallation?>? Detect = null);
+
+/// <summary>Linha de aplicativo: ícone próprio (letra sobre as cores do aplicativo).</summary>
+public sealed class OfficeRow : ExtensionItemViewModel
+{
+    public required string Letter { get; init; }
+
+    public required string LightColor { get; init; }
+
+    public required string DarkColor { get; init; }
+}
 
 /// <summary>
 /// Motor da página Office: guarda as configurações gerais (as de "Opções de instalação") e monta um
@@ -54,33 +65,116 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
 
         Title = "Office";
         SearchPlaceholder = "Pesquisar aplicativos do Office";
-        Actions.Add(new("Cancelar", CancelCommand));
-        Actions.Add(new("Baixar offline", new AsyncRelayCommand(DownloadSelectedAsync)));
+        _cancel = new("Cancelar", CancelCommand) { IsVisible = false };
+        _install = new("Instalar selecionados (0)", new AsyncRelayCommand(() => InstallAsync(SelectedIds(), Mark)),
+            IsPrimary: true, icon: IconRoot + "Symbols/arrow_download_20_regular.svg");
+        Actions.Add(_cancel);
         Actions.Add(new("Exportar XML", new AsyncRelayCommand(ExportSelectedAsync)));
-        Actions.Add(new("Instalar seleção", new AsyncRelayCommand(() => InstallAsync(SelectedIds(), Mark)), IsPrimary: true));
-        _installOne = new AsyncRelayCommand<ExtensionItemViewModel>(item =>
-            item?.Source is string id ? InstallAsync([id], Mark) : Task.CompletedTask);
+        Actions.Add(new("Baixar offline", new AsyncRelayCommand(DownloadSelectedAsync)));
+        Actions.Add(_install);
+        // Só a primeira aba lista cartões; as outras mostram o próprio painel.
+        AddFilters(new("Aplicativos"), new("Configuração ODT", _ => false), new("Neste computador", _ => false));
+        EditOptionsCommand = new RelayCommand(() => OpenSettings?.Invoke());
+        RefreshCommand = new RelayCommand(Refresh);
+        _ready = true;
         PublishApps();
     }
 
-    private readonly AsyncRelayCommand<ExtensionItemViewModel> _installOne;
-    private List<ExtensionItemViewModel> _apps = [];
+    private readonly ExtensionAction _cancel;
+    private readonly ExtensionAction _install;
+    private readonly bool _ready;
+    private List<OfficeRow> _apps = [];
+    private OfficeInstallation? _installed;
 
     /// <summary>Seletores de arquivo, ligados pela view.</summary>
     public Func<Task<string?>>? PickDownloadFolder { get; set; }
 
     public Func<Task<string?>>? PickExportPath { get; set; }
 
+    public IRelayCommand EditOptionsCommand { get; }
+
+    public IRelayCommand RefreshCommand { get; }
+
+    public bool IsConfigurationTab => FilterIndex == 1;
+
+    public bool IsComputerTab => FilterIndex == 2;
+
+    /// <summary>Linha de resumo: produto, canal, arquitetura e idioma escolhidos.</summary>
+    public string Summary => string.Join(" • ",
+        ProductName(SelectedProduct.Value),
+        ChannelName(ChannelFor(SelectedProduct.Value)),
+        $"{SelectedArchitecture.Value} bits",
+        LanguageName(SelectedLanguage.Value));
+
+    /// <summary>O <c>configuration.xml</c> de cada produto marcado.</summary>
+    public string ConfigurationXml
+    {
+        get
+        {
+            var plans = BuildPlans(SelectedIds());
+            return plans.Count == 0
+                ? "Marque ao menos um aplicativo para ver o configuration.xml."
+                : string.Join(Environment.NewLine + Environment.NewLine,
+                    plans.Select(plan => OfficeConfigurationBuilder.Build(plan) is var xml && xml.IsSuccess
+                        ? xml.Value
+                        : xml.Message));
+        }
+    }
+
+    public string ComputerDetails => _installed is not { } office
+        ? "Nenhum Office Click-to-Run foi encontrado neste computador."
+        : string.Join(Environment.NewLine,
+            $"Produtos: {string.Join(", ", office.ProductIds.Select(ProductName))}",
+            $"Versão: {office.Version}",
+            $"Canal: {(office.Channel.Length > 0 ? ChannelName(office.Channel) : "não identificado")}",
+            $"Arquitetura: {office.Architecture} bits",
+            $"Idioma: {LanguageName(office.Language)}");
+
+    /// <summary>Lê o Office instalado e marca o que já está nele, para uma instalação não removê-lo.</summary>
+    public void Refresh()
+    {
+        var first = _installed is null;
+        _installed = _actions.Detect?.Invoke();
+
+        // Produto ainda no padrão de fábrica: passa a ser o que a máquina já tem.
+        if (first && SelectedProduct.Value == new OfficeSettings().Product
+            && _installed?.SuiteProductIds.FirstOrDefault(id => Products.Any(p => p.Value == id)) is { } product)
+            SelectedProduct = Pick(Products, product);
+
+        PublishApps();
+        if (first && _installed is not null)
+        {
+            foreach (var row in _apps.Where(row => _installed.HasApp((string)row.Source!)))
+                row.IsSelected = true;
+        }
+
+        OnPropertyChanged(nameof(ComputerDetails));
+    }
+
     public IReadOnlyList<string> SelectedIds() => [.. _apps.Where(row => row.IsSelected).Select(row => (string)row.Source!)];
+
+    protected override void OnFilterChanged()
+    {
+        OnPropertyChanged(nameof(IsConfigurationTab));
+        OnPropertyChanged(nameof(IsComputerTab));
+    }
 
     partial void OnSelectedProductChanged(OfficeChoice value) => PublishApps();
 
     partial void OnSelectedChannelChanged(OfficeChoice value) => PublishApps();
 
+    partial void OnSelectedArchitectureChanged(OfficeChoice value) => SelectionChanged();
+
+    partial void OnSelectedLanguageChanged(OfficeChoice value) => SelectionChanged();
+
+    partial void OnRemoveMsiChanged(bool value) => SelectionChanged();
+
+    partial void OnUpdatesEnabledChanged(bool value) => SelectionChanged();
+
     private void PublishApps()
     {
         // Durante a construção ainda falta o resto do estado.
-        if (_installOne is null)
+        if (!_ready)
             return;
 
         var selected = SelectedIds();
@@ -88,23 +182,88 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
         [
             .. AvailableApps().Select(app =>
             {
-                var product = OfficeCatalog.Products.First(p => p.ProductId == (app.ProductId ?? SelectedProduct.Value));
-                return new ExtensionItemViewModel
+                var (letter, light, dark) = IconFor(app.Id);
+                var row = new OfficeRow
                 {
                     Source = app.Id,
-                    Icon = IconRoot + "Icons/fluent/mcp/apps_20_regular.svg",
                     Title = app.Name,
-                    Subtitle = product.DisplayName,
-                    StatusText = app.ProductId is null ? ChannelFor(product.ProductId) : OfficeCatalog.DefaultChannel(product.ProductId),
+                    Letter = letter,
+                    LightColor = light,
+                    DarkColor = dark,
                     ShowSelection = true,
                     IsSelected = selected.Contains(app.Id),
-                    ActionLabel = "Instalar",
-                    ItemActionCommand = _installOne,
                 };
+                Describe(row, app);
+                row.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName != nameof(ExtensionItemViewModel.IsSelected))
+                        return;
+                    Describe(row, app);
+                    SelectionChanged();
+                };
+                return row;
             }),
         ];
         SetItems(_apps);
+        SelectionChanged();
     }
+
+    private void Describe(OfficeRow row, OfficeApp app)
+    {
+        var installed = _installed?.HasApp(app.Id) == true;
+        row.Subtitle = app.ProductId is { } own
+            ? $"{OfficeCatalog.DefaultChannel(own)}  •  Opcional"
+            : $"{ProductName(SelectedProduct.Value)}  •  {ChannelName(ChannelFor(SelectedProduct.Value))}";
+        if (installed && _installed!.Version.Length > 0)
+            row.Subtitle += $"  •  v{_installed.Version}";
+        row.StatusText = installed ? "Instalado" : row.IsSelected ? "Selecionado" : "Não instalado";
+        row.StatusTone = installed ? StatusBadgeSeverity.Success : StatusBadgeSeverity.Info;
+        row.IsNotChosen = !installed && !row.IsSelected;
+    }
+
+    private void SelectionChanged()
+    {
+        if (!_ready)
+            return;
+
+        _install.Label = $"Instalar selecionados ({SelectedIds().Count})";
+        OnPropertyChanged(nameof(Summary));
+        OnPropertyChanged(nameof(ConfigurationXml));
+    }
+
+    private static string ProductName(string productId) => productId switch
+    {
+        "O365ProPlusRetail" => "Microsoft 365",
+        "ProPlus2024Volume" => "Office LTSC 2024",
+        "ProPlus2021Volume" => "Office LTSC 2021",
+        _ => OfficeCatalog.Products.FirstOrDefault(p => p.ProductId == productId)?.DisplayName ?? productId,
+    };
+
+    private string ChannelName(string channel) =>
+        Channels.FirstOrDefault(choice => choice.Value == channel)?.Label ?? channel;
+
+    private static string LanguageName(string language) => language.ToLowerInvariant() switch
+    {
+        "pt-br" => "Português (BR)",
+        "en-us" => "Inglês (EUA)",
+        "matchos" => "Idioma do Windows",
+        _ => language,
+    };
+
+    private static (string Letter, string Light, string Dark) IconFor(string app) => app switch
+    {
+        "Word" => ("W", "#41A5EE", "#185ABD"),
+        "Excel" => ("X", "#33C481", "#107C41"),
+        "PowerPoint" => ("P", "#FF8F6B", "#C43E1C"),
+        "Outlook" => ("O", "#50D9FF", "#0F6CBD"),
+        "OneNote" => ("N", "#CA64EA", "#7719AA"),
+        "Access" => ("A", "#D86E6E", "#A4373A"),
+        "Publisher" => ("P", "#33B9A5", "#077568"),
+        "Teams" => ("T", "#7B83EB", "#4B53BC"),
+        "OneDrive" => ("D", "#28A8EA", "#0364B8"),
+        "Visio" => ("V", "#6C9BE0", "#3955A3"),
+        _ => ("P", "#33C481", "#107C41"),
+    };
 
     private void Mark(string id, bool working)
     {
@@ -173,7 +332,11 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
     [ObservableProperty]
     private string _toolSha256;
 
-    protected override void OnBusyChanged(bool value) => CancelCommand.NotifyCanExecuteChanged();
+    protected override void OnBusyChanged(bool value)
+    {
+        _cancel.IsVisible = value;
+        CancelCommand.NotifyCanExecuteChanged();
+    }
 
     public void Load(OfficeSettings settings)
     {

@@ -55,6 +55,9 @@ public sealed class ProvisioningOrchestrator(
     private readonly ProvisioningPaths _paths = paths ?? ProvisioningPaths.Default;
     private readonly IProfilePackageApplier? _packages = packages;
 
+    /// <summary>The Click-to-Run Office on this machine, or <c>null</c>. Read-only.</summary>
+    public OfficeInstallation? DetectOffice() => new OfficeInventory(_registry).Read();
+
     /// <summary>Installs Office outside a profile (<c>winprovision office install</c>).</summary>
     public Task<OperationResult> InstallOfficeAsync(
         OfficeDeploymentToolSource tool,

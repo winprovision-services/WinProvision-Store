@@ -116,4 +116,27 @@ public sealed class OfficeViewModelTests
             File.Delete(path);
         }
     }
+
+    [Fact]
+    public void DetectedOfficeSelectsItsProductAndApps()
+    {
+        var installed = new OfficeInstallation(
+            ["O365ProPlusRetail"], "16.0.1", "64", "pt-br", "Current",
+            new Dictionary<string, IReadOnlyList<string>> { ["O365ProPlusRetail"] = ["teams"] });
+        var ok = Task.FromResult(OperationResult.Ok());
+        var vm = new OfficeViewModel(
+            new OfficeActions((_, _, _, _) => ok, (_, _, _, _, _) => ok, () => installed),
+            _ => Task.FromResult(true));
+
+        vm.Refresh();
+
+        Assert.Equal("O365ProPlusRetail", vm.SelectedProduct.Value);
+        Assert.Contains("Word", vm.SelectedIds());
+        Assert.DoesNotContain("Teams", vm.SelectedIds());
+        Assert.DoesNotContain("Visio", vm.SelectedIds());
+        Assert.Contains($"({vm.SelectedIds().Count})", vm.Actions.Last().Label);
+        Assert.Contains("v16.0.1", vm.VisibleItems.First(row => row.Title == "Word").Subtitle);
+        Assert.Equal("Instalado", vm.VisibleItems.First(row => row.Title == "Word").StatusText);
+        Assert.Equal("Não instalado", vm.VisibleItems.First(row => row.Title == "Microsoft Teams").StatusText);
+    }
 }

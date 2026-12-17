@@ -22,7 +22,7 @@ public sealed class OfficeView : UserControl
             PickExportPath = PickExportAsync,
         };
         _model.OpenSettings = () => _ = ShowOptionsAsync();
-        Content = new ExtensionPageShell { DataContext = _model };
+        Content = new OfficePageView { DataContext = _model };
         _ = LoadSettingsAsync();
     }
 
@@ -52,10 +52,13 @@ public sealed class OfficeView : UserControl
 
     private async Task LoadSettingsAsync()
     {
-        if (_settings is null || (await _settings.LoadAsync()).Value is not { } stored)
-            return;
+        if (_settings is not null && (await _settings.LoadAsync()).Value is { } stored)
+        {
+            _model.Load(stored.Office);
+            _model.StatusMessage = "Configurações carregadas.";
+        }
 
-        _model.Load(stored.Office);
+        _model.Refresh();
     }
 
     /// <summary>"Opções de instalação": as configurações gerais, valendo para todos os produtos.</summary>

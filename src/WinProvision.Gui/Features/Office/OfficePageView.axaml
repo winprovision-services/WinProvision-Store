@@ -1,0 +1,135 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:WinProvision.Gui.Shared.Controls"
+             xmlns:vm="using:WinProvision.Gui.Features.Office"
+             x:Class="WinProvision.Gui.Features.Office.OfficePageView"
+             x:DataType="vm:OfficeViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="Border.of-card">
+      <Setter Property="Background" Value="{DynamicResource SettingsCardBackground}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="16,14"/>
+    </Style>
+    <Style Selector="ToggleButton.of-pill">
+      <Setter Property="CornerRadius" Value="17"/>
+      <Setter Property="Padding" Value="16,5"/>
+      <Setter Property="MinHeight" Value="32"/>
+    </Style>
+    <Style Selector="ToggleButton.of-pill:not(:checked) /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SettingsCardBackground}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}"/>
+    </Style>
+    <Style Selector="ToggleButton.of-pill:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="#4CB4F5"/>
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+    </Style>
+    <!-- Selos contornados, como na referência. -->
+    <Style Selector="c|StatusBadge.status-success">
+      <Setter Property="BorderBrush" Value="#666CCB7F"/>
+      <Setter Property="Background" Value="#266CCB7F"/>
+    </Style>
+    <Style Selector="c|StatusBadge.status-success TextBlock.status-badge-text">
+      <Setter Property="Foreground" Value="#6CCB7F"/>
+    </Style>
+    <Style Selector="c|StatusBadge.status-info">
+      <Setter Property="BorderBrush" Value="#664CB4F5"/>
+      <Setter Property="Background" Value="#264CB4F5"/>
+    </Style>
+    <Style Selector="c|StatusBadge.status-info TextBlock.status-badge-text">
+      <Setter Property="Foreground" Value="#4CB4F5"/>
+    </Style>
+    <Style Selector="c|StatusBadge.status-info.neutral">
+      <Setter Property="BorderBrush" Value="#55888888"/>
+      <Setter Property="Background" Value="#1A888888"/>
+    </Style>
+    <Style Selector="c|StatusBadge.status-info.neutral TextBlock.status-badge-text">
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+    </Style>
+    <Style Selector="ListBox.ext-list ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="*,Auto">
+    <!-- Molde único (BLOCO-87): Office troca o resumo, o cartão e os painéis das abas. -->
+    <c:ExtensionPageShell>
+      <c:ExtensionPageShell.SummaryContent>
+        <StackPanel Spacing="6" Margin="0,0,0,8">
+          <Border Classes="of-card">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+              <c:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/checkmark_circle_16_filled.svg" Width="18" Height="18" VerticalAlignment="Center"/>
+              <TextBlock Grid.Column="1" Text="{Binding Summary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Opacity="0.8"/>
+              <ItemsControl Grid.Column="2" ItemsSource="{Binding Filters}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="12"/>
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="c:ExtensionFilterTab">
+                    <ToggleButton Classes="of-pill" Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                  Command="{Binding $parent[c:ExtensionPageShell].((c:ExtensionPageViewModelBase)DataContext).SelectFilterCommand}"
+                                  CommandParameter="{Binding}"/>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Grid>
+          </Border>
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}"/>
+        </StackPanel>
+      </c:ExtensionPageShell.SummaryContent>
+
+      <c:ExtensionPageShell.ExtraContent>
+        <Panel>
+          <Border Classes="of-card" IsVisible="{Binding IsConfigurationTab}">
+            <StackPanel Spacing="10">
+              <SelectableTextBlock Text="{Binding ConfigurationXml}" FontFamily="Cascadia Mono,Consolas" FontSize="12" TextWrapping="Wrap"/>
+              <Button Content="Editar opções de instalação" Command="{Binding EditOptionsCommand}"/>
+            </StackPanel>
+          </Border>
+          <Border Classes="of-card" IsVisible="{Binding IsComputerTab}">
+            <StackPanel Spacing="10">
+              <TextBlock Text="{Binding ComputerDetails}" TextWrapping="Wrap" LineHeight="22"/>
+              <Button Content="Verificar novamente" Command="{Binding RefreshCommand}"/>
+            </StackPanel>
+          </Border>
+        </Panel>
+      </c:ExtensionPageShell.ExtraContent>
+
+      <c:ExtensionPageShell.ItemTemplate>
+        <DataTemplate x:DataType="vm:OfficeRow">
+          <Border Classes="of-card">
+            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="22">
+              <CheckBox Classes="accent-toggle" IsChecked="{Binding IsSelected}" MinWidth="0" VerticalAlignment="Center"/>
+              <!-- Ícone próprio: folha em duas cores com a letra do aplicativo à frente. -->
+              <Panel Grid.Column="1" Width="32" Height="30" VerticalAlignment="Center">
+                <Border Width="24" Height="30" CornerRadius="3" HorizontalAlignment="Right" Background="{Binding LightColor}"/>
+                <Border Width="24" Height="15" CornerRadius="0,0,3,3" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                        Background="{Binding DarkColor}" Opacity="0.75"/>
+                <Border Width="19" Height="19" CornerRadius="3" HorizontalAlignment="Left" Background="{Binding DarkColor}">
+                  <TextBlock Text="{Binding Letter}" Foreground="White" FontSize="12" FontWeight="Bold"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+              </Panel>
+              <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="6">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                <WrapPanel>
+                  <TextBlock Text="{Binding Subtitle}" FontSize="12" Opacity="0.65" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                  <c:StatusBadge Text="{Binding StatusText}" Severity="{Binding StatusTone}" Classes.neutral="{Binding IsNotChosen}"
+                                 ShowGlyph="False" CornerRadius="12" Padding="12,3" BorderThickness="1"/>
+                </WrapPanel>
+                <ProgressBar IsVisible="{Binding ShowProgress}" IsIndeterminate="True"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </c:ExtensionPageShell.ItemTemplate>
+    </c:ExtensionPageShell>
+
+    <TextBlock Grid.Row="1" Text="{Binding StatusMessage}" Margin="24,0,24,10" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+  </Grid>
+</UserControl>

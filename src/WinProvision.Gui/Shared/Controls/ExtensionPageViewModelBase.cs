@@ -9,6 +9,8 @@ namespace WinProvision.Gui.Shared.Controls;
 /// <summary>Um cartão da lista do <see cref="ExtensionPageShell"/>.</summary>
 public partial class ExtensionItemViewModel : ObservableObject
 {
+    /// <summary>Selo neutro (nem instalado nem marcado).</summary>
+    [ObservableProperty] private bool _isNotChosen;
     [ObservableProperty] private string _title = "";
     [ObservableProperty] private string _subtitle = "";
     [ObservableProperty] private string _statusText = "";
