@@ -3129,5 +3129,20 @@
   "Bulk actions": "Bulk actions",
   "Retry failed ones": "Retry failed ones",
   "Back": "Back",
-  "Show or hide navigation": "Show or hide navigation"
+  "Show or hide navigation": "Show or hide navigation",
+  "App theme:": "App theme:",
+  "Use the font configured in Windows instead of the default font": "Use the font configured in Windows instead of the default font",
+  "WinProvision Store home page:": "WinProvision Store home page:",
+  "Drag the pages in the menu to reorder them. Reset brings them all back to their default place.": "Drag the pages in the menu to reorder them. Reset brings them all back to their default place.",
+  "Switch to software rendering when Windows has no GPU": "Switch to software rendering when Windows has no GPU",
+  "Takes effect the next time WinProvision Store is opened.": "Takes effect the next time WinProvision Store is opened.",
+  "WinProvision Store in background and system tray": "WinProvision Store in background and system tray",
+  "Keep WinProvision Store running when the window is closed": "Keep WinProvision Store running when the window is closed",
+  "Manage WinProvision Store automatic startup": "Manage WinProvision Store automatic startup",
+  "Opens the Windows startup apps.": "Opens the Windows startup apps.",
+  "Show icons on packages": "Show icons on packages",
+  "Takes effect in the details window; lists do not draw icons yet.": "Takes effect in the details window; lists do not draw icons yet.",
+  "Show package illustrations": "Show package illustrations",
+  "Screenshots in the details window.": "Screenshots in the details window.",
+  "Icon cache": "Icon cache"
 }

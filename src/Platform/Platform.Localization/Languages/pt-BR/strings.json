@@ -3129,5 +3129,20 @@
   "Bulk actions": "Ações em massa",
   "Retry failed ones": "Tentar novamente as que falharam",
   "Back": "Voltar",
-  "Show or hide navigation": "Mostrar ou ocultar navegação"
+  "Show or hide navigation": "Mostrar ou ocultar navegação",
+  "App theme:": "Tema do aplicativo:",
+  "Use the font configured in Windows instead of the default font": "Usar a fonte configurada no Windows em vez da fonte padrão",
+  "WinProvision Store home page:": "Página inicial do WinProvision Store:",
+  "Drag the pages in the menu to reorder them. Reset brings them all back to their default place.": "Arraste as páginas no menu para reordenar. Redefinir traz todas de volta ao lugar padrão.",
+  "Switch to software rendering when Windows has no GPU": "Alternar para renderização por software quando o Windows não tiver GPU",
+  "Takes effect the next time WinProvision Store is opened.": "Vale na próxima vez que o WinProvision Store for aberto.",
+  "WinProvision Store in background and system tray": "WinProvision Store em segundo plano e bandeja do sistema",
+  "Keep WinProvision Store running when the window is closed": "Manter o WinProvision Store em execução quando a janela for fechada",
+  "Manage WinProvision Store automatic startup": "Gerenciar a inicialização automática do WinProvision Store",
+  "Opens the Windows startup apps.": "Abre os aplicativos de inicialização do Windows.",
+  "Show icons on packages": "Mostrar ícones nos pacotes",
+  "Takes effect in the details window; lists do not draw icons yet.": "Vale para a janela de detalhes; as listas ainda não desenham ícones.",
+  "Show package illustrations": "Mostrar ilustrações dos pacotes",
+  "Screenshots in the details window.": "Capturas de tela na janela de detalhes.",
+  "Icon cache": "Cache de ícones"
 }
