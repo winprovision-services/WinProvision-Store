@@ -119,7 +119,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(NotifyUpdates), nameof(NotifyErrors), nameof(NotifySuccess), nameof(NotifyProgress),
         nameof(LogMaxMegabytesText), nameof(LogBackupCountText), nameof(RedactUsername), nameof(LanEnabled),
         nameof(ClearSuccessfulOperations), nameof(SelectedParallel), nameof(AskDesktopShortcuts), nameof(AskStartMenuShortcuts), nameof(AutoUpdateEnabled), nameof(AutoUpdateOnlyMarked), nameof(AutoUpdateIntervalText),
-        nameof(ReleaseApiUrlText), nameof(SelfUpdateEnabled), nameof(ShowReleaseNotes), nameof(IncludePrerelease),
+        nameof(ReleaseApiUrlText), nameof(SelfUpdateEnabled), nameof(InstallWhenIdle), nameof(ShowReleaseNotes), nameof(IncludePrerelease),
         nameof(SkipOnMetered), nameof(SkipOnBattery), nameof(SkipOnBatterySaver),
         nameof(QuitAfterUpdates), nameof(QuitWhenNothingToInstall), nameof(QuitEvenWhenWindowOpen),
         nameof(CloudBackupEnabled), nameof(LocalBackupEnabled), nameof(BackupTimestamping), nameof(LocalDirectoryText),
@@ -418,6 +418,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private bool _selfUpdateEnabled;
 
     [ObservableProperty]
+    private bool _installWhenIdle;
+
+    [ObservableProperty]
     private bool _showReleaseNotes = true;
 
     [ObservableProperty]
@@ -562,6 +565,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         AutoUpdateEnabled = settings.AutoUpdate.Enabled;
         SelfUpdateEnabled = settings.AutoUpdate.SelfUpdateEnabled;
+        InstallWhenIdle = settings.AutoUpdate.InstallWhenIdle;
         ShowReleaseNotes = settings.AutoUpdate.ShowReleaseNotes;
         IncludePrerelease = settings.AutoUpdate.IncludePrerelease;
         AutoUpdateOnlyMarked = settings.AutoUpdate.OnlyMarked;
@@ -756,6 +760,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                 {
                     Enabled = AutoUpdateEnabled,
                     SelfUpdateEnabled = SelfUpdateEnabled,
+                    InstallWhenIdle = InstallWhenIdle,
                     ShowReleaseNotes = ShowReleaseNotes,
                     IncludePrerelease = IncludePrerelease,
                     OnlyMarked = AutoUpdateOnlyMarked,

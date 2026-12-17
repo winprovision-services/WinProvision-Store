@@ -387,6 +387,17 @@ public partial class App : Application
             // O backdrop Mica é pedido no próprio MainWindow.axaml (TransparencyLevelHint="Mica"), junto do WindowsMicaStyles.
 
             desktop.MainWindow = window;
+            var idleUpdate = new IdleSelfUpdate(
+                services.Settings, services.SelfUpdater, services.Notifications,
+                () => viewModel.Operations.Any(item => !item.Run.IsFinished) || updatesService.IsBusy,
+                () => Volatile.Read(ref appOnScreen),
+                () => bundlesService.HasChangesToLose,
+                () => new WinProvision.Core.Elevation.ExecutionEnvironment().GetCurrent().Privilege
+                    != WinProvision.Contracts.Execution.PrivilegeLevel.StandardUser,
+                () => Dispatcher.UIThread.Post(() => desktop.Shutdown()));
+            var idleTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(30) };
+            idleTimer.Tick += async (_, _) => await idleUpdate.TickAsync();
+            idleTimer.Start();
             window.Opened += async (_, _) =>
             {
                 if (services.TakeReleaseNotes() is { Length: > 0 } notes

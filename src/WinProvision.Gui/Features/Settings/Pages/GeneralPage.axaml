@@ -13,7 +13,9 @@
     <s:ToggleCard Text="Atualizar o WinProvision Store automaticamente" Description="{Binding SelfUpdateTask.StatusText}"
                   IsChecked="{Binding SelfUpdateTask.Enabled, Mode=OneWay}" Command="{Binding SelfUpdateTask.ToggleCommand}"/>
     <s:ButtonCard Text="Procurar uma nova versão" Description="{Binding UpdateCheckText}" ButtonText="Verificar agora" Command="{Binding CheckForUpdatesCommand}"/>
-    <s:ToggleCard Text="Instalar as atualizações do aplicativo quando ele estiver ocioso" Unavailable="True"/>
+    <s:ToggleCard Text="Instalar as atualizações do aplicativo quando ele estiver ocioso"
+                  Description="Só funciona com o WinProvision Store executado como administrador; fora disso, apenas avisa."
+                  IsChecked="{Binding InstallWhenIdle}"/>
     <s:ToggleCard Text="Instalar versões de pré-lançamento do WinProvision Store" IsChecked="{Binding IncludePrerelease}"/>
     <s:ToggleCard Text="Mostrar as notas de versão depois de atualizar" IsChecked="{Binding ShowReleaseNotes}"/>
   </s:SettingsSection>

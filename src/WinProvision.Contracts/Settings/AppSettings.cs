@@ -150,6 +150,9 @@ public sealed record AutoUpdateSettings
     /// <summary>Autoatualização do próprio WinProvision, independente da atualização de pacotes.</summary>
     public bool SelfUpdateEnabled { get; set; }
 
+    /// <summary>Instala a nova versão com a janela fora da tela e sem operações (exige executar como administrador).</summary>
+    public bool InstallWhenIdle { get; set; }
+
     /// <summary>Mostra as notas de versão na primeira abertura depois de atualizar.</summary>
     public bool ShowReleaseNotes { get; set; } = true;
 
