@@ -85,6 +85,49 @@ public sealed class InstallOptionsTests : IDisposable
         Assert.Equal(proceeds, result.IsSuccess);
     }
 
+    /// <summary>Inicia uma cópia sem janela do ping com nome único, que não atende ao pedido educado de fechar.</summary>
+    private System.Diagnostics.Process StartStubbornProcess(out string name)
+    {
+        Directory.CreateDirectory(_root);
+        name = "wpkill" + Guid.NewGuid().ToString("N")[..8];
+        var exe = Path.Combine(_root, name + ".exe");
+        File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), exe);
+        return System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "-n 120 127.0.0.1")
+        { CreateNoWindow = true, UseShellExecute = false })!;
+    }
+
+    [Fact]
+    public async Task StubbornProcessBlocksOperationUnlessForceKillIsAllowed()
+    {
+        using var process = StartStubbornProcess(out var name);
+        try
+        {
+            var options = new InstallOptions { KillBeforeOperation = name };
+
+            var blocked = await Pipeline(new InstallOptionsSettings { ForceKillProcesses = false })
+                .RunBeforeAsync(options, PackageOperationKind.Install, null, default);
+            Assert.False(blocked.IsSuccess);
+            Assert.Contains(name, blocked.Message);
+            Assert.False(process.HasExited);
+
+            var allowed = await Pipeline(new InstallOptionsSettings { ForceKillProcesses = true })
+                .RunBeforeAsync(options, PackageOperationKind.Install, null, default);
+            Assert.True(allowed.IsSuccess);
+            Assert.True(process.HasExited);
+        }
+        finally
+        {
+            if (!process.HasExited)
+                process.Kill(entireProcessTree: true);
+        }
+    }
+
+    [Fact]
+    public async Task MissingProcessIsNotAFailure() =>
+        Assert.True((await Pipeline(new InstallOptionsSettings())
+            .RunBeforeAsync(new InstallOptions { KillBeforeOperation = "wpnaoexiste" + Guid.NewGuid().ToString("N")[..6] },
+                PackageOperationKind.Install, null, default)).IsSuccess);
+
     [Fact]
     public void FollowingDefaultsKeepsOnlyThePackageUpdateChoices()
     {

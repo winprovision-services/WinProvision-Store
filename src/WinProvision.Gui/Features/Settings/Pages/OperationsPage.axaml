@@ -15,7 +15,7 @@
     <s:ToggleCard Text="Limpar as operações bem-sucedidas da lista após um atraso de 5 segundos" IsChecked="{Binding ClearSuccessfulOperations}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:ToggleCard Text="Tentar encerrar os processos que se recusam a fechar" Unavailable="True"/>
+    <s:ToggleCard Text="Tentar encerrar os processos que se recusam a fechar" WarningText="Você pode perder dados não salvos" IsChecked="{Binding ForceKillProcesses}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Download de instaladores">
     <s:ButtonCard x:Name="DownloadDirectoryCard" Text="Local padrão para os instaladores baixados" ButtonText="Selecionar" Description="{Binding DownloadDirectoryLabel}"/>

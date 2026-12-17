@@ -153,7 +153,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         nameof(CloudBackupEnabled), nameof(LocalBackupEnabled), nameof(BackupTimestamping), nameof(LocalDirectoryText),
         nameof(LocalFileNameText), nameof(SelectedMaxBackups), nameof(MaxBackupsCustomText),
         nameof(ProhibitElevation), nameof(CacheAdminOnce), nameof(CacheAdminPerBatch),
-        nameof(AllowCustomArguments), nameof(AllowPrePostCommands), nameof(AllowCustomManagerPaths), nameof(AllowImportingArguments), nameof(AllowImportingCommands),
+        nameof(AllowCustomArguments), nameof(AllowPrePostCommands), nameof(AllowCustomManagerPaths), nameof(AllowImportingArguments), nameof(AllowImportingCommands), nameof(ForceKillProcesses),
         nameof(WindowsUpdateEnabled), nameof(DriversEnabled), nameof(AgentSkillsEnabled), nameof(GitRepositoriesEnabled), nameof(ProvisioningEnabled), nameof(LanExtensionEnabled), nameof(OfficeExtensionEnabled),
         nameof(SelectedTheme), nameof(UseSystemFont), nameof(SelectedNavMode),
         nameof(ShowIcons), nameof(ShowIllustrations), nameof(SelectUpdatesByDefault), nameof(SelectedStartup), nameof(AutoSoftwareRendering),
@@ -363,6 +363,10 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _askStartMenuShortcuts;
+
+    /// <summary>Encerra à força os processos que não fecham quando pedido, antes de instalar, atualizar ou remover.</summary>
+    [ObservableProperty]
+    private bool _forceKillProcesses;
 
     private static readonly SettingsChoice[] InstallerNameChoices =
     [
@@ -736,6 +740,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         AllowCustomManagerPaths = settings.Managers.AllowCustomPaths;
         AllowImportingArguments = settings.InstallOptions.AllowImportingArguments;
         AllowImportingCommands = settings.InstallOptions.AllowImportingCommands;
+        ForceKillProcesses = settings.InstallOptions.ForceKillProcesses;
 
         WindowsUpdateEnabled = settings.Extensions.WindowsUpdate;
         DriversEnabled = settings.Extensions.Drivers;
@@ -956,6 +961,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                     AllowPrePostCommands = AllowPrePostCommands,
                     AllowImportingArguments = AllowImportingArguments,
                     AllowImportingCommands = AllowImportingCommands,
+                    ForceKillProcesses = ForceKillProcesses,
                 },
                 // Os caminhos em si são gravados pela tela Gerenciadores; aqui só a permissão.
                 Managers = baseline.Managers with { AllowCustomPaths = AllowCustomManagerPaths },

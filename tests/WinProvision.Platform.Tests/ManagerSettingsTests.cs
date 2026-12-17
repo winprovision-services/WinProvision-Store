@@ -95,7 +95,7 @@ public sealed class InstallOptionsImportGateTests : IDisposable
         {
             InstallOptions = new InstallOptionsSettings
             {
-                AllowCustomArguments = true, AllowPrePostCommands = true, AllowImportingArguments = true, AllowImportingCommands = true,
+                AllowCustomArguments = true, AllowPrePostCommands = true, AllowImportingArguments = true, AllowImportingCommands = true, ForceKillProcesses = true,
             },
         });
         var bundle = Path.Combine(_root, "pacote.json");
@@ -105,5 +105,6 @@ public sealed class InstallOptionsImportGateTests : IDisposable
 
         Assert.False(imported.Value!.InstallOptions.AllowImportingArguments);
         Assert.False(imported.Value.InstallOptions.AllowImportingCommands);
+        Assert.False(imported.Value.InstallOptions.ForceKillProcesses);
     }
 }

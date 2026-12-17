@@ -73,7 +73,11 @@ public sealed class InstallOptionsPipeline(
         if (!string.IsNullOrWhiteSpace(options.KillBeforeOperation))
         {
             var allowed = await policy(cancellationToken).ConfigureAwait(false);
-            await CloseAsync(options.KillBeforeOperation, allowed.ForceKillProcesses, progress, cancellationToken).ConfigureAwait(false);
+            var survivors = await CloseAsync(options.KillBeforeOperation, allowed.ForceKillProcesses, progress, cancellationToken).ConfigureAwait(false);
+            // Como no UniGetUI: processo que não fechou e que o usuário não liberou matar impede a operação.
+            if (survivors.Count > 0)
+                return OperationResult.Fail(OperationErrorCode.ProcessNonZeroExit,
+                    $"Os processos {string.Join(", ", survivors)} não fecharam e não serão encerrados à força. Ative \"Tentar encerrar os processos que se recusam a fechar\" em Operações de pacotes.");
         }
 
         var (command, abort) = kind switch
@@ -215,9 +219,11 @@ public sealed class InstallOptionsPipeline(
         return arguments;
     }
 
-    private static async Task CloseAsync(string names, bool force, IProgress<OperationProgress>? progress,
+    /// <summary>Fecha os processos pedidos; devolve os que continuam vivos (só acontece quando <paramref name="force"/> é falso ou o encerramento falha).</summary>
+    private static async Task<IReadOnlyList<string>> CloseAsync(string names, bool force, IProgress<OperationProgress>? progress,
         CancellationToken cancellationToken)
     {
+        List<string> survivors = [];
         foreach (var name in names.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var process = name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
@@ -243,15 +249,24 @@ public sealed class InstallOptionsPipeline(
                         }
 
                         if (force && !running.HasExited)
-                            running.Kill();
+                        {
+                            running.Kill(entireProcessTree: true);
+                            await running.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+                        }
+
+                        if (!running.HasExited)
+                            survivors.Add(process);
                     }
                     catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
                     {
                         progress?.Report(new OperationProgress(Stage, Message: $"Não foi possível encerrar {process}: {ex.Message}"));
+                        survivors.Add(process);
                     }
                 }
             }
         }
+
+        return [.. survivors.Distinct(StringComparer.OrdinalIgnoreCase)];
     }
 
     private async Task<OperationResult> RunAsync(string? command, IProgress<OperationProgress>? progress, CancellationToken cancellationToken)
