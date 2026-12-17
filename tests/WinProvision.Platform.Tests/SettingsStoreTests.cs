@@ -128,6 +128,35 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task ExportImportAndResetCoverCompanionFilesAndNeverEnableCommands()
+    {
+        var sourceDir = Path.Combine(_root, "origem");
+        var targetDir = Path.Combine(_root, "destino");
+        Directory.CreateDirectory(sourceDir);
+        var source = new JsonSettingsStore(Path.Combine(sourceDir, "settings.json"));
+        var target = new JsonSettingsStore(Path.Combine(targetDir, "settings.json"));
+        await source.SaveAsync(new AppSettings
+        {
+            InstallOptions = new InstallOptionsSettings { AllowCustomArguments = true, AllowPrePostCommands = true },
+        });
+        await File.WriteAllTextAsync(Path.Combine(sourceDir, "managers.json"), "{\"winget\":{}}");
+        await File.WriteAllTextAsync(Path.Combine(sourceDir, "secure.dat"), "segredo");
+        var bundle = Path.Combine(_root, "pacote.json");
+
+        Assert.True((await source.ExportAsync(bundle)).IsSuccess);
+        var imported = await target.ImportAsync(bundle);
+
+        Assert.True(imported.IsSuccess);
+        Assert.False(imported.Value!.InstallOptions.AllowCustomArguments);
+        Assert.False(imported.Value.InstallOptions.AllowPrePostCommands);
+        Assert.True(File.Exists(Path.Combine(targetDir, "managers.json")));
+        Assert.DoesNotContain("segredo", await File.ReadAllTextAsync(bundle));
+
+        Assert.True((await target.ResetAsync()).IsSuccess);
+        Assert.False(File.Exists(Path.Combine(targetDir, "managers.json")));
+    }
+
+    [Fact]
     public async Task ImportOfMissingFileIsInvalidArgument()
     {
         var result = await new JsonSettingsStore(SettingsFile).ImportAsync(Path.Combine(_root, "nope.json"));

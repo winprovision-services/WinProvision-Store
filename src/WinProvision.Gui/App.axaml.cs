@@ -198,7 +198,14 @@ public partial class App : Application
                     await bundles.OpenContentAsync(Encoding.UTF8.GetBytes(contents));
                 },
                 services.RunMaintenanceTask,
-                () => ManageAutoUpdatesDialog.ShowAsync(settingsView));
+                () => ManageAutoUpdatesDialog.ShowAsync(settingsView),
+                preferencesReplaced: () =>
+                {
+                    // Reapontar o arquivo descarta o cache em memória.
+                    ManagerPreferencesStore.FilePath = ManagerPreferencesStore.FilePath;
+                    ignoredUpdates.Reload();
+                    updates.ViewModel.TriggerReload();
+                });
             settingsView.DataContext = settingsModel;
             settingsModel.ExtensionsChanged += viewModel.SetExtensions;
             viewModel.NavigationLayoutChanged += async layout =>

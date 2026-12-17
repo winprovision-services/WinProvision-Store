@@ -90,6 +90,17 @@ public sealed class IgnoredUpdatesStore
 
     public void Clear() => Mutate(entries => entries.Clear());
 
+    /// <summary>Relê o arquivo, trocado por uma importação ou redefinição.</summary>
+    public void Reload()
+    {
+        lock (_gate)
+        {
+            _entries.Clear();
+            foreach (var pair in Load(_path))
+                _entries[pair.Key] = pair.Value;
+        }
+    }
+
     private DateOnly Today => DateOnly.FromDateTime(_clock.GetLocalNow().DateTime);
 
     /// <summary>Aplica a mudança e grava; se a gravação falhar, desfaz para a memória não divergir do disco.</summary>

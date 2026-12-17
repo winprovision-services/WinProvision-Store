@@ -69,6 +69,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private bool _autoSave;
     private readonly Func<Task>? _manageAutoUpdates;
     private bool _loadingSchedules;
+    private readonly Action _preferencesReplaced;
     private readonly SemaphoreSlim _scheduleGate = new(1, 1);
 
     private static readonly HashSet<string> PersistedProperties =
@@ -108,8 +109,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         Func<IReadOnlyList<CloudBackupEntry>, Task<CloudBackupEntry?>>? chooseBackup = null,
         Func<string, Task>? openBundle = null,
         Func<MaintenanceTaskKind, Task<OperationResult>>? runTask = null,
-        Func<Task>? manageAutoUpdates = null)
+        Func<Task>? manageAutoUpdates = null,
+        Action? preferencesReplaced = null)
     {
+        _preferencesReplaced = preferencesReplaced ?? (() => { });
         _manageAutoUpdates = manageAutoUpdates;
         _runTask = runTask ?? (kind => scheduler.RunAsync(kind, background: false));
         _openUrl = openUrl ?? (_ => { });
@@ -540,6 +543,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public async Task ImportSettingsAsync(string path, CancellationToken cancellationToken = default)
     {
+        await PendingSave;
         var result = await _settings.ImportAsync(path, cancellationToken);
         if (!result.IsSuccess || result.Value is null)
         {
@@ -547,25 +551,64 @@ public sealed partial class SettingsViewModel : ObservableObject
             return;
         }
 
+        _preferencesReplaced();
         ApplyToFields(result.Value);
-        StatusMessage = "Configurações importadas.";
+        var failure = await RegisterImportedSchedulesAsync(cancellationToken);
+        await RefreshSchedulesAsync(cancellationToken);
+        StatusMessage = failure ?? "Configurações importadas. Argumentos personalizados e comandos pré/pós precisam ser ligados em Administrador.";
     }
 
     public async Task ResetSettingsAsync(CancellationToken cancellationToken = default)
     {
-        if (!await _confirm("Redefinir todas as configurações do WinProvision Store para o padrão?"))
+        if (!await _confirm("Redefinir todas as configurações do WinProvision Store para o padrão? Atualizações ignoradas, "
+                + "opções de instalação, repositórios Git e tarefas agendadas também serão apagados."))
             return;
 
-        var defaults = new AppSettings();
-        var result = await _settings.SaveAsync(defaults, cancellationToken);
+        await PendingSave;
+
+        // As tarefas saem do Agendador antes de o arquivo que as descreve ser apagado.
+        foreach (var row in Schedules)
+        {
+            var disabled = await _scheduler.DisableAsync(row.Kind, cancellationToken);
+            if (!disabled.IsSuccess)
+            {
+                StatusMessage = disabled.Message ?? $"{row.Title}: não foi possível remover a tarefa agendada.";
+                return;
+            }
+        }
+
+        var result = await _settings.ResetAsync(cancellationToken);
         if (!result.IsSuccess)
         {
             StatusMessage = result.Message ?? "Falha ao redefinir.";
             return;
         }
 
-        ApplyToFields(defaults);
+        _preferencesReplaced();
+        ApplyToFields(new AppSettings());
+        await RefreshSchedulesAsync(cancellationToken);
         StatusMessage = "Configurações redefinidas.";
+    }
+
+    /// <summary>Deixa o Agendador de Tarefas igual ao agendamento importado. Devolve a primeira falha.</summary>
+    private async Task<string?> RegisterImportedSchedulesAsync(CancellationToken cancellationToken)
+    {
+        var listed = await _scheduler.ListAsync(inspectTaskScheduler: false, cancellationToken);
+        if (!listed.IsSuccess || listed.Value is null)
+            return listed.Message ?? "Importado, mas o agendamento não pôde ser lido.";
+
+        string? failure = null;
+        foreach (var info in listed.Value)
+        {
+            var result = info.Enabled
+                ? await _scheduler.ApplyAsync(info.Kind, info.Schedule ?? new ScheduleSpec(IntervalMinutes: info.IntervalHours * 60),
+                    _cliExecutablePath, cancellationToken)
+                : await _scheduler.DisableAsync(info.Kind, cancellationToken);
+            if (!result.IsSuccess)
+                failure ??= result.Message ?? "Importado, mas uma tarefa agendada não pôde ser registrada.";
+        }
+
+        return failure;
     }
 
     // ── Gravação ──────────────────────────────────────────────────────────

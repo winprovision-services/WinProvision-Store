@@ -19,4 +19,7 @@ public interface ISettingsStore
 
     /// <summary>Lê, valida e aplica um JSON de preferências exportado anteriormente.</summary>
     Task<OperationResult<AppSettings>> ImportAsync(string sourcePath, CancellationToken cancellationToken = default);
+
+    /// <summary>Volta tudo ao padrão, inclusive os arquivos de preferências guardados à parte.</summary>
+    Task<OperationResult> ResetAsync(CancellationToken cancellationToken = default) => SaveAsync(new AppSettings(), cancellationToken);
 }

@@ -35,7 +35,7 @@ Depende da decisão do formato de release (abaixo).
 - Um único JSON versionado com `settings.json`, `managers.json`, `install-options.json`, `ignored-updates.json`, `schedule.json` e `git-repositories.json`.
 - Nunca incluir `secure.dat` (tokens), históricos ou caches.
 - Importação valida tudo antes de gravar e continua aceitando o formato antigo.
-- Importados com argumentos ou comandos pré/pós **não** ligam sozinhos `AllowCustomArguments` / `AllowPrePostCommands`: pedir confirmação.
+- A importação nunca liga `AllowCustomArguments` / `AllowPrePostCommands`; o usuário os liga na página Administrador.
 - Depois de importar ou redefinir: registrar de novo as tarefas agendadas e recarregar a tela.
 
 ## BLOCO-107 — Pré-lançamento e notas de versão (após o 104)
