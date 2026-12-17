@@ -22,5 +22,5 @@ public sealed class ReleaseCacheStore(string path)
 public sealed partial record ReleaseCacheDocument
 {
     /// <summary>Reconstrói o release a partir do cache, para responder 304 sem baixar o JSON.</summary>
-    public AppRelease ToRelease() => new(Version, new Uri(DownloadUrl), Sha256, SizeBytes);
+    public AppRelease ToRelease() => new(Version, new Uri(DownloadUrl), Sha256, SizeBytes, Notes);
 }

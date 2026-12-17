@@ -14,8 +14,8 @@
                   IsChecked="{Binding SelfUpdateTask.Enabled, Mode=OneWay}" Command="{Binding SelfUpdateTask.ToggleCommand}"/>
     <s:ButtonCard Text="Procurar uma nova versão" Description="{Binding UpdateCheckText}" ButtonText="Verificar agora" Command="{Binding CheckForUpdatesCommand}"/>
     <s:ToggleCard Text="Instalar as atualizações do aplicativo quando ele estiver ocioso" Unavailable="True"/>
-    <s:ToggleCard Text="Instalar versões de pré-lançamento do WinProvision Store" Unavailable="True"/>
-    <s:ToggleCard Text="Mostrar as notas de versão depois de atualizar" Unavailable="True"/>
+    <s:ToggleCard Text="Instalar versões de pré-lançamento do WinProvision Store" IsChecked="{Binding IncludePrerelease}"/>
+    <s:ToggleCard Text="Mostrar as notas de versão depois de atualizar" IsChecked="{Binding ShowReleaseNotes}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Privacidade e registros">
     <s:ToggleCard Text="Ocultar meu nome de usuário nos registros" Description="Troca o nome por **** nos registros."

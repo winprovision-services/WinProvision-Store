@@ -90,7 +90,8 @@ public sealed record GuiServices(
     IGitRepositoriesExtension GitRepositories,
     AgentSkillsService AgentSkills,
     IReadOnlyList<IAgentPluginService> AgentPlugins,
-    IAppSelfUpdater SelfUpdater);
+    IAppSelfUpdater SelfUpdater,
+    Func<string?> TakeReleaseNotes);
 
 /// <summary>
 /// Raiz de composição da GUI. Espelha <c>CliComposition</c>: cada motor é criado sob demanda (<see cref="Lazy{T}"/>), e o
@@ -245,7 +246,8 @@ public static class GuiComposition
             ? fromEnvironment
             : Task.Run(() => settings.LoadAsync()).GetAwaiter().GetResult().Value?.AutoUpdate.ReleaseApiUrl ?? GitHubReleaseFeed.DefaultUrl;
         IReleaseFeed releaseFeed = Uri.TryCreate(releaseApi, UriKind.Absolute, out var releaseUri) && releaseUri.Scheme == Uri.UriSchemeHttps
-            ? new GitHubReleaseFeed(new HttpClient(), releaseUri)
+            ? new GitHubReleaseFeed(new HttpClient(), releaseUri,
+                async ct => (await settings.LoadAsync(ct)).Value?.AutoUpdate.IncludePrerelease == true)
             : new UnconfiguredReleaseFeed();
         var selfUpdater = new AppSelfUpdater(
             releaseFeed,
@@ -283,7 +285,9 @@ public static class GuiComposition
             new GitRepositoriesExtension(Path.Combine(userData, "git-repositories.json")),
             new AgentSkillsService(),
             [new ClaudePluginService(), new CodexPluginService(), new CursorPluginService(), new CopilotPluginService()],
-            selfUpdater);
+            selfUpdater,
+            () => AppSelfUpdater.TakeReleaseNotes(Path.Combine(userData, "update"),
+                typeof(GuiComposition).Assembly.GetName().Version ?? new Version(0, 0, 0)));
     }
 
     /// <summary>"Executar agora": a tarefa roda no processo da CLI, o mesmo que o agendador dispara.</summary>

@@ -23,12 +23,15 @@ public sealed partial record ReleaseCacheDocument(
     string Version,
     string DownloadUrl,
     string? Sha256,
-    long? SizeBytes);
+    long? SizeBytes,
+    string? Notes = null);
 
 /// <summary>Subconjunto do payload de <c>GET /repos/{dono}/{repo}/releases/latest</c> usado pelo WinProvision.</summary>
 public sealed record GitHubReleaseDto(
     [property: JsonPropertyName("tag_name")] string? TagName,
-    [property: JsonPropertyName("assets")] List<GitHubAssetDto>? Assets);
+    [property: JsonPropertyName("assets")] List<GitHubAssetDto>? Assets,
+    [property: JsonPropertyName("body")] string? Body = null,
+    [property: JsonPropertyName("draft")] bool Draft = false);
 
 /// <summary>Um anexo do release.</summary>
 public sealed record GitHubAssetDto(
@@ -47,6 +50,7 @@ public sealed record GitHubAssetDto(
 [JsonSerializable(typeof(AutoUpdateHistoryDocument))]
 [JsonSerializable(typeof(ReleaseCacheDocument))]
 [JsonSerializable(typeof(GitHubReleaseDto))]
+[JsonSerializable(typeof(GitHubReleaseDto[]))]
 public sealed partial class AutoUpdateJsonContext : JsonSerializerContext
 {
 }

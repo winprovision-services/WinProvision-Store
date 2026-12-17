@@ -341,6 +341,32 @@ public sealed class AppSelfUpdaterTests : IDisposable
     }
 
     [Fact]
+    public async Task GitHubFeedPicksTheNewestPrereleaseWithInstaller()
+    {
+        var json = """
+            [
+              {"tag_name":"v9.0.0","draft":true,"assets":[{"name":"WinProvisionStore-9.0.0-x64.msi","browser_download_url":"https://example.invalid/d.msi"}]},
+              {"tag_name":"v8.0.0","assets":[{"name":"outro.exe","browser_download_url":"https://example.invalid/o.exe"}]},
+              {"tag_name":"v2.0.0","body":"notas","assets":[{"name":"WinProvisionStore-2.0.0-x64.msi","browser_download_url":"https://example.invalid/b.msi"}]}
+            ]
+            """;
+        Uri? asked = null;
+        var handler = new StubHandler(request =>
+        {
+            asked = request.RequestUri;
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+        });
+        var feed = new GitHubReleaseFeed(new HttpClient(handler), new Uri("https://api.example.invalid/releases/latest"),
+            _ => Task.FromResult(true));
+
+        var result = await feed.FetchLatestAsync(null);
+
+        Assert.Equal("?per_page=20", asked!.Query);
+        Assert.Equal("2.0.0", result.Value!.Release!.Version);
+        Assert.Equal("notas", result.Value.Release.Notes);
+    }
+
+    [Fact]
     public async Task UnconfiguredFeedFailsWithInstructions()
     {
         var result = await new UnconfiguredReleaseFeed().FetchLatestAsync(null);

@@ -196,7 +196,8 @@ public static class CliComposition
         var releaseApi = ResolveSetting("WINPROVISION_RELEASE_API", settings, s => s.AutoUpdate.ReleaseApiUrl)
             ?? GitHubReleaseFeed.DefaultUrl;
         IReleaseFeed releaseFeed = Uri.TryCreate(releaseApi, UriKind.Absolute, out var releaseUri) && releaseUri.Scheme == Uri.UriSchemeHttps
-            ? new GitHubReleaseFeed(releaseHttp, releaseUri)
+            ? new GitHubReleaseFeed(releaseHttp, releaseUri,
+                async ct => (await settings.LoadAsync(ct)).Value?.AutoUpdate.IncludePrerelease == true)
             : new UnconfiguredReleaseFeed();
 
         // Mesmas regras de ignorar/pular/pausar gravadas pela tela de Atualizações da GUI.

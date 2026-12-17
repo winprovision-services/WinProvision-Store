@@ -387,6 +387,15 @@ public partial class App : Application
             // O backdrop Mica é pedido no próprio MainWindow.axaml (TransparencyLevelHint="Mica"), junto do WindowsMicaStyles.
 
             desktop.MainWindow = window;
+            window.Opened += async (_, _) =>
+            {
+                if (services.TakeReleaseNotes() is { Length: > 0 } notes
+                    && (await services.Settings.LoadAsync()).Value?.AutoUpdate.ShowReleaseNotes == true)
+                {
+                    await Shared.Dialogs.MessageDialog.ShowAsync(window, "Novidades desta versão",
+                        notes.Length > 1500 ? notes[..1500] + "…" : notes);
+                }
+            };
             automaticQuit = new AutomaticQuit(
                 services.Settings,
                 () => viewModel.Operations.Any(item => !item.Run.IsFinished) || updatesService.IsBusy,

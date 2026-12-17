@@ -25,7 +25,8 @@ public sealed record AppRelease(
     string Version,
     Uri DownloadUrl,
     string? Sha256,
-    long? SizeBytes);
+    long? SizeBytes,
+    string? Notes = null);
 
 /// <summary>Resultado de <c>self-update --check</c>.</summary>
 public sealed record AppUpdateCheck(

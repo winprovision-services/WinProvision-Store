@@ -106,6 +106,29 @@ public sealed class AppSelfUpdater(
     INotificationService? notifications = null) : IAppSelfUpdater, IMaintenanceTaskRunner
 {
     public const string NotificationTag = "autoupdate.self";
+    public const string ReleaseNotesFile = "release-notes.txt";
+
+    /// <summary>Notas guardadas para a versão que está rodando; são entregues uma única vez.</summary>
+    public static string? TakeReleaseNotes(string stagingDirectory, Version current)
+    {
+        var path = Path.Combine(stagingDirectory, ReleaseNotesFile);
+        try
+        {
+            if (!File.Exists(path))
+                return null;
+
+            var parts = File.ReadAllText(path).Split('\n', 2);
+            if (parts.Length < 2 || !TryParseVersion(parts[0], out var version) || version != Normalize(current))
+                return null;
+
+            File.Delete(path);
+            return parts[1].Trim();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     public MaintenanceTaskKind Kind => MaintenanceTaskKind.SelfUpdate;
 
@@ -148,7 +171,8 @@ public sealed class AppSelfUpdater(
                     release.Version,
                     release.DownloadUrl.AbsoluteUri,
                     release.Sha256,
-                    release.SizeBytes), cancellationToken).ConfigureAwait(false);
+                    release.SizeBytes,
+                    release.Notes), cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -199,6 +223,9 @@ public sealed class AppSelfUpdater(
         }
 
         var scheduled = await installer.ScheduleInstallAsync(staged, cancellationToken).ConfigureAwait(false);
+        if (scheduled.IsSuccess && !string.IsNullOrWhiteSpace(release.Notes))
+            await File.WriteAllTextAsync(Path.Combine(stagingDirectory, ReleaseNotesFile),
+                $"{release.Version}\n{release.Notes}", cancellationToken).ConfigureAwait(false);
         if (scheduled.IsSuccess && notifications is not null)
         {
             await notifications.NotifyAsync(new AppNotification(

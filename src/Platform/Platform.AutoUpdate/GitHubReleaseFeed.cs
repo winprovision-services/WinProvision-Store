@@ -22,7 +22,10 @@ public interface IReleaseFeed
 /// terminado em <c>.sha256</c>; sem o
 /// hash o release é entregue com <see cref="AppRelease.Sha256"/> nulo e a instalação é recusada.
 /// </summary>
-public sealed class GitHubReleaseFeed(HttpClient http, Uri latestReleaseUrl) : IReleaseFeed
+public sealed class GitHubReleaseFeed(
+    HttpClient http,
+    Uri latestReleaseUrl,
+    Func<CancellationToken, Task<bool>>? includePrerelease = null) : IReleaseFeed
 {
     /// <summary>Repositório oficial, usado quando nenhuma URL foi configurada.</summary>
     public const string DefaultUrl = "https://api.github.com/repos/winprovision-services/WinProvision-Store/releases/latest";
@@ -31,11 +34,18 @@ public sealed class GitHubReleaseFeed(HttpClient http, Uri latestReleaseUrl) : I
     private const string InstallerSuffix = "-x64.msi";
     private const string ChecksumSuffix = ".sha256";
     public const int MaxMetadataBytes = 1024 * 1024;
+    private const int MaxListBytes = 4 * MaxMetadataBytes;
+    private const string LatestSuffix = "/releases/latest";
     private const int MaxChecksumBytes = 4096;
 
     public async Task<OperationResult<ReleaseFetch>> FetchLatestAsync(string? etag, CancellationToken cancellationToken = default)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, latestReleaseUrl);
+        // Pré-lançamentos não aparecem em "latest": nesse caso consulta a lista. Outras URLs são usadas como estão.
+        var list = latestReleaseUrl.AbsoluteUri.EndsWith(LatestSuffix, StringComparison.OrdinalIgnoreCase)
+            && includePrerelease is not null && await includePrerelease(cancellationToken).ConfigureAwait(false);
+        var url = list ? new Uri(latestReleaseUrl.AbsoluteUri[..^"/latest".Length] + "?per_page=20") : latestReleaseUrl;
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Accept.ParseAdd("application/vnd.github+json");
         request.Headers.UserAgent.ParseAdd("WinProvision-AutoUpdate");
         if (!string.IsNullOrEmpty(etag))
@@ -51,15 +61,15 @@ public sealed class GitHubReleaseFeed(HttpClient http, Uri latestReleaseUrl) : I
                 return OperationResults.Fail<ReleaseFetch>(OperationErrorCode.NetworkUnavailable,
                     $"o serviço de releases respondeu HTTP {(int)response.StatusCode}.");
 
-            var bytes = await ReadLimitedAsync(response, MaxMetadataBytes, cancellationToken).ConfigureAwait(false);
-            var dto = JsonSerializer.Deserialize(bytes, AutoUpdateJsonContext.Default.GitHubReleaseDto);
+            var bytes = await ReadLimitedAsync(response, list ? MaxListBytes : MaxMetadataBytes, cancellationToken).ConfigureAwait(false);
+            var dto = list
+                ? Newest(JsonSerializer.Deserialize(bytes, AutoUpdateJsonContext.Default.GitHubReleaseDtoArray))
+                : JsonSerializer.Deserialize(bytes, AutoUpdateJsonContext.Default.GitHubReleaseDto);
             if (dto?.TagName is not { Length: > 0 } tag)
                 return OperationResults.Fail<ReleaseFetch>(OperationErrorCode.CatalogError, "release sem tag_name.");
 
             var assets = dto.Assets ?? [];
-            var binary = assets.FirstOrDefault(a => a.Name is { } name
-                && name.StartsWith(InstallerPrefix, StringComparison.OrdinalIgnoreCase)
-                && name.EndsWith(InstallerSuffix, StringComparison.OrdinalIgnoreCase));
+            var binary = assets.FirstOrDefault(IsInstaller);
             if (binary?.BrowserDownloadUrl is not { Length: > 0 } binaryUrl || !Uri.TryCreate(binaryUrl, UriKind.Absolute, out var downloadUri))
                 return OperationResults.Fail<ReleaseFetch>(OperationErrorCode.CatalogError, "release sem o instalador MSI.");
 
@@ -68,7 +78,7 @@ public sealed class GitHubReleaseFeed(HttpClient http, Uri latestReleaseUrl) : I
                 ? await FetchChecksumAsync(shaUrl, cancellationToken).ConfigureAwait(false)
                 : null;
 
-            var release = new AppRelease(tag.TrimStart('v', 'V'), downloadUri, sha256, binary.Size);
+            var release = new AppRelease(tag.TrimStart('v', 'V'), downloadUri, sha256, binary.Size, dto.Body);
             return OperationResults.Ok(new ReleaseFetch(NotModified: false, Release: release, ETag: response.Headers.ETag?.ToString()));
         }
         catch (HttpRequestException ex)
@@ -80,6 +90,15 @@ public sealed class GitHubReleaseFeed(HttpClient http, Uri latestReleaseUrl) : I
             return OperationResults.Fail<ReleaseFetch>(OperationErrorCode.CatalogError, $"resposta de release inválida: {ex.Message}");
         }
     }
+
+    private static bool IsInstaller(GitHubAssetDto asset) => asset.Name is { } name
+        && name.StartsWith(InstallerPrefix, StringComparison.OrdinalIgnoreCase)
+        && name.EndsWith(InstallerSuffix, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A maior versão da lista que tem instalador; rascunhos ficam de fora.</summary>
+    private static GitHubReleaseDto? Newest(GitHubReleaseDto[]? releases) => releases?
+        .Where(r => !r.Draft && r.Assets?.Any(IsInstaller) == true)
+        .MaxBy(r => System.Version.TryParse(r.TagName?.TrimStart('v', 'V'), out var version) ? version : new System.Version(0, 0));
 
     private async Task<string?> FetchChecksumAsync(string url, CancellationToken cancellationToken)
     {
