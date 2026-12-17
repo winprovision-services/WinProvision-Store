@@ -3,13 +3,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WinProvision.Gui.Features.Settings"
              xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
              x:Class="WinProvision.Gui.Features.Settings.Pages.BackupPage"
              x:DataType="vm:SettingsViewModel"
-                  Title="Backup de pacotes">
-  <s:SettingsSection Title="Backup de pacotes">
-    <s:SettingsCard Description="O backup inclui a lista dos pacotes instalados e as opções de instalação de cada um. Não inclui programas, dados nem senhas."/>
+                  Title="{t:Translate Package backup}">
+  <s:SettingsSection Title="{t:Translate Package backup}">
+    <s:SettingsCard Description="{t:Translate The backup includes the list of installed packages and their installation options. It does not include programs; data; or passwords.}"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="Backup de pacotes na nuvem" IsMajor="True">
+  <s:SettingsSection Title="{t:Translate Package backup in the cloud}" IsMajor="True">
     <s:SettingsCard Header="{Binding CloudStatusText}" Description="{Binding CloudSubtitle}">
       <s:SettingsCard.HeaderIcon>
         <Border Width="40" Height="40" CornerRadius="20" ClipToBounds="True">
@@ -18,33 +19,33 @@
       </s:SettingsCard.HeaderIcon>
       <s:SettingsCard.Content>
         <Panel>
-          <Button Classes="accent" Content="Entrar com o GitHub" Command="{Binding LoginCommand}" IsVisible="{Binding !IsLoggedIn}"/>
-          <Button Content="Sair do GitHub" Command="{Binding LogoutCommand}" IsVisible="{Binding IsLoggedIn}"/>
+          <Button Classes="accent" Content="{t:Translate Sign in with GitHub}" Command="{Binding LoginCommand}" IsVisible="{Binding !IsLoggedIn}"/>
+          <Button Content="{t:Translate Sign out of GitHub}" Command="{Binding LogoutCommand}" IsVisible="{Binding IsLoggedIn}"/>
         </Panel>
       </s:SettingsCard.Content>
     </s:SettingsCard>
     <s:ToggleCard IsEnabled="{Binding IsLoggedIn}" IsChecked="{Binding CloudBackupEnabled}"
-                  Text="Fazer backup na nuvem periodicamente" WarningText="Usa um Gist privado do GitHub para guardar a lista de pacotes instalados"/>
+                  Text="{t:Translate Back up to the cloud periodically}" WarningText="{t:Translate Uses a private GitHub Gist to store the list of installed packages}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:ButtonCard Text="Fazer um backup na nuvem agora" ButtonText="Fazer backup" Command="{Binding CloudBackupNowCommand}" IsEnabled="{Binding IsLoggedIn}"/>
-    <s:ButtonCard Text="Restaurar um backup da nuvem" Description="Escolha um backup e revise os pacotes antes de instalar" ButtonText="Selecionar backup" Command="{Binding RestoreCloudCommand}" IsEnabled="{Binding IsLoggedIn}"/>
+    <s:ButtonCard Text="{t:Translate Back up to the cloud now}" ButtonText="{t:Translate Make a backup}" Command="{Binding CloudBackupNowCommand}" IsEnabled="{Binding IsLoggedIn}"/>
+    <s:ButtonCard Text="{t:Translate Restore a cloud backup}" Description="{t:Translate Choose a backup and review the packages before installing}" ButtonText="{t:Translate Select backup}" Command="{Binding RestoreCloudCommand}" IsEnabled="{Binding IsLoggedIn}"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="Backup local de pacotes" IsMajor="True">
-    <s:ToggleCard Text="Fazer backup local periodicamente" IsChecked="{Binding LocalBackupEnabled}"/>
-    <s:ButtonCard Text="Fazer um backup local agora" ButtonText="Fazer backup" Command="{Binding LocalBackupNowCommand}" IsEnabled="{Binding LocalBackupEnabled}"/>
+  <s:SettingsSection Title="{t:Translate Local package backup}" IsMajor="True">
+    <s:ToggleCard Text="{t:Translate Back up locally periodically}" IsChecked="{Binding LocalBackupEnabled}"/>
+    <s:ButtonCard Text="{t:Translate Back up locally now}" ButtonText="{t:Translate Make a backup}" Command="{Binding LocalBackupNowCommand}" IsEnabled="{Binding LocalBackupEnabled}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:ButtonCard x:Name="DirectoryCard" IsEnabled="{Binding LocalBackupEnabled}" Text="Alterar a pasta do backup" Description="{Binding LocalDirectoryLabel}" ButtonText="Selecionar"/>
+    <s:ButtonCard x:Name="DirectoryCard" IsEnabled="{Binding LocalBackupEnabled}" Text="{t:Translate Change the backup folder}" Description="{Binding LocalDirectoryLabel}" ButtonText="{t:Translate Select}"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="Opções avançadas do backup local">
-    <s:TextCard Text="Nome personalizado para o arquivo de backup" Placeholder="Deixe vazio para o padrão" IsEnabled="{Binding LocalBackupEnabled}" Value="{Binding LocalFileNameText}"/>
-    <s:ToggleCard Text="Manter um arquivo separado para cada backup" IsEnabled="{Binding LocalBackupEnabled}" Description="O nome inclui a data e a hora do backup" IsChecked="{Binding BackupTimestamping}"/>
-    <s:ComboCard Text="Número máximo de backups locais mantidos" IsEnabled="{Binding BackupTimestamping}"
+  <s:SettingsSection Title="{t:Translate Advanced local backup options}">
+    <s:TextCard Text="{t:Translate Custom name for the backup file}" Placeholder="{t:Translate Leave empty for the default}" IsEnabled="{Binding LocalBackupEnabled}" Value="{Binding LocalFileNameText}"/>
+    <s:ToggleCard Text="{t:Translate Keep a separate file for each backup}" IsEnabled="{Binding LocalBackupEnabled}" Description="{t:Translate The name includes the date and time of the backup}" IsChecked="{Binding BackupTimestamping}"/>
+    <s:ComboCard Text="{t:Translate Maximum number of local backups kept}" IsEnabled="{Binding BackupTimestamping}"
                  ItemsSource="{Binding MaxBackupsOptions}" SelectedItem="{Binding SelectedMaxBackups}"/>
-    <s:TextCard Text="Número máximo personalizado" IsVisible="{Binding IsCustomMaxBackups}" Value="{Binding MaxBackupsCustomText}"/>
+    <s:TextCard Text="{t:Translate Custom maximum number}" IsVisible="{Binding IsCustomMaxBackups}" Value="{Binding MaxBackupsCustomText}"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="Configurações relacionadas">
-    <s:SettingsPageButton Page="Scheduler" Text="Manutenção agendada" UnderText="Escolha quando as atualizações são verificadas e instaladas e quando os backups são feitos"/>
+  <s:SettingsSection Title="{t:Translate Related settings}">
+    <s:SettingsPageButton Page="Scheduler" Text="{t:Translate Scheduled maintenance}" UnderText="{t:Translate Choose when updates are checked and installed and when backups are made}"/>
   </s:SettingsSection>
 </s:SettingsLayout>
