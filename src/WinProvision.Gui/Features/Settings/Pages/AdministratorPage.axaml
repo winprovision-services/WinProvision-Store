@@ -3,9 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WinProvision.Gui.Features.Settings"
              xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
              x:Class="WinProvision.Gui.Features.Settings.Pages.AdministratorPage"
              x:DataType="vm:SettingsViewModel"
-                  Title="Direitos de administrador">
+                  Title="{t:Translate Administrator rights}">
   <Border Classes="warning-banner" CornerRadius="8" Padding="12,10">
     <Grid ColumnDefinitions="Auto,*">
       <Border Width="26" Height="26" CornerRadius="13" Background="{DynamicResource WarningBannerIconBackground}"
@@ -13,48 +14,48 @@
         <TextBlock Text="!" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
       </Border>
       <StackPanel Grid.Column="1">
-        <TextBlock Text="Atenção: estas configurações podem causar problemas" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"/>
-        <TextBlock Text="Elas podem expor o computador a pacotes maliciosos ou quebrar instalações." FontSize="14" TextWrapping="Wrap"
+        <TextBlock Text="{t:Translate Warning: these settings can cause problems}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"/>
+        <TextBlock Text="{t:Translate They can expose the computer to malicious packages or break installations.}" FontSize="14" TextWrapping="Wrap"
                    Foreground="{DynamicResource WarningBannerSubtext}" Margin="0,0,0,6"/>
-        <TextBlock Text="Altere-as apenas se souber o que está fazendo." FontSize="14" TextWrapping="Wrap"
+        <TextBlock Text="{t:Translate Only change them if you know what you are doing.}" FontSize="14" TextWrapping="Wrap"
                    Foreground="{DynamicResource WarningBannerSubtext}"/>
       </StackPanel>
     </Grid>
   </Border>
-  <s:SettingsSection Title="Como as operações pedem direitos de administrador">
-    <s:ToggleCard Text="Pedir privilégios de administrador uma vez para cada lote de operações"
-                  Description="A permissão expira 5 minutos após a última operação. Enquanto vale, o aplicativo e os processos que ele inicia elevam sem novo aviso."
+  <s:SettingsSection Title="{t:Translate How operations request administrator rights}">
+    <s:ToggleCard Text="{t:Translate Request administrator privileges once for each batch of operations}"
+                  Description="{t:Translate The permission expires 5 minutes after the last operation; while it is valid; the app and the processes it starts elevate without a new prompt.}"
                   IsEnabled="{Binding IsElevationAllowed}" IsChecked="{Binding CacheAdminPerBatch}"/>
-    <s:ToggleCard Text="Pedir privilégios de administrador apenas uma vez"
-                  WarningText="Vale até fechar o aplicativo. Menos seguro: qualquer processo iniciado por ele eleva sem novo aviso."
+    <s:ToggleCard Text="{t:Translate Request administrator privileges only once}"
+                  WarningText="{t:Translate Valid until the app is closed. Less secure: any process it starts elevates without a new prompt.}"
                   IsEnabled="{Binding IsElevationAllowed}" IsChecked="{Binding CacheAdminOnce}"/>
   </s:SettingsSection>
-  <Button Margin="40,8,40,0" HorizontalAlignment="Left" Classes="secondary-action" Content="Encerrar a permissão guardada agora"
+  <Button Margin="40,8,40,0" HorizontalAlignment="Left" Classes="secondary-action" Content="{t:Translate Release the saved permission now}"
           Command="{Binding ReleaseElevationCacheCommand}"/>
   <s:SettingsSection>
-    <s:ToggleCard Text="Proibir qualquer tipo de elevação pelo WinProvision Store"
-                  WarningText="Operações que exigem administrador falham em vez de pedir permissão."
+    <s:ToggleCard Text="{t:Translate Prohibit any kind of elevation by WinProvision Store}"
+                  WarningText="{t:Translate Operations that require administrator fail instead of asking for permission.}"
                   IsChecked="{Binding ProhibitElevation}"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="Restrições às operações de pacotes">
-    <s:ToggleCard Text="Permitir argumentos personalizados de linha de comando"
-                  WarningText="Argumentos das opções de instalação vão direto ao gerenciador. Ligue só se você confia em todas as opções salvas."
+  <s:SettingsSection Title="{t:Translate Restrictions on package operations}">
+    <s:ToggleCard Text="{t:Translate Allow custom command-line arguments}"
+                  WarningText="{t:Translate Arguments from installation options go directly to the manager; turn this on only if you trust all saved options.}"
                   IsChecked="{Binding AllowCustomArguments}"/>
-    <s:ToggleCard Text="Permitir comandos antes e depois das operações"
-                  WarningText="Os comandos das opções de instalação são executados e podem causar danos se usados sem cuidado."
+    <s:ToggleCard Text="{t:Translate Allow commands before and after operations}"
+                  WarningText="{t:Translate Commands from installation options are run and can cause damage if used carelessly.}"
                   IsChecked="{Binding AllowPrePostCommands}"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="Restrições aos gerenciadores de pacotes">
-    <s:ToggleCard Text="Permitir alterar os caminhos dos executáveis dos gerenciadores"
-                  WarningText="Permite trocar o executável usado em cada gerenciador, o que pode ser perigoso: ele pode rodar com direitos de administrador."
+  <s:SettingsSection Title="{t:Translate Restrictions on package managers}">
+    <s:ToggleCard Text="{t:Translate Allow changing the executable paths of the managers}"
+                  WarningText="{t:Translate Allows replacing the executable used by each manager; this can be dangerous; it may run with administrator rights.}"
                   IsChecked="{Binding AllowCustomManagerPaths}"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="Restrições ao importar coleções de pacotes">
-    <s:ToggleCard Text="Permitir importar argumentos de linha de comando personalizados"
-                  WarningText="Argumentos mal formados podem quebrar pacotes ou até permitir execução privilegiada por quem criou o arquivo. Só vale com os argumentos personalizados permitidos acima."
+  <s:SettingsSection Title="{t:Translate Restrictions on importing package bundles}">
+    <s:ToggleCard Text="{t:Translate Allow importing custom command-line arguments}"
+                  WarningText="{t:Translate Malformed arguments can break packages or even allow privileged execution by whoever created the file. Only applies with custom arguments allowed above.}"
                   IsEnabled="{Binding AllowCustomArguments}" IsChecked="{Binding AllowImportingArguments}"/>
-    <s:ToggleCard Text="Permitir importar comandos de pré e pós-instalação"
-                  WarningText="Esses comandos podem fazer estragos se foram feitos para isso. Importe só de coleções em que você confia. Só vale com os comandos antes e depois permitidos acima."
+    <s:ToggleCard Text="{t:Translate Allow importing pre- and post-installation commands}"
+                  WarningText="{t:Translate These commands can do damage if they were made to do so. Import only from bundles you trust. Only applies with pre and post commands allowed above.}"
                   IsEnabled="{Binding AllowPrePostCommands}" IsChecked="{Binding AllowImportingCommands}"/>
   </s:SettingsSection>
 </s:SettingsLayout>
