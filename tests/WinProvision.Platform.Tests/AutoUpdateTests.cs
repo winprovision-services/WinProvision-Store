@@ -63,6 +63,43 @@ public sealed class PackageAutoUpdaterTests : IDisposable
     }
 
     [Fact]
+    public async Task SkipsUpdatesYoungerThanTheMinimumAge()
+    {
+        var now = new DateTimeOffset(2026, 6, 30, 12, 0, 0, TimeSpan.Zero);
+        var provider = new FakeProvider(ProviderIds.WinGet,
+            Upgrade("Novo.Pacote", "Novo"), Upgrade("Velho.Pacote", "Velho"), Upgrade("Sem.Data", "SemData"));
+        provider.ReleaseDates["Novo.Pacote"] = now.AddDays(-2).ToString("O");
+        provider.ReleaseDates["Velho.Pacote"] = now.AddDays(-20).ToString("O");
+        var settings = new FakeSettings(new AppSettings
+        {
+            AutoUpdate = new AutoUpdateSettings { Enabled = true },
+            Packages = new PackageSettings { MinimumUpdateAge = "7" },
+        });
+        var updater = BuildUpdater(provider, settings, new FakeNotifications(), clock: new FixedClock(now));
+
+        var result = await updater.RunAsync();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(["Velho.Pacote", "Sem.Data"], provider.UpgradedIds);
+        var skipped = result.Value!.Single(o => o.Identity.PackageId == "Novo.Pacote");
+        Assert.Equal(PackageUpdateStatus.Skipped, skipped.Status);
+        Assert.Contains("7", skipped.Message);
+    }
+
+    [Fact]
+    public async Task WithoutMinimumAgeNeverQueriesReleaseDates()
+    {
+        var provider = new FakeProvider(ProviderIds.WinGet, Upgrade("A.One", "One"));
+        provider.ReleaseDates["A.One"] = DateTimeOffset.UtcNow.ToString("O");
+        var updater = BuildUpdater(provider, Enabled(), new FakeNotifications());
+
+        await updater.RunAsync();
+
+        Assert.Equal(["A.One"], provider.UpgradedIds);
+        Assert.Equal(0, provider.DetailsRequests);
+    }
+
+    [Fact]
     public async Task DoesNothingWhenAutoUpdateIsDisabled()
     {
         var provider = new FakeProvider(ProviderIds.WinGet, Upgrade("Git.Git", "Git"));
@@ -144,7 +181,8 @@ public sealed class PackageAutoUpdaterTests : IDisposable
         INotificationService notifications,
         AutoUpdateHistoryStore? history = null,
         Func<CancellationToken, Task>? waitForInstaller = null,
-        Func<InstalledPackage, bool>? isIgnoredByUser = null)
+        Func<InstalledPackage, bool>? isIgnoredByUser = null,
+        TimeProvider? clock = null)
     {
         var registry = new ProviderRegistry();
         registry.Register(provider.ProviderId, () => provider);
@@ -155,7 +193,13 @@ public sealed class PackageAutoUpdaterTests : IDisposable
             history ?? new AutoUpdateHistoryStore(Path.Combine(_root, "autoupdate-history.json")),
             notifications,
             waitForInstaller,
+            clock,
             isIgnoredByUser: isIgnoredByUser);
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     private static FakeSettings Enabled() => new(new AppSettings { AutoUpdate = new AutoUpdateSettings { Enabled = true } });
@@ -412,9 +456,26 @@ public sealed class AppSelfUpdaterTests : IDisposable
         new(NotModified: false, new AppRelease(version, new Uri("https://example.invalid/winprovision.exe"), sha, 1234), ETag: null);
 }
 
-internal sealed class FakeProvider(string providerId, params InstalledPackage[] upgrades) : IPackageProvider
+internal sealed class FakeProvider(string providerId, params InstalledPackage[] upgrades) : IPackageProvider, IPackageDetailsProvider
 {
     public string ProviderId { get; } = providerId;
+
+    /// <summary>Data de lançamento devolvida nos detalhes, por id de pacote; ausente = provedor sem data.</summary>
+    public Dictionary<string, string> ReleaseDates { get; } = [];
+
+    public int DetailsRequests { get; private set; }
+
+    public Task<OperationResult<PackageDetails>> GetDetailsAsync(PackageIdentity identity, CancellationToken cancellationToken = default)
+    {
+        DetailsRequests++;
+        return Task.FromResult(OperationResults.Ok(new PackageDetails(identity, identity.PackageId, "2.0.0")
+        {
+            ReleaseDate = ReleaseDates.GetValueOrDefault(identity.PackageId),
+        }));
+    }
+
+    public Task<OperationResult<IReadOnlyList<string>>> ListVersionsAsync(PackageIdentity identity, CancellationToken cancellationToken = default) =>
+        Task.FromResult(OperationResults.Ok<IReadOnlyList<string>>([]));
 
     public List<string> UpgradedIds { get; } = [];
 

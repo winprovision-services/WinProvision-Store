@@ -126,12 +126,7 @@ public sealed class PackageRow
     public string ReleaseDateSortKey => _releaseDate is { } date ? date.UtcTicks.ToString("D20", System.Globalization.CultureInfo.InvariantCulture) : "";
 
     /// <summary>Interpreta a data devolvida pelos provedores (ISO 8601 do WinGet, data e hora da PowerShell Gallery).</summary>
-    public static DateTimeOffset? ParseReleaseDate(string? text) =>
-        !string.IsNullOrWhiteSpace(text)
-        && DateTimeOffset.TryParse(text, System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.AssumeUniversal, out var parsed)
-            ? parsed
-            : null;
+    public static DateTimeOffset? ParseReleaseDate(string? text) => ReleaseDates.Parse(text);
 
     public string AutomationName => $"{Name}, {Id}, {VersionDisplay}";
 

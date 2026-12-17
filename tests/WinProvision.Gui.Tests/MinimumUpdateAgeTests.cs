@@ -44,6 +44,16 @@ public sealed class MinimumUpdateAgeTests
         Assert.Equal(["Exato", "Antigo", "SemData"], kept.Select(r => r.Id));
     }
 
+    [Theory]
+    [InlineData(7, -7, true)]
+    [InlineData(7, -6, false)]
+    [InlineData(0, 0, true)]
+    public void ReleaseDates_IsOldEnough(int minimumDays, int releasedDaysFromNow, bool expected) =>
+        Assert.Equal(expected, ReleaseDates.IsOldEnough(Now.AddDays(releasedDaysFromNow), minimumDays, Now));
+
+    [Fact]
+    public void ReleaseDates_SemDataSempreVale() => Assert.True(ReleaseDates.IsOldEnough(null, 30, Now));
+
     [Fact]
     public void Filter_SemMinimoNaoRemoveNada()
     {

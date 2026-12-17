@@ -93,8 +93,7 @@ public sealed class UpdatesPackagesService(
         if (minimumDays <= 0)
             return rows.ToList();
 
-        var limit = now - TimeSpan.FromDays(minimumDays);
-        return rows.Where(row => row.ReleaseDate is not { } released || released <= limit).ToList();
+        return rows.Where(row => ReleaseDates.IsOldEnough(row.ReleaseDate, minimumDays, now)).ToList();
     }
 
     private CancellationTokenSource? _enrichment;

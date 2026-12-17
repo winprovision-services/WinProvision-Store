@@ -57,6 +57,7 @@ public sealed class PackageAutoUpdater(
 
         var upgrades = await packages.GetUpgradesAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var ignored = new HashSet<string>(config.Packages.IgnoredPackages, StringComparer.OrdinalIgnoreCase);
+        var minimumDays = config.Packages.ResolveMinimumUpdateAgeDays();
 
         var outcomes = new List<PackageUpdateOutcome>(upgrades.Items.Count);
         foreach (var item in upgrades.Items)
@@ -89,6 +90,13 @@ public sealed class PackageAutoUpdater(
                 continue;
             }
 
+            if (minimumDays > 0 && await IsTooRecentAsync(identity, minimumDays, cancellationToken).ConfigureAwait(false))
+            {
+                outcomes.Add(new PackageUpdateOutcome(identity, item.Name, item.InstalledVersion, PackageUpdateStatus.Skipped,
+                    $"lançada há menos de {minimumDays} dia(s) (idade mínima das atualizações)"));
+                continue;
+            }
+
             if (waitForInstaller is not null)
                 await waitForInstaller(cancellationToken).ConfigureAwait(false);
 
@@ -115,6 +123,14 @@ public sealed class PackageAutoUpdater(
         var message = $"{applied} atualizado(s), {failed} com falha, {upgrades.Failures.Count} provedor(es) indisponível(is) na consulta.";
 
         return new OperationResult<IReadOnlyList<PackageUpdateOutcome>>(status, outcomes, code, message);
+    }
+
+    /// <summary>Consulta a data de lançamento; sem detalhes ou sem data, a atualização segue (não é considerada recente).</summary>
+    private async Task<bool> IsTooRecentAsync(PackageIdentity identity, int minimumDays, CancellationToken cancellationToken)
+    {
+        var details = await packages.GetDetailsAsync(identity, cancellationToken).ConfigureAwait(false);
+        var released = details.IsSuccess ? ReleaseDates.Parse(details.Value?.ReleaseDate) : null;
+        return !ReleaseDates.IsOldEnough(released, minimumDays, _clock.GetUtcNow());
     }
 
     private async Task NotifySummaryAsync(int applied, int failed, CancellationToken cancellationToken)
