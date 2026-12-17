@@ -1,6 +1,7 @@
 // Porte adaptado de UniGetUI.Avalonia.Views.SoftwarePages.SoftwareUpdatesPage — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md.
 // Mesma barra de ferramentas, menu de botão e menu de contexto, ligados ao motor do WinProvision Store.
+using WinProvision.Platform.Localization;
 using WinProvision.Contracts.Packages;
 using WinProvision.Gui.Features.Manual;
 using WinProvision.Core.Storage;
@@ -14,7 +15,7 @@ namespace WinProvision.Gui.Features.Updates;
 public sealed class UpdatesSoftwarePage : AbstractPackagesPage
 {
     private const string Symbols = "avares://WinProvision.Gui/Assets/Symbols/";
-    private const string Title = "Atualizações de Software";
+    private static string Title => Localizer.T("Software updates");
 
     private readonly UpdatesPackagesService _service;
 
@@ -45,10 +46,10 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
         ShowLastLoadTime = true,
         LoadRows = (_, cancellationToken) => service.LoadAsync(cancellationToken),
         NoPackages_IconPath = "checkmark_circle_20_regular.svg",
-        NoPackages_BackgroundText = "Oba! Nenhuma atualização foi encontrada.",
-        NoPackages_SubtitleText_Base = "Está tudo atualizado",
-        MainSubtitle_StillLoading = "Carregando pacotes",
-        NoMatches_BackgroundText = "Nenhum resultado corresponde aos critérios",
+        NoPackages_BackgroundText = Localizer.T("Yay! No updates were found."),
+        NoPackages_SubtitleText_Base = Localizer.T("Everything is up to date"),
+        MainSubtitle_StillLoading = Localizer.T("Loading packages"),
+        NoMatches_BackgroundText = Localizer.T("No results match the criteria"),
     };
 
     /// <summary>Instalação automática: atualiza as linhas informadas e recarrega a lista.</summary>
@@ -57,73 +58,73 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
 
     protected override PageRecipe CreateRecipe() => new()
     {
-        MainButton = new(Symbols + "arrow_sync_20_regular.svg", "Atualizar seleção", () => RunUpgradeAsync(CheckedRows()))
+        MainButton = new(Symbols + "arrow_sync_20_regular.svg", Localizer.T("Update selection"), () => RunUpgradeAsync(CheckedRows()))
         {
             Menu =
             [
-                new("Atualizar como administrador", () => RunUpgradeAsync(CheckedRows(), AsAdmin)),
-                new("Ignorar verificações de integridade", () => RunUpgradeAsync(CheckedRows(), SkipHash)),
-                new("Atualização interativa", () => RunUpgradeAsync(CheckedRows(), Interactive)),
+                new(Localizer.T("Update as administrator"), () => RunUpgradeAsync(CheckedRows(), AsAdmin)),
+                new(Localizer.T("Skip integrity checks"), () => RunUpgradeAsync(CheckedRows(), SkipHash)),
+                new(Localizer.T("Interactive update"), () => RunUpgradeAsync(CheckedRows(), Interactive)),
                 MainMenuItem.Separator,
-                new("Baixar instaladores selecionados", () => DownloadAsync(CheckedRows())),
+                new(Localizer.T("Download selected installers"), () => DownloadAsync(CheckedRows())),
                 MainMenuItem.Separator,
-                new("Desinstalar pacotes selecionados", () => UninstallAsync(CheckedRows())),
+                new(Localizer.T("Uninstall selected packages"), () => UninstallAsync(CheckedRows())),
             ],
         },
         Toolbar =
         [
             ToolbarItem.Separator,
-            new(Symbols + "options_20_regular.svg", "Opções de atualização")
+            new(Symbols + "options_20_regular.svg", Localizer.T("Update options"))
                 { Run = () => _ = ShowOptionsAsync(SelectedItem), CanExecute = () => HasSelectedItem, ShowLabel = false },
             ToolbarItem.Separator,
-            new(Symbols + "window_console_20_regular.svg", "Atualização manual")
+            new(Symbols + "window_console_20_regular.svg", Localizer.T("Manual update"))
                 { Run = () => _ = ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Update), CanExecute = () => HasSelectedItem },
             ToolbarItem.Separator,
-            new(Symbols + "info_20_regular.svg", "Detalhes do pacote")
+            new(Symbols + "info_20_regular.svg", Localizer.T("Package details"))
                 { Run = () => _ = ShowDetailsAsync(SelectedItem), CanExecute = () => HasSelectedItem, ShowLabel = false },
             ToolbarItem.Separator,
-            new("prohibited_20_regular.svg", "Ignorar pacotes selecionados")
+            new("prohibited_20_regular.svg", Localizer.T("Ignore selected packages"))
                 { Run = () => _ = IgnoreSelectionAsync(), CanExecute = () => HasCheckedPackages },
-            new("list_20_regular.svg", "Gerenciar atualizações ignoradas") { Run = () => _ = ManageIgnoredAsync() },
+            new("list_20_regular.svg", Localizer.T("Manage ignored updates")) { Run = () => _ = ManageIgnoredAsync() },
             ToolbarItem.Separator,
-            new("document_20_regular.svg", "Exportar para CSV")
+            new("document_20_regular.svg", Localizer.T("Export to CSV"))
                 { Run = () => _ = PackageFileActions.ExportCsvAsync(this, VisibleRows(), "atualizacoes.csv") },
         ],
         // Mesmos itens e ordem do UniGetUI. O que cada gerenciador suporta: a Microsoft Store não tem elevação,
         // modo interativo nem hash; só o WinGet baixa.
         RowMenu =
         [
-            new("Atualizar", "arrow_sync_20_regular.svg", () => RunUpgradeAsync(Focused())) { Shortcut = MainActionShortcut },
+            new(Localizer.T("Update"), "arrow_sync_20_regular.svg", () => RunUpgradeAsync(Focused())) { Shortcut = MainActionShortcut },
             RowMenuItem.Separator,
-            new("Opções de atualização", Symbols + "options_20_regular.svg", () => ShowOptionsAsync(SelectedItem)) { Shortcut = OptionsShortcut },
-            new("Atualização manual", Symbols + "window_console_20_regular.svg",
+            new(Localizer.T("Update options"), Symbols + "options_20_regular.svg", () => ShowOptionsAsync(SelectedItem)) { Shortcut = OptionsShortcut },
+            new(Localizer.T("Manual update"), Symbols + "window_console_20_regular.svg",
                 () => ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Update)),
-            new("Abrir local de instalação", "folder_open_16_regular.svg", () => OpenInstallLocationAsync(SelectedItem))
+            new(Localizer.T("Open install location"), "folder_open_16_regular.svg", () => OpenInstallLocationAsync(SelectedItem))
                 { IsEnabledAsync = async package => await _service.GetInstallLocationAsync(package) is not null },
             RowMenuItem.Separator,
-            new("Atualizar como administrador", Symbols + "shield_20_regular.svg", () => RunUpgradeAsync(Focused(), AsAdmin))
+            new(Localizer.T("Update as administrator"), Symbols + "shield_20_regular.svg", () => RunUpgradeAsync(Focused(), AsAdmin))
                 { IsEnabled = SupportsAdmin },
-            new("Atualização interativa", Symbols + "cursor_click_20_regular.svg", () => RunUpgradeAsync(Focused(), Interactive))
+            new(Localizer.T("Interactive update"), Symbols + "cursor_click_20_regular.svg", () => RunUpgradeAsync(Focused(), Interactive))
                 { IsEnabled = SupportsAdmin },
-            new("Ignorar verificação de hash", Symbols + "shield_error_20_regular.svg", () => RunUpgradeAsync(Focused(), SkipHash))
+            new(Localizer.T("Skip hash check"), Symbols + "shield_error_20_regular.svg", () => RunUpgradeAsync(Focused(), SkipHash))
                 { IsEnabled = SupportsAdmin },
-            new("Baixar instalador", Symbols + "arrow_download_20_regular.svg", () => DownloadAsync(Focused()))
+            new(Localizer.T("Download installer"), Symbols + "arrow_download_20_regular.svg", () => DownloadAsync(Focused()))
                 { IsEnabled = package => package.Identity.ProviderId == "winget" },
             RowMenuItem.Separator,
-            new("Desinstalar o pacote e depois atualizar", "arrow_undo_16_regular.svg", () => UninstallThenUpdateAsync(SelectedItem)),
-            new("Desinstalar pacote", "dismiss_16_regular.svg", () => UninstallAsync(Focused())),
+            new(Localizer.T("Uninstall the package and then update"), "arrow_undo_16_regular.svg", () => UninstallThenUpdateAsync(SelectedItem)),
+            new(Localizer.T("Uninstall package"), "dismiss_16_regular.svg", () => UninstallAsync(Focused())),
             RowMenuItem.Separator,
-            new("Ignorar atualizações deste pacote", "prohibited_20_regular.svg", () => ChangeRulesAsync(store => store.Ignore(Focused()))),
-            new("Pular esta versão", "eye_off_20_regular.svg", () => ChangeRulesAsync(store =>
+            new(Localizer.T("Ignore updates for this package"), "prohibited_20_regular.svg", () => ChangeRulesAsync(store => store.Ignore(Focused()))),
+            new(Localizer.T("Skip this version"), "eye_off_20_regular.svg", () => ChangeRulesAsync(store =>
             {
                 if (SelectedItem is { } package)
                     store.SkipVersion(package);
             })),
-            new("Pausar atualizações por", "clock_20_regular.svg") { Children = PauseItems() },
+            new(Localizer.T("Pause updates for"), "clock_20_regular.svg") { Children = PauseItems() },
             RowMenuItem.Separator,
-            new("Notas da versão", "info_20_regular.svg", () => ShowReleaseNotesAsync(SelectedItem))
+            new(Localizer.T("Release notes"), "info_20_regular.svg", () => ShowReleaseNotesAsync(SelectedItem))
                 { IsEnabledAsync = HasReleaseNotesAsync },
-            new("Detalhes do pacote", Symbols + "info_20_regular.svg", () => ShowDetailsAsync(SelectedItem)) { Shortcut = DetailsShortcut },
+            new(Localizer.T("Package details"), Symbols + "info_20_regular.svg", () => ShowDetailsAsync(SelectedItem)) { Shortcut = DetailsShortcut },
         ],
         RowAction = package => RunUpgradeAsync([package]),
         HasDetailsPane = true,
@@ -135,8 +136,8 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
     [
         .. new[]
         {
-            ("1 dia", 1), ("3 dias", 3), ("1 semana", 7), ("2 semanas", 14),
-            ("4 semanas", 28), ("3 meses", 84), ("6 meses", 168), ("1 ano", 336),
+            (Localizer.T("1 day"), 1), (Localizer.T("3 days"), 3), (Localizer.T("1 week"), 7), (Localizer.T("2 weeks"), 14),
+            (Localizer.T("4 weeks"), 28), (Localizer.T("3 months"), 84), (Localizer.T("6 months"), 168), (Localizer.T("1 year"), 336),
         }.Select(option => new RowMenuItem(option.Item1, null, () => ChangeRulesAsync(store =>
         {
             if (SelectedItem is { } package)
@@ -193,7 +194,7 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
         if (package is null)
             return;
 
-        var choice = await InstallOptionsDialog.ShowAsync(this, package, proceedLabel: "Atualizar",
+        var choice = await InstallOptionsDialog.ShowAsync(this, package, proceedLabel: Localizer.T("Update"),
             kind: ManualOperationKind.Update);
         if (choice is { Proceed: true })
             await UpgradeWithOptionsAsync(package, choice.Options);
@@ -215,14 +216,14 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
     private async Task UpgradeWithOptionsAsync(PackageRow package, InstallOptions options)
     {
         var outcome = await _service.UpgradeAsync(package, options, CancellationToken.None);
-        await FinishAsync("atualização(ões)", [outcome]);
+        await FinishAsync(Localizer.T("update(s)"), [outcome]);
     }
 
     private async Task RunUpgradeAsync(
         List<PackageRow> rows, Func<PackageRow, InstallOptions, InstallOptions>? adjust = null, bool background = false)
     {
         if (rows.Count > 0)
-            await FinishAsync("atualização(ões)", await _service.UpgradeAsync(rows, CancellationToken.None, adjust, background));
+            await FinishAsync(Localizer.T("update(s)"), await _service.UpgradeAsync(rows, CancellationToken.None, adjust, background));
     }
 
     // Todas as linhas vêm marcadas: desinstalar exige confirmação.
@@ -231,7 +232,7 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
         if (rows.Count == 0 || !await ConfirmUninstallAsync(rows))
             return;
 
-        await FinishAsync("desinstalação(ões)", await _service.UninstallAsync(rows, CancellationToken.None));
+        await FinishAsync(Localizer.T("uninstall(s)"), await _service.UninstallAsync(rows, CancellationToken.None));
     }
 
     private async Task UninstallThenUpdateAsync(PackageRow? package)
@@ -239,16 +240,16 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
         if (package is null || !await ConfirmUninstallAsync([package]))
             return;
 
-        await FinishAsync("operação(ões)", [await _service.UninstallThenUpdateAsync(package, CancellationToken.None)]);
+        await FinishAsync(Localizer.T("operation(s)"), [await _service.UninstallThenUpdateAsync(package, CancellationToken.None)]);
     }
 
     private Task<bool> ConfirmUninstallAsync(List<PackageRow> rows) => MessageDialog.ShowAsync(
         this,
-        "Desinstalar pacotes",
+        Localizer.T("Uninstall packages"),
         rows.Count == 1
-            ? $"Desinstalar {rows[0].Name}?"
-            : $"Desinstalar {rows.Count} pacotes?\n{string.Join('\n', rows.Take(10).Select(row => "- " + row.Name))}",
-        "Desinstalar");
+            ? string.Format(Localizer.T("Uninstall {0}?"), rows[0].Name)
+            : string.Format(Localizer.T("Uninstall {0} packages?"), rows.Count) + "\n" + string.Join('\n', rows.Take(10).Select(row => "- " + row.Name)),
+        Localizer.T("Uninstall"));
 
     private async Task FinishAsync(string what, IReadOnlyList<PackageOperationOutcome> outcomes)
     {
@@ -271,14 +272,14 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
         var lines = failed.Take(5).Select(outcome =>
             $"- {outcome.Package.Name}: {outcome.Result.Message ?? outcome.Result.ErrorCode.ToString()}");
         await MessageDialog.ShowAsync(this, Title,
-            $"{failed.Count} de {outcomes.Count} {what} falharam:\n{string.Join('\n', lines)}");
+            string.Format(Localizer.T("{0} of {1} {2} failed:"), failed.Count, outcomes.Count, what) + "\n" + string.Join('\n', lines));
     }
 
     private async Task IgnoreSelectionAsync()
     {
         var rows = CheckedRows();
-        if (rows.Count == 0 || !await MessageDialog.ShowAsync(this, "Ignorar atualizações",
-                $"Ignorar todas as atualizações futuras de {rows.Count} pacote(s)?", "Ignorar"))
+        if (rows.Count == 0 || !await MessageDialog.ShowAsync(this, Localizer.T("Ignore updates"),
+                string.Format(Localizer.T("Ignore all future updates for {0} package(s)?"), rows.Count), Localizer.T("Ignore")))
             return;
 
         await ChangeRulesAsync(store => store.Ignore(rows));
@@ -292,8 +293,8 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            await MessageDialog.ShowAsync(this, "Ignorar atualizações",
-                $"Não foi possível salvar a lista de atualizações ignoradas: {e.Message}");
+            await MessageDialog.ShowAsync(this, Localizer.T("Ignore updates"),
+                string.Format(Localizer.T("Could not save the ignored updates list: {0}"), e.Message));
             return;
         }
 
