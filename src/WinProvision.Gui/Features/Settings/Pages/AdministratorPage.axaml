@@ -45,7 +45,9 @@
                   IsChecked="{Binding AllowPrePostCommands}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Restrições aos gerenciadores de pacotes">
-    <s:ToggleCard Text="Permitir alterar os caminhos dos executáveis dos gerenciadores" Unavailable="True"/>
+    <s:ToggleCard Text="Permitir alterar os caminhos dos executáveis dos gerenciadores"
+                  WarningText="Permite trocar o executável usado em cada gerenciador, o que pode ser perigoso: ele pode rodar com direitos de administrador."
+                  IsChecked="{Binding AllowCustomManagerPaths}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="Restrições ao importar coleções de pacotes">
     <s:ToggleCard Text="Permitir importar argumentos de linha de comando personalizados" Unavailable="True"/>

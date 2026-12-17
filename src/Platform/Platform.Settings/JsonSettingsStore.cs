@@ -167,7 +167,10 @@ public sealed class JsonSettingsStore : ISettingsStore
         if (!validation.IsSuccess)
             return OperationResults.Fail<AppSettings>(OperationErrorCode.InvalidArgument, validation.Message ?? "configuração inválida.");
 
-        var current = (await LoadAsync(cancellationToken)).Value?.InstallOptions ?? new InstallOptionsSettings();
+        var currentSettings = (await LoadAsync(cancellationToken)).Value;
+        var current = currentSettings?.InstallOptions ?? new InstallOptionsSettings();
+        var currentManagers = currentSettings?.Managers ?? new ManagerSettings();
+        var allowManagerPaths = settings.Managers.AllowCustomPaths && currentManagers.AllowCustomPaths;
         settings = settings with
         {
             InstallOptions = settings.InstallOptions with
@@ -175,6 +178,10 @@ public sealed class JsonSettingsStore : ISettingsStore
                 AllowCustomArguments = settings.InstallOptions.AllowCustomArguments && current.AllowCustomArguments,
                 AllowPrePostCommands = settings.InstallOptions.AllowPrePostCommands && current.AllowPrePostCommands,
             },
+            // Caminhos de executáveis também são restritos: sem a permissão local, o arquivo importado não os traz.
+            Managers = allowManagerPaths
+                ? settings.Managers
+                : new ManagerSettings(),
         };
 
         // As opções restritas entram primeiro, antes das opções de instalação importadas.

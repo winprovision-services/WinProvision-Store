@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
 using WinProvision.Contracts.Providers;
+using WinProvision.Contracts.Settings;
 using WinProvision.Gui.Shared.Controls;
 using WinProvision.Gui.Shared.Models;
 using WinProvision.Orchestration;
@@ -69,8 +70,11 @@ public sealed partial class ManagersViewModel : ObservableObject
 
     private readonly MultiProviderOrchestrator? _operations;
 
-    public ManagersViewModel(IEngineManagement engines, MultiProviderOrchestrator? operations = null)
+    private readonly ISettingsStore? _settings;
+
+    public ManagersViewModel(IEngineManagement engines, MultiProviderOrchestrator? operations = null, ISettingsStore? settings = null)
     {
+        _settings = settings;
         _operations = operations;
         _engines = engines ?? throw new ArgumentNullException(nameof(engines));
 
@@ -81,6 +85,42 @@ public sealed partial class ManagersViewModel : ObservableObject
         Sources = [];
         RefreshCommand = new AsyncRelayCommand(() => RefreshAsync(), () => !IsBusy);
         LoadSourcesCommand = new AsyncRelayCommand(() => LoadSourcesAsync(), () => !IsBusy);
+    }
+
+    /// <summary>Estado do caminho personalizado de um gerenciador: se a permissão está ligada e o caminho salvo.</summary>
+    public async Task<(bool Allowed, string Path)> GetCustomPathAsync(string providerId, CancellationToken cancellationToken = default)
+    {
+        if (_settings is null || (await _settings.LoadAsync(cancellationToken)).Value is not { } settings)
+            return (false, string.Empty);
+
+        return (settings.Managers.AllowCustomPaths, settings.Managers.Paths.GetValueOrDefault(providerId) ?? string.Empty);
+    }
+
+    /// <summary>Grava (ou, com texto vazio, remove) o caminho do gerenciador. Devolve a mensagem de erro, se houver.</summary>
+    public async Task<string?> SetCustomPathAsync(string providerId, string? path, CancellationToken cancellationToken = default)
+    {
+        if (_settings is null || (await _settings.LoadAsync(cancellationToken)).Value is not { } settings)
+            return "As configurações não estão disponíveis.";
+
+        if (!settings.Managers.AllowCustomPaths)
+            return "Ative a permissão em Configurações → Direitos de administrador.";
+
+        path = path?.Trim().Trim('"');
+        var paths = new Dictionary<string, string>(settings.Managers.Paths, StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrEmpty(path))
+            paths.Remove(providerId);
+        else if (!Path.IsPathFullyQualified(path) || !File.Exists(path))
+            return "Informe o caminho completo de um arquivo que exista.";
+        else
+            paths[providerId] = path;
+
+        var saved = await _settings.SaveAsync(settings with { Managers = settings.Managers with { Paths = paths } }, cancellationToken);
+        if (!saved.IsSuccess)
+            return saved.Message ?? "Não foi possível salvar o caminho.";
+
+        await RefreshAsync(cancellationToken);
+        NotifyManagersChanged();
+        return null;
     }
 
     public ObservableCollection<ManagerHealthRow> Managers { get; }

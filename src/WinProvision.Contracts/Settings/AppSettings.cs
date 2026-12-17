@@ -36,6 +36,8 @@ public sealed record AppSettings
 
     public InterfaceSettings Interface { get; set; } = new();
 
+    public ManagerSettings Managers { get; set; } = new();
+
     /// <summary>
     /// Mantém no painel as operações bem-sucedidas. Desligado, elas somem após 5 segundos (padrão do UniGetUI).
     /// </summary>
@@ -48,6 +50,35 @@ public sealed record AppSettings
     public bool AskDeleteDesktopShortcuts { get; set; }
 
     public bool AskDeleteStartMenuShortcuts { get; set; }
+}
+
+/// <summary>
+/// Executáveis dos gerenciadores de pacotes. Restrito como as opções de instalação: desligado por padrão, não aparece
+/// em <c>config set</c> e a importação de configurações nunca o liga sozinha.
+/// </summary>
+public sealed record ManagerSettings
+{
+    /// <summary>Permite usar, no lugar do executável encontrado, o caminho escolhido em <see cref="Paths"/>.</summary>
+    public bool AllowCustomPaths { get; set; }
+
+    /// <summary>Caminho escolhido por gerenciador (<c>winget</c>, <c>choco</c>, <c>pwsh</c>…). Só vale com <see cref="AllowCustomPaths"/>.</summary>
+    public Dictionary<string, string> Paths
+    {
+        get => _paths;
+        // O desserializador cria o dicionário com comparação padrão; copiar garante que "WinGet" e "winget" sejam o mesmo.
+        set => _paths = new Dictionary<string, string>(value ?? [], StringComparer.OrdinalIgnoreCase);
+    }
+
+    private Dictionary<string, string> _paths = new(StringComparer.OrdinalIgnoreCase);
+
+    // Dicionários em records usam igualdade por referência; a comparação aqui é por conteúdo.
+    public bool Equals(ManagerSettings? other) =>
+        other is not null
+        && AllowCustomPaths == other.AllowCustomPaths
+        && Paths.Count == other.Paths.Count
+        && Paths.All(p => other.Paths.TryGetValue(p.Key, out var v) && string.Equals(p.Value, v, StringComparison.OrdinalIgnoreCase));
+
+    public override int GetHashCode() => HashCode.Combine(AllowCustomPaths, Paths.Count);
 }
 
 /// <summary>Aparência e navegação (BLOCO-109): tema, fonte do Windows e modo do menu lateral.</summary>

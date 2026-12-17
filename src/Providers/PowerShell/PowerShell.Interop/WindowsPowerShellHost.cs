@@ -18,6 +18,9 @@ public sealed class WindowsPowerShellHost(IProcessRunner runner) : PowerShellHos
 {
     public override string? ResolveExecutable()
     {
+        if (ResolveCustomExecutable() is { } custom)
+            return custom;
+
         var path = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
         return File.Exists(path) ? path : null;
     }

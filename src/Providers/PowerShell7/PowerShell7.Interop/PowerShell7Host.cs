@@ -22,6 +22,9 @@ public sealed class PowerShell7Host(IProcessRunner runner) : PowerShellHost(runn
 {
     public override string? ResolveExecutable()
     {
+        if (ResolveCustomExecutable() is { } custom)
+            return custom;
+
         var installed = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PowerShell", "7", "pwsh.exe");
         if (File.Exists(installed))
             return installed;

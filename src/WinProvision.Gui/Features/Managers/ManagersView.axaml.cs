@@ -9,6 +9,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using WinProvision.Contracts.Packages;
 using WinProvision.Gui.Shared.Controls;
 using WinProvision.Gui.Shared.Controls.Settings;
@@ -145,6 +146,7 @@ public partial class ManagersView : UserControl
         var pathCard = Card("Arquivo executável atual:", null, copy, 1, 2);
         pathCard.Description = pathText;
         Body.Children.Add(pathCard);
+        AddCustomPathCard(model, row, name);
 
         _refreshOpen = () =>
         {
@@ -233,6 +235,64 @@ public partial class ManagersView : UserControl
                 Save(o => o with { CustomArguments = string.IsNullOrWhiteSpace(arguments.Value) ? null : arguments.Value.Trim() });
         };
         panel.Children.Add(arguments);
+    }
+
+    /// <summary>Caminho personalizado do executável; só aparece quando a permissão dos Direitos de administrador está ligada.</summary>
+    private void AddCustomPathCard(ManagersViewModel model, ManagerHealthRow row, string name)
+    {
+        if (row.ProviderId == ProviderIds.MicrosoftStore)
+            return;
+
+        var note = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.85, IsVisible = false };
+        var card = new TextCard { Text = $"Caminho personalizado do executável do {name}", Placeholder = "C:\\...\\executável.exe", IsVisible = false };
+        var pick = new ButtonCard { Text = $"Escolher o executável do {name}", ButtonText = "Selecionar", IsVisible = false };
+        var reset = new ButtonCard { Text = "Voltar ao executável padrão", ButtonText = "Restaurar", IsVisible = false };
+        Body.Children.Add(card);
+        Body.Children.Add(pick);
+        Body.Children.Add(reset);
+        Body.Children.Add(note);
+
+        async Task Apply(string? path)
+        {
+            var error = await model.SetCustomPathAsync(row.ProviderId, path);
+            note.Text = error ?? (string.IsNullOrEmpty(path) ? "Usando o executável padrão." : "Caminho salvo.");
+            note.IsVisible = true;
+            await Load();
+        }
+
+        async Task Load()
+        {
+            var (allowed, current) = await model.GetCustomPathAsync(row.ProviderId);
+            card.IsVisible = pick.IsVisible = reset.IsVisible = allowed;
+            if (allowed && card.Value != current)
+                card.Value = current;
+        }
+
+        card.PropertyChanged += async (_, e) =>
+        {
+            if (e.Property == TextCard.ValueProperty && card.IsVisible)
+            {
+                var (_, saved) = await model.GetCustomPathAsync(row.ProviderId);
+                if ((card.Value ?? string.Empty) != saved)
+                    await Apply(card.Value);
+            }
+        };
+        pick.ButtonClick += async (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage)
+                return;
+
+            var files = await storage.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+            {
+                Title = $"Escolher o executável do {name}",
+                AllowMultiple = false,
+                FileTypeFilter = [new Avalonia.Platform.Storage.FilePickerFileType("Executáveis") { Patterns = ["*.exe"] }],
+            });
+            if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
+                await Apply(path);
+        };
+        reset.ButtonClick += async (_, _) => await Apply(null);
+        _ = Load();
     }
 
     private static void AddWinGetOptions(StackPanel panel, ManagersViewModel model, ManagerHealthRow row)

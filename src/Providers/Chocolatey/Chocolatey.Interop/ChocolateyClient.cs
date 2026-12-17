@@ -50,8 +50,17 @@ public sealed class ChocolateyClient
     }
 
     /// <summary>Full path of a signed <c>choco.exe</c> under the Chocolatey install folder, or null when there is none.</summary>
-    public string? ResolveChocoExecutable() =>
-        _files.FileExists(CandidatePath) && _files.IsTrustedExecutable(CandidatePath) ? CandidatePath : null;
+    public string? ResolveChocoExecutable()
+    {
+        // Caminho escolhido pelo usuário só vale se também tiver a assinatura da Chocolatey Software.
+        if (CustomExecutable?.Invoke() is { } custom && _files.FileExists(custom) && _files.IsTrustedExecutable(custom))
+            return custom;
+
+        return _files.FileExists(CandidatePath) && _files.IsTrustedExecutable(CandidatePath) ? CandidatePath : null;
+    }
+
+    /// <summary>Caminho personalizado do <c>choco.exe</c> (Direitos de administrador); nulo ou ausente usa o padrão.</summary>
+    public Func<string?>? CustomExecutable { get; set; }
 
     /// <summary>True when a <c>choco.exe</c> exists but its signature does not prove it is the official one.</summary>
     public bool HasUntrustedExecutable() =>

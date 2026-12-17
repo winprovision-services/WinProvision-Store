@@ -122,6 +122,8 @@ public static class GuiComposition
         var downloads = logHub.Downloads(new DownloadService(tools, processRunner));
         var registryService = new WindowsRegistryService();
 
+        var managerPaths = new SettingsManagerPathResolver(settings);
+
         // WinGet
         var winGetFiles = new SystemWinGetFileProbe();
         var winGetClient = new WinGetClient(logHub.Manager(LogSources.WinGet, processRunner), tools, winGetFiles);
@@ -140,7 +142,7 @@ public static class GuiComposition
             new WinGetCatalog(winGetClient),
             new WinGetInventory(winGetClient, new ArpRegistryReader()),
             new WinGetInstaller(winGetClient, elevation: elevation),
-            environment) { PreferPinget = preferPinget });
+            environment) { PreferPinget = preferPinget, CustomExecutable = ct => managerPaths.GetCustomPathAsync("winget", ct) });
 
         // Microsoft Store
         var storeFiles = new SystemStoreFileProbe();
@@ -159,7 +161,10 @@ public static class GuiComposition
 
         // Chocolatey
         var chocoFiles = new SystemChocolateyFileProbe();
-        var chocoClient = new ChocolateyClient(logHub.Manager(LogSources.Chocolatey, processRunner), chocoFiles);
+        var chocoClient = new ChocolateyClient(logHub.Manager(LogSources.Chocolatey, processRunner), chocoFiles)
+        {
+            CustomExecutable = () => managerPaths.GetCustomPath("choco"),
+        };
         var chocolatey = new Lazy<ChocolateyOrchestrator>(() => new ChocolateyOrchestrator(
             new ChocolateyBootstrap(chocoClient, chocoFiles, environment, downloads, ChocolateyPackageSource.Official),
             new ChocolateyCatalog(chocoClient, new NuGetLiteClient(new HttpClient())),
@@ -169,14 +174,20 @@ public static class GuiComposition
         // PowerShell 5.x e 7.x
         var galleryHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
         var gallery = new NuGetLiteClient(galleryHttp);
-        var winPsHost = new WindowsPowerShellHost(logHub.Manager(LogSources.WindowsPowerShell, processRunner));
+        var winPsHost = new WindowsPowerShellHost(logHub.Manager(LogSources.WindowsPowerShell, processRunner))
+        {
+            CustomExecutable = () => managerPaths.GetCustomPath("winps"),
+        };
         var windowsPowerShell = new Lazy<WindowsPowerShellOrchestrator>(() => new WindowsPowerShellOrchestrator(
             new WindowsPowerShellBootstrap(winPsHost, environment, galleryHttp),
             winPsHost,
             new WindowsPowerShellCatalog(winPsHost, gallery),
             new WindowsPowerShellInventory(winPsHost, gallery),
             new WindowsPowerShellInstaller(winPsHost, elevation)));
-        var pwshHost = new PowerShell7Host(logHub.Manager(LogSources.PowerShell7, processRunner));
+        var pwshHost = new PowerShell7Host(logHub.Manager(LogSources.PowerShell7, processRunner))
+        {
+            CustomExecutable = () => managerPaths.GetCustomPath("pwsh"),
+        };
         var powerShell7 = new Lazy<PowerShell7Orchestrator>(() => new PowerShell7Orchestrator(
             new PowerShell7Bootstrap(pwshHost, environment, downloads, PowerShell7Package.Official),
             pwshHost,

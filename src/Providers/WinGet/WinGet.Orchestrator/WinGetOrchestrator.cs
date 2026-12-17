@@ -67,6 +67,9 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
     /// <summary>Quando devolve <c>true</c>, as operações usam o <c>pinget.exe</c> (preferência da tela Gerenciadores).</summary>
     public Func<bool>? PreferPinget { get; set; }
 
+    /// <summary>Caminho personalizado do <c>winget.exe</c> (Direitos de administrador); nulo usa a resolução padrão.</summary>
+    public Func<CancellationToken, Task<string?>>? CustomExecutable { get; set; }
+
     public async Task<ManagerExecutableInfo> GetManagerInfoAsync(CancellationToken cancellationToken = default)
     {
         var executable = await ResolveExecutableAsync(cancellationToken).ConfigureAwait(false);
@@ -259,6 +262,10 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
                 : OperationResults.Fail<string>(OperationErrorCode.ProviderUnavailable,
                     "Em SYSTEM, o pinget.exe precisa estar em Tools/pinget com SHA-256 válido.");
         }
+
+        if (CustomExecutable is not null
+            && await CustomExecutable(cancellationToken).ConfigureAwait(false) is { } custom)
+            return OperationResults.Ok(custom);
 
         if (PreferPinget?.Invoke() == true
             && (await _client.ResolvePingetAsync(cancellationToken).ConfigureAwait(false)).Value is { } preferred)

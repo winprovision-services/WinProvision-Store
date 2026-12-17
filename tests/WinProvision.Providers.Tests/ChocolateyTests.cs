@@ -438,3 +438,42 @@ internal sealed class FixedElevationPolicy : IElevationPolicyProvider
 {
     public Task<ElevationPolicy> GetAsync(CancellationToken cancellationToken = default) => Task.FromResult(new ElevationPolicy());
 }
+
+public sealed class ChocolateyCustomPathTests
+{
+    private const string Custom = @"D:\Tools\choco\choco.exe";
+
+    private static (ChocolateyClient Client, FakeChocolateyFiles Files) Build()
+    {
+        var files = new FakeChocolateyFiles();
+        files.ExistingFiles.Add(files.ChocoExecutable);
+        files.ExistingFiles.Add(Custom);
+        return (new ChocolateyClient(new FakeProcessRunner(_ => new ProcessRunResult(0, "", "", false)), files) { CustomExecutable = () => Custom }, files);
+    }
+
+    [Fact]
+    public void TrustedCustomPathWins()
+    {
+        var (client, _) = Build();
+
+        Assert.Equal(Custom, client.ResolveChocoExecutable());
+    }
+
+    [Fact]
+    public void UntrustedCustomPathIsRefused()
+    {
+        var (client, files) = Build();
+        files.Trusted = false;
+
+        Assert.Null(client.ResolveChocoExecutable());
+    }
+
+    [Fact]
+    public void MissingCustomFileFallsBackToDefault()
+    {
+        var (client, files) = Build();
+        files.ExistingFiles.Remove(Custom);
+
+        Assert.Equal(files.ChocoExecutable, client.ResolveChocoExecutable());
+    }
+}

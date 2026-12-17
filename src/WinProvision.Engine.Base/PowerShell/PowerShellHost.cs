@@ -36,6 +36,16 @@ public abstract class PowerShellHost
     /// <summary>Full path of the edition's executable, or null when it is not installed.</summary>
     public abstract string? ResolveExecutable();
 
+    /// <summary>Caminho personalizado (Direitos de administrador). Só vale com assinatura da Microsoft: o executável pode rodar elevado.</summary>
+    public Func<string?>? CustomExecutable { get; set; }
+
+    protected string? ResolveCustomExecutable() =>
+        CustomExecutable?.Invoke() is { } custom
+        && File.Exists(custom)
+        && WinProvision.Core.Security.AuthenticodeVerifier.IsSignedBy(custom, "Microsoft Corporation")
+            ? custom
+            : null;
+
     /// <summary>Edition-specific environment fixes, run before every script.</summary>
     protected virtual string Prologue => string.Empty;
 
