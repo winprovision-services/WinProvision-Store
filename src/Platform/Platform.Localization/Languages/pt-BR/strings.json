@@ -3124,5 +3124,10 @@
   "Import settings from a local file": "Importar configurações de um arquivo local",
   "Export settings to a local file": "Exportar configurações para um arquivo local",
   "Interface preferences": "Preferências da interface",
-  "App theme; home page; package icons; automatic installation cleanup": "Tema do aplicativo, página inicial, ícones dos pacotes, limpeza automática de instalações"
+  "App theme; home page; package icons; automatic installation cleanup": "Tema do aplicativo, página inicial, ícones dos pacotes, limpeza automática de instalações",
+  "Show or hide operations": "Mostrar ou ocultar operações",
+  "Bulk actions": "Ações em massa",
+  "Retry failed ones": "Tentar novamente as que falharam",
+  "Back": "Voltar",
+  "Show or hide navigation": "Mostrar ou ocultar navegação"
 }

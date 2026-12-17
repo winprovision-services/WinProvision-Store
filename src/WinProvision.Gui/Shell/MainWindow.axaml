@@ -8,6 +8,7 @@
         xmlns:vm="using:WinProvision.Gui.Shell"
         xmlns:views="using:WinProvision.Gui.Shell"
         xmlns:controls="using:WinProvision.Gui.Shared.Controls"
+        xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
         xmlns:peers="clr-namespace:Avalonia.Automation.Peers;assembly=Avalonia.Controls"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -235,7 +236,7 @@
                                     Background="Transparent" BorderThickness="0" CornerRadius="4"
                                     Command="{Binding ToggleOperationsPanelCommand}"
                                     automation:AutomationProperties.Name="Mostrar ou ocultar operações"
-                                    ToolTip.Tip="Mostrar ou ocultar operações">
+                                    ToolTip.Tip="{t:Translate Show or hide operations}">
                                 <Panel Width="10" Height="10">
                                     <PathIcon Width="10" Height="10"
                                               automation:AutomationProperties.AccessibilityView="Raw"
@@ -267,23 +268,23 @@
                                     VerticalAlignment="Center"
                                     IsVisible="{Binding CanCancelAllOperations}"
                                     Command="{Binding CancelAllOperationsCommand}">
-                                <TextBlock Text="Cancelar tudo" FontSize="12" VerticalAlignment="Center"/>
+                                <TextBlock Text="{t:Translate Cancel all}" FontSize="12" VerticalAlignment="Center"/>
                             </Button>
                             <Button Grid.Column="3"
                                     Width="28" Height="24" Padding="0" Margin="0,0,4,0"
                                     Background="Transparent" BorderThickness="0" CornerRadius="4"
                                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                                     automation:AutomationProperties.Name="Ações em massa"
-                                    ToolTip.Tip="Ações em massa">
+                                    ToolTip.Tip="{t:Translate Bulk actions}">
                                 <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/more_horizontal_16_regular.svg"
                                                   Width="16" Height="16"/>
                                 <Button.Flyout>
                                     <MenuFlyout>
-                                        <MenuItem Header="Tentar novamente as que falharam"
+                                        <MenuItem Header="{t:Translate Retry failed ones}"
                                                   Command="{Binding RetryFailedOperationsCommand}"/>
-                                        <MenuItem Header="Limpar bem-sucedidas"
+                                        <MenuItem Header="{t:Translate Clear successful}"
                                                   Command="{Binding ClearSuccessfulOperationsCommand}"/>
-                                        <MenuItem Header="Limpar concluídas"
+                                        <MenuItem Header="{t:Translate Clear finished}"
                                                   Command="{Binding ClearFinishedOperationsCommand}"/>
                                     </MenuFlyout>
                                 </Button.Flyout>
@@ -409,7 +410,7 @@
                         IsVisible="{Binding CanGoBack}"
                         Command="{Binding NavigateBackCommand}"
                         automation:AutomationProperties.Name="Voltar"
-                        ToolTip.Tip="Voltar">
+                        ToolTip.Tip="{t:Translate Back}">
                     <Path Width="16" Height="14"
                           Stroke="{DynamicResource TextFillColorPrimaryBrush}"
                           StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round"
@@ -421,7 +422,7 @@
                         Background="Transparent" BorderThickness="0" CornerRadius="4"
                         Command="{Binding ToggleSidebarCommand}"
                         automation:AutomationProperties.Name="Mostrar ou ocultar navegação"
-                        ToolTip.Tip="Mostrar ou ocultar navegação">
+                        ToolTip.Tip="{t:Translate Show or hide navigation}">
                     <Path Width="16" Height="14"
                           Stroke="{DynamicResource TextFillColorPrimaryBrush}"
                           StrokeThickness="1.5"
@@ -487,7 +488,7 @@
                                 BorderThickness="0"
                                 Background="Transparent"
                                 automation:AutomationProperties.Name="Limpar busca"
-                                ToolTip.Tip="Limpar busca">
+                                ToolTip.Tip="{t:Translate Clear search}">
                             <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/dismiss_12_regular.svg"
                                               Width="12" Height="12"/>
                         </Button>
@@ -521,7 +522,7 @@
                         Spacing="0">
                 <Button Width="46" Height="44" Classes="caption"
                         automation:AutomationProperties.Name="Minimizar"
-                        ToolTip.Tip="Minimizar"
+                        ToolTip.Tip="{t:Translate Minimize}"
                         Click="MinimizeButton_Click">
                     <Path Stroke="{Binding $parent[Button].Foreground}"
                           StrokeThickness="1"
@@ -533,7 +534,7 @@
                 </Button>
                 <Button Width="46" Height="44" Classes="caption"
                         automation:AutomationProperties.Name="Maximizar"
-                        ToolTip.Tip="Maximizar"
+                        ToolTip.Tip="{t:Translate Maximize}"
                         Click="MaximizeButton_Click">
                     <Path Stroke="{Binding $parent[Button].Foreground}"
                           StrokeThickness="1"
@@ -545,7 +546,7 @@
                 </Button>
                 <Button Width="46" Height="44" Classes="caption caption-close"
                         automation:AutomationProperties.Name="Fechar"
-                        ToolTip.Tip="Fechar"
+                        ToolTip.Tip="{t:Translate Close}"
                         Click="CloseButton_Click">
                     <Path Stroke="{Binding $parent[Button].Foreground}"
                           StrokeThickness="1.25"
