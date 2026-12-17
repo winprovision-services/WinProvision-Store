@@ -10,7 +10,7 @@ Cada bloco: `dotnet test WinProvision.Next.slnx` com 0 falhas e commit próprio.
 | Autoatualizar o app | `AppSelfUpdater.RunAsync` exige `AutoUpdate.Enabled`, ligado só pela atualização de **pacotes** (`SettingsViewModel.FollowTaskState` não trata `SelfUpdate`). |
 | O que é atualizado | `CmdSelfUpdateSwapper` move um único arquivo sobre o `winprovision.exe`. O publish da GUI leva GUI, CLI e `Tools/`. |
 | URL de releases | Vazia por padrão: atualização desabilitada. |
-| Limites de log | Salvos e validados, nunca lidos. `BoundedFileLogger` é criado com os padrões, só na CLI. |
+| Limites de log | Salvos e validados, nunca lidos. A GUI (`LogHub`) e a CLI criam os logs com limites fixos. |
 | Importar/exportar/redefinir | Só `settings.json`. |
 
 ## BLOCO-103 — Chave própria da autoatualização
@@ -27,7 +27,7 @@ Depende da decisão do formato de release (abaixo).
 
 ## BLOCO-105 — Registros
 - CLI e GUI criam o `BoundedFileLogger` com `Logs.MaxMegabytes` e `Logs.BackupCount`.
-- GUI grava em arquivo (falhas de operações, atualização do app e exceções não tratadas), na pasta que a página Logs já lê.
+- A GUI já grava em arquivo pelo `LogHub` (BLOCO-52); só faltavam os limites.
 - Nova opção **Ocultar meu nome de usuário**: aplicada na escrita (`Core`), substituindo o nome e a pasta do perfil por `****`.
 - Testes: rotação com limites configurados; ocultação na linha gravada.
 
