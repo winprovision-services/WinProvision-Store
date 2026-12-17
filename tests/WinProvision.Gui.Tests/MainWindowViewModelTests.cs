@@ -143,7 +143,7 @@ public sealed class MainWindowViewModelTests
         using var orchestrator = NewOrchestrator();
         var vm = new MainWindowViewModel(orchestrator);
 
-        Assert.Equal("Descobrir Pacotes", vm.CurrentPageTitle);
+        Assert.Equal("Descobrir pacotes", vm.CurrentPageTitle);
         Assert.Contains("BLOCO-32", vm.CurrentPageNote);
     }
 

@@ -127,7 +127,7 @@ public sealed class PackagesPageViewModelTests
     public void SubtitleReportsFoundMatchingAndSelectedLikeUniGetUI()
     {
         var vm = LoadedVm();
-        Assert.Equal("4 pacotes foram encontrados, dos quais 4 correspondem aos filtros especificados. (0 selecionado(s))",
+        Assert.Equal("4 pacotes foram encontrados, dos quais 4 correspondem aos filtros aplicados. (0 selecionado(s))",
             vm.Subtitle);
 
         vm.GlobalQueryText = "git";
@@ -135,7 +135,7 @@ public sealed class PackagesPageViewModelTests
         vm.FilteredPackages.First().IsChecked = true;
         vm.FilterPackages();
 
-        Assert.Equal("4 pacotes foram encontrados, dos quais 2 correspondem aos filtros especificados. (1 selecionado(s))",
+        Assert.Equal("4 pacotes foram encontrados, dos quais 2 correspondem aos filtros aplicados. (1 selecionado(s))",
             vm.Subtitle);
     }
 
