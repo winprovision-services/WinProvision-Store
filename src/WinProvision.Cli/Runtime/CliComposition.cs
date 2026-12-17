@@ -224,7 +224,7 @@ public static class CliComposition
             new ReleaseCacheStore(Path.Combine(userData, "update-cache.json")),
             downloads,
             new IdleSelfUpdateGate(new SystemUpdateActivityProbe()),
-            new MsiSelfUpdateInstaller(),
+            new MsiSelfUpdateInstaller(elevationModule.Elevation),
             settings,
             typeof(CliComposition).Assembly.GetName().Version ?? new Version(0, 0, 0),
             Path.Combine(userData, "update"),

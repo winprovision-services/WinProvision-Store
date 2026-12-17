@@ -300,11 +300,11 @@ public sealed class AppSelfUpdaterTests : IDisposable
     }
 
     [Fact]
-    public void SwapperRejectsPathsThatWouldBreakCommandLine()
+    public async Task SwapperRejectsPathsThatWouldBreakCommandLine()
     {
         var swapper = new MsiSelfUpdateInstaller();
 
-        var result = swapper.ScheduleInstall(@"C:\x""y\new.msi");
+        var result = await swapper.ScheduleInstallAsync(@"C:\x""y\new.msi");
 
         Assert.Equal(OperationErrorCode.InvalidArgument, result.ErrorCode);
     }
@@ -480,10 +480,10 @@ internal sealed class FakeInstaller : ISelfUpdateInstaller
 {
     public List<string> Scheduled { get; } = [];
 
-    public OperationResult ScheduleInstall(string stagedPath)
+    public Task<OperationResult> ScheduleInstallAsync(string msiPath, CancellationToken cancellationToken = default)
     {
-        Scheduled.Add(stagedPath);
-        return OperationResult.Ok("agendado");
+        Scheduled.Add(msiPath);
+        return Task.FromResult(OperationResult.Ok("agendado"));
     }
 }
 

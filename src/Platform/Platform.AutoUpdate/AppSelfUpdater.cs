@@ -5,6 +5,7 @@ using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Scheduling;
 using WinProvision.Contracts.Settings;
 using WinProvision.Contracts.Updates;
+using WinProvision.Core.Elevation;
 
 namespace WinProvision.Platform.AutoUpdate;
 
@@ -32,16 +33,20 @@ public sealed class IdleSelfUpdateGate(IUpdateActivityProbe probe)
 /// </summary>
 public interface ISelfUpdateInstaller
 {
-    OperationResult ScheduleInstall(string msiPath);
+    Task<OperationResult> ScheduleInstallAsync(string msiPath, CancellationToken cancellationToken = default);
 }
 
-/// <summary>Um <c>cmd.exe</c> oculto espera alguns segundos e chama o <c>msiexec</c>, que pede a elevação (UAC).</summary>
-public sealed class MsiSelfUpdateInstaller : ISelfUpdateInstaller
+/// <summary>
+/// Um <c>cmd.exe</c> oculto espera o WinProvision encerrar e inicia o <c>msiexec</c>. A permissão de administrador é
+/// pedida pelo WinProvision Elevator (o <c>msiexec</c> já nasce elevado, sem o UAC do Windows Installer). O Elevator
+/// fica na pasta que o MSI substitui: por isso ele não espera a instalação (<c>-n</c>) e o cache é encerrado (<c>-k</c>).
+/// </summary>
+public sealed class MsiSelfUpdateInstaller(IElevationService? elevation = null) : ISelfUpdateInstaller
 {
     /// <summary>Pausa, em segundos, para o processo atual encerrar antes da instalação.</summary>
     public const int DelaySeconds = 3;
 
-    public OperationResult ScheduleInstall(string msiPath)
+    public async Task<OperationResult> ScheduleInstallAsync(string msiPath, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(msiPath);
 
@@ -50,10 +55,21 @@ public sealed class MsiSelfUpdateInstaller : ISelfUpdateInstaller
             return OperationResult.Fail(OperationErrorCode.InvalidArgument, "caminho com caractere não suportado para a instalação.");
 
         var msiexec = Path.Combine(Environment.SystemDirectory, "msiexec.exe");
-        var command = $"ping -n {DelaySeconds + 1} 127.0.0.1 >nul & \"{msiexec}\" /i \"{msiPath}\" /passive /norestart";
+        var install = $"\"{msiexec}\" /i \"{msiPath}\" /passive /norestart";
+        if (elevation is not null)
+        {
+            var prepared = await elevation.PrepareAsync(msiexec, [], cancellationToken).ConfigureAwait(false);
+            if (!prepared.IsSuccess || prepared.Value is null)
+                return OperationResult.Fail(prepared.ErrorCode, prepared.Message ?? "permissão de administrador indisponível.");
+
+            var elevator = prepared.Value.FileName;
+            if (ElevatorCommandLine.IsElevator(elevator))
+                install = $"\"{elevator}\" -n {install} & \"{elevator}\" -k";
+        }
+
         var startInfo = new ProcessStartInfo("cmd.exe")
         {
-            Arguments = $"/d /s /c \"{command}\"",
+            Arguments = $"/d /s /c \"ping -n {DelaySeconds + 1} 127.0.0.1 >nul & {install}\"",
             UseShellExecute = false,
             CreateNoWindow = true,
             WindowStyle = ProcessWindowStyle.Hidden,
@@ -182,7 +198,7 @@ public sealed class AppSelfUpdater(
             return after;
         }
 
-        var scheduled = installer.ScheduleInstall(staged);
+        var scheduled = await installer.ScheduleInstallAsync(staged, cancellationToken).ConfigureAwait(false);
         if (scheduled.IsSuccess && notifications is not null)
         {
             await notifications.NotifyAsync(new AppNotification(

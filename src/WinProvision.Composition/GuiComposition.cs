@@ -252,7 +252,7 @@ public static class GuiComposition
             new ReleaseCacheStore(Path.Combine(userData, "update-cache.json")),
             downloads,
             new IdleSelfUpdateGate(new SystemUpdateActivityProbe()),
-            new MsiSelfUpdateInstaller(),
+            new MsiSelfUpdateInstaller(elevation),
             settings,
             typeof(GuiComposition).Assembly.GetName().Version ?? new Version(0, 0, 0),
             Path.Combine(userData, "update"));

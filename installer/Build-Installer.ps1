@@ -5,7 +5,11 @@
     pwsh -File installer/Build-Installer.ps1 -Version 1.0.0
 #>
 [CmdletBinding()]
-param([ValidatePattern('^\d+\.\d+\.\d+$')] [string] $Version = '1.0.0')
+param(
+    [ValidatePattern('^\d+\.\d+\.\d+$')] [string] $Version = '1.0.0',
+    # Certificado de assinatura de código (no repositório do usuário). Sem ele o MSI sai sem assinatura.
+    [string] $CertificateThumbprint
+)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -23,6 +27,14 @@ dotnet build (Join-Path $PSScriptRoot 'WinProvision.Installer.wixproj') -c Relea
 if ($LASTEXITCODE) { throw 'Falha ao gerar o instalador.' }
 
 $msi = Get-ChildItem $output -Recurse -Filter "WinProvisionStore-$Version-x64.msi" | Select-Object -First 1
+# A descrição da assinatura é o nome que o UAC mostra ao abrir o MSI. Assinar antes de calcular o SHA-256.
+if ($CertificateThumbprint) {
+    $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+    if (-not $signtool) { throw 'signtool.exe não encontrado (instale o Windows SDK).' }
+    & $signtool.FullName sign /sha1 $CertificateThumbprint /d 'WinProvision Store' /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $msi.FullName
+    if ($LASTEXITCODE) { throw 'Falha ao assinar o instalador.' }
+}
+
 $hash = (Get-FileHash $msi.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 Set-Content "$($msi.FullName).sha256" "$hash  $($msi.Name)" -Encoding ascii
 Write-Host "Instalador: $($msi.FullName)"
