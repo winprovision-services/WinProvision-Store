@@ -494,8 +494,19 @@ public sealed class MultiProviderOrchestrator : IDisposable
         return new AggregatedResult<T>(items, failures);
     }
 
-    /// <summary>Consulta um provedor com timeout próprio. Timeout e exceções viram falha daquele provedor apenas.</summary>
-    private async Task<ProviderOutcome<T>> QueryProviderAsync<T>(
+    /// <summary>
+    /// Consulta um provedor com timeout próprio. Timeout e exceções viram falha daquele provedor apenas. Roda sempre no pool:
+    /// o trecho síncrono dos provedores (resolver executáveis, ler configurações) nunca pode bloquear a thread da interface,
+    /// que no início do aplicativo ainda nem processa mensagens.
+    /// </summary>
+    private Task<ProviderOutcome<T>> QueryProviderAsync<T>(
+        string providerId,
+        Func<IPackageProvider, CancellationToken, Task<OperationResult<IReadOnlyList<T>>>> call,
+        TimeSpan timeout,
+        CancellationToken cancellationToken) =>
+        Task.Run(() => QueryProviderCoreAsync(providerId, call, timeout, cancellationToken), CancellationToken.None);
+
+    private async Task<ProviderOutcome<T>> QueryProviderCoreAsync<T>(
         string providerId,
         Func<IPackageProvider, CancellationToken, Task<OperationResult<IReadOnlyList<T>>>> call,
         TimeSpan timeout,
