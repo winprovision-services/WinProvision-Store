@@ -69,7 +69,8 @@ public class SourceTreeNode : INotifyPropertyChanged
 
     public string? Source { get; init; }
 
-    public string SourceIconPath { get; init; } = "";
+    /// <summary>Provedor dono do nó (para o ícone padronizado de <c>ProviderIcons</c>); nulo nas fontes filhas.</summary>
+    public string? ProviderId { get; init; }
 
     /// <summary>Identifica o gerenciador ou a fonte entre reconstruções da árvore, para manter a seleção.</summary>
     public string? SelectionKey { get; init; }

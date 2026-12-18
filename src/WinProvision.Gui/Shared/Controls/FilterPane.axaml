@@ -172,7 +172,7 @@
                                                   VerticalAlignment="Center"
                                                   automation:AutomationProperties.Name="{Binding PackageName}">
                                             <CheckBox.Content>
-                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+                                                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="4">
                                             <ToggleButton Grid.Column="0" IsChecked="{Binding IsExpanded, Mode=TwoWay}"
                                                           IsVisible="{Binding HasChildren}"
                                                           Classes="tree-chevron"
@@ -201,7 +201,9 @@
                                                           IsVisible="{Binding IsExpanded}"/>
                                                 </Grid>
                                             </ToggleButton>
-                                                    <TextBlock Grid.Column="1"
+                                                    <controls:ProviderIcon Grid.Column="1" ProviderId="{Binding ProviderId}"
+                                                                           Width="16" Height="16" VerticalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="2"
                                                                Text="{Binding PackageName}"
                                                                VerticalAlignment="Center"
                                                                TextWrapping="Wrap"/>

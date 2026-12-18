@@ -686,6 +686,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
                 var leaf = new SourceTreeNode
                 {
                     PackageName = ProviderDisplayNames.For(group.Key),
+                    ProviderId = group.Key,
                     Source = sourceNames[0],
                     SelectionKey = leafKey,
                     IsSelected = _rememberedSourceSelection.TryGetValue(leafKey, out bool rememberedLeaf) ? rememberedLeaf : DefaultSelected(group.Key, sourceNames[0]),
@@ -698,6 +699,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
             var providerNode = new SourceTreeNode
             {
                 PackageName = ProviderDisplayNames.For(group.Key),
+                ProviderId = group.Key,
                 SelectionKey = "provider:" + group.Key,
                 IsExpanded = _expandedProviders.Contains("provider:" + group.Key),
             };

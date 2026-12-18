@@ -89,7 +89,9 @@ public partial class ManagersView : UserControl
 
             var card = Card(row.DisplayName, Description(row.ProviderId),
                 new StackPanel { Spacing = 4, Children = { toggle, badge } }, i, model.Managers.Count);
-            card.HeaderIcon = Icon("mcp/" + IconName(row.ProviderId), 24);
+            card.HeaderIcon = ProviderIcons.PathFor(row.ProviderId) is null
+                ? Icon("mcp/" + IconName(row.ProviderId), 24)
+                : new ProviderIcon { ProviderId = row.ProviderId, Width = 24, Height = 24 };
             card.IsClickEnabled = true;
             card.Click += (_, _) => Open(row);
             Body.Children.Add(card);
@@ -511,9 +513,6 @@ public partial class ManagersView : UserControl
 
     private static string IconName(string id) => id switch
     {
-        ProviderIds.WinGet => "collections_20_regular",
-        ProviderIds.MicrosoftStore => "apps_20_regular",
-        ProviderIds.WindowsPowerShell or ProviderIds.PowerShell7 => "mcp/code_20_regular",
         _ => "archive_20_regular",
     };
 

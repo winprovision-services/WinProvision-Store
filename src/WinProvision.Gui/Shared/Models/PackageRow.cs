@@ -252,11 +252,6 @@ public sealed partial class PackageWrapper : ObservableObject
     /// <summary>Ícone do pacote. Nulo por enquanto: o caminho do cache já chega em <c>PackageRow.IconPath</c>, mas a renderização do bitmap entra com a fonte de ícones.</summary>
     public IImage? IconBitmap => null;
 
-    /// <summary>Ícone Fluent (MIT) da fonte: Microsoft Store ou gerenciador comum.</summary>
-    public string SourceIconPath =>
-        "avares://WinProvision.Gui/Assets/Icons/Symbols/"
-        + (Package.Identity.ProviderId == WinProvision.Orchestration.ProviderIds.MicrosoftStore ? "store_microsoft_24_regular.svg" : "arrow_download_24_regular.svg");
-
     public bool HasCustomIcon => false;
 
     public bool TagIconVisible => Package.State != PackageRowState.Idle;

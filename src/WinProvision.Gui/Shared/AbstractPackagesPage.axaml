@@ -4,7 +4,7 @@
              xmlns:automation="clr-namespace:Avalonia.Automation;assembly=Avalonia.Controls"
              xmlns:peers="clr-namespace:Avalonia.Automation.Peers;assembly=Avalonia.Controls"
              xmlns:vm="using:WinProvision.Gui.Shared.ViewModels"
-             xmlns:controls="using:WinProvision.Gui.Shared.Controls"
+             xmlns:controls="using:WinProvision.Gui.Shared.Controls" xmlns:orch="using:WinProvision.Orchestration"
              xmlns:conv="using:WinProvision.Gui.Shared.Converters"
              xmlns:pkg="using:WinProvision.Gui.Shared.Models"
              xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
@@ -414,7 +414,7 @@
                                         <DataTemplate x:DataType="pkg:PackageWrapper">
                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" VerticalAlignment="Center" Margin="4,0"
                                                   automation:AutomationProperties.Name="{Binding PriceText}">
-                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Icons/Symbols/store_microsoft_24_regular.svg"
+                                                <controls:ProviderIcon Grid.Column="0" ProviderId="{x:Static orch:ProviderIds.MicrosoftStore}"
                                                                   Width="24" Height="24" VerticalAlignment="Center"
                                                                   IsVisible="{Binding HasPrice}"/>
                                                 <TextBlock Grid.Column="1" Text="{Binding PriceText}" VerticalAlignment="Center"
@@ -458,7 +458,7 @@
                                         <DataTemplate x:DataType="pkg:PackageWrapper">
                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" VerticalAlignment="Center" Margin="4,0"
                                                   automation:AutomationProperties.Name="{Binding Package.Source.AsString_DisplayName}">
-                                                <controls:SvgIcon Grid.Column="0" Path="{Binding SourceIconPath}"
+                                                <controls:ProviderIcon Grid.Column="0" ProviderId="{Binding Package.Identity.ProviderId}"
                                                                   Width="24" Height="24" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="1" Text="{Binding Package.Source.AsString_DisplayName}" VerticalAlignment="Center"
                                                            TextTrimming="CharacterEllipsis"/>

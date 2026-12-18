@@ -294,3 +294,9 @@ Portado de UniGetUI (MIT, Copyright (c) 2025 Martí Climent): ImmersiveDialog, I
 
 Usado apenas para gerar o instalador (`installer/`): WixToolset.Sdk, WixToolset.UI.wixext e WixToolset.Util.wixext 5.0.2,
 licença Microsoft Reciprocal License (MS-RL). https://github.com/wixtoolset/wix
+
+## Ícones de provedor (BLOCO-181)
+
+`src/WinProvision.Gui/Assets/Icons/Providers/` (`chocolatey.svg`, `msstore.svg`, `powershell.svg`, `winget.svg`): arte própria do projeto,
+criada pelo autor com o Gemini. Não são os logotipos oficiais dos produtos; os nomes Chocolatey, WinGet, PowerShell e Microsoft Store
+pertencem aos respectivos titulares. Licenciados junto com o WinProvision (MIT).
