@@ -39,7 +39,7 @@ public sealed record SkillItem(string Id, string Description, SkillSourceLocator
 /// Optional Agent Skills extension. Its domain objects and operations are independent of the
 /// package engine; the bundled library owns the agent folders and tracking files.
 /// </summary>
-public sealed class AgentSkillsService
+public sealed partial class AgentSkillsService
 {
     internal static readonly string SourcesListKey = Settings.ResolveKey(Settings.K.SkillsSources);
     internal static readonly string TargetAgentsListKey = Settings.ResolveKey(Settings.K.SkillsTargetAgents);

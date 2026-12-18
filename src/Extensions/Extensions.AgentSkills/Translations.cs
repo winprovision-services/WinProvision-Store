@@ -97,5 +97,8 @@ internal static partial class CoreTools
         ["{0} is not one of your Agent Skills sources. Add this source first, then try again."] = "{0} não está entre suas origens de Agent Skills. Adicione esta origem primeiro e tente novamente.",
         ["{0} plugin command failed (exit {1}): {2}"] = "O comando de plugins de {0} falhou (código de saída {1}): {2}",
         ["{0} was not found. Install it and refresh to manage plugins."] = "{0} não foi encontrado. Instale-o e atualize para gerenciar plugins.",
+        ["A preset needs a name and at least one skill with a source."] = "Um preset precisa de um nome e de ao menos uma skill com fonte.",
+        ["{0} is not an accepted source."] = "{0} não é uma fonte aceita.",
+        ["{0} is not a valid presets file."] = "{0} não é um arquivo de presets válido.",
     };
 }

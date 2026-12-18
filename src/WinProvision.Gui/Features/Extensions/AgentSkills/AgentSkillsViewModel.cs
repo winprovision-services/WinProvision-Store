@@ -36,10 +36,12 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
             new(Localizer.T("Discover"), item => item.Source is SkillItem { IsInstalled: false }),
             new(Localizer.T("Sources"), item => item.Source is SkillSourceLocator),
             new(Localizer.T("Plugins"), item => item.Source is AgentPluginItem),
-            new(Localizer.T("Marketplaces"), item => item.Source is AgentPluginMarketplace));
+            new(Localizer.T("Marketplaces"), item => item.Source is AgentPluginMarketplace),
+            new("Presets", item => item.Source is SkillPreset));
         Tabs = [.. Filters.Take(3)];
         MenuActions.Add(new(Localizer.T("Agent plugins"), new RelayCommand(() => SelectFilter(Filters[3]))));
         MenuActions.Add(new(Localizer.T("Marketplaces"), new RelayCommand(() => SelectFilter(Filters[4]))));
+        MenuActions.Add(new("Presets", new RelayCommand(() => SelectFilter(Filters[5]))));
         _itemAction = new AsyncRelayCommand<ExtensionItemViewModel>(ItemActionAsync);
     }
 
@@ -63,6 +65,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
     protected override void OnFilterChanged()
     {
         OnPropertyChanged(nameof(IsInstalledTab));
+        OnPropertyChanged(nameof(IsPresetsTab));
         OnPropertyChanged(nameof(IsDiscoverTab));
         OnPropertyChanged(nameof(IsSourcesTab));
         OnPropertyChanged(nameof(IsPluginsTab));
@@ -109,6 +112,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
                 ActionLabel = Localizer.T("Remove"),
                 ItemActionCommand = _itemAction,
             }),
+            .. _presets.Select(PresetRow),
             .. Plugins.Select(plugin => new ExtensionItemViewModel
             {
                 Source = plugin,
@@ -273,6 +277,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
             SkillItem => InstallAsync(),
             AgentPluginItem plugin => PluginActionAsync(plugin.IsInstalled ? "Uninstall" : "Install"),
             SkillSourceLocator source => RemoveSource(source),
+            SkillPreset preset => ApplyPresetAsync(preset),
             _ => RemoveMarketplaceAsync(),
         };
     }
@@ -325,6 +330,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
     {
         LoadSources();
         await ReloadInstalledAsync(token);
+        LoadPresets();
     });
 
     private void LoadSources()

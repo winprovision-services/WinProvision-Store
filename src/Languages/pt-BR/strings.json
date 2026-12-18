@@ -4014,5 +4014,16 @@
   "Installed outside": "Instalada por fora",
   "All ({0})": "Todos ({0})",
   "Move {0} to the shared folder and link it back to the agents that have it?": "Mover {0} para a pasta compartilhada e ligá-la de volta aos agentes que a têm?",
-  "{0} is now in the shared folder.": "{0} agora está na pasta compartilhada."
+  "{0} is now in the shared folder.": "{0} agora está na pasta compartilhada.",
+  "Apply preset": "Aplicar preset",
+  "Delete preset": "Excluir preset",
+  "Delete the preset {0}? Installed skills are kept.": "Excluir o preset {0}? As skills instaladas continuam.",
+  "Every skill in this preset is already installed.": "Todas as skills deste preset já estão instaladas.",
+  "These skills will instruct your agents:": "Estas skills passarão a instruir seus agentes:",
+  "Preset saved.": "Preset salvo.",
+  "Preset saved without these skills, which have no source: {0}": "Preset salvo sem estas skills, que não têm fonte: {0}",
+  "{0} preset(s) imported.": "{0} preset(s) importado(s).",
+  "{0} exported.": "{0} exportado.",
+  "Name of a preset with the installed skills": "Nome de um preset com as skills instaladas",
+  "Save preset": "Salvar preset"
 }
