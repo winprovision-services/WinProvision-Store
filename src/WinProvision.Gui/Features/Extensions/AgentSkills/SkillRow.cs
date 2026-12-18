@@ -19,6 +19,7 @@ public sealed class SkillRow : ExtensionItemViewModel
 
         var origin = skill.Source is { } source
             ? (source.Url.Host.Replace("www.", "") + source.Url.AbsolutePath).TrimEnd('/')
+            : skill.Path is not null && !AgentSkills.AgentChips.IsInSharedFolder(skill.Path) ? Localizer.T("Local")
             : string.Format(Localizer.T("Local ({0})"), Destination);
         var version = skill.HasUpdate ? $"{Version(skill.Version)} → {Version(skill.NewVersion)}"
             : skill.DeclaredVersion is { } declared ? Version(declared)
