@@ -1,9 +1,11 @@
 // Porte adaptado de UniGetUI.Avalonia.ViewModels.OperationViewModel — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-38).
+using Avalonia.Media;
 using WinProvision.Platform.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Gui.Features.History;
+using WinProvision.Gui.Shared.Models;
 using WinProvision.Orchestration;
 
 namespace WinProvision.Gui.Shell;
@@ -22,8 +24,12 @@ public sealed partial class OperationItemViewModel : ObservableObject
         _dispatch = dispatch;
         _close = close;
         Title = OperationText.Title(run.Action, run.Description.Name);
-        IconPath = OperationText.IconPath(run.Action);
+        // Operações de origem não têm pacote: ficam com o ícone da ação. As demais, sem ícone do app, usam o genérico.
+        var isSource = run.Action.StartsWith("source-", StringComparison.Ordinal);
+        IconPath = isSource ? OperationText.IconPath(run.Action) : "icon:object.package";
         Run.Changed += OnRunChanged;
+        if (!isSource && PackageIcons.Current is { } icons && InterfacePreferences.Current.ShowIcons)
+            _ = LoadIconAsync(icons);
     }
 
     public OperationRun Run { get; }
@@ -43,7 +49,13 @@ public sealed partial class OperationItemViewModel : ObservableObject
 
     public bool HasBadges => Badges.Length > 0;
 
+    /// <summary>Ícone desenhado enquanto não há <see cref="IconBitmap"/>.</summary>
     public string IconPath { get; }
+
+    /// <summary>Ícone do app, do mesmo cache das listas.</summary>
+    public IImage? IconBitmap { get; private set; }
+
+    public bool HasAppIcon => IconBitmap is not null;
 
     public bool IsQueued => _state == OperationRunState.Queued;
 
@@ -73,6 +85,16 @@ public sealed partial class OperationItemViewModel : ObservableObject
     public bool ProgressIndeterminate => IsRunning && Run.Percentage is null;
 
     public double ProgressValue => IsFinished ? 100 : Run.Percentage ?? 0;
+
+    private async Task LoadIconAsync(PackageIcons icons)
+    {
+        IconBitmap = await icons.LoadAsync(new PackageRow(Run.Identity, Run.Description.Name, ""));
+        if (IconBitmap is null)
+            return;
+
+        OnPropertyChanged(nameof(IconBitmap));
+        OnPropertyChanged(nameof(HasAppIcon));
+    }
 
     [RelayCommand]
     private void Button()
