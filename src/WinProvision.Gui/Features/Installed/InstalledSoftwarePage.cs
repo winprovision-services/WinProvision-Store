@@ -51,6 +51,7 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
         NoPackages_BackgroundText = Localizer.T("No packages were found"),
         NoPackages_SubtitleText_Base = Localizer.T("No packages were found"),
         MainSubtitle_StillLoading = Localizer.T("Loading packages"),
+        Loading_ImageName = "caca.png",
         NoMatches_BackgroundText = Localizer.T("No results match the criteria"),
     };
 

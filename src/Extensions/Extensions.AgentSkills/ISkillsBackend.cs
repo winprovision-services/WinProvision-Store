@@ -4,8 +4,8 @@ using Devolutions.AgentSkills;
 namespace WinProvision.Extensions.AgentSkills;
 
 /// <summary>
-/// The part of the bundled Agent Skills library the extension uses, always in the user (global)
-/// scope. Tests replace it with a fake.
+/// The part of the bundled Agent Skills library the extension uses, in the user (global) scope
+/// except for the members that take a project folder. Tests replace it with a fake.
 /// </summary>
 internal interface ISkillsBackend
 {
@@ -53,7 +53,24 @@ internal interface ISkillsBackend
         CancellationToken cancellationToken
     );
 
+    /// <summary>Links an installed skill to one agent, or unlinks it, keeping the shared copy.</summary>
+    void SetAgentLink(string skill, string agent, bool linked, IProgress<string>? progress, CancellationToken cancellationToken);
+
+    /// <summary>Moves a skill that lives only in agent folders to the shared folder.</summary>
+    void Adopt(string skill, IProgress<string>? progress, CancellationToken cancellationToken);
+
     SkillRemoveResult Remove(string skill, IProgress<string>? progress, CancellationToken cancellationToken);
+
+    /// <summary>Home directory the global scope lives in.</summary>
+    string HomeDirectory { get; }
+
+    /// <summary>The skills of one project folder (project scope).</summary>
+    IReadOnlyList<InstalledSkillInfo> GetProjectSkills(string project, CancellationToken cancellationToken);
+
+    SkillInstallResult InstallInProject(string project, string source, string skill, IReadOnlyList<string>? agents,
+        IProgress<string>? progress, CancellationToken cancellationToken);
+
+    SkillRemoveResult RemoveFromProject(string project, string skill, IProgress<string>? progress, CancellationToken cancellationToken);
 
     /// <summary>Whether the Notion CLI, which Notion sources go through, is installed and signed in.</summary>
     NotionStatus GetNotionStatus(CancellationToken cancellationToken);

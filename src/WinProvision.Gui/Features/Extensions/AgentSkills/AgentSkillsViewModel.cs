@@ -36,10 +36,14 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
             new(Localizer.T("Discover"), item => item.Source is SkillItem { IsInstalled: false }),
             new(Localizer.T("Sources"), item => item.Source is SkillSourceLocator),
             new(Localizer.T("Plugins"), item => item.Source is AgentPluginItem),
-            new(Localizer.T("Marketplaces"), item => item.Source is AgentPluginMarketplace));
+            new(Localizer.T("Marketplaces"), item => item.Source is AgentPluginMarketplace),
+            new("Presets", item => item.Source is SkillPreset),
+            new(Localizer.T("Project"), item => item.Source is ProjectSkill));
         Tabs = [.. Filters.Take(3)];
         MenuActions.Add(new(Localizer.T("Agent plugins"), new RelayCommand(() => SelectFilter(Filters[3]))));
         MenuActions.Add(new(Localizer.T("Marketplaces"), new RelayCommand(() => SelectFilter(Filters[4]))));
+        MenuActions.Add(new("Presets", new RelayCommand(() => SelectFilter(Filters[5]))));
+        MenuActions.Add(new(Localizer.T("Project"), new RelayCommand(() => SelectFilter(Filters[6]))));
         _itemAction = new AsyncRelayCommand<ExtensionItemViewModel>(ItemActionAsync);
     }
 
@@ -62,6 +66,9 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
 
     protected override void OnFilterChanged()
     {
+        OnPropertyChanged(nameof(IsInstalledTab));
+        OnPropertyChanged(nameof(IsPresetsTab));
+        OnPropertyChanged(nameof(IsProjectTab));
         OnPropertyChanged(nameof(IsDiscoverTab));
         OnPropertyChanged(nameof(IsSourcesTab));
         OnPropertyChanged(nameof(IsPluginsTab));
@@ -95,7 +102,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
         var installedIds = Installed.Select(skill => skill.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         SetItems(
         [
-            .. Installed.Select(skill => Row(_updates.TryGetValue(skill.Id, out var update)
+            .. FilterByAgent().Select(skill => Row(_updates.TryGetValue(skill.Id, out var update)
                 ? skill with { HasUpdate = true, Version = update.Version, NewVersion = update.NewVersion }
                 : skill)),
             .. Skills.Where(skill => !installedIds.Contains(skill.Id)).Select(Row),
@@ -103,11 +110,13 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
             {
                 Source = source,
                 Icon = marketIcon,
-                Title = source.Name,
-                Subtitle = source.Url.AbsoluteUri,
+                Title = source.Kind == SkillSourceKind.Local ? Path.GetFileName(source.Name) : source.Name,
+                Subtitle = source.Kind == SkillSourceKind.Local ? source.Name : source.Url.AbsoluteUri,
                 ActionLabel = Localizer.T("Remove"),
                 ItemActionCommand = _itemAction,
             }),
+            .. _presets.Select(PresetRow),
+            .. _projectSkills.Select(ProjectRow),
             .. Plugins.Select(plugin => new ExtensionItemViewModel
             {
                 Source = plugin,
@@ -132,8 +141,116 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
         OnPropertyChanged(nameof(Summary));
     }
 
-    private SkillRow Row(SkillItem skill) => new(skill)
+    private IReadOnlyList<Devolutions.AgentSkills.AgentInfo> _agents = [];
+
+    /// <summary>Onde a próxima instalação vai parar (aba "Descobrir").</summary>
+    public ObservableCollection<AgentChip> InstallTargets { get; } = [];
+
+    private void LoadInstallTargets()
     {
+        var saved = AgentSkillsService.TargetAgents;
+        InstallTargets.Clear();
+        foreach (var chip in AgentChips.Build(_agents, saved.Count == 0 ? null : saved))
+            InstallTargets.Add(chip with { Command = new RelayCommand(() => ToggleInstallTarget(chip)) });
+    }
+
+    private void ToggleInstallTarget(AgentChip chip)
+    {
+        try
+        {
+            AgentSkillsService.TargetAgents = AgentChips.Remember(
+                [.. InstallTargets.Select(other => other.AgentIds[0] == chip.AgentIds[0] ? chip with { IsChecked = !chip.IsChecked } : other)]);
+        }
+        catch (IOException ex)
+        {
+            StatusMessage = ex.Message;
+        }
+
+        LoadInstallTargets();
+    }
+
+    /// <summary>Visão por agente (aba "Instaladas"): um botão por grupo, com a contagem.</summary>
+    public ObservableCollection<AgentChip> AgentViews { get; } = [];
+
+    public bool IsInstalledTab => FilterIndex == 0;
+
+    private string? _agentView;
+
+    private IEnumerable<SkillItem> FilterByAgent()
+    {
+        var groups = AgentChips.Build(_agents, [.. Installed.SelectMany(skill => skill.Agents ?? []).Distinct()]);
+        var selected = groups.FirstOrDefault(group => group.AgentIds[0] == _agentView);
+        AgentViews.Clear();
+        AddView(string.Format(Localizer.T("All ({0})"), Installed.Count), null, selected is null);
+        foreach (var group in groups)
+        {
+            var count = Installed.Count(skill => AgentChips.Sees(group, skill.Path, skill.Agents));
+            AddView($"{group.Label} ({count})", group.AgentIds[0], ReferenceEquals(group, selected));
+        }
+
+        return selected is null ? Installed : Installed.Where(skill => AgentChips.Sees(selected, skill.Path, skill.Agents));
+    }
+
+    private void AddView(string label, string? id, bool isSelected) =>
+        AgentViews.Add(new(label, label, [], isSelected, CanToggle: true)
+        {
+            Command = new RelayCommand(() =>
+            {
+                _agentView = id;
+                Publish();
+            }),
+        });
+
+    private Task AdoptAsync(SkillItem skill) => RunAsync(async (progress, token) =>
+    {
+        if (!await _confirm(Localizer.T("Adopt skill"),
+            string.Format(Localizer.T("Move {0} to the shared folder and link it back to the agents that have it?"), skill.Id),
+            Localizer.T("Adopt")))
+            return;
+
+        try
+        {
+            await _service.AdoptAsync(skill, progress, token);
+            StatusMessage = string.Format(Localizer.T("{0} is now in the shared folder."), skill.Id);
+        }
+        finally
+        {
+            await ReloadInstalledAsync(CancellationToken.None);
+        }
+    });
+
+    private IReadOnlyList<AgentChip> CardChips(SkillItem skill) =>
+        !skill.IsInstalled || !AgentChips.IsInSharedFolder(skill.Path)
+            ? []
+            : [.. AgentChips.Build(_agents, skill.Agents ?? []).Select(chip =>
+                chip with { Command = new AsyncRelayCommand(() => ToggleAgentAsync(skill, chip)) })];
+
+    private async Task ToggleAgentAsync(SkillItem skill, AgentChip chip)
+    {
+        // O clique já inverteu o botão; republicar volta ao estado do disco se nada for feito.
+        if (IsBusy)
+        {
+            Publish();
+            return;
+        }
+
+        await RunAsync(async (progress, token) =>
+        {
+            try
+            {
+                await _service.SetAgentAsync(skill, chip.AgentIds[0], !chip.IsChecked, progress, token);
+                StatusMessage = string.Format(Localizer.T(chip.IsChecked ? "{0} turned off for {1}." : "{0} turned on for {1}."), skill.Id, chip.Label);
+            }
+            finally
+            {
+                await ReloadInstalledAsync(CancellationToken.None);
+            }
+        });
+    }
+
+    private SkillRow Row(SkillItem skill) => new(skill, CardChips(skill))
+    {
+        AdoptCommand = new AsyncRelayCommand(() => AdoptAsync(skill)),
         ItemActionCommand = _itemAction,
         OpenFolderCommand = new RelayCommand(() => OpenFolder(skill)),
         RemoveCommand = new AsyncRelayCommand(() =>
@@ -164,6 +281,8 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
             SkillItem => InstallAsync(),
             AgentPluginItem plugin => PluginActionAsync(plugin.IsInstalled ? "Uninstall" : "Install"),
             SkillSourceLocator source => RemoveSource(source),
+            SkillPreset preset => ApplyPresetAsync(preset),
+            ProjectSkill entry => ProjectActionAsync(entry),
             _ => RemoveMarketplaceAsync(),
         };
     }
@@ -216,6 +335,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
     {
         LoadSources();
         await ReloadInstalledAsync(token);
+        LoadPresets();
     });
 
     private void LoadSources()
@@ -228,7 +348,9 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
 
     private async Task ReloadInstalledAsync(CancellationToken token)
     {
-        var installed = await Task.Run(() => _service.ListInstalled(token), token);
+        var (agents, installed) = await Task.Run(() => (_service.GetSupportedAgents(), _service.ListInstalled(token)), token);
+        _agents = agents;
+        LoadInstallTargets();
         Installed.Clear();
         foreach (var skill in installed.OrderBy(skill => skill.Id, StringComparer.OrdinalIgnoreCase))
             Installed.Add(skill with { IsInstalled = true });
@@ -249,6 +371,26 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
 
     [RelayCommand]
     private void ShowAddSource() => SelectFilter(Filters[2]);
+
+    /// <summary>Seletores da janela, ligados pela view. Null cancela.</summary>
+    public Func<Task<string?>>? PickSourceFolder { get; set; }
+
+    public Func<Task<string?>>? PickSourceArchive { get; set; }
+
+    [RelayCommand]
+    private Task AddFolderSourceAsync() => AddPickedAsync(PickSourceFolder);
+
+    [RelayCommand]
+    private Task AddArchiveSourceAsync() => AddPickedAsync(PickSourceArchive);
+
+    private async Task AddPickedAsync(Func<Task<string?>>? pick)
+    {
+        if (IsBusy || pick is null || await pick() is not { } path)
+            return;
+
+        SourceInput = path;
+        await AddSourceAsync();
+    }
 
     [RelayCommand]
     private Task AddSourceAsync() => RunAsync(async (progress, token) =>
@@ -329,7 +471,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
 
         var warnings = Warnings(await _service.PreviewAsync(skill, token));
         if (!await _confirm(Localizer.T("Install skill"),
-            $"{warnings}Instalar {skill.Name} de {skill.SourceName} nos agentes detectados? Ela passa a instruir esses agentes.", Localizer.T("Install")))
+            $"{warnings}Instalar {skill.Name} de {skill.SourceName} nos agentes escolhidos? Ela passa a instruir esses agentes.", Localizer.T("Install")))
             return;
 
         await _service.PerformAsync(skill, SkillAction.Install, progress, token);

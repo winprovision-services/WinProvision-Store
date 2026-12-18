@@ -4,6 +4,8 @@ using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Settings;
 using WinProvision.Gui.Shared.Controls;
+using WinProvision.Gui.Shared.Models;
+using Avalonia.Media.Imaging;
 using WinProvision.Providers.Provisioning.Office;
 
 namespace WinProvision.Gui.Features.Office;
@@ -23,14 +25,11 @@ public sealed record OfficeActions(
     Func<OfficeDeploymentToolSource, OfficeDeploymentPlan, string, IProgress<OperationProgress>, CancellationToken, Task<OperationResult>> Download,
     Func<OfficeInstallation?>? Detect = null);
 
-/// <summary>Linha de aplicativo: ícone próprio (letra sobre as cores do aplicativo).</summary>
-public sealed class OfficeRow : ExtensionItemViewModel
+/// <summary>Linha de aplicativo, com o ícone vindo do CDN.</summary>
+public sealed partial class OfficeRow : ExtensionItemViewModel
 {
-    public required string Letter { get; init; }
-
-    public required string LightColor { get; init; }
-
-    public required string DarkColor { get; init; }
+    [ObservableProperty]
+    private Bitmap? _image;
 }
 
 /// <summary>
@@ -183,18 +182,15 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
         [
             .. AvailableApps().Select(app =>
             {
-                var (letter, light, dark) = IconFor(app.Id);
                 var row = new OfficeRow
                 {
                     Source = app.Id,
                     Title = app.Name,
-                    Letter = letter,
-                    LightColor = light,
-                    DarkColor = dark,
                     ShowSelection = true,
                     IsSelected = selected.Contains(app.Id),
                 };
                 Describe(row, app);
+                _ = LoadIconAsync(row, app.Id);
                 row.PropertyChanged += (_, e) =>
                 {
                     if (e.PropertyName != nameof(ExtensionItemViewModel.IsSelected))
@@ -207,6 +203,21 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
         ];
         SetItems(_apps);
         SelectionChanged();
+    }
+
+    /// <summary>Arquivo do aplicativo no CDN; nulo para um aplicativo desconhecido.</summary>
+    public static string? IconFile(string app) => app switch
+    {
+        "Word" or "Excel" or "PowerPoint" or "Outlook" or "OneNote" or "Access" or "Teams" or "OneDrive" =>
+            $"office/media/{app.ToLowerInvariant()}.png",
+        "Publisher" or "Visio" or "Project" => $"office/media/{app.ToLowerInvariant()}-normalized.png",
+        _ => null,
+    };
+
+    private static async Task LoadIconAsync(OfficeRow row, string app)
+    {
+        if (PackageIcons.Current is { } icons && IconFile(app) is { } file)
+            row.Image = await icons.LoadFileAsync(file);
     }
 
     private void Describe(OfficeRow row, OfficeApp app)
@@ -249,21 +260,6 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
         "en-us" => Localizer.T("English (US)"),
         "matchos" => Localizer.T("Windows language"),
         _ => language,
-    };
-
-    private static (string Letter, string Light, string Dark) IconFor(string app) => app switch
-    {
-        "Word" => ("W", "#41A5EE", "#185ABD"),
-        "Excel" => ("X", "#33C481", "#107C41"),
-        "PowerPoint" => ("P", "#FF8F6B", "#C43E1C"),
-        "Outlook" => ("O", "#50D9FF", "#0F6CBD"),
-        "OneNote" => ("N", "#CA64EA", "#7719AA"),
-        "Access" => ("A", "#D86E6E", "#A4373A"),
-        "Publisher" => ("P", "#33B9A5", "#077568"),
-        "Teams" => ("T", "#7B83EB", "#4B53BC"),
-        "OneDrive" => ("D", "#28A8EA", "#0364B8"),
-        "Visio" => ("V", "#6C9BE0", "#3955A3"),
-        _ => ("P", "#33C481", "#107C41"),
     };
 
     private void Mark(string id, bool working)

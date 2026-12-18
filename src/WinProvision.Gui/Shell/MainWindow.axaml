@@ -314,7 +314,14 @@
                                                 <controls:SvgIcon Grid.Column="0"
                                                                   Path="{Binding IconPath}"
                                                                   Width="24" Height="24"
-                                                                  VerticalAlignment="Center"/>
+                                                                  VerticalAlignment="Center"
+                                                                  IsVisible="{Binding !HasAppIcon}"/>
+                                                <Image Grid.Column="0"
+                                                       Source="{Binding IconBitmap}"
+                                                       Width="24" Height="24"
+                                                       VerticalAlignment="Center"
+                                                       RenderOptions.BitmapInterpolationMode="HighQuality"
+                                                       IsVisible="{Binding HasAppIcon}"/>
                                                 <Grid Grid.Column="1" ColumnDefinitions="Auto,*">
                                                     <StackPanel Grid.Column="0" Margin="6,0,0,0" VerticalAlignment="Center">
                                                         <TextBlock MaxWidth="360" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>

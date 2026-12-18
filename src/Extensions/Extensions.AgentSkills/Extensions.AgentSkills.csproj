@@ -11,4 +11,7 @@
     <ProjectReference Include="..\..\WinProvision.Core\WinProvision.Core.csproj" />
     <ProjectReference Include="..\..\Vendor\Devolutions.AgentSkills\Devolutions.AgentSkills.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="WinProvision.Gui.Tests" />
+  </ItemGroup>
 </Project>

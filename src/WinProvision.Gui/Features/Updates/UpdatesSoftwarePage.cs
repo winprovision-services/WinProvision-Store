@@ -48,6 +48,7 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
         NoPackages_BackgroundText = Localizer.T("Yay! No updates were found."),
         NoPackages_SubtitleText_Base = Localizer.T("Everything is up to date"),
         MainSubtitle_StillLoading = Localizer.T("Loading packages"),
+        Loading_ImageName = "caca.png",
         NoMatches_BackgroundText = Localizer.T("No results match the criteria"),
     };
 

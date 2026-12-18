@@ -24,6 +24,27 @@ public sealed class PackageIcons(PackageIconRepository repository)
     private readonly Dictionary<string, long> _failures = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Task<Bitmap?>> _loading = new(StringComparer.Ordinal);
 
+    // Poucos e fixos (ícones do Office): ficam fora do LRU das listas de pacotes.
+    private readonly Dictionary<string, Task<Bitmap?>> _files = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Bitmap de um arquivo do CDN pelo caminho relativo; nulo quando não há. Pedidos repetidos dividem o mesmo
+    /// download: a página recria as linhas várias vezes e gravações simultâneas do mesmo arquivo falhavam.
+    /// </summary>
+    public async Task<Bitmap?> LoadFileAsync(string relative)
+    {
+        if (!_files.TryGetValue(relative, out var task))
+        {
+            _files[relative] = task = Task.Run(async () =>
+                await repository.GetFileAsync(relative) is { } file ? Decode(file) : null);
+        }
+
+        var bitmap = await task;
+        if (bitmap is null)
+            _files.Remove(relative);
+        return bitmap;
+    }
+
     /// <summary>Definido na composição do aplicativo; nulo nos testes e no designer.</summary>
     public static PackageIcons? Current { get; set; }
 

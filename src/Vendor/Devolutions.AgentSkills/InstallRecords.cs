@@ -63,6 +63,9 @@ internal static class InstallRecords
     {
         var (normalizedSource, lockSource, projectLockSourceUrl) = GetLockSources(parsed, directDownload);
         var hashes = new Dictionary<string, string>();
+        // WinProvision (BLOCO-203): a pasta local também entra no lock global; sem isso a skill
+        // apareceria como instalada por fora. A checagem de atualização já ignora "local".
+        if (parsed.Kind == "local") normalizedSource ??= parsed.LocalPath;
         if (okNames.Count > 0 && (computeHashes || !installGlobally))
         {
             foreach (var s in selected)
@@ -89,6 +92,10 @@ internal static class InstallRecords
                 else if (parsed.Kind == "github" && skillPath != null && cachedTree != null)
                 {
                     folderHash = Blob.GetSkillFolderHashFromTree(cachedTree, skillPath) ?? folderHash;
+                }
+                else if (parsed.Kind == "local")
+                {
+                    folderHash = TryComputeHash(s.Path) ?? folderHash;
                 }
                 else if (skillPath != null && tempDir != null)
                 {

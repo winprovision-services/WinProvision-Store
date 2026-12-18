@@ -106,15 +106,9 @@
           <Border Classes="of-card">
             <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="22">
               <CheckBox Classes="accent-toggle" IsChecked="{Binding IsSelected}" MinWidth="0" VerticalAlignment="Center"/>
-              <!-- Ícone próprio: folha em duas cores com a letra do aplicativo à frente. -->
-              <Panel Grid.Column="1" Width="32" Height="30" VerticalAlignment="Center">
-                <Border Width="24" Height="30" CornerRadius="3" HorizontalAlignment="Right" Background="{Binding LightColor}"/>
-                <Border Width="24" Height="15" CornerRadius="0,0,3,3" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                        Background="{Binding DarkColor}" Opacity="0.75"/>
-                <Border Width="19" Height="19" CornerRadius="3" HorizontalAlignment="Left" Background="{Binding DarkColor}">
-                  <TextBlock Text="{Binding Letter}" Foreground="White" FontSize="12" FontWeight="Bold"
-                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                </Border>
+              <!-- Ícone do CDN; o Panel reserva o espaço enquanto ele não chega. -->
+              <Panel Grid.Column="1" Width="32" Height="32" VerticalAlignment="Center">
+                <Image Source="{Binding Image}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
               </Panel>
               <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="6">
                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>

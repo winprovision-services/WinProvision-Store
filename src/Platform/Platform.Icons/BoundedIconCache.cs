@@ -14,7 +14,7 @@ namespace WinProvision.Platform.Icons;
 public sealed class BoundedIconCache
 {
     public const long DefaultMaxBytes = 50L * 1024 * 1024;
-    public const long DefaultMaxEntryBytes = 1024 * 1024;
+    public const long DefaultMaxEntryBytes = 2 * 1024 * 1024; // o ícone do Word no CDN passa de 1 MiB
     public const int MaxCacheKeyLength = 512;
 
     private const string EntryExtension = ".icon";

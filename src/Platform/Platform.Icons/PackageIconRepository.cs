@@ -41,9 +41,18 @@ public sealed class PackageIconRepository : IDisposable
             return null;
 
         // O nome do arquivo leva o hash do conteúdo: o que já está em cache nunca fica desatualizado.
-        if (_cache.TryGetPath(relative) is { } cached)
-            return cached;
+        return _cache.TryGetPath(relative) ?? await DownloadFileAsync(relative, cancellationToken).ConfigureAwait(false);
+    }
 
+    /// <summary>
+    /// Caminho local de um arquivo do CDN fora do índice de pacotes (ex.: ícones do Office). O nome não leva hash,
+    /// então baixa de novo para pegar uma troca no CDN; o cache só serve quando o download falha.
+    /// </summary>
+    public async Task<string?> GetFileAsync(string relative, CancellationToken cancellationToken = default) =>
+        await DownloadFileAsync(relative, cancellationToken).ConfigureAwait(false) ?? _cache.TryGetPath(relative);
+
+    private async Task<string?> DownloadFileAsync(string relative, CancellationToken cancellationToken)
+    {
         try
         {
             using var response = await _http.GetAsync(new Uri(_baseUrl, relative), HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);

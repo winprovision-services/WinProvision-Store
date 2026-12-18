@@ -14,6 +14,9 @@ public enum SkillSourceKind
 
     /// <summary>A Notion skills database (or one skill page), read through the Notion CLI.</summary>
     Notion,
+
+    /// <summary>A folder of this computer.</summary>
+    Local,
 }
 
 /// <summary>

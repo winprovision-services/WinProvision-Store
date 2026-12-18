@@ -18,7 +18,8 @@ internal sealed class SkillSourceListings(ISkillsBackend backend, string? cacheD
         bool refresh = false)
     {
         token.ThrowIfCancellationRequested();
-        if (!refresh && source.Kind is not SkillSourceKind.Notion)
+        // Uma pasta local muda sem aviso: sempre relida.
+        if (!refresh && source.Kind is not (SkillSourceKind.Notion or SkillSourceKind.Local))
         {
             if (_listings.TryGetValue(source.InstallSource, out var cached)) return cached;
             if (Read(source) is { } saved)
@@ -76,7 +77,7 @@ internal sealed class SkillSourceListings(ISkillsBackend backend, string? cacheD
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Logger.Warn(ex); }
     }
 
-    private string? CachePath(SkillSourceLocator source) => cacheDirectory is null || source.Kind == SkillSourceKind.Notion
+    private string? CachePath(SkillSourceLocator source) => cacheDirectory is null || source.Kind is SkillSourceKind.Notion or SkillSourceKind.Local
         ? null : Path.Combine(cacheDirectory, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source.InstallSource))) + ".json");
 
     private IReadOnlyList<AvailableSkill>? Read(SkillSourceLocator source)
