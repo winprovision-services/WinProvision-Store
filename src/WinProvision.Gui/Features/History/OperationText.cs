@@ -51,10 +51,11 @@ public static class OperationText
 
     public static string IconPath(string action) => action switch
     {
-        "install" => "icon:action.import",
+        "install" => "icon:action.download",
         "upgrade" => "icon:action.refresh",
         "uninstall" => "icon:action.dismiss",
-        "download" or "source-add" => "icon:action.import",
+        "download" => "icon:action.download",
+        "source-add" => "icon:action.add",
         "source-remove" => "icon:action.dismiss",
         _ => "icon:object.history",
     };

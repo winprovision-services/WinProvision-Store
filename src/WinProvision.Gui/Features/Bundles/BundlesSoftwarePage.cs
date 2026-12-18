@@ -42,7 +42,7 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
 
     protected override PageRecipe CreateRecipe() => new()
     {
-        MainButton = new("icon:action.import", Localizer.T("Install selection"), () => InstallAsync(CheckedRows()))
+        MainButton = new("icon:action.download", Localizer.T("Install selection"), () => InstallAsync(CheckedRows()))
         {
             Menu =
             [
@@ -73,7 +73,7 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
         // Mesmos itens e ordem do UniGetUI.
         RowMenu =
         [
-            new("Instalar", "icon:action.import", () => InstallAsync(Focused())) { Shortcut = MainActionShortcut, IsEnabled = IsValid },
+            new("Instalar", "icon:action.download", () => InstallAsync(Focused())) { Shortcut = MainActionShortcut, IsEnabled = IsValid },
             RowMenuItem.Separator,
             new(Localizer.T("Installation options"), "icon:action.options", () => ShowOptionsAsync(SelectedItem))
                 { Shortcut = OptionsShortcut, IsEnabled = IsValid },
