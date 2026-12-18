@@ -30,7 +30,7 @@ public sealed class OfficeViewModelTests
     [Theory]
     [InlineData("Word", "office/media/word.png")]
     [InlineData("Visio", "office/media/visio-normalized.png")]
-    [InlineData("OneDrive", null)]
+    [InlineData("OneDrive", "office/media/onedrive.png")]
     public void IconFilePointsToTheCdnMedia(string app, string? expected) =>
         Assert.Equal(expected, OfficeViewModel.IconFile(app));
 

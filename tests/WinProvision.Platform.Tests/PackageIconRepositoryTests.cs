@@ -55,7 +55,7 @@ public sealed class PackageIconRepositoryTests : IDisposable
     }
 
     [Fact]
-    public async Task GetFileAsync_baixa_arquivo_fora_do_indice_uma_unica_vez()
+    public async Task GetFileAsync_baixa_de_novo_e_usa_o_cache_sem_rede()
     {
         var handler = new FakeCdn();
         using var repository = new PackageIconRepository(
@@ -65,7 +65,9 @@ public sealed class PackageIconRepositoryTests : IDisposable
 
         Assert.NotNull(first);
         Assert.Equal(first, await repository.GetFileAsync("office/media/word.png"));
-        Assert.Equal(["/v3/office/media/word.png"], handler.Requests);
+        Assert.Equal(["/v3/office/media/word.png", "/v3/office/media/word.png"], handler.Requests);
+        handler.Offline = true;
+        Assert.Equal(first, await repository.GetFileAsync("office/media/word.png"));
     }
 
     public void Dispose()
@@ -76,7 +78,7 @@ public sealed class PackageIconRepositoryTests : IDisposable
 
     private sealed class FakeCdn : HttpMessageHandler
     {
-        public bool Offline { get; init; }
+        public bool Offline { get; set; }
         public List<string> Requests { get; } = [];
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
