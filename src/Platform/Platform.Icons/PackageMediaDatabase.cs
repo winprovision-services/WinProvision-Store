@@ -119,7 +119,7 @@ public static class PackageMediaDatabase
             "winget" => ("Winget", source == "msstore" || !packageId.Contains('.', StringComparison.Ordinal)
                 ? packageId
                 : packageId[(packageId.IndexOf('.', StringComparison.Ordinal) + 1)..]),
-            "choco" => ("Chocolatey", packageId
+            "choco" or "chocolatey" => ("Chocolatey", packageId
                 .Replace(".install", "", StringComparison.OrdinalIgnoreCase)
                 .Replace(".portable", "", StringComparison.OrdinalIgnoreCase)),
             "winps" => ("PowerShell", packageId),

@@ -73,6 +73,8 @@ public sealed class PackageIconIndex
 
         if (providerId == "winget" && source == "msstore")
             providerId = "msstore";
+        else if (providerId == "chocolatey")
+            providerId = "choco"; // O app identifica o provedor como "chocolatey"; o índice usa o prefixo curto.
 
         var found = Lookup($"{providerId}:{packageId}");
         if (found is not null || providerId != "choco")
