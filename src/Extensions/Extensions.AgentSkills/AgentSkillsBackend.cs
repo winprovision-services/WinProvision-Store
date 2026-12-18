@@ -46,6 +46,32 @@ internal sealed class AgentSkillsBackend(string? homeDirectory = null) : ISkills
 
     public IReadOnlyList<AgentInfo> GetAgents() => CreateClient().GetAgents();
 
+    public string HomeDirectory => homeDirectory ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+    private AgentSkillsClient CreateProjectClient(string project, bool useGitHubToken = false)
+    {
+        var options = CreateOptions(useGitHubToken);
+        return new(new SkillsManagerOptions
+        {
+            ProjectDirectory = project,
+            HomeDirectory = options.HomeDirectory,
+            GitHubToken = options.GitHubToken,
+            NotionCliPath = options.NotionCliPath,
+        });
+    }
+
+    public IReadOnlyList<InstalledSkillInfo> GetProjectSkills(string project, CancellationToken cancellationToken) =>
+        CreateProjectClient(project).GetInstalledSkills(SkillScope.Project, cancellationToken);
+
+    public SkillInstallResult InstallInProject(string project, string source, string skill, IReadOnlyList<string>? agents,
+        IProgress<string>? progress, CancellationToken cancellationToken) =>
+        CreateProjectClient(project, useGitHubToken: true).Install(
+            new SkillInstallRequest { Source = source, Skills = [skill], Agents = agents, Scope = SkillScope.Project },
+            progress, cancellationToken);
+
+    public SkillRemoveResult RemoveFromProject(string project, string skill, IProgress<string>? progress, CancellationToken cancellationToken) =>
+        CreateProjectClient(project).Remove([skill], SkillScope.Project, null, progress, cancellationToken);
+
     public IReadOnlyList<InstalledSkillInfo> GetInstalledSkills(CancellationToken cancellationToken) =>
         CreateClient().GetInstalledSkills(SkillScope.Global, cancellationToken);
 

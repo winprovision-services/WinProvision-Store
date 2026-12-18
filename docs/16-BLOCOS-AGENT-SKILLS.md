@@ -84,6 +84,7 @@ Textos novos entram em `src/Languages` (pt-BR e en).
 ### BLOCO-204 — Skills por projeto
 - Escolher uma pasta de projeto e listar, instalar e remover no escopo `Project`.
 - **Pronto quando:** nenhuma operação de projeto altera o escopo global.
+- **Feito:** engrenagem → "Projeto": escolher pasta, instalar das fontes configuradas e remover. Pasta pessoal e pastas com junção nas pastas de skills são recusadas. Sem atualização por projeto e sem conferência visual.
 
 ## Fora deste plano
 

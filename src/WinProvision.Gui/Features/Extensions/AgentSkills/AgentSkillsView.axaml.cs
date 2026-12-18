@@ -15,6 +15,13 @@ public partial class AgentSkillsView : UserControl
             if (DataContext is not AgentSkillsViewModel model)
                 return;
 
+            model.PickProjectFolder = async () =>
+            {
+                if (TopLevel.GetTopLevel(this) is not { } top)
+                    return null;
+                var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions());
+                return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
+            };
             model.PickSourceFolder = async () =>
             {
                 if (TopLevel.GetTopLevel(this) is not { } top)

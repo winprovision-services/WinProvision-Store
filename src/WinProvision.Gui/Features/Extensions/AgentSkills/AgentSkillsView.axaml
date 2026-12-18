@@ -104,6 +104,11 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,8" IsVisible="{Binding IsProjectTab}">
+          <TextBlock Text="{Binding ProjectFolder}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          <Button Grid.Column="1" Content="{t:Translate Choose project…}" Command="{Binding ChooseProjectCommand}"/>
+        </Grid>
+
         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8" IsVisible="{Binding IsPresetsTab}">
           <TextBox Text="{Binding PresetName}" PlaceholderText="{t:Translate Name of a preset with the installed skills}"/>
           <Button Grid.Column="1" Content="{t:Translate Save preset}" Command="{Binding SavePresetCommand}"/>

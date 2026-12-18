@@ -37,11 +37,13 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
             new(Localizer.T("Sources"), item => item.Source is SkillSourceLocator),
             new(Localizer.T("Plugins"), item => item.Source is AgentPluginItem),
             new(Localizer.T("Marketplaces"), item => item.Source is AgentPluginMarketplace),
-            new("Presets", item => item.Source is SkillPreset));
+            new("Presets", item => item.Source is SkillPreset),
+            new(Localizer.T("Project"), item => item.Source is ProjectSkill));
         Tabs = [.. Filters.Take(3)];
         MenuActions.Add(new(Localizer.T("Agent plugins"), new RelayCommand(() => SelectFilter(Filters[3]))));
         MenuActions.Add(new(Localizer.T("Marketplaces"), new RelayCommand(() => SelectFilter(Filters[4]))));
         MenuActions.Add(new("Presets", new RelayCommand(() => SelectFilter(Filters[5]))));
+        MenuActions.Add(new(Localizer.T("Project"), new RelayCommand(() => SelectFilter(Filters[6]))));
         _itemAction = new AsyncRelayCommand<ExtensionItemViewModel>(ItemActionAsync);
     }
 
@@ -66,6 +68,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
     {
         OnPropertyChanged(nameof(IsInstalledTab));
         OnPropertyChanged(nameof(IsPresetsTab));
+        OnPropertyChanged(nameof(IsProjectTab));
         OnPropertyChanged(nameof(IsDiscoverTab));
         OnPropertyChanged(nameof(IsSourcesTab));
         OnPropertyChanged(nameof(IsPluginsTab));
@@ -113,6 +116,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
                 ItemActionCommand = _itemAction,
             }),
             .. _presets.Select(PresetRow),
+            .. _projectSkills.Select(ProjectRow),
             .. Plugins.Select(plugin => new ExtensionItemViewModel
             {
                 Source = plugin,
@@ -278,6 +282,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
             AgentPluginItem plugin => PluginActionAsync(plugin.IsInstalled ? "Uninstall" : "Install"),
             SkillSourceLocator source => RemoveSource(source),
             SkillPreset preset => ApplyPresetAsync(preset),
+            ProjectSkill entry => ProjectActionAsync(entry),
             _ => RemoveMarketplaceAsync(),
         };
     }

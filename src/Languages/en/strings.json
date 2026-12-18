@@ -4027,5 +4027,10 @@
   "Name of a preset with the installed skills": "Name of a preset with the installed skills",
   "Save preset": "Save preset",
   "Folder…": "Folder…",
-  ".zip file…": ".zip file…"
+  ".zip file…": ".zip file…",
+  "Project": "Project",
+  "Choose project…": "Choose project…",
+  "In the project": "In the project",
+  "Remove {0} from this project?": "Remove {0} from this project?",
+  "Install {0} from {1} into this project? It will instruct the agents used there.": "Install {0} from {1} into this project? It will instruct the agents used there."
 }
