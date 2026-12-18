@@ -9,6 +9,10 @@ namespace WinProvision.Gui.Shared.Models;
 /// </summary>
 public static class ProviderIcons
 {
+    /// <summary>Ids de ícone das extensões Office e Git (repositórios/clones). Sempre estes dois ícones.</summary>
+    public const string Office = "extension:office";
+    public const string Git = "extension:git";
+
     private const string Root = "avares://WinProvision.Gui/Assets/Icons/Providers/";
 
     /// <summary>Caminho avares:// do ícone do provedor, ou <c>null</c> quando ele não tem ícone próprio.</summary>
@@ -18,6 +22,8 @@ public static class ProviderIcons
         ProviderIds.MicrosoftStore => Root + "msstore.svg",
         ProviderIds.Chocolatey => Root + "chocolatey.svg",
         ProviderIds.WindowsPowerShell or ProviderIds.PowerShell7 => Root + "powershell.svg",
+        Office => Root + "ms365.svg",
+        Git => Root + "git.svg",
         _ => null,
     };
 }

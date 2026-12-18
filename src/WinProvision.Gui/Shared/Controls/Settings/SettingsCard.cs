@@ -11,6 +11,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using WinProvision.Gui.Shared.Controls;
+using WinProvision.Gui.Shared.Models;
 using ICommand = System.Windows.Input.ICommand;
 
 namespace WinProvision.Gui.Shared.Controls.Settings;
@@ -127,6 +128,12 @@ public class SettingsCard : UserControl
             Width = 24,
             Height = 24,
         };
+    }
+
+    /// <summary>Id do catálogo <c>ProviderIcons</c> (ex.: Office, Git) usado como ícone do cartão.</summary>
+    public string ProviderIconId
+    {
+        set => HeaderIcon = new ProviderIcon { ProviderId = value, Width = 24, Height = 24 };
     }
 
     public bool IsClickEnabled

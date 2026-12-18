@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Git">
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Losango arredondado -->
+    <rect x="104" y="104" width="304" height="304" rx="38" transform="rotate(45 256 256)" stroke-width="26"/>
+    <!-- Linha principal diagonal (entrada -> nó superior -> nó direito) -->
+    <line x1="192" y1="105" x2="342" y2="255" stroke-width="26"/>
+    <!-- Ramificação vertical (nó superior -> nó inferior) -->
+    <line x1="256" y1="169" x2="256" y2="341" stroke-width="26"/>
+  </g>
+  <!-- Três nós (commits) -->
+  <g fill="#FFFFFF">
+    <circle cx="256" cy="169" r="34"/>
+    <circle cx="342" cy="255" r="34"/>
+    <circle cx="256" cy="341" r="34"/>
+  </g>
+</svg>

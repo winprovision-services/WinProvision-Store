@@ -5,6 +5,7 @@
 using System.Collections.Specialized;
 using System.Diagnostics;
 using WinProvision.Gui.Shared;
+using WinProvision.Gui.Shared.Models;
 using WinProvision.Gui.Shared.Search;
 using Avalonia;
 using Avalonia.Automation;
@@ -215,13 +216,15 @@ public partial class MoreView : UserControl, INavigationDropTarget
 
     private static Grid BuildTileContent(NavItem page)
     {
-        var icon = new SvgIcon
-        {
-            Path = page.IconPath,
-            Width = 28,
-            Height = 28,
-            HorizontalAlignment = HorizontalAlignment.Left,
-        };
+        Control icon = page.ProviderIconId is { } providerIconId
+            ? new ProviderIcon { ProviderId = providerIconId, Width = 28, Height = 28, HorizontalAlignment = HorizontalAlignment.Left }
+            : new SvgIcon
+            {
+                Path = page.IconPath,
+                Width = 28,
+                Height = 28,
+                HorizontalAlignment = HorizontalAlignment.Left,
+            };
         AutomationProperties.SetAccessibilityView(icon, AccessibilityView.Raw);
         var label = new TextBlock
         {

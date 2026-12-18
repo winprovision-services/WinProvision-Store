@@ -10,6 +10,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Settings;
 using WinProvision.Gui.Shared;
+using WinProvision.Gui.Shared.Models;
 using WinProvision.Orchestration;
 using WinProvision.Core.Storage;
 
@@ -58,10 +59,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
             new(NavKeys.WindowsUpdate, "Windows Update", Symbol("arrow_sync_circle_24_regular.svg"), "BLOCO-63"),
             new(NavKeys.Drivers, "Drivers", Symbol("phone_desktop_24_regular.svg"), "BLOCO-63"),
             new(NavKeys.AgentSkills, "Agent Skills", Symbol("document_24_regular.svg"), "BLOCO-64"),
-            new(NavKeys.GitRepositories, Localizer.T("Git repositories"), Symbol("box_arrow_up_24_regular.svg"), "BLOCO-63"),
+            new(NavKeys.GitRepositories, Localizer.T("Git repositories"), Symbol("box_arrow_up_24_regular.svg"), "BLOCO-63") { ProviderIconId = ProviderIcons.Git },
             new(NavKeys.Provisioning, Localizer.T("Provisioning"), Symbol("document_24_regular.svg"), "BLOCO-35"),
             new(NavKeys.Lan, "LAN", Icon("globe_20_regular.svg"), "BLOCO-35"),
-            new(NavKeys.Office, "Office", Icon("apps_20_regular.svg"), "BLOCO-86"),
+            new(NavKeys.Office, "Office", Icon("apps_20_regular.svg"), "BLOCO-86") { ProviderIconId = ProviderIcons.Office },
         ];
         _movable = [.. main, .. _extensionItems];
         NavItems = new ObservableCollection<NavItem>(main);

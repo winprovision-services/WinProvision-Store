@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Microsoft 365">
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Contorno hexagonal externo arredondado -->
+    <path d="M 200.6 72.0 Q 256.0 40.0 311.4 72.0 L 387.6 116.0 Q 443.1 148.0 443.1 212.0 L 443.1 300.0 Q 443.1 364.0 387.6 396.0 L 311.4 440.0 Q 256.0 472.0 200.6 440.0 L 124.4 396.0 Q 68.9 364.0 68.9 300.0 L 68.9 212.0 Q 68.9 148.0 124.4 116.0 Z" stroke-width="26"/>
+    <!-- Abertura hexagonal interna arredondada -->
+    <path d="M 223.1 167.0 Q 256.0 148.0 288.9 167.0 L 316.6 183.0 Q 349.5 202.0 349.5 240.0 L 349.5 272.0 Q 349.5 310.0 316.6 329.0 L 288.9 345.0 Q 256.0 364.0 223.1 345.0 L 195.4 329.0 Q 162.5 310.0 162.5 272.0 L 162.5 240.0 Q 162.5 202.0 195.4 183.0 Z" stroke-width="26"/>
+    <!-- Dobras das três fitas entrelaçadas -->
+    <line x1="162.5" y1="230.0" x2="162.5" y2="94.0" stroke-width="24"/>
+    <line x1="325.3" y1="188.0" x2="443.1" y2="256.0" stroke-width="24"/>
+    <line x1="280.2" y1="350.0" x2="162.5" y2="418.0" stroke-width="24"/>
+  </g>
+</svg>

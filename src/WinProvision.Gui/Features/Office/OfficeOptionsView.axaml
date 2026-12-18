@@ -7,7 +7,7 @@
 
   <d:OptionsSheet Title="{t:Translate Office installation options}">
     <d:OptionsSheet.IconContent>
-      <c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/apps_20_regular.svg" Width="32" Height="32"/>
+      <c:ProviderIcon ProviderId="extension:office" Width="32" Height="32"/>
     </d:OptionsSheet.IconContent>
     <StackPanel Spacing="12">
       <TextBlock Text="{t:Translate The settings below apply to all installed or downloaded Office products.}"

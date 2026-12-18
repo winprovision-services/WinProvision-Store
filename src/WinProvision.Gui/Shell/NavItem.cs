@@ -17,6 +17,13 @@ public sealed partial class NavItem(string key, string title, string iconPath, s
     /// <summary>Ícone Microsoft Fluent (MIT) em avares://.</summary>
     public string IconPath { get; } = iconPath;
 
+    /// <summary>Quando definido, o item usa o <c>ProviderIcon</c> (ver <c>ProviderIcons</c>) no lugar de <see cref="IconPath"/>.</summary>
+    public string? ProviderIconId { get; init; }
+
+    public bool HasProviderIcon => ProviderIconId is not null;
+
+    public bool HasSvgIcon => ProviderIconId is null;
+
     /// <summary>Bloco do roteiro que porta a página completa.</summary>
     public string PlannedBlock { get; } = plannedBlock;
 
