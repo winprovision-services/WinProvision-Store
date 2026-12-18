@@ -89,7 +89,7 @@ public sealed partial class HistoryViewModel : ObservableObject
         var previous = SelectedManager?.Key;
         ManagerOptions.Clear();
         ManagerOptions.Add(new("", Localizer.T("All managers")));
-        foreach (var id in _all.Select(row => row.Entry.ProviderId).Distinct().Order(StringComparer.OrdinalIgnoreCase))
+        foreach (var id in _all.Select(row => row.Entry.ProviderId).Distinct().Order(ProviderOrder.Instance))
             ManagerOptions.Add(new(id, ProviderDisplayNames.For(id)));
         SelectedManager = ManagerOptions.FirstOrDefault(option => option.Key == previous) ?? ManagerOptions[0];
 

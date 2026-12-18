@@ -25,3 +25,15 @@ public sealed class ProviderIconsTests
     [Fact]
     public void UnknownProvidersHaveNoIcon() => Assert.Null(ProviderIcons.PathFor("office"));
 }
+
+public sealed class ProviderOrderTests
+{
+    [Fact]
+    public void ManagersAreSortedWinGetStorePowerShell5PowerShell7Chocolatey()
+    {
+        string[] ids = [ProviderIds.Chocolatey, "office", ProviderIds.PowerShell7, ProviderIds.WinGet, ProviderIds.WindowsPowerShell, ProviderIds.MicrosoftStore];
+        Assert.Equal(
+            [ProviderIds.WinGet, ProviderIds.MicrosoftStore, ProviderIds.WindowsPowerShell, ProviderIds.PowerShell7, ProviderIds.Chocolatey, "office"],
+            ids.OrderBy(id => id, ProviderOrder.Instance));
+    }
+}

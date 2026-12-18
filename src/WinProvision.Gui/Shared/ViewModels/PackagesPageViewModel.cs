@@ -664,7 +664,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
         var groups = _wrappedPackages
             .Select(w => w.Package.Source)
             .GroupBy(s => s.ProviderId, StringComparer.Ordinal)
-            .OrderBy(g => g.Key, StringComparer.Ordinal)
+            .OrderBy(g => g.Key, ProviderOrder.Instance)
             .ToList();
 
         // Como no UniGetUI: o mesmo app da Store vem do store.exe e da fonte msstore do WinGet (mesmo ID).

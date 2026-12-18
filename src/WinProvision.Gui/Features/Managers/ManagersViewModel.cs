@@ -80,7 +80,7 @@ public sealed partial class ManagersViewModel : ObservableObject
         _engines = engines ?? throw new ArgumentNullException(nameof(engines));
 
         Managers = [];
-        foreach (var id in _engines.KnownProviders)
+        foreach (var id in _engines.KnownProviders.OrderBy(id => id, ProviderOrder.Instance))
             Managers.Add(new ManagerHealthRow(id, ProviderDisplayNames.For(id), row => RepairRowAsync(row)));
 
         Sources = [];
