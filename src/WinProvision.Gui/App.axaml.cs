@@ -331,7 +331,6 @@ public partial class App : Application
             var officeView = new OfficeView(
                 new OfficeActions(
                     (tool, plan, progress, ct) => services.Provisioning.InstallOfficeAsync(tool, plan, progress, ct),
-                    (tool, plan, folder, progress, ct) => services.Provisioning.DownloadOfficeAsync(tool, plan, folder, progress, ct),
                     services.Provisioning.DetectOffice),
                 services.Settings,
                 Environment.GetEnvironmentVariable("WINPROVISION_ODT_URL"),
@@ -349,7 +348,7 @@ public partial class App : Application
                 };
             }
 
-            // Na página Office a engrenagem abre as opções de instalação.
+            // Página Office: volta pelo botão do próprio título.
             officeView.Model.GoBack = () => viewModel.NavigateBackCommand.Execute(null);
 
             var window = new MainWindow(
