@@ -167,7 +167,7 @@ internal static partial class Installer
     }
 
     /// Create a symlink (a junction on Windows). False means fall back to copying.
-    private static bool CreateSymlink(string target, string linkPath)
+    internal static bool CreateSymlink(string target, string linkPath)
     {
         try
         {
@@ -242,7 +242,7 @@ internal static partial class Installer
     /// Copy a skill directory. The tree walk (exclusions, links, Eve rewrites,
     /// directory creation) is sequential; file copies then run in parallel, as
     /// concurrent directory copying does.
-    private static void CopyDirectory(string src, string dest, string? agentType)
+    internal static void CopyDirectory(string src, string dest, string? agentType)
     {
         var files = new List<(string Src, string Dest)>();
         CollectDirectory(src, dest, agentType, files);

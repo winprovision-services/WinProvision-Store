@@ -40,7 +40,7 @@ public sealed class SkillsManagerOptions
 /// aborts HTTP requests and kills a running <c>git</c>. Instances are thread-safe. Cloning needs <c>git</c> on
 /// <c>PATH</c>; direct downloads and supported external providers may not.
 /// </remarks>
-public sealed class SkillsManager
+public sealed partial class SkillsManager
 {
     private readonly SkillsManagerOptions _options;
     private readonly string? _home;

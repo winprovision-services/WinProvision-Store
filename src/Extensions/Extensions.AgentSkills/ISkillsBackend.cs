@@ -53,6 +53,9 @@ internal interface ISkillsBackend
         CancellationToken cancellationToken
     );
 
+    /// <summary>Links an installed skill to one agent, or unlinks it, keeping the shared copy.</summary>
+    void SetAgentLink(string skill, string agent, bool linked, IProgress<string>? progress, CancellationToken cancellationToken);
+
     SkillRemoveResult Remove(string skill, IProgress<string>? progress, CancellationToken cancellationToken);
 
     /// <summary>Whether the Notion CLI, which Notion sources go through, is installed and signed in.</summary>

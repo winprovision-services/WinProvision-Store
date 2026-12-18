@@ -1,0 +1,104 @@
+// Adição do WinProvision (BLOCO-199), sem equivalente no UniGetUI: liga e desliga uma skill global já
+// instalada para um agente, sem rede. A cópia central (~/.agents/skills) nunca é apagada aqui.
+// Ideia inspirada no skills-manager (MIT, Tianliang Zhang); nenhum código dele foi copiado.
+
+using Skills;
+
+namespace Devolutions.AgentSkills;
+
+public sealed partial class SkillsManager
+{
+    /// <summary>
+    /// Makes an installed global skill visible to one agent, or hides it from that agent. The shared copy
+    /// and the lock file are left as they are, and nothing that differs from the shared copy is overwritten
+    /// or deleted.
+    /// </summary>
+    /// <param name="skillName">An installed skill.</param>
+    /// <param name="agent">Agent id with its own global skills folder.</param>
+    /// <param name="linked">True to link the skill to the agent, false to unlink it.</param>
+    /// <param name="progress">Receives warning lines.</param>
+    /// <param name="cancellationToken">Cancels before anything changes.</param>
+    /// <exception cref="ArgumentException">An unknown agent id.</exception>
+    /// <exception cref="SkillsException">The skill is not in the shared folder, the agent reads that folder
+    /// directly, the agent has something else under this name, or the folders could not be changed.</exception>
+    public void SetAgentLink(string skillName, string agent, bool linked,
+        IProgress<string>? progress = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(skillName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(agent);
+        Run(_ => { AgentLinks.Set(skillName, agent, linked); return true; }, progress, cancellationToken);
+    }
+}
+
+internal static class AgentLinks
+{
+    public static void Set(string skillName, string agent, bool linked)
+    {
+        InstallEngine.ValidateAgents([agent]);
+        var config = Agents.Get(agent);
+        if (config.GlobalSkillsDir == null)
+            throw new SkillsException($"{config.DisplayName} does not support global skills");
+        if (Agents.IsUniversalAgent(agent))
+            throw Shared(config);
+
+        try
+        {
+            var canonical = Installer.GetCanonicalPath(skillName, true);
+            if (!Fs.Exists(NodePath.Join(canonical, "SKILL.md")))
+                throw new SkillsException($"{skillName} is not installed in the shared skills folder");
+
+            var path = Installer.GetInstallPath(skillName, agent, true);
+            var exists = Fs.LExists(path);
+            var isLink = exists && Fs.IsSymlink(path);
+            var pointsToShared = exists && Fs.RealPath(path) is { } real && SamePath(real, Fs.RealPath(canonical)!);
+            // A pasta do agente inteira é um link para a compartilhada: apagar aqui apagaria a cópia central.
+            if (pointsToShared && !isLink)
+                throw Shared(config);
+
+            if (exists && !pointsToShared && (isLink || !SameContent(canonical, path)))
+                throw new SkillsException($"{path} holds something else and was left as it is");
+
+            if (!linked)
+            {
+                // RemoveAll apaga a junção sem entrar no destino.
+                if (exists) Fs.RemoveAll(path);
+                return;
+            }
+
+            if (exists) return;
+            if (!Installer.CreateSymlink(canonical, path))
+                Installer.CopyDirectory(canonical, path, agent);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            throw new SkillsException(e.Message, e);
+        }
+    }
+
+    private static SkillsException Shared(AgentConfig config) =>
+        new($"{config.DisplayName} reads the shared skills folder, so the skill cannot be turned off for it alone");
+
+    private static bool SamePath(string a, string b) =>
+        a.Equals(b, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+
+    /// Whether every file in `copy` matches the shared one and none of the installed files is missing.
+    private static bool SameContent(string canonical, string copy)
+    {
+        if (!Directory.Exists(copy)) return false;
+        var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0, IgnoreInaccessible = false };
+        List<string> Files(string root) => Directory.EnumerateFiles(root, "*", options)
+            .Select(file => Path.GetRelativePath(root, file)).ToList();
+
+        var copied = Files(copy);
+        // O que a instalação não copia (ver Installer.IsExcluded) não conta como faltando.
+        var expected = Files(canonical).Where(file =>
+        {
+            var parts = file.Split(Path.DirectorySeparatorChar);
+            return parts[^1] != "metadata.json" && !parts[..^1].Any(part => part is ".git" or "__pycache__" or "__pypackages__");
+        });
+        return !expected.Except(copied).Any()
+            && copied.All(file => File.Exists(Path.Combine(canonical, file))
+                && File.ReadAllBytes(Path.Combine(copy, file)).AsSpan()
+                    .SequenceEqual(File.ReadAllBytes(Path.Combine(canonical, file))));
+    }
+}

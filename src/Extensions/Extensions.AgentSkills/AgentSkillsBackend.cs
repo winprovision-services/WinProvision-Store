@@ -92,6 +92,9 @@ internal sealed class AgentSkillsBackend(string? homeDirectory = null) : ISkills
         CancellationToken cancellationToken
     ) => CreateClient(useGitHubToken: true).Update(updates, progress, cancellationToken);
 
+    public void SetAgentLink(string skill, string agent, bool linked, IProgress<string>? progress, CancellationToken cancellationToken) =>
+        CreateClient().SetAgentLink(skill, agent, linked, progress, cancellationToken);
+
     public SkillRemoveResult Remove(
         string skill,
         IProgress<string>? progress,

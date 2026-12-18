@@ -360,6 +360,22 @@ public sealed class AgentSkillsService
         finally { OperationGate.Release(); }
     }
 
+    /// <summary>
+    /// Shows an installed skill to one agent or hides it from that agent, keeping the shared copy. Agents
+    /// that read the shared folder directly (<see cref="AgentInfo.IsUniversal"/>) are refused.
+    /// </summary>
+    public async Task SetAgentAsync(SkillItem skill, string agentId, bool enabled, IProgress<string>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        await OperationGate.WaitAsync(cancellationToken);
+        try
+        {
+            _cachedUpdates = null;
+            await Task.Run(() => _backend.SetAgentLink(skill.Id, agentId, enabled, progress, cancellationToken), cancellationToken);
+        }
+        finally { OperationGate.Release(); }
+    }
+
     private static void RequireSuccess(SkillOperationStatus? status, string? error, string skill)
     {
         if (status is not SkillOperationStatus.Succeeded)

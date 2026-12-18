@@ -427,7 +427,8 @@ internal static class UpdateEngine
                 Skills = [u.Name],
                 Scope = u.Scope,
                 FullDepth = u.FullDepth,
-                Agents = agents is { Count: > 0 } ? agents : null,
+                // WinProvision (BLOCO-199): instalada e desligada de todos os agentes continua assim.
+                Agents = agents is { Count: > 0 } ? agents : agents is null ? null : ["universal"],
                 EveSubagents = u.EveSubagents is { Count: > 0 } subs ? subs.Select(s => s.Length == 0 ? "root" : s).ToList() : null,
             };
             try
