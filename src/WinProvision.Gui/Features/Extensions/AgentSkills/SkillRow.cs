@@ -28,6 +28,10 @@ public sealed class SkillRow : ExtensionItemViewModel
         var detail = string.Join(" • ", new[] { version, origin, agentText }.Where(part => part.Length > 0));
         Subtitle = skill.IsInstalled || skill.Description.Length == 0 ? detail : $"{detail} — {skill.Description}";
 
+        if (skill.IsInstalled && skill.Version == "local")
+            Subtitle = $"{Localizer.T("Installed outside")} • {Subtitle}";
+        CanAdopt = skill.IsInstalled && skill.Path is not null && !AgentSkills.AgentChips.IsInSharedFolder(skill.Path);
+
         StatusText = skill.HasUpdate ? Localizer.T("Skill update") : skill.IsInstalled ? Localizer.T("Skill active") : "";
         StatusTone = skill.HasUpdate ? StatusBadgeSeverity.Info : StatusBadgeSeverity.Success;
         ActionLabel = skill.HasUpdate ? Localizer.T("Update") : !skill.IsInstalled ? Localizer.T("Install") : skill.Source is null ? Localizer.T("Remove") : Localizer.T("Configure");
@@ -36,6 +40,11 @@ public sealed class SkillRow : ExtensionItemViewModel
     public IReadOnlyList<AgentChip> AgentChips { get; }
 
     public bool HasAgentChips => AgentChips.Count > 0;
+
+    /// <summary>Só existe nas pastas dos agentes: pode ir para a compartilhada.</summary>
+    public bool CanAdopt { get; }
+
+    public ICommand? AdoptCommand { get; init; }
 
     public bool IsUpdate => ActionLabel == Localizer.T("Update");
 

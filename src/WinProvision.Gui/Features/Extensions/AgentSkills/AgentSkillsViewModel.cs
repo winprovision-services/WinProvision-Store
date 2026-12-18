@@ -62,6 +62,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
 
     protected override void OnFilterChanged()
     {
+        OnPropertyChanged(nameof(IsInstalledTab));
         OnPropertyChanged(nameof(IsDiscoverTab));
         OnPropertyChanged(nameof(IsSourcesTab));
         OnPropertyChanged(nameof(IsPluginsTab));
@@ -95,7 +96,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
         var installedIds = Installed.Select(skill => skill.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         SetItems(
         [
-            .. Installed.Select(skill => Row(_updates.TryGetValue(skill.Id, out var update)
+            .. FilterByAgent().Select(skill => Row(_updates.TryGetValue(skill.Id, out var update)
                 ? skill with { HasUpdate = true, Version = update.Version, NewVersion = update.NewVersion }
                 : skill)),
             .. Skills.Where(skill => !installedIds.Contains(skill.Id)).Select(Row),
@@ -160,6 +161,56 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
         LoadInstallTargets();
     }
 
+    /// <summary>Visão por agente (aba "Instaladas"): um botão por grupo, com a contagem.</summary>
+    public ObservableCollection<AgentChip> AgentViews { get; } = [];
+
+    public bool IsInstalledTab => FilterIndex == 0;
+
+    private string? _agentView;
+
+    private IEnumerable<SkillItem> FilterByAgent()
+    {
+        var groups = AgentChips.Build(_agents, [.. Installed.SelectMany(skill => skill.Agents ?? []).Distinct()]);
+        var selected = groups.FirstOrDefault(group => group.AgentIds[0] == _agentView);
+        AgentViews.Clear();
+        AddView(string.Format(Localizer.T("All ({0})"), Installed.Count), null, selected is null);
+        foreach (var group in groups)
+        {
+            var count = Installed.Count(skill => AgentChips.Sees(group, skill.Path, skill.Agents));
+            AddView($"{group.Label} ({count})", group.AgentIds[0], ReferenceEquals(group, selected));
+        }
+
+        return selected is null ? Installed : Installed.Where(skill => AgentChips.Sees(selected, skill.Path, skill.Agents));
+    }
+
+    private void AddView(string label, string? id, bool isSelected) =>
+        AgentViews.Add(new(label, label, [], isSelected, CanToggle: true)
+        {
+            Command = new RelayCommand(() =>
+            {
+                _agentView = id;
+                Publish();
+            }),
+        });
+
+    private Task AdoptAsync(SkillItem skill) => RunAsync(async (progress, token) =>
+    {
+        if (!await _confirm(Localizer.T("Adopt skill"),
+            string.Format(Localizer.T("Move {0} to the shared folder and link it back to the agents that have it?"), skill.Id),
+            Localizer.T("Adopt")))
+            return;
+
+        try
+        {
+            await _service.AdoptAsync(skill, progress, token);
+            StatusMessage = string.Format(Localizer.T("{0} is now in the shared folder."), skill.Id);
+        }
+        finally
+        {
+            await ReloadInstalledAsync(CancellationToken.None);
+        }
+    });
+
     private IReadOnlyList<AgentChip> CardChips(SkillItem skill) =>
         !skill.IsInstalled || !AgentChips.IsInSharedFolder(skill.Path)
             ? []
@@ -191,6 +242,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
 
     private SkillRow Row(SkillItem skill) => new(skill, CardChips(skill))
     {
+        AdoptCommand = new AsyncRelayCommand(() => AdoptAsync(skill)),
         ItemActionCommand = _itemAction,
         OpenFolderCommand = new RelayCommand(() => OpenFolder(skill)),
         RemoveCommand = new AsyncRelayCommand(() =>

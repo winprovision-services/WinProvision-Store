@@ -376,6 +376,18 @@ public sealed class AgentSkillsService
         finally { OperationGate.Release(); }
     }
 
+    /// <summary>Brings a skill installed outside the app into the shared folder.</summary>
+    public async Task AdoptAsync(SkillItem skill, IProgress<string>? progress = null, CancellationToken cancellationToken = default)
+    {
+        await OperationGate.WaitAsync(cancellationToken);
+        try
+        {
+            _cachedUpdates = null;
+            await Task.Run(() => _backend.Adopt(skill.Id, progress, cancellationToken), cancellationToken);
+        }
+        finally { OperationGate.Release(); }
+    }
+
     private static void RequireSuccess(SkillOperationStatus? status, string? error, string skill)
     {
         if (status is not SkillOperationStatus.Succeeded)

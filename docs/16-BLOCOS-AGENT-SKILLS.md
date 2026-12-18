@@ -1,6 +1,6 @@
 # 16 — Agent Skills: controle por agente, presets, projetos e fontes locais
 
-**Status:** aprovado com a proposta A (grupo "Compartilhada"). BLOCO-199 concluído; BLOCO-200 implementado, conferido no app no tema escuro (ligar e desligar); falta o tema claro e o contorno do botão desligado.
+**Status:** aprovado com a proposta A (grupo "Compartilhada"). BLOCO-199 concluído; BLOCO-200 implementado, conferido no app no tema escuro (ligar e desligar); falta o tema claro e o contorno do botão desligado. BLOCO-201 implementado, sem conferência visual.
 **Inspiração:** [skills-manager](https://github.com/xingkongliang/skills-manager) (MIT, Tianliang Zhang).
 Reaproveitamos as ideias; o código dele é Rust + React e não será portado. Se algum algoritmo for adaptado,
 registrar o aviso MIT no arquivo C# e em `THIRD-PARTY-NOTICES.md`.

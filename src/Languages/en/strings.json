@@ -4008,5 +4008,11 @@
   "Shared": "Shared",
   "These agents read the shared folder, so the skill cannot be turned off for one of them: {0}": "These agents read the shared folder, so the skill cannot be turned off for one of them: {0}",
   "{0} turned on for {1}.": "{0} turned on for {1}.",
-  "{0} turned off for {1}.": "{0} turned off for {1}."
+  "{0} turned off for {1}.": "{0} turned off for {1}.",
+  "Adopt": "Adopt",
+  "Adopt skill": "Adopt skill",
+  "Installed outside": "Installed outside",
+  "All ({0})": "All ({0})",
+  "Move {0} to the shared folder and link it back to the agents that have it?": "Move {0} to the shared folder and link it back to the agents that have it?",
+  "{0} is now in the shared folder.": "{0} is now in the shared folder."
 }

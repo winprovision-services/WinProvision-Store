@@ -12,7 +12,7 @@ public sealed class SkillRowTests
         var row = new SkillRow(new("powershell-7-automation", "", null, "local", IsInstalled: true, DeclaredVersion: "2.1.0"));
 
         Assert.Equal("powershell-7-automation", row.Title);
-        Assert.Equal("v2.1.0 • Local (.agents/skills)", row.Subtitle);
+        Assert.Equal("Instalada por fora • v2.1.0 • Local (.agents/skills)", row.Subtitle);
         Assert.Equal("Ativa", row.StatusText);
         Assert.True(row.IsRemove);
     }

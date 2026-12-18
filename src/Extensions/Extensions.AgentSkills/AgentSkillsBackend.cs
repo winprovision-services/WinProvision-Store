@@ -95,6 +95,9 @@ internal sealed class AgentSkillsBackend(string? homeDirectory = null) : ISkills
     public void SetAgentLink(string skill, string agent, bool linked, IProgress<string>? progress, CancellationToken cancellationToken) =>
         CreateClient().SetAgentLink(skill, agent, linked, progress, cancellationToken);
 
+    public void Adopt(string skill, IProgress<string>? progress, CancellationToken cancellationToken) =>
+        CreateClient().Adopt(skill, progress, cancellationToken);
+
     public SkillRemoveResult Remove(
         string skill,
         IProgress<string>? progress,

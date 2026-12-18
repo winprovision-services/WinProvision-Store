@@ -43,6 +43,10 @@ public static class AgentChips
         return chips;
     }
 
+    /// <summary>Se o grupo enxerga a skill; quem lê a compartilhada vê tudo o que está nela.</summary>
+    public static bool Sees(AgentChip group, string? path, IReadOnlyList<string>? skillAgents) =>
+        (!group.CanToggle && IsInSharedFolder(path)) || group.AgentIds.Any(id => skillAgents?.Contains(id) == true);
+
     /// <summary>Só skills da pasta compartilhada podem ser ligadas e desligadas.</summary>
     public static bool IsInSharedFolder(string? path) =>
         path is not null && IsSharedSkillsDir(Path.GetDirectoryName(path));

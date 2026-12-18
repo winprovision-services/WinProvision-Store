@@ -4008,5 +4008,11 @@
   "Shared": "Compartilhada",
   "These agents read the shared folder, so the skill cannot be turned off for one of them: {0}": "Estes agentes leem a pasta compartilhada, então não dá para desligar a skill só para um deles: {0}",
   "{0} turned on for {1}.": "{0} ligada em {1}.",
-  "{0} turned off for {1}.": "{0} desligada em {1}."
+  "{0} turned off for {1}.": "{0} desligada em {1}.",
+  "Adopt": "Adotar",
+  "Adopt skill": "Adotar skill",
+  "Installed outside": "Instalada por fora",
+  "All ({0})": "Todos ({0})",
+  "Move {0} to the shared folder and link it back to the agents that have it?": "Mover {0} para a pasta compartilhada e ligá-la de volta aos agentes que a têm?",
+  "{0} is now in the shared folder.": "{0} agora está na pasta compartilhada."
 }

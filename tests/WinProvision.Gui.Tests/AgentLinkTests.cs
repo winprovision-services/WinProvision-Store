@@ -1,4 +1,5 @@
 using Devolutions.AgentSkills;
+using Skills;
 using Xunit;
 
 namespace WinProvision.Gui.Tests;
@@ -33,6 +34,52 @@ public sealed class AgentLinkTests : IDisposable
             if (new DirectoryInfo(link) is { Exists: true, LinkTarget: not null })
                 Directory.Delete(link);
         Directory.Delete(_home, recursive: true);
+    }
+
+    [Fact]
+    public void Adotar_move_sem_alterar_bytes_e_liga_de_volta()
+    {
+        var original = Path.Combine(_home, ".continue", "skills", "fora");
+        Directory.CreateDirectory(original);
+        File.WriteAllText(Path.Combine(original, "SKILL.md"), "---\nname: fora\ndescription: x\n---\n");
+        byte[] bytes = [0, 1, 2, 255];
+        File.WriteAllBytes(Path.Combine(original, "metadata.json"), bytes);
+
+        _skills.Adopt("fora");
+
+        var shared = Path.Combine(_home, ".agents", "skills", "fora");
+        Assert.Equal(bytes, File.ReadAllBytes(Path.Combine(shared, "metadata.json")));
+        Assert.NotNull(new DirectoryInfo(original).LinkTarget);
+        Directory.Delete(original);
+    }
+
+    [Fact]
+    public void Adotar_sem_conseguir_ligar_deixa_o_original_no_lugar()
+    {
+        var original = Path.Combine(_home, ".continue", "skills", "fora");
+        Directory.CreateDirectory(original);
+        File.WriteAllText(Path.Combine(original, "SKILL.md"), "---\nname: fora\ndescription: x\n---\n");
+        var link = AgentLinks.Link;
+        AgentLinks.Link = (_, _) => false;
+        try
+        {
+            Assert.Throws<SkillsException>(() => _skills.Adopt("fora"));
+        }
+        finally
+        {
+            AgentLinks.Link = link;
+        }
+
+        Assert.True(File.Exists(Path.Combine(original, "SKILL.md")));
+        Assert.False(Directory.Exists(Path.Combine(_home, ".agents", "skills", "fora")));
+    }
+
+    [Fact]
+    public void Adotar_recusa_copias_diferentes()
+    {
+        Write(Linked, "editado");
+        Assert.Throws<SkillsException>(() => _skills.Adopt("demo"));
+        Assert.Contains("editado", File.ReadAllText(Path.Combine(Linked, "SKILL.md")));
     }
 
     [Fact]
