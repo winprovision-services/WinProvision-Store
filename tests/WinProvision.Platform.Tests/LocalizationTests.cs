@@ -10,7 +10,7 @@ public sealed class LocalizationTests : IDisposable
     private readonly string _temp =Path.Combine(Path.GetTempPath(), "wp-loc-" + Guid.NewGuid().ToString("N"));
 
     private static string RealLanguagesRoot => Path.GetFullPath(Path.Combine(
-        AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "Platform", "Platform.Localization", "Languages"));
+        AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "Languages"));
 
     public void Dispose()
     {

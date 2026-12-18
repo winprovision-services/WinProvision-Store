@@ -17,7 +17,7 @@ public sealed class LocalizationCoverageTests
 
     private static string RepoRoot => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
 
-    private static string LanguagesRoot => Path.Combine(RepoRoot, "src", "Platform", "Platform.Localization", "Languages");
+    private static string LanguagesRoot => Path.Combine(RepoRoot, "src", "Languages");
 
     private static string GuiRoot => Path.Combine(RepoRoot, "src", "WinProvision.Gui");
 

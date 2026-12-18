@@ -10,7 +10,7 @@
     </AssemblyAttribute>
   </ItemGroup>
   <!--
-    Idiomas no estilo UniGetUI: uma pasta por locale (Languages/<locale>/), e dentro dela quantos arquivos .json
+    Idiomas no estilo UniGetUI, em src/Languages: uma pasta por locale (Languages/<locale>/), e dentro dela quantos arquivos .json
     forem necessários, inclusive em subpastas. O motor lê tudo de forma recursiva e junta as chaves.
     Os arquivos são copiados para Languages/ ao lado do executável por quem consome o módulo (GUI).
   -->

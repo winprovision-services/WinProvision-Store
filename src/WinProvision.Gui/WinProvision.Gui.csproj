@@ -82,7 +82,7 @@
 
     <!-- Idiomas (Platform.Localization): Languages/<locale>/**.json, copiados ao lado do executável. -->
     <ItemGroup>
-        <Content Include="..\Platform\Platform.Localization\Languages\**\*.json">
+        <Content Include="..\Languages\**\*.json">
             <Link>Languages\%(RecursiveDir)%(Filename)%(Extension)</Link>
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Content>
