@@ -18,8 +18,6 @@ namespace WinProvision.Gui.Features.Discover;
 
 public sealed class DiscoverSoftwarePage : AbstractPackagesPage
 {
-    private const string Symbols = "avares://WinProvision.Gui/Assets/Icons/Symbols/";
-
     private readonly DiscoverPackagesService _service;
 
     public DiscoverSoftwarePage(DiscoverPackagesService service) : base(CreateData(service))
@@ -34,7 +32,7 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage
     {
         PageName = "DiscoverPackages",
         PageTitle = Localizer.T("Discover packages"),
-        IconName = Symbols + "globe_search_24_regular.svg",
+        IconName = "icon:nav.discover",
         DisableAutomaticPackageLoadOnStart = true,
         DisableFilterOnQueryChange = true,
         MegaQueryBlockEnabled = true,
@@ -48,7 +46,7 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage
 
     protected override PageRecipe CreateRecipe() => new()
     {
-        MainButton = new(Symbols + "arrow_download_20_regular.svg", Localizer.T("Install selection"), () => InstallSelectionAsync())
+        MainButton = new("icon:action.download", Localizer.T("Install selection"), () => InstallSelectionAsync())
         {
             // Mesmos itens e ordem do UniGetUI.
             Menu =
@@ -63,40 +61,40 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage
         // "Todas as origens" fica antes de "Recarregar" (ordem do UniGetUI).
         LeadingToolbar =
         [
-            new(Symbols + "library_20_regular.svg", Localizer.T("All sources")) { OpenMenu = ShowSourcesMenu },
+            new("icon:object.library", Localizer.T("All sources")) { OpenMenu = ShowSourcesMenu },
             ToolbarItem.Separator,
         ],
         Toolbar =
         [
             ToolbarItem.Separator,
-            new(Symbols + "options_20_regular.svg", Localizer.T("Installation options"))
+            new("icon:action.options", Localizer.T("Installation options"))
                 { Run = () => _ = ShowOptionsAsync(SelectedItem), CanExecute = () => HasSelectedItem },
             ToolbarItem.Separator,
-            new(Symbols + "window_console_20_regular.svg", Localizer.T("Manual installation"))
+            new("icon:object.terminal", Localizer.T("Manual installation"))
                 { Run = () => _ = ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Install), CanExecute = () => HasSelectedItem },
             ToolbarItem.Separator,
-            new(Symbols + "info_20_regular.svg", Localizer.T("Package details"))
+            new("icon:status.info", Localizer.T("Package details"))
                 { Run = () => _ = ShowDetailsAsync(), CanExecute = () => HasSelectedItem, ShowLabel = false },
             ToolbarItem.Separator,
-            new("collections_add_20_regular.svg", Localizer.T("Add selection to collection"))
+            new("icon:action.create-collection", Localizer.T("Add selection to collection"))
                 { Run = () => AddToBundleRequested?.Invoke(CheckedRows()), CanExecute = () => HasCheckedPackages },
         ],
         // Mesmos itens e ordem do UniGetUI.
         RowMenu =
         [
-            new(Localizer.T("Install"), Symbols + "arrow_download_20_regular.svg", () => InstallAsync(Focused())),
+            new(Localizer.T("Install"), "icon:action.download", () => InstallAsync(Focused())),
             RowMenuItem.Separator,
-            new(Localizer.T("Installation options"), Symbols + "options_20_regular.svg", () => ShowOptionsAsync(SelectedItem)),
-            new(Localizer.T("Manual installation"), Symbols + "window_console_20_regular.svg",
+            new(Localizer.T("Installation options"), "icon:action.options", () => ShowOptionsAsync(SelectedItem)),
+            new(Localizer.T("Manual installation"), "icon:object.terminal",
                 () => ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Install)),
             RowMenuItem.Separator,
-            new(Localizer.T("Install as administrator"), Symbols + "shield_20_regular.svg", () => InstallFocusedAsync(o => o with { RunElevated = true })),
-            new(Localizer.T("Interactive installation"), Symbols + "cursor_click_20_regular.svg", () => InstallFocusedAsync(o => o with { Silent = false })),
-            new(Localizer.T("Skip hash check"), Symbols + "shield_error_20_regular.svg", () => InstallFocusedAsync(o => o with { SkipHashCheck = true })),
-            new(Localizer.T("Download installer"), Symbols + "arrow_download_20_regular.svg", () => DownloadInstallersAsync(Focused())),
+            new(Localizer.T("Install as administrator"), "icon:status.shield", () => InstallFocusedAsync(o => o with { RunElevated = true })),
+            new(Localizer.T("Interactive installation"), "icon:action.interactive", () => InstallFocusedAsync(o => o with { Silent = false })),
+            new(Localizer.T("Skip hash check"), "icon:status.shield-error", () => InstallFocusedAsync(o => o with { SkipHashCheck = true })),
+            new(Localizer.T("Download installer"), "icon:action.download", () => DownloadInstallersAsync(Focused())),
             RowMenuItem.Separator,
-            new(Localizer.T("Package details"), Symbols + "info_20_regular.svg", ShowDetailsAsync),
-            new(Localizer.T("Copy link"), Symbols + "share_20_regular.svg")
+            new(Localizer.T("Package details"), "icon:status.info", ShowDetailsAsync),
+            new(Localizer.T("Copy link"), "icon:action.share")
                 { UnavailableReason = Localizer.T("Unavailable: the WinProvision engine does not offer this option yet.") },
         ],
         RowAction = package => InstallAsync([package]),

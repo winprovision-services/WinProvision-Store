@@ -14,7 +14,6 @@ namespace WinProvision.Gui.Features.Bundles;
 
 public sealed class BundlesSoftwarePage : AbstractPackagesPage
 {
-    private const string Symbols = "avares://WinProvision.Gui/Assets/Icons/Symbols/";
     private static string Title => Localizer.T("Package collection");
 
     private readonly BundlesService _service;
@@ -28,7 +27,7 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
     {
         PageName = "Bundles",
         PageTitle = Title,
-        IconName = "collections_20_regular.svg",
+        IconName = "icon:object.collection",
         DisableAutomaticPackageLoadOnStart = true,
         DisableReload = true,
         DisableSuggestedResultsRadio = true,
@@ -43,7 +42,7 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
 
     protected override PageRecipe CreateRecipe() => new()
     {
-        MainButton = new("arrow_import_20_regular.svg", Localizer.T("Install selection"), () => InstallAsync(CheckedRows()))
+        MainButton = new("icon:action.import", Localizer.T("Install selection"), () => InstallAsync(CheckedRows()))
         {
             Menu =
             [
@@ -57,44 +56,44 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
         Toolbar =
         [
             ToolbarItem.Separator,
-            new("collections_add_20_regular.svg", Localizer.T("New")) { Run = () => _ = NewAsync() },
-            new("folder_open_16_regular.svg", Localizer.T("Open")) { Run = () => _ = AskOpenAsync() },
+            new("icon:action.create-collection", Localizer.T("New")) { Run = () => _ = NewAsync() },
+            new("icon:action.open-folder", Localizer.T("Open")) { Run = () => _ = AskOpenAsync() },
             // Diferente do UniGetUI: coleção vazia não tem o que exportar. Vale a coleção inteira, não o filtro da busca.
-            new(Symbols + "arrow_download_20_regular.svg", Localizer.T("Save as"))
+            new("icon:action.download", Localizer.T("Save as"))
                 { Run = () => _ = SaveAsync(), CanExecute = () => _service.Rows.Count > 0 },
-            new("code_20_regular.svg", Localizer.T("Create .ps1 script"))
+            new("icon:object.code", Localizer.T("Create .ps1 script"))
                 { Run = () => _ = CreateScriptAsync(), CanExecute = () => _service.Rows.Count > 0 },
             ToolbarItem.Separator,
-            new("dismiss_16_regular.svg", Localizer.T("Remove selection from the collection"))
+            new("icon:action.dismiss", Localizer.T("Remove selection from the collection"))
                 { Run = () => Remove(CheckedRows()), CanExecute = () => HasCheckedPackages },
             ToolbarItem.Separator,
-            new(Symbols + "info_20_regular.svg", Localizer.T("Package details"))
+            new("icon:status.info", Localizer.T("Package details"))
                 { Run = () => _ = ShowDetailsAsync(), CanExecute = () => HasSelectedItem, ShowLabel = false },
         ],
         // Mesmos itens e ordem do UniGetUI.
         RowMenu =
         [
-            new("Instalar", "arrow_import_20_regular.svg", () => InstallAsync(Focused())) { Shortcut = MainActionShortcut, IsEnabled = IsValid },
+            new("Instalar", "icon:action.import", () => InstallAsync(Focused())) { Shortcut = MainActionShortcut, IsEnabled = IsValid },
             RowMenuItem.Separator,
-            new(Localizer.T("Installation options"), Symbols + "options_20_regular.svg", () => ShowOptionsAsync(SelectedItem))
+            new(Localizer.T("Installation options"), "icon:action.options", () => ShowOptionsAsync(SelectedItem))
                 { Shortcut = OptionsShortcut, IsEnabled = IsValid },
             RowMenuItem.Separator,
-            new(Localizer.T("Install as administrator"), Symbols + "shield_20_regular.svg", () => InstallAsync(Focused(), elevated: true))
+            new(Localizer.T("Install as administrator"), "icon:status.shield", () => InstallAsync(Focused(), elevated: true))
                 { IsEnabled = SupportsAdmin },
-            new(Localizer.T("Interactive installation"), Symbols + "cursor_click_20_regular.svg", () => InstallAsync(Focused(), interactive: true))
+            new(Localizer.T("Interactive installation"), "icon:action.interactive", () => InstallAsync(Focused(), interactive: true))
                 { IsEnabled = SupportsAdmin },
-            new(Localizer.T("Skip hash check (bundles)"), Symbols + "shield_error_20_regular.svg", () => InstallAsync(Focused(), skipHash: true))
+            new(Localizer.T("Skip hash check (bundles)"), "icon:status.shield-error", () => InstallAsync(Focused(), skipHash: true))
                 { IsEnabled = package => IsValid(package) && package.Identity.ProviderId == "winget" },
-            new(Localizer.T("Download installer"), Symbols + "arrow_download_20_regular.svg", () => DownloadAsync(Focused()))
+            new(Localizer.T("Download installer"), "icon:action.download", () => DownloadAsync(Focused()))
                 { IsEnabled = CanDownload },
             RowMenuItem.Separator,
-            new(Localizer.T("Remove from list"), "dismiss_16_regular.svg", () =>
+            new(Localizer.T("Remove from list"), "icon:action.dismiss", () =>
             {
                 Remove(Focused());
                 return Task.CompletedTask;
             }),
             RowMenuItem.Separator,
-            new(Localizer.T("Package details"), Symbols + "info_20_regular.svg", ShowDetailsAsync)
+            new(Localizer.T("Package details"), "icon:status.info", ShowDetailsAsync)
                 { Shortcut = DetailsShortcut, IsEnabled = IsValid },
         ],
         RowAction = package => InstallAsync([package]),

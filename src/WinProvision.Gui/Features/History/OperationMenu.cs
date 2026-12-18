@@ -12,7 +12,7 @@ public static class OperationMenu
         {
             Header = header,
             IsEnabled = enabled,
-            Icon = new SvgIcon { Path = OperationText.Icon(icon), Width = 16, Height = 16 },
+            Icon = new SvgIcon { Path = icon, Width = 16, Height = 16 },
         };
         item.Click += (_, _) => onClick();
         return item;

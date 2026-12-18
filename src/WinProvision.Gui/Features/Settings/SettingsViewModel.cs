@@ -242,18 +242,18 @@ public sealed partial class SettingsViewModel : ObservableObject
         MaintenanceTasks =
         [
             NewTask(MaintenanceTaskKind.CheckUpdates, Localizer.T("Check package updates"),
-                Localizer.T("Looks for new versions of installed packages"), "Icons/fluent/mcp/arrow_sync_20_regular"),
+                Localizer.T("Looks for new versions of installed packages"), "icon:action.refresh"),
             NewTask(MaintenanceTaskKind.AutoUpdatePackages, Localizer.T("Install available updates (settings)"),
-                Localizer.T("Updates packages, respecting the ignored list"), "Icons/fluent/mcp/arrow_sync_circle_20_regular"),
+                Localizer.T("Updates packages, respecting the ignored list"), "icon:status.processing"),
             NewTask(MaintenanceTaskKind.LocalBackup, Localizer.T("Local package backup (settings)"),
-                Localizer.T("Saves the list of installed packages to the local backup folder"), "Icons/Symbols/hard_drive_24_regular"),
+                Localizer.T("Saves the list of installed packages to the local backup folder"), "icon:hardware.storage"),
             NewTask(MaintenanceTaskKind.CloudBackup, Localizer.T("Cloud package backup (settings)"),
-                Localizer.T("Saves the list of installed packages to the configured cloud backup"), "Icons/fluent/mcp/cloud_20_regular"),
+                Localizer.T("Saves the list of installed packages to the configured cloud backup"), "icon:object.cloud"),
             NewTask(MaintenanceTaskKind.CleanupCache, Localizer.T("Clear the cache"),
-                Localizer.T("Deletes installers and temporary WinProvision files older than 7 days"), "Icons/Symbols/hard_drive_24_regular"),
+                Localizer.T("Deletes installers and temporary WinProvision files older than 7 days"), "icon:hardware.storage"),
         ];
         SelfUpdateTask = NewTask(MaintenanceTaskKind.SelfUpdate, Localizer.T("Update WinProvision Store"),
-            Localizer.T("Checks for and applies new app versions"), "Icons/fluent/mcp/arrow_sync_20_regular");
+            Localizer.T("Checks for and applies new app versions"), "icon:action.refresh");
         Schedules = [.. MaintenanceTasks, SelfUpdateTask];
 
         ReleaseElevationCacheCommand = new AsyncRelayCommand(ReleaseElevationCacheAsync);

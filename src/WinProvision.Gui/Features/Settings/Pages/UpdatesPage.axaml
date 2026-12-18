@@ -8,7 +8,7 @@
              x:DataType="vm:SettingsViewModel"
                   Title="{t:Translate Package update}">
   <s:SettingsSection>
-    <s:SettingsPageButton Page="Scheduler" Icon="clock_20_regular" Text="{t:Translate Scheduled maintenance}" UnderText="{t:Translate Choose when updates are checked and installed and when backups are made}"/>
+    <s:SettingsPageButton Page="Scheduler" Icon="icon:status.pending" Text="{t:Translate Scheduled maintenance}" UnderText="{t:Translate Choose when updates are checked and installed and when backups are made}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="{t:Translate Automatic updates}">
     <s:ToggleCard Text="{t:Translate Install package updates automatically}" IsChecked="{Binding AutoUpdateEnabled}"/>

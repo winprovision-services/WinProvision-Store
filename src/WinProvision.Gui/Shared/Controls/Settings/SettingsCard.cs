@@ -119,12 +119,12 @@ public class SettingsCard : UserControl
         }
     }
 
-    /// <summary>Nome do ícone Microsoft Fluent (sem extensão) em Assets/Icons/fluent/mcp.</summary>
+    /// <summary>Chave <c>icon:</c> do mapa de icones.</summary>
     public string Icon
     {
         set => HeaderIcon = new SvgIcon
         {
-            Path = $"avares://WinProvision.Gui/Assets/Icons/fluent/mcp/{value}.svg",
+            Path = value,
             Width = 24,
             Height = 24,
         };
@@ -214,7 +214,7 @@ public class SettingsCard : UserControl
 
         _chevron = new SvgIcon
         {
-            Path = "avares://WinProvision.Gui/Assets/Icons/fluent/mcp/chevron_right_16_regular.svg",
+            Path = "icon:action.chevron-right",
             Width = 16,
             Height = 16,
             VerticalAlignment = VerticalAlignment.Center,

@@ -33,6 +33,6 @@
     <s:ButtonCard Text="{t:Translate Reset WinProvision Store}" ButtonText="{t:Translate Reset}" ButtonClick="Reset_Click"/>
   </s:SettingsSection>
   <s:SettingsSection Title="{t:Translate Related settings}">
-    <s:SettingsPageButton Page="Interface" Icon="paint_brush_20_regular" Text="{t:Translate Interface preferences}" UnderText="{t:Translate App theme; home page; package icons; automatic installation cleanup}"/>
+    <s:SettingsPageButton Page="Interface" Icon="icon:object.appearance" Text="{t:Translate Interface preferences}" UnderText="{t:Translate App theme; home page; package icons; automatic installation cleanup}"/>
   </s:SettingsSection>
 </s:SettingsLayout>

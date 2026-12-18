@@ -28,7 +28,6 @@ public partial class ManagersView : UserControl
 
     public ISearchBoxPage Search => _search ??= new ViewSearch.Panels(Localizer.T("Search managers"), () => [Body]);
 
-    private const string Icons = "avares://WinProvision.Gui/Assets/Icons/fluent/";
     private ManagerHealthRow? _open;
     private Action? _refreshOpen;
 
@@ -90,7 +89,7 @@ public partial class ManagersView : UserControl
             var card = Card(row.DisplayName, Description(row.ProviderId),
                 new StackPanel { Spacing = 4, Children = { toggle, badge } }, i, model.Managers.Count);
             card.HeaderIcon = ProviderIcons.PathFor(row.ProviderId) is null
-                ? Icon("mcp/" + IconName(row.ProviderId), 24)
+                ? Icon("icon:object.archive", 24)
                 : new ProviderIcon { ProviderId = row.ProviderId, Width = 24, Height = 24 };
             card.IsClickEnabled = true;
             card.Click += (_, _) => Open(row);
@@ -142,7 +141,7 @@ public partial class ManagersView : UserControl
         Body.Children.Add(statusCard);
 
         var pathText = new SelectableTextBlock { FontFamily = new FontFamily("Cascadia Mono,Consolas"), TextWrapping = TextWrapping.Wrap };
-        var copy = IconButton("owner/Copiar", Localizer.T("Copy path"));
+        var copy = IconButton("icon:action.copy", Localizer.T("Copy path"));
         copy.Click += async (_, _) =>
         {
             if (row.Info.ExecutablePath is { } path && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
@@ -195,7 +194,7 @@ public partial class ManagersView : UserControl
 
         Body.Children.Add(Heading(Localizer.T("Related settings")));
         var logs = Card(string.Format(Localizer.T("View {0} logs (managers)"), name), null, null, 0, 1);
-        logs.HeaderIcon = Icon("mcp/code_20_regular", 24);
+        logs.HeaderIcon = Icon("icon:object.code", 24);
         logs.IsClickEnabled = true;
         logs.Click += (_, _) => model.OpenLogs();
         Body.Children.Add(logs);
@@ -395,7 +394,7 @@ public partial class ManagersView : UserControl
                 if (source is null)
                     return grid;
 
-                var delete = IconButton("owner/Lixeira", Localizer.T("Remove source"));
+                var delete = IconButton("icon:action.delete", Localizer.T("Remove source"));
                 delete.Click += async (_, _) => await model.RemoveSourceAsync(source);
                 grid.Children.Add(new TextBlock { Text = source.Name, VerticalAlignment = VerticalAlignment.Center });
                 var address = new SelectableTextBlock { Text = source.Url, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -439,7 +438,7 @@ public partial class ManagersView : UserControl
             },
         };
         var addButton = new Button { Content = Localizer.T("Add source") };
-        var reload = IconButton("mcp/arrow_sync_20_regular", Localizer.T("Reload sources (managers)"));
+        var reload = IconButton("icon:action.refresh", Localizer.T("Reload sources (managers)"));
         reload.Command = model.LoadSourcesCommand;
         addButton.Click += (_, _) => form.IsVisible = true;
         cancel.Click += (_, _) =>
@@ -501,7 +500,7 @@ public partial class ManagersView : UserControl
     private static TextBlock Heading(string text) =>
         new() { Text = text, FontSize = 14, FontWeight = FontWeight.SemiBold, Margin = new Thickness(28, 24, 4, 8) };
 
-    private static SvgIcon Icon(string name, double size) => new() { Path = Icons + name + ".svg", Width = size, Height = size };
+    private static SvgIcon Icon(string name, double size) => new() { Path = name, Width = size, Height = size };
 
     private static Button IconButton(string icon, string label)
     {
@@ -510,11 +509,6 @@ public partial class ManagersView : UserControl
         ToolTip.SetTip(button, label);
         return button;
     }
-
-    private static string IconName(string id) => id switch
-    {
-        _ => "archive_20_regular",
-    };
 
     private static string Description(string id) => id switch
     {

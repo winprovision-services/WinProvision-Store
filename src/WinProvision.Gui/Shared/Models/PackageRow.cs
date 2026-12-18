@@ -258,14 +258,13 @@ public sealed partial class PackageWrapper : ObservableObject
 
     public string TagSymbolIconPath => Package.State switch
     {
-        PackageRowState.Queued => Symbols + "history_24_regular.svg",
-        PackageRowState.Processing => Symbols + "arrow_sync_circle_24_regular.svg",
-        PackageRowState.AlreadyInstalled => "avares://WinProvision.Gui/Assets/Icons/fluent/mcp/checkmark_circle_20_regular.svg",
-        PackageRowState.Incompatible => "avares://WinProvision.Gui/Assets/Icons/fluent/mcp/warning_20_regular.svg",
+        PackageRowState.Queued => "icon:object.history",
+        PackageRowState.Processing => "icon:status.processing",
+        PackageRowState.AlreadyInstalled => "icon:status.success",
+        PackageRowState.Incompatible => "icon:status.warning",
         _ => "",
     };
 
-    public string TagBackdropIconPath => TagIconVisible ? Symbols + "tag_backdrop.svg" : "";
+    public string TagBackdropIconPath => TagIconVisible ? "icon:object.tag-backdrop" : "";
 
-    private const string Symbols = "avares://WinProvision.Gui/Assets/Icons/Symbols/";
 }

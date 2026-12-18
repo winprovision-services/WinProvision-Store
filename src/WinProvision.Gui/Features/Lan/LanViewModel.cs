@@ -102,8 +102,8 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
 
         Title = "LAN";
         SearchPlaceholder = Localizer.T("Search computers on the network");
-        Actions.Add(new("Enviar arquivo", SendFileCommand, icon: IconRoot + "Icons/Symbols/arrow_circle_up_24_regular.svg"));
-        Actions.Add(new("Buscar dispositivos", DiscoverCommand, IsPrimary: true, icon: IconRoot + "Icons/Symbols/globe_search_24_regular.svg"));
+        Actions.Add(new("Enviar arquivo", SendFileCommand, icon: "icon:action.send"));
+        Actions.Add(new("Buscar dispositivos", DiscoverCommand, IsPrimary: true, icon: "icon:nav.discover"));
         MenuActions.Add(new(Localizer.T("Share folder"), StartServeCommand));
         MenuActions.Add(new(Localizer.T("Stop sharing"), StopServeCommand));
         MenuActions.Add(new(Localizer.T("Send and receive options"), new RelayCommand(() => ShowOptions = !ShowOptions)));
@@ -218,7 +218,7 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
             {
                 Kind = LanItemKind.Device,
                 Source = (object?)transfer ?? peer,
-                Icon = IconRoot + "Icons/Symbols/phone_desktop_24_regular.svg",
+                Icon = "icon:nav.installed",
                 Title = $"{peer.Alias} ({peer.Target})",
                 Subtitle = transfer is null ? string.Format(Localizer.T("{0} • port {1}"), peer.Model, peer.Port) : transfer.DeviceLine,
                 StatusText = transfer?.Status ?? "Online",
@@ -237,7 +237,7 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
             {
                 Kind = LanItemKind.Transfer,
                 Source = transfer,
-                Icon = IconRoot + "Icons/Symbols/arrow_sync_24_regular.svg",
+                Icon = "icon:action.refresh",
                 Title = transfer.Title,
                 Subtitle = transfer.HistoryLine,
                 StatusText = transfer.Status,
@@ -261,7 +261,7 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
             {
                 Kind = LanItemKind.File,
                 Source = file,
-                Icon = IconRoot + "Icons/Symbols/document_24_regular.svg",
+                Icon = "icon:object.document",
                 Title = file.Name,
                 Subtitle = $"{origin} • {FormatSize(file.Length)}",
                 StatusText = Localizer.T("Ready"),

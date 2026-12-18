@@ -56,7 +56,6 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
     // Vocabulário do perfil (mesmo de ProvisioningRouting, que é interno ao domínio de provisionamento).
     private static readonly string[] KnownProfileProviders = ["winget", "msstore", "choco", "winps", "pwsh"];
 
-    private const string Symbols = IconRoot + "Icons/Symbols/";
     private const int MaxHistory = 50;
 
     private readonly ProfileRunner _runner;
@@ -85,9 +84,9 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
 
         Title = "Provisionamento";
         SearchPlaceholder = Localizer.T("Search profiles and packages");
-        Actions.Add(new("Importar JSON", ImportCommand, icon: IconRoot + "Icons/fluent/mcp/arrow_import_20_regular.svg"));
+        Actions.Add(new("Importar JSON", ImportCommand, icon: "icon:action.import"));
         Actions.Add(new(Localizer.T("Apply profile"), new AsyncRelayCommand(ConfirmAndRunAsync), IsPrimary: true,
-            icon: IconRoot + "Icons/fluent/mcp/play_20_regular.svg"));
+            icon: "icon:action.play"));
         MenuActions.Add(new(Localizer.T("Open profiles folder"), new RelayCommand(OpenProfilesFolder)));
         AddFilters(
             new("Perfis", item => item.Source is ProfileEntry),
@@ -243,16 +242,16 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
     {
         if (!_cards.TryGetValue(entry, out var card))
         {
-            var icon = IsEditable(entry) ? "profile_office_24.svg"
-                : entry.Profile.Tweaks is { Count: > 0 } ? "profile_laptop_24.svg"
-                : "profile_checklist_24.svg";
+            var icon = IsEditable(entry) ? "icon:profile.office"
+                : entry.Profile.Tweaks is { Count: > 0 } ? "icon:profile.laptop"
+                : "icon:profile.checklist";
             _cards[entry] = card = new ExtensionItemViewModel
             {
                 Source = entry,
-                Icon = Symbols + icon,
+                Icon = icon,
                 ItemActionCommand = _cardAction,
                 ActionLabel = IsEditable(entry) ? "Editar" : "Aplicar",
-                ActionIcon = Symbols + (IsEditable(entry) ? "edit_20_regular.svg" : "open_24_regular.svg"),
+                ActionIcon = (IsEditable(entry) ? "icon:action.edit" : "icon:action.open-external"),
             };
         }
 
@@ -305,7 +304,7 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
             .. Packages.Select(row => new ExtensionItemViewModel
             {
                 Source = row,
-                Icon = Symbols + "box_24_regular.svg",
+                Icon = "icon:object.package",
                 Title = row.Id,
                 Subtitle = string.Format(Localizer.T("Version: {0} · Scope: {1}"), row.Version, row.Scope),
                 StatusText = row.Provider,
@@ -315,7 +314,7 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
             .. _history.Select(run => new ExtensionItemViewModel
             {
                 Source = run,
-                Icon = Symbols + "history_24_regular.svg",
+                Icon = "icon:object.history",
                 Title = run.Profile,
                 Subtitle = $"{run.When} • {run.Result}",
             }),

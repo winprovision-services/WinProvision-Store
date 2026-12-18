@@ -29,9 +29,8 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
         _provider = providers.Count > 0 ? providers[0] : null;
         Title = Localizer.T("Agent Skills");
         SearchPlaceholder = Localizer.T("Search skills and plugins");
-        const string symbols = IconRoot + "Icons/Symbols/";
-        Actions.Add(new(Localizer.T("Add source"), ShowAddSourceCommand, icon: symbols + "add_20_regular.svg"));
-        Actions.Add(new(Localizer.T("Sync skills"), SyncCommand, IsPrimary: true, icon: symbols + "arrow_sync_20_regular.svg"));
+        Actions.Add(new(Localizer.T("Add source"), ShowAddSourceCommand, icon: "icon:action.add"));
+        Actions.Add(new(Localizer.T("Sync skills"), SyncCommand, IsPrimary: true, icon: "icon:action.refresh"));
         AddFilters(
             new(Localizer.T("Installed skills"), item => item.Source is SkillItem { IsInstalled: true }),
             new(Localizer.T("Discover"), item => item.Source is SkillItem { IsInstalled: false }),
@@ -91,8 +90,8 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
 
     private void Publish()
     {
-        const string pluginIcon = IconRoot + "Icons/fluent/mcp/apps_20_regular.svg";
-        const string marketIcon = IconRoot + "Icons/fluent/mcp/globe_20_regular.svg";
+        const string pluginIcon = "icon:nav.apps";
+        const string marketIcon = "icon:object.globe";
         var installedIds = Installed.Select(skill => skill.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         SetItems(
         [

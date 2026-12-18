@@ -14,8 +14,6 @@ namespace WinProvision.Gui.Features.Extensions.Updates;
 /// <summary>Uma atualização na página Windows Update.</summary>
 public sealed partial class WindowsUpdateRow : ExtensionItemViewModel
 {
-    private const string Symbols = ExtensionPageViewModelBase.IconRoot + "Icons/Symbols/";
-
     // IDs de categoria do WUA: "Security Updates" e "Definition Updates".
     private static readonly string[] SecurityCategories =
         ["0fa1201d-4330-4fa8-8ae9-b877473b6441", "e0789628-ce08-4437-be74-2495b842f43b"];
@@ -56,10 +54,10 @@ public sealed partial class WindowsUpdateRow : ExtensionItemViewModel
         IsSelected = !item.Optional;
         ActionLabel = Localizer.T("Install");
 
-        var (badge, tone, icon) = item.Optional ? (Localizer.T("Optional"), StatusBadgeSeverity.Info, "settings_24_regular.svg")
-            : IsSecurity && !IsCumulative ? (Localizer.T("Security"), StatusBadgeSeverity.Error, "shield_20_regular.svg")
+        var (badge, tone, icon) = item.Optional ? (Localizer.T("Optional"), StatusBadgeSeverity.Info, "icon:action.settings")
+            : IsSecurity && !IsCumulative ? (Localizer.T("Security"), StatusBadgeSeverity.Error, "icon:status.shield")
             : (Localizer.T("Pending"), StatusBadgeSeverity.Warning, "");
-        Icon = icon.Length > 0 ? Symbols + icon : "";
+        Icon = icon.Length > 0 ? icon : "";
         ProviderIconId = icon.Length > 0 ? null : ProviderIcons.WindowsUpdate;
         Report(badge, tone);
         IsNeutral = item.Optional;
@@ -124,9 +122,9 @@ public sealed partial class WindowsUpdatesViewModel : ExtensionPageViewModelBase
         _installOne = new AsyncRelayCommand<ExtensionItemViewModel>(InstallOneAsync, _ => !IsBusy);
         _cancelAction = new(Localizer.T("Cancel"), CancelCommand) { IsVisible = false };
         _installAction = new(Localizer.T("Install selected items"), InstallCommand, IsPrimary: true,
-            icon: IconRoot + "Icons/Symbols/arrow_download_20_regular.svg");
+            icon: "icon:action.download");
         Actions.Add(_cancelAction);
-        Actions.Add(new("Buscar atualizações", ScanCommand, icon: IconRoot + "Icons/Symbols/arrow_sync_20_regular.svg"));
+        Actions.Add(new("Buscar atualizações", ScanCommand, icon: "icon:action.refresh"));
         Actions.Add(_installAction);
         AddFilters(
             new(Localizer.T("All updates")),

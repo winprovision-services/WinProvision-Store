@@ -63,7 +63,7 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
         Kind = kind;
         Title = title;
         Description = description;
-        IconPath = $"avares://WinProvision.Gui/Assets/{icon}.svg";
+        IconPath = icon;
         _toggle = toggle;
         _apply = apply;
         ToggleCommand = new AsyncRelayCommand(() => _toggle(this));

@@ -17,7 +17,6 @@ namespace WinProvision.Gui.Features.Installed;
 
 public sealed class InstalledSoftwarePage : AbstractPackagesPage
 {
-    private const string Symbols = "avares://WinProvision.Gui/Assets/Icons/Symbols/";
     private static string Title => Localizer.T("Installed packages");
 
     private readonly InstalledPackagesService _service;
@@ -44,7 +43,7 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
     {
         PageName = "InstalledPackages",
         PageTitle = Title,
-        IconName = "apps_20_regular.svg",
+        IconName = "icon:nav.apps",
         DisableSuggestedResultsRadio = true,
         PackagesAreCheckedByDefault = false,
         ShowLastLoadTime = true,
@@ -57,7 +56,7 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
 
     protected override PageRecipe CreateRecipe() => new()
     {
-        MainButton = new("dismiss_16_regular.svg", Localizer.T("Uninstall selection"), () => UninstallAsync(CheckedRows()))
+        MainButton = new("icon:action.dismiss", Localizer.T("Uninstall selection"), () => UninstallAsync(CheckedRows()))
         {
             Menu =
             [
@@ -70,66 +69,66 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
         Toolbar =
         [
             ToolbarItem.Separator,
-            new(Symbols + "options_20_regular.svg", Localizer.T("Uninstall options"))
+            new("icon:action.options", Localizer.T("Uninstall options"))
                 { Run = () => _ = ShowOptionsAsync(SelectedItem), CanExecute = () => SelectedItem is { } package && !IsLocal(package), ShowLabel = false },
             ToolbarItem.Separator,
-            new(Symbols + "window_console_20_regular.svg", Localizer.T("Manual uninstall"))
+            new("icon:object.terminal", Localizer.T("Manual uninstall"))
             {
                 Run = () => _ = ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Uninstall),
                 CanExecute = () => SelectedItem is { } package && !IsLocal(package),
             },
             ToolbarItem.Separator,
-            new(Symbols + "info_20_regular.svg", Localizer.T("Package details"))
+            new("icon:status.info", Localizer.T("Package details"))
                 { Run = () => _ = ShowDetailsAsync(), CanExecute = () => HasSelectedItem, ShowLabel = false },
             ToolbarItem.Separator,
-            new("prohibited_20_regular.svg", Localizer.T("Ignore selected packages"))
+            new("icon:action.cancel", Localizer.T("Ignore selected packages"))
                 { Run = () => _ = IgnoreSelectionAsync(), CanExecute = () => HasCheckedPackages },
-            new("list_20_regular.svg", Localizer.T("Manage ignored updates")) { Run = () => _ = ManageIgnoredAsync() },
+            new("icon:view.list", Localizer.T("Manage ignored updates")) { Run = () => _ = ManageIgnoredAsync() },
             ToolbarItem.Separator,
-            new("collections_add_20_regular.svg", Localizer.T("Add selection to collection"))
+            new("icon:action.create-collection", Localizer.T("Add selection to collection"))
                 { Run = () => AddToBundleRequested?.Invoke(CheckedRows()), CanExecute = () => HasCheckedPackages },
-            new("document_20_regular.svg", Localizer.T("Export to CSV"))
+            new("icon:object.document", Localizer.T("Export to CSV"))
                 { Run = () => _ = PackageFileActions.ExportCsvAsync(this, VisibleRows(), "pacotes-instalados.csv") },
         ],
         // Mesmos itens e ordem do UniGetUI. Programas sem fonte (só no registro do Windows) não podem ser
         // baixados nem reinstalados.
         RowMenu =
         [
-            new(Localizer.T("Uninstall"), "dismiss_16_regular.svg", () => UninstallAsync(Focused())) { Shortcut = MainActionShortcut },
+            new(Localizer.T("Uninstall"), "icon:action.dismiss", () => UninstallAsync(Focused())) { Shortcut = MainActionShortcut },
             RowMenuItem.Separator,
-            new(Localizer.T("Uninstall options"), Symbols + "options_20_regular.svg", () => ShowOptionsAsync(SelectedItem))
+            new(Localizer.T("Uninstall options"), "icon:action.options", () => ShowOptionsAsync(SelectedItem))
                 { Shortcut = OptionsShortcut, IsEnabled = IsRemote },
-            new(Localizer.T("Manual uninstall"), Symbols + "window_console_20_regular.svg",
+            new(Localizer.T("Manual uninstall"), "icon:object.terminal",
                 () => ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Uninstall)) { IsEnabled = IsRemote },
-            new(Localizer.T("Open install location"), "folder_open_16_regular.svg", () => OpenInstallLocationAsync(SelectedItem))
+            new(Localizer.T("Open install location"), "icon:action.open-folder", () => OpenInstallLocationAsync(SelectedItem))
                 { IsEnabledAsync = async package => await _service.GetInstallLocationAsync(package) is not null },
             RowMenuItem.Separator,
-            new(Localizer.T("Uninstall as administrator"), Symbols + "shield_20_regular.svg", () => UninstallAsync(Focused(), AsAdmin))
+            new(Localizer.T("Uninstall as administrator"), "icon:status.shield", () => UninstallAsync(Focused(), AsAdmin))
                 { IsEnabled = SupportsAdmin },
-            new(Localizer.T("Interactive uninstall"), Symbols + "cursor_click_20_regular.svg", () => UninstallAsync(Focused(), Interactive))
+            new(Localizer.T("Interactive uninstall"), "icon:action.interactive", () => UninstallAsync(Focused(), Interactive))
                 { IsEnabled = SupportsAdmin },
-            new(Localizer.T("Uninstall and remove the data"), "dismiss_16_regular.svg",
+            new(Localizer.T("Uninstall and remove the data"), "icon:action.dismiss",
                 () => UninstallAsync(Focused(), options => options with { RemoveData = true }))
                 { IsEnabled = package => package.Identity.ProviderId == "winget" },
             RowMenuItem.Separator,
-            new(Localizer.T("Update"), "arrow_sync_20_regular.svg", () => UpdateAsync(SelectedItem, elevated: false))
+            new(Localizer.T("Update"), "icon:action.refresh", () => UpdateAsync(SelectedItem, elevated: false))
             {
                 IsEnabled = package => Upgradable(package) is not null,
                 LabelFor = package => Upgradable(package)?.NewVersion is { } version and not "Unknown"
                     ? string.Format(Localizer.T("Update to version {0}"), version)
                     : Localizer.T("Update"),
             },
-            new(Localizer.T("Update as administrator"), Symbols + "shield_20_regular.svg", () => UpdateAsync(SelectedItem, elevated: true))
+            new(Localizer.T("Update as administrator"), "icon:status.shield", () => UpdateAsync(SelectedItem, elevated: true))
                 { IsEnabled = package => Upgradable(package) is not null && SupportsAdmin(package) },
             RowMenuItem.Separator,
-            new(Localizer.T("Download installer"), Symbols + "arrow_download_20_regular.svg", () => DownloadAsync(Focused()))
+            new(Localizer.T("Download installer"), "icon:action.download", () => DownloadAsync(Focused()))
                 { IsEnabled = CanDownload },
             RowMenuItem.Separator,
-            new(Localizer.T("Reinstall package"), "arrow_repeat_all_16_regular.svg", () => ReinstallAsync(SelectedItem)) { IsEnabled = IsRemote },
-            new(Localizer.T("Uninstall the package and then reinstall"), "arrow_undo_16_regular.svg", () => UninstallThenReinstallAsync(SelectedItem))
+            new(Localizer.T("Reinstall package"), "icon:action.repeat", () => ReinstallAsync(SelectedItem)) { IsEnabled = IsRemote },
+            new(Localizer.T("Uninstall the package and then reinstall"), "icon:action.undo", () => UninstallThenReinstallAsync(SelectedItem))
                 { IsEnabled = IsRemote },
             RowMenuItem.Separator,
-            new(Localizer.T("Ignore updates for this package"), "prohibited_20_regular.svg", () => ToggleIgnoreAsync(SelectedItem))
+            new(Localizer.T("Ignore updates for this package"), "icon:action.cancel", () => ToggleIgnoreAsync(SelectedItem))
             {
                 IsEnabled = IsRemote,
                 LabelFor = package => IsIgnored(package)
@@ -137,8 +136,8 @@ public sealed class InstalledSoftwarePage : AbstractPackagesPage
                     : Localizer.T("Ignore updates for this package"),
             },
             RowMenuItem.Separator,
-            new(Localizer.T("Package details"), Symbols + "info_20_regular.svg", ShowDetailsAsync) { Shortcut = DetailsShortcut, IsEnabled = IsRemote },
-            new(Localizer.T("Copy link"), "link_20_regular.svg", CopyLinkAsync) { IsEnabledAsync = LoadCopyLinkAsync },
+            new(Localizer.T("Package details"), "icon:status.info", ShowDetailsAsync) { Shortcut = DetailsShortcut, IsEnabled = IsRemote },
+            new(Localizer.T("Copy link"), "icon:object.link", CopyLinkAsync) { IsEnabledAsync = LoadCopyLinkAsync },
         ],
         RowAction = package => UninstallAsync([package]),
         HasDetailsPane = true,

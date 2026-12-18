@@ -27,6 +27,6 @@ public sealed class SkillRowTests
         Assert.EndsWith("Cursor, Claude", row.Subtitle);
         Assert.Equal("Atualização", row.StatusText);
         Assert.True(row.IsUpdate);
-        Assert.EndsWith("skill_layout_24.svg", row.Icon);
+        Assert.EndsWith("icon:object.layout", row.Icon);
     }
 }

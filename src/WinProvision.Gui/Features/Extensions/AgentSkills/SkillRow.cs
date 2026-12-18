@@ -9,14 +9,12 @@ namespace WinProvision.Gui.Features.Extensions.AgentSkills;
 public sealed class SkillRow : ExtensionItemViewModel
 {
     public const string Destination = ".agents/skills";
-    private const string Symbols = ExtensionPageViewModelBase.IconRoot + "Icons/Symbols/";
-
     public SkillRow(SkillItem skill)
     {
         Source = skill;
         Title = skill.Id;
-        Icon = Symbols + (skill.Id.Split('-', '_').Any(word => word is "ui" or "ux" or "design" or "frontend")
-            ? "skill_layout_24.svg" : "skill_terminal_24.svg");
+        Icon = (skill.Id.Split('-', '_').Any(word => word is "ui" or "ux" or "design" or "frontend")
+            ? "icon:object.layout" : "icon:object.terminal");
 
         var origin = skill.Source is { } source
             ? (source.Url.Host.Replace("www.", "") + source.Url.AbsolutePath).TrimEnd('/')

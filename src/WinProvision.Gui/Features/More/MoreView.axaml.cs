@@ -35,8 +35,6 @@ public partial class MoreView : UserControl, INavigationDropTarget
     private const double DragThreshold = 6d;
     private const double TileSpacing = 8;
     private const string Repository = "https://github.com/winprovision-services/WinProvision-Store";
-    private const string Icons = "avares://WinProvision.Gui/Assets/Icons/fluent/mcp/";
-
     private readonly Dictionary<NavItem, Button> _tiles = [];
     private readonly Dictionary<NavItem, (Border Badge, TextBlock Text)> _badges = [];
     private MainWindowViewModel? _viewModel;
@@ -90,13 +88,13 @@ public partial class MoreView : UserControl, INavigationDropTarget
         _viewModel.MoreNavItems.CollectionChanged += MorePages_Changed;
         foreach (var tool in _viewModel.ToolItems)
             ToolTiles.Children.Add(CreateTile(tool));
-        ToolTiles.Children.Add(CreateTile(Tool("ReleaseNotes", Localizer.T("Release notes (more)"), "document_20_regular.svg"),
+        ToolTiles.Children.Add(CreateTile(Tool("ReleaseNotes", Localizer.T("Release notes (more)"), "icon:object.document"),
             () => Open(Repository + "/releases")));
-        ToolTiles.Children.Add(CreateTile(Tool("Help", Localizer.T("Help"), "globe_20_regular.svg"), () => Open(Repository + "#readme")));
-        ToolTiles.Children.Add(CreateTile(Tool("About", Localizer.T("About"), "info_20_regular.svg"), ShowAbout));
+        ToolTiles.Children.Add(CreateTile(Tool("Help", Localizer.T("Help"), "icon:object.globe"), () => Open(Repository + "#readme")));
+        ToolTiles.Children.Add(CreateTile(Tool("About", Localizer.T("About"), "icon:status.info"), ShowAbout));
         RebuildPageTiles();
 
-        static NavItem Tool(string key, string title, string icon) => new(key, title, Icons + icon, "BLOCO-67");
+        static NavItem Tool(string key, string title, string icon) => new(key, title, icon, "BLOCO-67");
     }
 
     // A coleção muda item a item; os blocos são refeitos de uma vez.

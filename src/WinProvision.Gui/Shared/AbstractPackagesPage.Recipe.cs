@@ -10,7 +10,7 @@ namespace WinProvision.Gui.Shared;
 
 public abstract partial class AbstractPackagesPage
 {
-    private const string ChevronIcon = "avares://WinProvision.Gui/Assets/Icons/Symbols/chevron_down_16_regular.svg";
+    private const string ChevronIcon = "icon:action.chevron-down";
 
     private readonly List<(RowMenuItem Recipe, MenuItem Control)> _rowMenuItems = [];
     private PackageRow? _rowMenuPackage;
@@ -31,7 +31,7 @@ public abstract partial class AbstractPackagesPage
 
     private void BuildMainButton(MainButtonRecipe recipe)
     {
-        Toolbar.MainToolbarButtonIcon.Path = FluentIcon(recipe.Icon);
+        Toolbar.MainToolbarButtonIcon.Path = recipe.Icon;
         Toolbar.MainToolbarButtonText.Text = recipe.Label;
         AutomationProperties.SetName(Toolbar.MainToolbarButton, recipe.Label);
         Toolbar.MainToolbarButton.Click += (_, _) => _ = recipe.Run();

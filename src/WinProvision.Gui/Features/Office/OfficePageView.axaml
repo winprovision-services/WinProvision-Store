@@ -62,7 +62,7 @@
         <StackPanel Spacing="6" Margin="0,0,0,8">
           <Border Classes="of-card">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-              <c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/Symbols/checkmark_circle_16_filled.svg" Width="18" Height="18" VerticalAlignment="Center"/>
+              <c:SvgIcon Path="icon:status.success-filled" Width="18" Height="18" VerticalAlignment="Center"/>
               <TextBlock Grid.Column="1" Text="{Binding Summary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Opacity="0.8"/>
               <ItemsControl Grid.Column="2" ItemsSource="{Binding Filters}">
                 <ItemsControl.ItemsPanel>

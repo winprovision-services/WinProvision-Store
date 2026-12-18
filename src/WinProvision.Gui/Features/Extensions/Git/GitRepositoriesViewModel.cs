@@ -89,8 +89,8 @@ public sealed class GitRepositoryRow : ExtensionItemViewModel
 /// </summary>
 public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBase
 {
-    private const string DownloadIcon = IconRoot + "Icons/Symbols/arrow_download_20_regular.svg";
-    private const string BroomIcon = IconRoot + "Icons/Symbols/broom_20_regular.svg";
+    private const string DownloadIcon = "icon:action.download";
+    private const string BroomIcon = "icon:action.clean";
 
     private readonly IGitRepositoriesExtension _git;
     private readonly Func<string, string, Task<bool>> _confirm;
@@ -284,7 +284,7 @@ public sealed partial class GitRepositoriesViewModel : ExtensionPageViewModelBas
         Detail = "";
         foreach (var path in _git.LoadRepositories())
         {
-            var row = new GitRepositoryRow(path) { Icon = IconRoot + "Icons/Symbols/branch_24_regular.svg" };
+            var row = new GitRepositoryRow(path) { Icon = "icon:object.branch" };
             row.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(ExtensionItemViewModel.IsSelected))

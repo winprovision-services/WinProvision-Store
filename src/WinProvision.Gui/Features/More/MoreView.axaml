@@ -55,7 +55,7 @@
                             Background="{DynamicResource SettingsCardBackground}"
                             BorderBrush="{DynamicResource AppBorderBrush}">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
-                            <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/apps_20_regular.svg"
+                            <controls:SvgIcon Path="icon:nav.apps"
                                               Width="32" Height="32" VerticalAlignment="Center"
                                               automation:AutomationProperties.AccessibilityView="Raw"/>
                             <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
@@ -84,7 +84,7 @@
                     BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="0,1,0,0">
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/info_20_regular.svg"
+                        <controls:SvgIcon Path="icon:status.info"
                                           Width="16" Height="16" VerticalAlignment="Center"
                                           automation:AutomationProperties.AccessibilityView="Raw"/>
                         <TextBlock x:Name="VersionText" VerticalAlignment="Center" TextWrapping="Wrap"/>
@@ -92,7 +92,7 @@
                     <Button Grid.Column="1" Click="CheckForUpdates_Click"
                             automation:AutomationProperties.Name="Verificar atualizações do WinProvision Store">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/arrow_sync_20_regular.svg"
+                            <controls:SvgIcon Path="icon:action.refresh"
                                               Width="16" Height="16" VerticalAlignment="Center"/>
                             <TextBlock Text="{t:Translate Check for WinProvision Store updates}" VerticalAlignment="Center"/>
                         </StackPanel>
@@ -100,7 +100,7 @@
                     <Button Grid.Column="2" Click="Quit_Click"
                             automation:AutomationProperties.Name="Sair do WinProvision Store">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/dismiss_16_regular.svg"
+                            <controls:SvgIcon Path="icon:action.dismiss"
                                               Width="16" Height="16" VerticalAlignment="Center"/>
                             <TextBlock Text="{t:Translate Quit WinProvision Store}" VerticalAlignment="Center"/>
                         </StackPanel>

@@ -147,23 +147,23 @@ public partial class HistoryView : UserControl
             return;
 
         var menu = new MenuFlyout();
-        menu.Items.Add(OperationMenu.Item(Localizer.T("Revert this operation"), "arrow_undo_16_regular.svg",
+        menu.Items.Add(OperationMenu.Item(Localizer.T("Revert this operation"), "icon:action.undo",
             () => _ = RevertAsync(row), model.Actions.CanRevert(row.Entry)));
-        menu.Items.Add(OperationMenu.Item(Localizer.T("Run this operation again"), "arrow_repeat_all_16_regular.svg",
+        menu.Items.Add(OperationMenu.Item(Localizer.T("Run this operation again"), "icon:action.repeat",
             () => _ = ReRunAsync(row), model.Actions.CanReRun(row.Entry)));
-        menu.Items.Add(OperationMenu.Item(Localizer.T("View full log"), "document_search_20_regular.svg",
+        menu.Items.Add(OperationMenu.Item(Localizer.T("View full log"), "icon:object.log",
             () => ViewLog(row), row.Entry.Output.Length > 0));
-        menu.Items.Add(OperationMenu.Item(Localizer.T("Copy details"), "link_20_regular.svg",
+        menu.Items.Add(OperationMenu.Item(Localizer.T("Copy details"), "icon:object.link",
             () => _ = TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(row.DetailsSummary)));
         if (row.Entry.Status == OperationStatus.Failed && model.Actions.CanReRun(row.Entry))
         {
             menu.Items.Add(new Separator());
-            menu.Items.Add(OperationMenu.Item(Localizer.T("Try in interactive mode"), "arrow_repeat_all_16_regular.svg",
+            menu.Items.Add(OperationMenu.Item(Localizer.T("Try in interactive mode"), "icon:action.repeat",
                 () => _ = model.Actions.ReRunAsync(row.Entry, interactive: true)));
         }
 
         menu.Items.Add(new Separator());
-        menu.Items.Add(OperationMenu.Item(Localizer.T("Remove from history"), "dismiss_16_regular.svg", () => model.Remove(row)));
+        menu.Items.Add(OperationMenu.Item(Localizer.T("Remove from history"), "icon:action.dismiss", () => model.Remove(row)));
         menu.ShowAt(source, showAtPointer: true);
         e.Handled = true;
     }

@@ -35,7 +35,7 @@
         <TabItem automation:AutomationProperties.Name="{t:Translate History}">
             <TabItem.Header>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/history_20_regular.svg" Width="16" Height="16"/>
+                    <controls:SvgIcon Path="icon:object.history" Width="16" Height="16"/>
                     <TextBlock Text="{t:Translate History}" VerticalAlignment="Center"/>
                 </StackPanel>
             </TabItem.Header>
@@ -114,19 +114,19 @@
                                                         AttachedToVisualTree="RowActions_Attached">
                                                 <Button Tag="revert" Click="RowAction_Click" ToolTip.Tip="{t:Translate Revert this operation}"
                                                         automation:AutomationProperties.Name="{t:Translate Revert this operation}">
-                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/arrow_undo_16_regular.svg" Width="16" Height="16"/>
+                                                    <controls:SvgIcon Path="icon:action.undo" Width="16" Height="16"/>
                                                 </Button>
                                                 <Button Tag="rerun" Click="RowAction_Click" ToolTip.Tip="{t:Translate Run this operation again}"
                                                         automation:AutomationProperties.Name="{t:Translate Run this operation again}">
-                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/arrow_repeat_all_16_regular.svg" Width="16" Height="16"/>
+                                                    <controls:SvgIcon Path="icon:action.repeat" Width="16" Height="16"/>
                                                 </Button>
                                                 <Button Tag="log" Click="RowAction_Click" ToolTip.Tip="{t:Translate View full log}"
                                                         automation:AutomationProperties.Name="{t:Translate View full log}">
-                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/document_search_20_regular.svg" Width="16" Height="16"/>
+                                                    <controls:SvgIcon Path="icon:object.log" Width="16" Height="16"/>
                                                 </Button>
                                                 <Button Tag="remove" Click="RowAction_Click" ToolTip.Tip="{t:Translate Remove from history}"
                                                         automation:AutomationProperties.Name="{t:Translate Remove from history}">
-                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/dismiss_16_regular.svg" Width="16" Height="16"/>
+                                                    <controls:SvgIcon Path="icon:action.dismiss" Width="16" Height="16"/>
                                                 </Button>
                                             </StackPanel>
                                         </DataTemplate>
@@ -139,7 +139,7 @@
                     <StackPanel IsVisible="{Binding IsEmpty}"
                                 HorizontalAlignment="Center" VerticalAlignment="Center"
                                 Spacing="12" IsHitTestVisible="False">
-                        <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/history_20_regular.svg" Width="48" Height="48" Opacity="0.4"/>
+                        <controls:SvgIcon Path="icon:object.history" Width="48" Height="48" Opacity="0.4"/>
                         <TextBlock Text="{Binding EmptyMessage}" Opacity="0.6" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Panel>
@@ -148,7 +148,7 @@
                     <Button Grid.Column="0" Height="40" Padding="10,4" Click="Clear_Click"
                             automation:AutomationProperties.Name="{t:Translate Clear history}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/owner/Lixeira.svg" Width="16" Height="16"/>
+                            <controls:SvgIcon Path="icon:action.delete" Width="16" Height="16"/>
                             <TextBlock Text="{t:Translate Clear history}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
@@ -167,7 +167,7 @@
         <TabItem automation:AutomationProperties.Name="{t:Translate Log}">
             <TabItem.Header>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/list_20_regular.svg" Width="16" Height="16"/>
+                    <controls:SvgIcon Path="icon:view.list" Width="16" Height="16"/>
                     <TextBlock Text="{t:Translate Log}" VerticalAlignment="Center"/>
                 </StackPanel>
             </TabItem.Header>

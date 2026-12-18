@@ -12,8 +12,6 @@ namespace WinProvision.Gui.Features.Extensions.Drivers;
 /// <summary>Um dispositivo: atualização oferecida (<see cref="Update"/>) ou driver instalado (<see cref="Installed"/>).</summary>
 public sealed class DriverRow : ExtensionItemViewModel
 {
-    private const string Symbols = ExtensionPageViewModelBase.IconRoot + "Icons/Symbols/";
-
     public DriverRow(WindowsUpdateItem update)
     {
         Update = update;
@@ -22,7 +20,7 @@ public sealed class DriverRow : ExtensionItemViewModel
         Subtitle = Join(" • ", name, update.Size > 0
             ? string.Create(CultureInfo.CurrentCulture, $"{update.Size / 1048576d:0.#} MB")
             : null);
-        Icon = icon.Length > 0 ? Symbols + icon : "";
+        Icon = icon.Length > 0 ? icon : "";
         ProviderIconId = icon.Length > 0 ? null : ProviderIcons.Gpu;
         Hint = Join(" • ", update.DeviceName,
             update.InstalledVersion is { Length: > 0 } version ? string.Format(Localizer.T("installed {0}"), version) : null,
@@ -42,7 +40,7 @@ public sealed class DriverRow : ExtensionItemViewModel
         Title = Join(" - ", installed.Manufacturer, installed.DriverClass, installed.Version);
         Subtitle = Join(" • ", name, installed.DeviceName, Localizer.T("Installed"));
         Hint = installed.DeviceName;
-        Icon = icon.Length > 0 ? Symbols + icon : "";
+        Icon = icon.Length > 0 ? icon : "";
         ProviderIconId = icon.Length > 0 ? null : ProviderIcons.Gpu;
         ShowSelection = true;
         StatusText = Localizer.T("Updated");
@@ -68,15 +66,15 @@ public sealed class DriverRow : ExtensionItemViewModel
     private static (string Name, string Icon) Category(string driverClass) => driverClass.ToUpperInvariant() switch
     {
         "DISPLAY" => (Localizer.T("Graphics card"), ""),
-        "MEDIA" or "AUDIOENDPOINT" or "AUDIOPROCESSINGOBJECT" => (Localizer.T("Audio"), "driver_audio_24.svg"),
-        "NET" => (Localizer.T("Network"), "driver_network_24.svg"),
-        "BLUETOOTH" => (Localizer.T("Bluetooth"), "driver_network_24.svg"),
-        "SYSTEM" => (Localizer.T("Chipset"), "driver_chip_24.svg"),
-        "PROCESSOR" => (Localizer.T("Processor"), "driver_chip_24.svg"),
-        "FIRMWARE" => ("Firmware", "driver_chip_24.svg"),
-        "HDC" or "SCSIADAPTER" or "DISKDRIVE" => (Localizer.T("Storage"), "hard_drive_24_regular.svg"),
-        "MONITOR" => ("Monitor", "phone_desktop_24_regular.svg"),
-        _ => (driverClass.Length > 0 ? driverClass : Localizer.T("Device"), "driver_chip_24.svg"),
+        "MEDIA" or "AUDIOENDPOINT" or "AUDIOPROCESSINGOBJECT" => (Localizer.T("Audio"), "icon:hardware.audio"),
+        "NET" => (Localizer.T("Network"), "icon:hardware.network"),
+        "BLUETOOTH" => (Localizer.T("Bluetooth"), "icon:hardware.network"),
+        "SYSTEM" => (Localizer.T("Chipset"), "icon:hardware.chip"),
+        "PROCESSOR" => (Localizer.T("Processor"), "icon:hardware.chip"),
+        "FIRMWARE" => ("Firmware", "icon:hardware.chip"),
+        "HDC" or "SCSIADAPTER" or "DISKDRIVE" => (Localizer.T("Storage"), "icon:hardware.storage"),
+        "MONITOR" => ("Monitor", "icon:nav.installed"),
+        _ => (driverClass.Length > 0 ? driverClass : Localizer.T("Device"), "icon:hardware.chip"),
     };
 }
 
@@ -102,10 +100,10 @@ public sealed partial class DriversViewModel : ExtensionPageViewModelBase
         _rowAction = new AsyncRelayCommand<ExtensionItemViewModel>(RunRowAsync, _ => !IsBusy);
         _cancelAction = new(Localizer.T("Cancel"), CancelCommand) { IsVisible = false };
         _installAction = new(Localizer.T("Update selected items"), InstallCommand, IsPrimary: true,
-            icon: IconRoot + "Icons/Symbols/arrow_download_20_regular.svg");
+            icon: "icon:action.download");
         _rollbackAction = new(Localizer.T("Revert selected"), RollbackSelectedCommand) { IsVisible = false };
         Actions.Add(_cancelAction);
-        Actions.Add(new("Verificar drivers", ScanCommand, icon: IconRoot + "Icons/Symbols/arrow_sync_20_regular.svg"));
+        Actions.Add(new("Verificar drivers", ScanCommand, icon: "icon:action.refresh"));
         Actions.Add(_rollbackAction);
         Actions.Add(_installAction);
         AddFilters(

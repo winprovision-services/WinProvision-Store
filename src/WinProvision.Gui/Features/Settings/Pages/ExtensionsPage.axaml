@@ -10,11 +10,11 @@
   <TextBlock Text="{t:Translate Each enabled extension appears in the More menu. Right-click the sidebar to pin it there.}" TextWrapping="Wrap" Opacity="0.7" Margin="44,24,4,12"/>
   <s:SettingsSection>
     <s:ToggleCard ProviderIconId="extension:windows-update" Text="{t:Translate Windows Update}" Description="{t:Translate Searches for and installs system updates offered by Microsoft.}" IsChecked="{Binding WindowsUpdateEnabled}"/>
-    <s:ToggleCard Icon="settings_20_regular" Text="{t:Translate Drivers}" Description="{t:Translate Searches for and installs driver updates offered by Windows Update.}" IsChecked="{Binding DriversEnabled}"/>
-    <s:ToggleCard Icon="code_20_regular" Text="{t:Translate Agent Skills}" Description="{t:Translate Discover and manage skills and plugins for AI coding agents.}" IsChecked="{Binding AgentSkillsEnabled}"/>
+    <s:ToggleCard Icon="icon:action.settings" Text="{t:Translate Drivers}" Description="{t:Translate Searches for and installs driver updates offered by Windows Update.}" IsChecked="{Binding DriversEnabled}"/>
+    <s:ToggleCard Icon="icon:object.code" Text="{t:Translate Agent Skills}" Description="{t:Translate Discover and manage skills and plugins for AI coding agents.}" IsChecked="{Binding AgentSkillsEnabled}"/>
     <s:ToggleCard ProviderIconId="extension:git" Text="{t:Translate Git repositories}" Description="{t:Translate Keep your git clones up to date and clean leftover worktrees and branches.}" IsChecked="{Binding GitRepositoriesEnabled}"/>
-    <s:ToggleCard Icon="apps_20_regular" Text="{t:Translate Provisioning}" Description="{t:Translate Apply profiles that install packages and configure the computer.}" IsChecked="{Binding ProvisioningEnabled}"/>
-    <s:ToggleCard Icon="link_20_regular" Text="{t:Translate LAN}" Description="{t:Translate Send and receive installers between computers on the local network.}" IsChecked="{Binding LanExtensionEnabled}"/>
+    <s:ToggleCard Icon="icon:nav.apps" Text="{t:Translate Provisioning}" Description="{t:Translate Apply profiles that install packages and configure the computer.}" IsChecked="{Binding ProvisioningEnabled}"/>
+    <s:ToggleCard Icon="icon:object.link" Text="{t:Translate LAN}" Description="{t:Translate Send and receive installers between computers on the local network.}" IsChecked="{Binding LanExtensionEnabled}"/>
     <s:ToggleCard ProviderIconId="extension:office" Text="{t:Translate Office}" Description="{t:Translate Install Microsoft Office; download for offline use or export the configuration.xml.}" IsChecked="{Binding OfficeExtensionEnabled}"/>
   </s:SettingsSection>
 </s:SettingsLayout>

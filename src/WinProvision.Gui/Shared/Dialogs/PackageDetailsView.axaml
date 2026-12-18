@@ -187,7 +187,7 @@
                                        automation:AutomationProperties.AccessibilityView="Raw"
                                        Stretch="Uniform"
                                        RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/apps_20_regular.svg"
+                                <controls:SvgIcon Path="icon:nav.apps"
                                                   IsVisible="{Binding !HasPackageIcon}"
                                                   Width="56" Height="56"
                                                   Margin="28"
@@ -289,7 +289,7 @@
                             <Expander.Header>
                                 <Grid ColumnDefinitions="Auto,*,Auto"
                                       ColumnSpacing="12">
-                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/settings_20_regular.svg"
+                                    <controls:SvgIcon Path="icon:action.settings"
                                                       Width="18" Height="18"
                                                       VerticalAlignment="Center"/>
                                     <TextBlock Grid.Column="1"
@@ -343,7 +343,7 @@
                                         Margin="6,0,0,0"
                                         IsVisible="False"
                                         automation:AutomationProperties.Name="Captura anterior">
-                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/chevron_left_16_regular.svg"
+                                    <controls:SvgIcon Path="icon:action.chevron-left"
                                                       Width="16" Height="16"/>
                                 </Button>
                                 <Button x:Name="NextScreenshotButton"
@@ -352,7 +352,7 @@
                                         Margin="0,0,6,0"
                                         IsVisible="False"
                                         automation:AutomationProperties.Name="Próxima captura">
-                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/chevron_right_16_regular.svg"
+                                    <controls:SvgIcon Path="icon:action.chevron-right"
                                                       Width="16" Height="16"/>
                                 </Button>
                             </Panel>

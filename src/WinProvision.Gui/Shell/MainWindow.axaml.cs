@@ -213,47 +213,47 @@ public partial class MainWindow : Window
             return;
 
         var flyout = new MenuFlyout { Placement = PlacementMode.TopEdgeAlignedRight };
-        flyout.Items.Add(OperationMenu.Item(Localizer.T("View output"), "document_search_20_regular.svg",
+        flyout.Items.Add(OperationMenu.Item(Localizer.T("View output"), "icon:object.log",
             () => _ = OperationLogDialog.ShowAsync(this, item.Run)));
         void Add(string header, string icon, Action action) => flyout.Items.Add(OperationMenu.Item(header, icon, action));
 
         if (item.IsQueued)
         {
-            Add(Localizer.T("Run now"), "arrow_repeat_all_16_regular.svg", () => viewModel.RunNow(item));
-            Add(Localizer.T("Run next"), "arrow_repeat_all_16_regular.svg", () => viewModel.RunNext(item));
-            Add(Localizer.T("Run last"), "arrow_undo_16_regular.svg", () => viewModel.RunLast(item));
+            Add(Localizer.T("Run now"), "icon:action.repeat", () => viewModel.RunNow(item));
+            Add(Localizer.T("Run next"), "icon:action.repeat", () => viewModel.RunNext(item));
+            Add(Localizer.T("Run last"), "icon:action.undo", () => viewModel.RunLast(item));
         }
 
         if (!item.IsFinished)
         {
-            Add(Localizer.T("Cancel"), "dismiss_16_regular.svg", item.Run.Cancel);
+            Add(Localizer.T("Cancel"), "icon:action.dismiss", item.Run.Cancel);
         }
         else if (item.Run.DownloadDirectory is { } directory)
         {
             if (item.IsSucceeded)
-                Add(Localizer.T("Open folder"), "document_search_20_regular.svg", () => _ = Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(directory)));
+                Add(Localizer.T("Open folder"), "icon:object.log", () => _ = Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(directory)));
             else
-                Add(Localizer.T("Try again"), "arrow_repeat_all_16_regular.svg", () => viewModel.Retry(item, RetryMode.Retry));
+                Add(Localizer.T("Try again"), "icon:action.repeat", () => viewModel.Retry(item, RetryMode.Retry));
             if (item.IsFailed && item.Run.Result is { } failure && OperationDiagnostics.IsHashMismatch(failure))
-                Add(Localizer.T("Try without hash check"), "arrow_repeat_all_16_regular.svg", () => viewModel.Retry(item, RetryMode.SkipHashCheck));
+                Add(Localizer.T("Try without hash check"), "icon:action.repeat", () => viewModel.Retry(item, RetryMode.SkipHashCheck));
         }
         else if (!item.IsSucceeded && item.Run.Install is not null | item.Run.Uninstall is not null)
         {
             var run = item.Run;
-            Add(Localizer.T("Try again"), "arrow_repeat_all_16_regular.svg", () => viewModel.Retry(item, RetryMode.Retry));
+            Add(Localizer.T("Try again"), "icon:action.repeat", () => viewModel.Retry(item, RetryMode.Retry));
             if (run.LockingProcesses.Count > 0)
-                Add(Localizer.T("Close programs and try again"), "dismiss_16_regular.svg",
+                Add(Localizer.T("Close programs and try again"), "icon:action.dismiss",
                     () => viewModel.Retry(item, RetryMode.CloseLockingProcesses));
-            Add(Localizer.T("Try as administrator"), "arrow_repeat_all_16_regular.svg",
+            Add(Localizer.T("Try as administrator"), "icon:action.repeat",
                 () => viewModel.Retry(item, RetryMode.AsAdministrator));
-            Add(Localizer.T("Try in interactive mode"), "arrow_repeat_all_16_regular.svg",
+            Add(Localizer.T("Try in interactive mode"), "icon:action.repeat",
                 () => viewModel.Retry(item, RetryMode.Interactive));
             if (run.Install is { SkipHashCheck: false } && run.Result is { } result && OperationDiagnostics.IsHashMismatch(result))
-                Add(Localizer.T("Try without hash check"), "arrow_repeat_all_16_regular.svg",
+                Add(Localizer.T("Try without hash check"), "icon:action.repeat",
                     () => viewModel.Retry(item, RetryMode.SkipHashCheck));
             if (item.IsFailed && viewModel.RetryAfterRestart is { } store)
                 Add(store.IsQueued(run.Identity) ? Localizer.T("Don't try after restart") : Localizer.T("Try after restarting the computer"),
-                    "arrow_repeat_all_16_regular.svg", () => viewModel.ToggleRetryAfterRestart(item));
+                    "icon:action.repeat", () => viewModel.ToggleRetryAfterRestart(item));
         }
 
         if (item.Run.Action is "install" or "upgrade" or "uninstall")
@@ -275,12 +275,12 @@ public partial class MainWindow : Window
         };
 
         flyout.Items.Add(new Separator());
-        flyout.Items.Add(OperationMenu.Item(Localizer.T("Package details"), "document_search_20_regular.svg",
+        flyout.Items.Add(OperationMenu.Item(Localizer.T("Package details"), "icon:object.log",
             () => _ = PackageDetailsDialog.ShowAsync(this, row,
                 new PackageDetailsActions(role, ShowInstallOptions: false, RunMainAction: null, LoadDetails: orchestrator.GetDetailsAsync))));
-        flyout.Items.Add(OperationMenu.Item(Localizer.T("Installation options"), "document_search_20_regular.svg",
+        flyout.Items.Add(OperationMenu.Item(Localizer.T("Installation options"), "icon:object.log",
             () => _ = InstallOptionsDialog.ShowAsync(this, row, proceedLabel: null, kind: kind)));
-        flyout.Items.Add(OperationMenu.Item(Localizer.T("Open install location"), "document_search_20_regular.svg", async () =>
+        flyout.Items.Add(OperationMenu.Item(Localizer.T("Open install location"), "icon:object.log", async () =>
         {
             var folder = await orchestrator.GetInstallLocationAsync(row.Identity, row.Name, row.Version);
             if (folder is null)
@@ -291,7 +291,7 @@ public partial class MainWindow : Window
 
         if (run.Action == "upgrade" && run.State == OperationRunState.Failed && viewModel.IgnoredUpdates is { } ignored)
         {
-            flyout.Items.Add(OperationMenu.Item(Localizer.T("Ignore updates for this package"), "dismiss_16_regular.svg", async () =>
+            flyout.Items.Add(OperationMenu.Item(Localizer.T("Ignore updates for this package"), "icon:action.dismiss", async () =>
             {
                 try
                 {

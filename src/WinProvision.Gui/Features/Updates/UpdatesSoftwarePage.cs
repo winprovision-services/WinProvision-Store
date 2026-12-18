@@ -14,7 +14,6 @@ namespace WinProvision.Gui.Features.Updates;
 
 public sealed class UpdatesSoftwarePage : AbstractPackagesPage
 {
-    private const string Symbols = "avares://WinProvision.Gui/Assets/Icons/Symbols/";
     private static string Title => Localizer.T("Software updates");
 
     private readonly UpdatesPackagesService _service;
@@ -39,7 +38,7 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
     {
         PageName = "UpdatesPackages",
         PageTitle = Title,
-        IconName = Symbols + "arrow_sync_24_regular.svg",
+        IconName = "icon:action.refresh",
         RoleIsUpdateLike = true,
         DisableSuggestedResultsRadio = true,
         PackagesAreCheckedByDefault = false,
@@ -58,7 +57,7 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
 
     protected override PageRecipe CreateRecipe() => new()
     {
-        MainButton = new(Symbols + "arrow_sync_20_regular.svg", Localizer.T("Update selection"), () => RunUpgradeAsync(CheckedRows()))
+        MainButton = new("icon:action.refresh", Localizer.T("Update selection"), () => RunUpgradeAsync(CheckedRows()))
         {
             Menu =
             [
@@ -74,57 +73,57 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
         Toolbar =
         [
             ToolbarItem.Separator,
-            new(Symbols + "options_20_regular.svg", Localizer.T("Update options"))
+            new("icon:action.options", Localizer.T("Update options"))
                 { Run = () => _ = ShowOptionsAsync(SelectedItem), CanExecute = () => HasSelectedItem, ShowLabel = false },
             ToolbarItem.Separator,
-            new(Symbols + "window_console_20_regular.svg", Localizer.T("Manual update"))
+            new("icon:object.terminal", Localizer.T("Manual update"))
                 { Run = () => _ = ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Update), CanExecute = () => HasSelectedItem },
             ToolbarItem.Separator,
-            new(Symbols + "info_20_regular.svg", Localizer.T("Package details"))
+            new("icon:status.info", Localizer.T("Package details"))
                 { Run = () => _ = ShowDetailsAsync(SelectedItem), CanExecute = () => HasSelectedItem, ShowLabel = false },
             ToolbarItem.Separator,
-            new("prohibited_20_regular.svg", Localizer.T("Ignore selected packages"))
+            new("icon:action.cancel", Localizer.T("Ignore selected packages"))
                 { Run = () => _ = IgnoreSelectionAsync(), CanExecute = () => HasCheckedPackages },
-            new("list_20_regular.svg", Localizer.T("Manage ignored updates")) { Run = () => _ = ManageIgnoredAsync() },
+            new("icon:view.list", Localizer.T("Manage ignored updates")) { Run = () => _ = ManageIgnoredAsync() },
             ToolbarItem.Separator,
-            new("document_20_regular.svg", Localizer.T("Export to CSV"))
+            new("icon:object.document", Localizer.T("Export to CSV"))
                 { Run = () => _ = PackageFileActions.ExportCsvAsync(this, VisibleRows(), "atualizacoes.csv") },
         ],
         // Mesmos itens e ordem do UniGetUI. O que cada gerenciador suporta: a Microsoft Store não tem elevação,
         // modo interativo nem hash; só o WinGet baixa.
         RowMenu =
         [
-            new(Localizer.T("Update"), "arrow_sync_20_regular.svg", () => RunUpgradeAsync(Focused())) { Shortcut = MainActionShortcut },
+            new(Localizer.T("Update"), "icon:action.refresh", () => RunUpgradeAsync(Focused())) { Shortcut = MainActionShortcut },
             RowMenuItem.Separator,
-            new(Localizer.T("Update options"), Symbols + "options_20_regular.svg", () => ShowOptionsAsync(SelectedItem)) { Shortcut = OptionsShortcut },
-            new(Localizer.T("Manual update"), Symbols + "window_console_20_regular.svg",
+            new(Localizer.T("Update options"), "icon:action.options", () => ShowOptionsAsync(SelectedItem)) { Shortcut = OptionsShortcut },
+            new(Localizer.T("Manual update"), "icon:object.terminal",
                 () => ManualOperations.LaunchAsync(this, SelectedItem, ManualOperationKind.Update)),
-            new(Localizer.T("Open install location"), "folder_open_16_regular.svg", () => OpenInstallLocationAsync(SelectedItem))
+            new(Localizer.T("Open install location"), "icon:action.open-folder", () => OpenInstallLocationAsync(SelectedItem))
                 { IsEnabledAsync = async package => await _service.GetInstallLocationAsync(package) is not null },
             RowMenuItem.Separator,
-            new(Localizer.T("Update as administrator"), Symbols + "shield_20_regular.svg", () => RunUpgradeAsync(Focused(), AsAdmin))
+            new(Localizer.T("Update as administrator"), "icon:status.shield", () => RunUpgradeAsync(Focused(), AsAdmin))
                 { IsEnabled = SupportsAdmin },
-            new(Localizer.T("Interactive update"), Symbols + "cursor_click_20_regular.svg", () => RunUpgradeAsync(Focused(), Interactive))
+            new(Localizer.T("Interactive update"), "icon:action.interactive", () => RunUpgradeAsync(Focused(), Interactive))
                 { IsEnabled = SupportsAdmin },
-            new(Localizer.T("Skip hash check"), Symbols + "shield_error_20_regular.svg", () => RunUpgradeAsync(Focused(), SkipHash))
+            new(Localizer.T("Skip hash check"), "icon:status.shield-error", () => RunUpgradeAsync(Focused(), SkipHash))
                 { IsEnabled = SupportsAdmin },
-            new(Localizer.T("Download installer"), Symbols + "arrow_download_20_regular.svg", () => DownloadAsync(Focused()))
+            new(Localizer.T("Download installer"), "icon:action.download", () => DownloadAsync(Focused()))
                 { IsEnabled = package => package.Identity.ProviderId == "winget" },
             RowMenuItem.Separator,
-            new(Localizer.T("Uninstall the package and then update"), "arrow_undo_16_regular.svg", () => UninstallThenUpdateAsync(SelectedItem)),
-            new(Localizer.T("Uninstall package"), "dismiss_16_regular.svg", () => UninstallAsync(Focused())),
+            new(Localizer.T("Uninstall the package and then update"), "icon:action.undo", () => UninstallThenUpdateAsync(SelectedItem)),
+            new(Localizer.T("Uninstall package"), "icon:action.dismiss", () => UninstallAsync(Focused())),
             RowMenuItem.Separator,
-            new(Localizer.T("Ignore updates for this package"), "prohibited_20_regular.svg", () => ChangeRulesAsync(store => store.Ignore(Focused()))),
-            new(Localizer.T("Skip this version"), "eye_off_20_regular.svg", () => ChangeRulesAsync(store =>
+            new(Localizer.T("Ignore updates for this package"), "icon:action.cancel", () => ChangeRulesAsync(store => store.Ignore(Focused()))),
+            new(Localizer.T("Skip this version"), "icon:status.hidden", () => ChangeRulesAsync(store =>
             {
                 if (SelectedItem is { } package)
                     store.SkipVersion(package);
             })),
-            new(Localizer.T("Pause updates for"), "clock_20_regular.svg") { Children = PauseItems() },
+            new(Localizer.T("Pause updates for"), "icon:status.pending") { Children = PauseItems() },
             RowMenuItem.Separator,
-            new(Localizer.T("Release notes"), "info_20_regular.svg", () => ShowReleaseNotesAsync(SelectedItem))
+            new(Localizer.T("Release notes"), "icon:status.info", () => ShowReleaseNotesAsync(SelectedItem))
                 { IsEnabledAsync = HasReleaseNotesAsync },
-            new(Localizer.T("Package details"), Symbols + "info_20_regular.svg", () => ShowDetailsAsync(SelectedItem)) { Shortcut = DetailsShortcut },
+            new(Localizer.T("Package details"), "icon:status.info", () => ShowDetailsAsync(SelectedItem)) { Shortcut = DetailsShortcut },
         ],
         RowAction = package => RunUpgradeAsync([package]),
         HasDetailsPane = true,

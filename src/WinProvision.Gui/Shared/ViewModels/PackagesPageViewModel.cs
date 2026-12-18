@@ -37,8 +37,6 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
 
     public const int RelevanceSortIndex = 9;
 
-    private const string IconFolder = "avares://WinProvision.Gui/Assets/Icons/fluent/mcp/";
-
     private readonly Func<string, CancellationToken, Task<IReadOnlyList<PackageRow>>>? _loadRows;
     private readonly Func<string, CancellationToken, IAsyncEnumerable<IReadOnlyList<PackageRow>>>? _streamRows;
     private readonly List<PackageWrapper> _wrappedPackages = new();
@@ -62,8 +60,8 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
         InitializeCommands();
         PageName = data.PageName ?? "";
         PageTitle = data.PageTitle ?? "";
-        // IconName já traz o arquivo completo (ex.: "search_20_regular.svg"); sem ele, o ícone do cabeçalho não aparece.
-        PageIconPath = ResolveIcon(data.IconName ?? "search_20_regular.svg");
+        // IconName já traz o arquivo completo (ex.: "icon:action.search"); sem ele, o ícone do cabeçalho não aparece.
+        PageIconPath = data.IconName ?? "icon:action.search";
         DisableFilterOnQueryChange = data.DisableFilterOnQueryChange;
         MegaQueryBoxEnabled = data.MegaQueryBlockEnabled;
         DisableReload = data.DisableReload;
@@ -215,17 +213,13 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
 
     public bool HasParentPage => ParentPageTitle.Length > 0;
 
-    /// <summary>Aceita o nome de um SVG de Icons/fluent/mcp ou um caminho avares completo.</summary>
-    private static string ResolveIcon(string icon) =>
-        icon.StartsWith("avares:", StringComparison.Ordinal) ? icon : IconFolder + icon;
-
     // ─── Barra de ferramentas ─────────────────────────────────────────────────
-    /// <summary>Adiciona um botão de ação. <paramref name="iconFileName"/> é o SVG em Assets/Icons/fluent/mcp/.</summary>
+    /// <summary>Adiciona um botão de ação. <paramref name="iconFileName"/> é o chave <c>icon:</c> do mapa.</summary>
     public Button AddToolbarButton(string iconFileName, string label, Action onClick, bool showLabel = true)
     {
         var icon = new SvgIcon
         {
-            Path = ResolveIcon(iconFileName),
+            Path = iconFileName,
             Width = 20,
             Height = 20,
             VerticalAlignment = VerticalAlignment.Center,

@@ -151,11 +151,11 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
 
 - **Microsoft Fluent UI System Icons (`microsoft/fluentui-system-icons`, pacote `@fluentui/svg-icons` 1.1.341)**
   - Copyright (c) 2020 Microsoft Corporation — **MIT License**.
-  - Origem: https://github.com/microsoft/fluentui-system-icons (licença em `src/Platform/Platform.Icons/Assets/Icons/fluent/LICENSE`; aviso em `fluent/NOTICE.md`).
+  - Origem: https://github.com/microsoft/fluentui-system-icons (licença em `src/Platform/Platform.Icons/Assets/Icons/ui/LICENSE`; aviso em `ui/NOTICE.md`).
   - **Ativos migrados (BLOCO-28)**: `src/Platform/Platform.Icons/Assets/Icons/fluent/` (SVGs de `mcp/`, com `source-manifest.json` e SHA-256 por arquivo, e de `owner/`, com ícones monocromáticos de `currentColor`; os multicoloridos foram removidos e substituídos pelas variantes MCP), além de `icons.json`, `icons.schema.json`, `icon-sources.json` e o `icon-manifest.json` gerado.
   - Os SVGs são carregados por caminho relativo a partir do manifesto em tempo de execução; nenhum path data foi copiado para código C#.
   - Marcas de produto do legado (`chocolatey.svg`, `winget.svg`, `microsoft-store.svg` etc.) **não** foram migradas.
-  - **Uso na interface gráfica (BLOCO-31)**: `src/WinProvision.Gui/WinProvision.Gui.csproj` embute os SVGs de `Platform.Icons/Assets/Icons/fluent/**` como `AvaloniaResource` (`avares://WinProvision.Gui/Assets/Icons/fluent/...`) para a navegação e os ícones da barra de operações.
+  - **Uso na interface gráfica (BLOCO-31)**: `src/WinProvision.Gui/WinProvision.Gui.csproj` embute os SVGs de `Platform.Icons/Assets/Icons/**` como `AvaloniaResource` (`avares://WinProvision.Gui/Assets/Icons/fluent/...`) para a navegação e os ícones da barra de operações.
   - **Tela Descobrir igual ao UniGetUI (BLOCO-40)**: SVGs adicionais do mesmo pacote e versão em `src/WinProvision.Gui/Assets/Symbols/` (com `LICENSE`). Também portados do `UniGetUI` (MIT, Copyright (c) 2025 Martí Climent): menu de contexto de `DiscoverSoftwarePage`, painel de navegação recolhido/ancorado de `SidebarViewModel`/`SidebarView`, botão Voltar e `SetupTitleBarSearchLayout` de `MainWindow`.
   - **Atualizações de Software (BLOCO-41)**, portadas do `UniGetUI` (MIT, Copyright (c) 2025 Martí Climent): `Features/Updates/UpdatesSoftwarePage.cs` (barra de ferramentas e menus de `SoftwareUpdatesPage`), `IgnoredUpdatesStore.cs` (`IgnoredUpdatesDatabase`), `ManageIgnoredUpdatesDialog.cs` (`ManageIgnoredUpdatesWindow`), `UpdatesAutoInstaller.cs` (`WhenPackagesLoaded`) e `Shared/Dialogs/PackageFileActions.cs`. Ícones: Microsoft Fluent (MIT).
   - **BLOCO-41-FIX1**: o armazenamento de regras ignoradas passou para `WinProvision.Core/Storage/IgnoredUpdatesStore.cs` (mesma origem MIT); selos "na fila/atualizando" em `PackageRow.cs` e verificação periódica em `App.axaml.cs` seguem o comportamento do `UniGetUI`.
@@ -297,6 +297,6 @@ licença Microsoft Reciprocal License (MS-RL). https://github.com/wixtoolset/wix
 
 ## Ícones de provedor (BLOCO-181)
 
-`src/WinProvision.Gui/Assets/Icons/Providers/` (`chocolatey.svg`, `msstore.svg`, `powershell.svg`, `winget.svg`): arte própria do projeto,
+`src/Platform/Platform.Icons/Assets/Icons/brands/` (`chocolatey.svg`, `msstore.svg`, `powershell.svg`, `winget.svg`): arte própria do projeto,
 criada pelo autor com o Gemini. Não são os logotipos oficiais dos produtos; os nomes Chocolatey, WinGet, PowerShell e Microsoft Store
 pertencem aos respectivos titulares. Licenciados junto com o WinProvision (MIT).

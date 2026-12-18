@@ -12,8 +12,6 @@ namespace WinProvision.Gui.Features.Bundles;
 
 public static class BundleSecurityReportDialog
 {
-    private const string Icons = "avares://WinProvision.Gui/Assets/Icons/fluent/mcp/";
-
     /// <summary>Devolve verdadeiro quando a coleção deve ser importada.</summary>
     public static async Task<bool> ShowAsync(Control anchor, BundleSecurityReport report)
     {
@@ -24,7 +22,7 @@ public static class BundleSecurityReportDialog
         var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         header.Children.Add(new SvgIcon
         {
-            Path = Icons + (gated ? "warning_20_regular.svg" : "info_20_regular.svg"),
+            Path = (gated ? "icon:status.warning" : "icon:status.info"),
             Width = 26,
             Height = 26,
             VerticalAlignment = VerticalAlignment.Top,

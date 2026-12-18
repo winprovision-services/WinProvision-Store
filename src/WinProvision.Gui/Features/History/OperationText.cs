@@ -49,15 +49,13 @@ public static class OperationText
         };
     }
 
-    public static string Icon(string file) => $"avares://WinProvision.Gui/Assets/Icons/fluent/mcp/{file}";
-
-    public static string IconPath(string action) => Icon(action switch
+    public static string IconPath(string action) => action switch
     {
-        "install" => "arrow_import_20_regular.svg",
-        "upgrade" => "arrow_sync_20_regular.svg",
-        "uninstall" => "dismiss_16_regular.svg",
-        "download" or "source-add" => "arrow_import_20_regular.svg",
-        "source-remove" => "dismiss_16_regular.svg",
-        _ => "history_20_regular.svg",
-    });
+        "install" => "icon:action.import",
+        "upgrade" => "icon:action.refresh",
+        "uninstall" => "icon:action.dismiss",
+        "download" or "source-add" => "icon:action.import",
+        "source-remove" => "icon:action.dismiss",
+        _ => "icon:object.history",
+    };
 }

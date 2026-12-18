@@ -17,19 +17,17 @@ public static class ProviderIcons
     public const string WindowsUpdate = "extension:windows-update";
     public const string Gpu = "hardware:gpu";
 
-    private const string Root = "avares://WinProvision.Gui/Assets/Icons/Providers/";
-
-    /// <summary>Caminho avares:// do ícone do provedor, ou <c>null</c> quando ele não tem ícone próprio.</summary>
+    /// <summary>Chave <c>icon:</c> do ícone do provedor, ou <c>null</c> quando ele não tem ícone próprio.</summary>
     public static string? PathFor(string? providerId) => providerId switch
     {
-        ProviderIds.WinGet => Root + "winget.svg",
-        ProviderIds.MicrosoftStore => Root + "msstore.svg",
-        ProviderIds.Chocolatey => Root + "chocolatey.svg",
-        ProviderIds.WindowsPowerShell or ProviderIds.PowerShell7 => Root + "powershell.svg",
-        Office => Root + "ms365.svg",
-        Git => Root + "git.svg",
-        WindowsUpdate => Root + "windows-update.svg",
-        Gpu => Root + "gpu.svg",
+        ProviderIds.WinGet => "icon:brand.winget",
+        ProviderIds.MicrosoftStore => "icon:brand.msstore",
+        ProviderIds.Chocolatey => "icon:brand.chocolatey",
+        ProviderIds.WindowsPowerShell or ProviderIds.PowerShell7 => "icon:brand.powershell",
+        Office => "icon:brand.office",
+        Git => "icon:brand.git",
+        WindowsUpdate => "icon:brand.windows-update",
+        Gpu => "icon:hardware.gpu",
         _ => null,
     };
 }

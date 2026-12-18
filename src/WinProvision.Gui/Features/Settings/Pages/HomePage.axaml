@@ -7,31 +7,31 @@
              x:Class="WinProvision.Gui.Features.Settings.Pages.HomePage"
              x:DataType="vm:SettingsViewModel">
   <s:SettingsSection>
-    <s:SettingsPageButton Page="General" Icon="settings_20_regular" Text="{t:Translate General preferences}" UnderText="{t:Translate Language; app update and other preferences}"/>
+    <s:SettingsPageButton Page="General" Icon="icon:action.settings" Text="{t:Translate General preferences}" UnderText="{t:Translate Language; app update and other preferences}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:SettingsPageButton Page="Interface" Icon="paint_brush_20_regular" Text="{t:Translate Interface preferences}" UnderText="{t:Translate App theme; home page; package icons; automatic installation cleanup}"/>
-    <s:SettingsPageButton Page="Notifications" Icon="service_bell_20_regular" Text="{t:Translate Notification preferences}" UnderText="{t:Translate Show notifications for different events}"/>
+    <s:SettingsPageButton Page="Interface" Icon="icon:object.appearance" Text="{t:Translate Interface preferences}" UnderText="{t:Translate App theme; home page; package icons; automatic installation cleanup}"/>
+    <s:SettingsPageButton Page="Notifications" Icon="icon:object.notification" Text="{t:Translate Notification preferences}" UnderText="{t:Translate Show notifications for different events}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:SettingsPageButton Page="Administrator" Icon="shield_20_regular" Text="{t:Translate Administrator rights and other dangerous settings}" UnderText="{t:Translate Reduce UAC prompts; elevate installs by default; enable dangerous features etc.}"/>
+    <s:SettingsPageButton Page="Administrator" Icon="icon:status.shield" Text="{t:Translate Administrator rights and other dangerous settings}" UnderText="{t:Translate Reduce UAC prompts; elevate installs by default; enable dangerous features etc.}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:SettingsPageButton Page="Operations" Icon="archive_20_regular" Text="{t:Translate Package operations preferences}" UnderText="{t:Translate How WinProvision Store installs; updates and uninstalls packages}"/>
-    <s:SettingsPageButton Page="Updates" Icon="arrow_sync_20_regular" Text="{t:Translate Package update preferences}" UnderText="{t:Translate Check frequency; automatic update installation etc.}"/>
-    <s:SettingsPageButton Page="Scheduler" Icon="clock_20_regular" Text="{t:Translate Scheduled maintenance}" UnderText="{t:Translate Choose when updates are checked and installed and when backups are made}"/>
+    <s:SettingsPageButton Page="Operations" Icon="icon:object.archive" Text="{t:Translate Package operations preferences}" UnderText="{t:Translate How WinProvision Store installs; updates and uninstalls packages}"/>
+    <s:SettingsPageButton Page="Updates" Icon="icon:action.refresh" Text="{t:Translate Package update preferences}" UnderText="{t:Translate Check frequency; automatic update installation etc.}"/>
+    <s:SettingsPageButton Page="Scheduler" Icon="icon:status.pending" Text="{t:Translate Scheduled maintenance}" UnderText="{t:Translate Choose when updates are checked and installed and when backups are made}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:SettingsPageButton Page="Backup" Icon="cloud_20_regular" Text="{t:Translate Package backup}" UnderText="{t:Translate Save the list of installed packages to restore them easily}"/>
+    <s:SettingsPageButton Page="Backup" Icon="icon:object.cloud" Text="{t:Translate Package backup}" UnderText="{t:Translate Save the list of installed packages to restore them easily}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:SettingsPageButton Page="Managers" Icon="list_20_regular" Text="{t:Translate Package manager preferences}" UnderText="{t:Translate Health; sources and repair of WinGet; Microsoft Store and Chocolatey}"/>
+    <s:SettingsPageButton Page="Managers" Icon="icon:view.list" Text="{t:Translate Package manager preferences}" UnderText="{t:Translate Health; sources and repair of WinGet; Microsoft Store and Chocolatey}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:SettingsPageButton Page="Extensions" Icon="apps_20_regular" Text="{t:Translate Extensions}" UnderText="{t:Translate Enable optional features: Windows Update; Drivers; Agent Skills and Git Repositories}"/>
+    <s:SettingsPageButton Page="Extensions" Icon="icon:nav.apps" Text="{t:Translate Extensions}" UnderText="{t:Translate Enable optional features: Windows Update; Drivers; Agent Skills and Git Repositories}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:SettingsPageButton Page="Internet" Icon="globe_20_regular" Text="{t:Translate Internet connection settings}" UnderText="{t:Translate Proxy; local network etc.}"/>
-    <s:SettingsPageButton Page="Experimental" Icon="code_20_regular" Text="{t:Translate Experimental settings and developer options}" UnderText="{t:Translate Beta features and options that should not be changed}"/>
+    <s:SettingsPageButton Page="Internet" Icon="icon:object.globe" Text="{t:Translate Internet connection settings}" UnderText="{t:Translate Proxy; local network etc.}"/>
+    <s:SettingsPageButton Page="Experimental" Icon="icon:object.code" Text="{t:Translate Experimental settings and developer options}" UnderText="{t:Translate Beta features and options that should not be changed}"/>
   </s:SettingsSection>
 </s:SettingsLayout>
