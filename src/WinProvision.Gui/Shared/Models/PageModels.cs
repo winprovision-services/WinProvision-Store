@@ -36,8 +36,11 @@ public struct PackagesPageData
     public bool ShowsPrices { get; set; }
     public bool ShowLastLoadTime { get; set; }
 
-    /// <summary>Ícone do estado vazio sem busca (o troféu do UniGetUI).</summary>
-    public string? NoPackages_IconPath { get; set; }
+    /// <summary>Arte (PNG em Assets/Acessorios) do estado vazio sem busca.</summary>
+    public string? NoPackages_ImageName { get; set; }
+
+    /// <summary>Arte (PNG em Assets/Acessorios) exibida enquanto os pacotes carregam.</summary>
+    public string? Loading_ImageName { get; set; }
 
     /// <summary>Consulta as linhas da página para a consulta informada (vazia = listar tudo).</summary>
     public Func<string, CancellationToken, Task<IReadOnlyList<PackageRow>>>? LoadRows { get; set; }

@@ -34,6 +34,7 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
         DisableSuggestedResultsRadio = true,
         PackagesAreCheckedByDefault = false,
         LoadRows = (_, _) => Task.FromResult(service.Rows),
+        NoPackages_ImageName = "caixa-vazia.png",
         NoPackages_BackgroundText = Localizer.T("Add packages or open an existing package collection"),
         NoPackages_SubtitleText_Base = Localizer.T("The current collection has no packages. Add some to get started"),
         MainSubtitle_StillLoading = Localizer.T("Loading packages"),

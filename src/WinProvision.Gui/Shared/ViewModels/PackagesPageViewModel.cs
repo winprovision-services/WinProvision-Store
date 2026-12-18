@@ -79,7 +79,8 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
             _sortFieldIndex = RelevanceSortIndex;
             FilteredPackages.SortBy(ObservablePackageCollection.Sorter.Relevance);
         }
-        NoPackagesIconPath = data.NoPackages_IconPath is { } emptyIcon ? ResolveIcon(emptyIcon) : "";
+        NoPackagesImage = LoadAccessory(data.NoPackages_ImageName);
+        LoadingImage = LoadAccessory(data.Loading_ImageName);
         NoPackagesText = Or(data.NoPackages_BackgroundText, Localizer.T("No packages found"));
         NoMatchesText = Or(data.NoMatches_BackgroundText, Localizer.T("No results match the criteria"));
         _noPackagesSubtitleBase = Or(data.NoPackages_SubtitleText_Base, Localizer.T("No packages found"));
@@ -112,7 +113,6 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     public bool LoadsOnStart { get; private set; }
     public bool RoleIsUpdateLike { get; private set; }
     public bool SimilarSearchEnabled { get; private set; }
-    public string NoPackagesIconPath { get; }
     public string NoPackagesText { get; set; }
     public string NoMatchesText { get; private set; }
     public string SearchBoxPlaceholder { get; private set; }
@@ -408,7 +408,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
                 : noQuery ? NoPackagesText : NoMatchesText;
             BackgroundTextVisible = !MegaQueryBoxEnabled || !noQuery || !MegaQueryVisible;
             LoadingImageVisible = false;
-            NoPackagesImageVisible = noQuery && !_loadFailed && NoPackagesIconPath.Length > 0;
+            NoPackagesImageVisible = noQuery && !_loadFailed && NoPackagesImage is not null;
             NoManagerReadyVisible = false;
         }
         else
@@ -859,9 +859,23 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     }
 
     // ─── Imagens de estado (carregando / sem pacotes) ─────────────────────────
-    // Ilustrações ainda não portadas; ficam nulas e as mensagens de texto assumem o lugar.
+    // Artes PNG em Assets/Acessorios; páginas sem arte configurada ficam nulas e só o texto aparece.
     [ObservableProperty] private IImage? _loadingImage;
     [ObservableProperty] private IImage? _noPackagesImage;
+
+    private static Avalonia.Media.Imaging.Bitmap? LoadAccessory(string? fileName)
+    {
+        if (string.IsNullOrEmpty(fileName)) return null;
+        try
+        {
+            using var stream = Avalonia.Platform.AssetLoader.Open(new Uri("avares://WinProvision.Gui/Assets/Acessorios/" + fileName));
+            return new Avalonia.Media.Imaging.Bitmap(stream);
+        }
+        catch (Exception ex) when (ex is IOException or FileNotFoundException or ArgumentException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
 
     // ─── Comandos do XAML (menus de ordenação, fontes e cabeçalho) ────────────
     private void SetSortField(int index) => SortFieldIndex = index;

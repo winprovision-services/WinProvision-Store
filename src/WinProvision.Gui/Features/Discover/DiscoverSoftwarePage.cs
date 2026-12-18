@@ -42,6 +42,7 @@ public sealed class DiscoverSoftwarePage : AbstractPackagesPage
         NoPackages_BackgroundText = Localizer.T("Search for packages to get started"),
         NoPackages_SubtitleText_Base = Localizer.T("Results from all providers appear here"),
         MainSubtitle_StillLoading = Localizer.T("Searching providers"),
+        Loading_ImageName = "caca.png",
         NoMatches_BackgroundText = Localizer.T("No packages found for this search"),
     };
 

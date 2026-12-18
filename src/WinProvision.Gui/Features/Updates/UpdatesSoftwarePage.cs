@@ -45,7 +45,7 @@ public sealed class UpdatesSoftwarePage : AbstractPackagesPage
         PackagesAreCheckedByDefault = false,
         ShowLastLoadTime = true,
         LoadRows = (_, cancellationToken) => service.LoadAsync(cancellationToken),
-        NoPackages_IconPath = "checkmark_circle_20_regular.svg",
+        NoPackages_ImageName = "check.png",
         NoPackages_BackgroundText = Localizer.T("Yay! No updates were found."),
         NoPackages_SubtitleText_Base = Localizer.T("Everything is up to date"),
         MainSubtitle_StillLoading = Localizer.T("Loading packages"),
