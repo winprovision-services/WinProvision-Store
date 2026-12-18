@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Windows Update">
+  <g fill="none" stroke="#FFFFFF" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Seta superior (esquerda para o topo) -->
+    <path d="M 104.7 374.2 A 192 192 0 0 1 256.0 64.0"/>
+    <path d="M 210.0 24.9 L 260.0 64.0 L 210.0 103.1"/>
+    <!-- Seta inferior (direita para baixo) -->
+    <path d="M 407.3 137.8 A 192 192 0 0 1 256.0 448.0"/>
+    <path d="M 302.0 408.9 L 252.0 448.0 L 302.0 487.1"/>
+  </g>
+  <!-- Logo Windows 11 (grade 2x2) centralizada -->
+  <g fill="#FFFFFF">
+    <rect x="169" y="169" width="76" height="76" rx="8"/>
+    <rect x="267" y="169" width="76" height="76" rx="8"/>
+    <rect x="169" y="267" width="76" height="76" rx="8"/>
+    <rect x="267" y="267" width="76" height="76" rx="8"/>
+  </g>
+</svg>

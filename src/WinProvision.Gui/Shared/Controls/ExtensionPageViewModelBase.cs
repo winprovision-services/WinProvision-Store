@@ -28,6 +28,11 @@ public partial class ExtensionItemViewModel : ObservableObject
     /// <summary>Caminho avares:// do ícone Fluent.</summary>
     public string Icon { get; init; } = "";
 
+    /// <summary>Quando definido, o cartão usa o <c>ProviderIcon</c> no lugar de <see cref="Icon"/>.</summary>
+    public string? ProviderIconId { get; init; }
+
+    public bool HasProviderIcon => ProviderIconId is not null;
+
     /// <summary>Objeto do domínio que o cartão representa.</summary>
     public object? Source { get; init; }
 

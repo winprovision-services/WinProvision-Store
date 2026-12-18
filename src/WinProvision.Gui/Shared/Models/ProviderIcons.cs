@@ -13,6 +13,10 @@ public static class ProviderIcons
     public const string Office = "extension:office";
     public const string Git = "extension:git";
 
+    /// <summary>Ids de ícone do Windows Update e da placa de vídeo.</summary>
+    public const string WindowsUpdate = "extension:windows-update";
+    public const string Gpu = "hardware:gpu";
+
     private const string Root = "avares://WinProvision.Gui/Assets/Icons/Providers/";
 
     /// <summary>Caminho avares:// do ícone do provedor, ou <c>null</c> quando ele não tem ícone próprio.</summary>
@@ -24,6 +28,8 @@ public static class ProviderIcons
         ProviderIds.WindowsPowerShell or ProviderIds.PowerShell7 => Root + "powershell.svg",
         Office => Root + "ms365.svg",
         Git => Root + "git.svg",
+        WindowsUpdate => Root + "windows-update.svg",
+        Gpu => Root + "gpu.svg",
         _ => null,
     };
 }

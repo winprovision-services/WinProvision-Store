@@ -11,6 +11,8 @@ public sealed class ProviderIconsTests
     [InlineData(ProviderIds.MicrosoftStore, "msstore.svg")]
     [InlineData(ProviderIds.Chocolatey, "chocolatey.svg")]
     [InlineData(ProviderIds.WindowsPowerShell, "powershell.svg")]
+    [InlineData(ProviderIcons.WindowsUpdate, "windows-update.svg")]
+    [InlineData(ProviderIcons.Gpu, "gpu.svg")]
     [InlineData(ProviderIds.PowerShell7, "powershell.svg")]
     public void EveryManagerHasItsStandardIconAndTheFileExists(string providerId, string file)
     {

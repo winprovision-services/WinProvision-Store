@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Extensions;
 using WinProvision.Gui.Shared.Controls;
+using WinProvision.Gui.Shared.Models;
 
 namespace WinProvision.Gui.Features.Extensions.Updates;
 
@@ -57,8 +58,9 @@ public sealed partial class WindowsUpdateRow : ExtensionItemViewModel
 
         var (badge, tone, icon) = item.Optional ? (Localizer.T("Optional"), StatusBadgeSeverity.Info, "settings_24_regular.svg")
             : IsSecurity && !IsCumulative ? (Localizer.T("Security"), StatusBadgeSeverity.Error, "shield_20_regular.svg")
-            : (Localizer.T("Pending"), StatusBadgeSeverity.Warning, "windows_update_24.svg");
-        Icon = Symbols + icon;
+            : (Localizer.T("Pending"), StatusBadgeSeverity.Warning, "");
+        Icon = icon.Length > 0 ? Symbols + icon : "";
+        ProviderIconId = icon.Length > 0 ? null : ProviderIcons.WindowsUpdate;
         Report(badge, tone);
         IsNeutral = item.Optional;
     }

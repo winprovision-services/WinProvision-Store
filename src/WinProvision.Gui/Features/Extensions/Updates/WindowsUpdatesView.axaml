@@ -97,7 +97,10 @@
             <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="18">
               <!-- Desabilitado em vez de oculto: a coluna não anda quando a linha é instalada. -->
               <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding ShowSelection}" MinWidth="0" VerticalAlignment="Center"/>
-              <c:SvgIcon Grid.Column="1" Path="{Binding Icon}" Width="28" Height="28" VerticalAlignment="Center"/>
+              <Panel Grid.Column="1" Width="28" Height="28" VerticalAlignment="Center">
+                <c:SvgIcon Path="{Binding Icon}" IsVisible="{Binding !HasProviderIcon}"/>
+                <c:ProviderIcon ProviderId="{Binding ProviderIconId}" IsVisible="{Binding HasProviderIcon}"/>
+              </Panel>
               <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="4">
                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                 <StackPanel Orientation="Horizontal" Spacing="12">

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Extensions;
 using WinProvision.Gui.Shared.Controls;
+using WinProvision.Gui.Shared.Models;
 
 namespace WinProvision.Gui.Features.Extensions.Drivers;
 
@@ -21,7 +22,8 @@ public sealed class DriverRow : ExtensionItemViewModel
         Subtitle = Join(" • ", name, update.Size > 0
             ? string.Create(CultureInfo.CurrentCulture, $"{update.Size / 1048576d:0.#} MB")
             : null);
-        Icon = Symbols + icon;
+        Icon = icon.Length > 0 ? Symbols + icon : "";
+        ProviderIconId = icon.Length > 0 ? null : ProviderIcons.Gpu;
         Hint = Join(" • ", update.DeviceName,
             update.InstalledVersion is { Length: > 0 } version ? string.Format(Localizer.T("installed {0}"), version) : null,
             update.DriverDate is { Length: > 0 } date ? string.Format(Localizer.T("new from {0}"), date) : null,
@@ -40,7 +42,8 @@ public sealed class DriverRow : ExtensionItemViewModel
         Title = Join(" - ", installed.Manufacturer, installed.DriverClass, installed.Version);
         Subtitle = Join(" • ", name, installed.DeviceName, Localizer.T("Installed"));
         Hint = installed.DeviceName;
-        Icon = Symbols + icon;
+        Icon = icon.Length > 0 ? Symbols + icon : "";
+        ProviderIconId = icon.Length > 0 ? null : ProviderIcons.Gpu;
         ShowSelection = true;
         StatusText = Localizer.T("Updated");
         StatusTone = StatusBadgeSeverity.Success;
@@ -64,7 +67,7 @@ public sealed class DriverRow : ExtensionItemViewModel
 
     private static (string Name, string Icon) Category(string driverClass) => driverClass.ToUpperInvariant() switch
     {
-        "DISPLAY" => (Localizer.T("Graphics card"), "driver_gpu_24.svg"),
+        "DISPLAY" => (Localizer.T("Graphics card"), ""),
         "MEDIA" or "AUDIOENDPOINT" or "AUDIOPROCESSINGOBJECT" => (Localizer.T("Audio"), "driver_audio_24.svg"),
         "NET" => (Localizer.T("Network"), "driver_network_24.svg"),
         "BLUETOOTH" => (Localizer.T("Bluetooth"), "driver_network_24.svg"),

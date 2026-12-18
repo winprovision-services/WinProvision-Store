@@ -56,7 +56,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         // Extensões: fora do menu até serem ativadas em Configurações > Extensões (BLOCO-65).
         _extensionItems =
         [
-            new(NavKeys.WindowsUpdate, "Windows Update", Symbol("arrow_sync_circle_24_regular.svg"), "BLOCO-63"),
+            new(NavKeys.WindowsUpdate, "Windows Update", Symbol("arrow_sync_circle_24_regular.svg"), "BLOCO-63") { ProviderIconId = ProviderIcons.WindowsUpdate },
             new(NavKeys.Drivers, "Drivers", Symbol("phone_desktop_24_regular.svg"), "BLOCO-63"),
             new(NavKeys.AgentSkills, "Agent Skills", Symbol("document_24_regular.svg"), "BLOCO-64"),
             new(NavKeys.GitRepositories, Localizer.T("Git repositories"), Symbol("box_arrow_up_24_regular.svg"), "BLOCO-63") { ProviderIconId = ProviderIcons.Git },

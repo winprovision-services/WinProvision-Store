@@ -60,7 +60,10 @@
           <StackPanel Spacing="10">
             <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="18">
               <CheckBox IsChecked="{Binding IsSelected}" MinWidth="0" VerticalAlignment="Center"/>
-              <c:SvgIcon Grid.Column="1" Path="{Binding Icon}" Width="28" Height="28" VerticalAlignment="Center"/>
+              <Panel Grid.Column="1" Width="28" Height="28" VerticalAlignment="Center">
+                <c:SvgIcon Path="{Binding Icon}" IsVisible="{Binding !HasProviderIcon}"/>
+                <c:ProviderIcon ProviderId="{Binding ProviderIconId}" IsVisible="{Binding HasProviderIcon}"/>
+              </Panel>
               <Grid Grid.Column="2" ColumnDefinitions="*,150" ColumnSpacing="20" VerticalAlignment="Center">
                 <StackPanel Spacing="4">
                   <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
