@@ -56,7 +56,7 @@ public sealed partial class ProvisioningViewModel : ExtensionPageViewModelBase
     // Vocabulário do perfil (mesmo de ProvisioningRouting, que é interno ao domínio de provisionamento).
     private static readonly string[] KnownProfileProviders = ["winget", "msstore", "choco", "winps", "pwsh"];
 
-    private const string Symbols = IconRoot + "Symbols/";
+    private const string Symbols = IconRoot + "Icons/Symbols/";
     private const int MaxHistory = 50;
 
     private readonly ProfileRunner _runner;

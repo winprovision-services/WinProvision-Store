@@ -109,7 +109,7 @@
                 <Expander.Header>
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                         <controls:SvgIcon Grid.Column="0"
-                                          Path="avares://WinProvision.Gui/Assets/Symbols/library_20_regular.svg"
+                                          Path="avares://WinProvision.Gui/Assets/Icons/Symbols/library_20_regular.svg"
                                           Width="16" Height="16"
                                           VerticalAlignment="Center"/>
                         <TextBlock Grid.Column="1"
@@ -238,7 +238,7 @@
                 <Expander.Header>
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                         <controls:SvgIcon Grid.Column="0"
-                                          Path="avares://WinProvision.Gui/Assets/Symbols/search_20_filled.svg"
+                                          Path="avares://WinProvision.Gui/Assets/Icons/Symbols/search_20_filled.svg"
                                           Width="16" Height="16"
                                           VerticalAlignment="Center"/>
                         <TextBlock Grid.Column="1"

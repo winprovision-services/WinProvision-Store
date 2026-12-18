@@ -671,7 +671,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(RestartText));
     }
 
-    private static string Symbol(string file) => $"avares://WinProvision.Gui/Assets/Symbols/{file}";
+    private static string Symbol(string file) => $"avares://WinProvision.Gui/Assets/Icons/Symbols/{file}";
 
     private static string Icon(string file) => $"avares://WinProvision.Gui/Assets/Icons/fluent/mcp/{file}";
 }

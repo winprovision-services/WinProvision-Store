@@ -137,9 +137,9 @@
                       <Button Classes="sk-action" Classes.accent="{Binding IsUpdate}" IsVisible="{Binding IsPlainAction}"
                               Command="{Binding ItemActionCommand}" CommandParameter="{Binding}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                          <c:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/arrow_sync_20_regular.svg" Width="16" Height="16"
+                          <c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/Symbols/arrow_sync_20_regular.svg" Width="16" Height="16"
                                      IsVisible="{Binding IsUpdate}" Foreground="{Binding $parent[Button].Foreground}"/>
-                          <c:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/delete_20_regular.svg" Width="16" Height="16"
+                          <c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/Symbols/delete_20_regular.svg" Width="16" Height="16"
                                      IsVisible="{Binding IsRemove}" Foreground="#F0706A"/>
                           <TextBlock Text="{Binding ActionLabel}" VerticalAlignment="Center"/>
                         </StackPanel>
@@ -152,7 +152,7 @@
                           </MenuFlyout>
                         </Button.Flyout>
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                          <c:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/wrench_20_regular.svg" Width="16" Height="16"
+                          <c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/Symbols/wrench_20_regular.svg" Width="16" Height="16"
                                      Foreground="{Binding $parent[Button].Foreground}"/>
                           <TextBlock Text="{Binding ActionLabel}" VerticalAlignment="Center"/>
                         </StackPanel>

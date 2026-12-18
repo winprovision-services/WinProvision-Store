@@ -17,7 +17,7 @@ namespace WinProvision.Gui.Features.Installed;
 
 public sealed class InstalledSoftwarePage : AbstractPackagesPage
 {
-    private const string Symbols = "avares://WinProvision.Gui/Assets/Symbols/";
+    private const string Symbols = "avares://WinProvision.Gui/Assets/Icons/Symbols/";
     private static string Title => Localizer.T("Installed packages");
 
     private readonly InstalledPackagesService _service;

@@ -10,7 +10,7 @@ namespace WinProvision.Gui.Shared;
 
 public abstract partial class AbstractPackagesPage
 {
-    private const string ChevronIcon = "avares://WinProvision.Gui/Assets/Symbols/chevron_down_16_regular.svg";
+    private const string ChevronIcon = "avares://WinProvision.Gui/Assets/Icons/Symbols/chevron_down_16_regular.svg";
 
     private readonly List<(RowMenuItem Recipe, MenuItem Control)> _rowMenuItems = [];
     private PackageRow? _rowMenuPackage;

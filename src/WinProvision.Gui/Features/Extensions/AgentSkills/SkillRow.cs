@@ -9,7 +9,7 @@ namespace WinProvision.Gui.Features.Extensions.AgentSkills;
 public sealed class SkillRow : ExtensionItemViewModel
 {
     public const string Destination = ".agents/skills";
-    private const string Symbols = ExtensionPageViewModelBase.IconRoot + "Symbols/";
+    private const string Symbols = ExtensionPageViewModelBase.IconRoot + "Icons/Symbols/";
 
     public SkillRow(SkillItem skill)
     {

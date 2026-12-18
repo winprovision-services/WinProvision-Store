@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Chocolatey">
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Corpo da barra / embalagem (cantos arredondados, consistente com os demais ícones) -->
+    <rect x="82" y="62" width="348" height="388" rx="28" stroke-width="26"/>
+    <!-- Linha rasgada da embalagem no canto superior direito -->
+    <path d="M 188 62 L 236 122 L 296 98 L 328 152 L 380 140 L 430 296" stroke-width="24"/>
+    <!-- Letra C estilizada (inclinada) -->
+    <path d="M 264 242 C 240 204 184 208 154 256 C 128 298 134 358 172 380 C 204 398 248 378 272 340" stroke-width="34"/>
+  </g>
+  <!-- Dois-pontos (:) inclinados acompanhando o C -->
+  <g fill="#FFFFFF">
+    <ellipse cx="348" cy="274" rx="20" ry="24" transform="rotate(26 348 274)"/>
+    <ellipse cx="326" cy="348" rx="20" ry="24" transform="rotate(26 326 348)"/>
+  </g>
+</svg>

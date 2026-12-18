@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="WinGet">
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 113.56 110.25 L 113.56 70.5 Q 113.56 44.0 140.06 44.0 L 371.94 44.0 Q 398.44 44.0 398.44 70.5 L 398.44 110.25" stroke-width="26"/>
+    <path d="M 77.12 176.5 L 77.12 136.75 Q 77.12 110.25 103.62 110.25 L 408.38 110.25 Q 434.88 110.25 434.88 136.75 L 434.88 176.5" stroke-width="26"/>
+    <path d="M 77.12 176.5 L 434.88 176.5 Q 468.0 176.5 468.0 209.62 L 468.0 434.88 Q 468.0 468.0 434.88 468.0 L 77.12 468.0 Q 44.0 468.0 44.0 434.88 L 44.0 209.62 Q 44.0 176.5 77.12 176.5 Z" stroke-width="26"/>
+    <line x1="256.0" y1="239.44" x2="256.0" y2="395.12" stroke-width="38"/>
+    <path d="M 186.44 328.88 L 256.0 395.12 L 325.56 328.88" stroke-width="38"/>
+  </g>
+</svg>

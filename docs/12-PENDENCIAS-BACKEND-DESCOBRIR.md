@@ -32,4 +32,4 @@ Referências do `UniGetUI` são relativas a `C:\Users\Gabriel\Documents\UniGetUI
 ## Ícones
 
 Os ícones desta tela são do Microsoft Fluent UI System Icons (MIT, `@fluentui/svg-icons` 1.1.341),
-em `src/WinProvision.Gui/Assets/Symbols/`, com a licença na mesma pasta.
+em `src/WinProvision.Gui/Assets/Icons/Symbols/`, com a licença na mesma pasta.

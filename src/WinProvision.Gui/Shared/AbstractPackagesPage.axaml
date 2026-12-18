@@ -180,7 +180,7 @@
                         ToolTip.Tip="{Binding ParentPageLinkName}"
                         automation:AutomationProperties.Name="{Binding ParentPageLinkName}">
                     <StackPanel Orientation="Horizontal" Spacing="4">
-                        <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/panel_left_contract_20_regular.svg"
+                        <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/Symbols/panel_left_contract_20_regular.svg"
                                           Width="12" Height="12" VerticalAlignment="Center"
                                           automation:AutomationProperties.AccessibilityView="Raw"/>
                         <TextBlock Text="{Binding ParentPageTitle}" FontSize="12" VerticalAlignment="Center"/>
@@ -344,7 +344,7 @@
                                                     <Image Source="{Binding IconBitmap}" Width="24" Height="24"
                                                            Stretch="Uniform" IsVisible="{Binding HasCustomIcon}"
                                                            RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/box_24_regular.svg"
+                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/Symbols/box_24_regular.svg"
                                                                       Width="24" Height="24" IsVisible="{Binding !HasCustomIcon}"/>
                                                     <controls:SvgIcon Path="{Binding TagBackdropIconPath}"
                                                                       Foreground="{DynamicResource PackageTagBadgeBackgroundBrush}"
@@ -375,7 +375,7 @@
                                         <DataTemplate x:DataType="pkg:PackageWrapper">
                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" VerticalAlignment="Center" Margin="4,0"
                                                   automation:AutomationProperties.Name="{Binding Package.Id}">
-                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Symbols/tag_24_regular.svg"
+                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Icons/Symbols/tag_24_regular.svg"
                                                                   Width="24" Height="24" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="1" Text="{Binding Package.Id}" VerticalAlignment="Center"
                                                            TextTrimming="CharacterEllipsis"/>
@@ -391,10 +391,10 @@
                                         <DataTemplate x:DataType="pkg:PackageWrapper">
                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" VerticalAlignment="Center" Margin="4,0"
                                                   automation:AutomationProperties.Name="{Binding VersionAutomationName}">
-                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Symbols/branch_24_regular.svg"
+                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Icons/Symbols/branch_24_regular.svg"
                                                                   Width="24" Height="24" VerticalAlignment="Center"
                                                                   IsVisible="{Binding !InstalledVersionIsUnverified}"/>
-                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Symbols/warning_24_filled.svg"
+                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Icons/Symbols/warning_24_filled.svg"
                                                                   Width="22" Height="22" VerticalAlignment="Center"
                                                                   Foreground="#F59E0B"
                                                                   IsVisible="{Binding InstalledVersionIsUnverified}"
@@ -414,7 +414,7 @@
                                         <DataTemplate x:DataType="pkg:PackageWrapper">
                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" VerticalAlignment="Center" Margin="4,0"
                                                   automation:AutomationProperties.Name="{Binding PriceText}">
-                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Symbols/store_microsoft_24_regular.svg"
+                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Icons/Symbols/store_microsoft_24_regular.svg"
                                                                   Width="24" Height="24" VerticalAlignment="Center"
                                                                   IsVisible="{Binding HasPrice}"/>
                                                 <TextBlock Grid.Column="1" Text="{Binding PriceText}" VerticalAlignment="Center"
@@ -431,14 +431,14 @@
                                         <DataTemplate x:DataType="pkg:PackageWrapper">
                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" VerticalAlignment="Center" Margin="4,0"
                                                   automation:AutomationProperties.Name="{Binding NewVersionAutomationName}">
-                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Symbols/arrow_download_24_regular.svg"
+                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Icons/Symbols/arrow_download_24_regular.svg"
                                                                   Width="24" Height="24" VerticalAlignment="Center"
                                                                   IsVisible="{Binding ShowsNewVersionIcon}"/>
-                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Symbols/arrow_sync_24_regular.svg"
+                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Icons/Symbols/arrow_sync_24_regular.svg"
                                                                   Width="24" Height="24" VerticalAlignment="Center"
                                                                   IsVisible="{Binding ShowsReinstallIcon}"
                                                                   ToolTip.Tip="{Binding ReinstallTooltip}"/>
-                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Symbols/warning_24_filled.svg"
+                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Icons/Symbols/warning_24_filled.svg"
                                                                   Width="22" Height="22" VerticalAlignment="Center"
                                                                   Foreground="#F59E0B"
                                                                   IsVisible="{Binding InstallerHostChanged}"
@@ -475,10 +475,10 @@
                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" VerticalAlignment="Center" Margin="4,0"
                                                   controls:PackageRowValueLoader.Track="True"
                                                   automation:AutomationProperties.Name="{Binding InstallerHostAutomationName}">
-                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Symbols/open_24_regular.svg"
+                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Icons/Symbols/open_24_regular.svg"
                                                                   Width="24" Height="24" VerticalAlignment="Center"
                                                                   IsVisible="{Binding !InstallerHostChanged}"/>
-                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Symbols/warning_24_filled.svg"
+                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Icons/Symbols/warning_24_filled.svg"
                                                                   Width="22" Height="22" VerticalAlignment="Center"
                                                                   Foreground="#F59E0B"
                                                                   IsVisible="{Binding InstallerHostChanged}"
@@ -499,7 +499,7 @@
                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" VerticalAlignment="Center" Margin="4,0"
                                                   controls:PackageRowValueLoader.Track="True"
                                                   automation:AutomationProperties.Name="{Binding DownloadSizeText}">
-                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Symbols/hard_drive_24_regular.svg"
+                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Icons/Symbols/hard_drive_24_regular.svg"
                                                                   Width="24" Height="24" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="1" Text="{Binding DownloadSizeText}" VerticalAlignment="Center"
                                                            TextTrimming="CharacterEllipsis"/>
@@ -516,7 +516,7 @@
                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" VerticalAlignment="Center" Margin="4,0"
                                                   controls:PackageRowValueLoader.Track="True"
                                                   automation:AutomationProperties.Name="{Binding ReleaseDateText}">
-                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Symbols/history_24_regular.svg"
+                                                <controls:SvgIcon Grid.Column="0" Path="avares://WinProvision.Gui/Assets/Icons/Symbols/history_24_regular.svg"
                                                                   Width="24" Height="24" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="1" Text="{Binding ReleaseDateText}" VerticalAlignment="Center"
                                                            TextTrimming="CharacterEllipsis"/>
@@ -570,7 +570,7 @@
                                                     <Image Source="{Binding IconBitmap}" Width="44" Height="44"
                                                            Stretch="Uniform" IsVisible="{Binding HasCustomIcon}"
                                                            RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/box_24_regular.svg"
+                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/Symbols/box_24_regular.svg"
                                                                       Width="44" Height="44" IsVisible="{Binding !HasCustomIcon}"/>
                                                     <controls:SvgIcon Path="{Binding TagBackdropIconPath}"
                                                                       Foreground="{DynamicResource PackageTagBadgeBackgroundBrush}"
@@ -586,14 +586,14 @@
                                                                       IsVisible="{Binding TagIconVisible}"
                                                                       HorizontalAlignment="Right"
                                                                       VerticalAlignment="Bottom"/>
-                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/warning_24_filled.svg"
+                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/Symbols/warning_24_filled.svg"
                                                                       Width="17" Height="17"
                                                                       Foreground="#F59E0B"
                                                                       IsVisible="{Binding InstallerHostChanged}"
                                                                       ToolTip.Tip="{Binding InstallerHostChangeTooltip}"
                                                                       HorizontalAlignment="Right"
                                                                       VerticalAlignment="Top"/>
-                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/arrow_sync_24_regular.svg"
+                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/Symbols/arrow_sync_24_regular.svg"
                                                                       Width="17" Height="17"
                                                                       IsVisible="{Binding RequiresReinstallToUpdate}"
                                                                       ToolTip.Tip="{Binding ReinstallTooltip}"
@@ -693,7 +693,7 @@
                                                     <Image Source="{Binding IconBitmap}" Width="64" Height="64"
                                                            Stretch="Uniform" IsVisible="{Binding HasCustomIcon}"
                                                            RenderOptions.BitmapInterpolationMode="HighQuality"/>
-                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/box_24_regular.svg"
+                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/Symbols/box_24_regular.svg"
                                                                       Width="64" Height="64" IsVisible="{Binding !HasCustomIcon}"/>
                                                     <controls:SvgIcon Path="{Binding TagBackdropIconPath}"
                                                                       Foreground="{DynamicResource PackageTagBadgeBackgroundBrush}"
@@ -709,14 +709,14 @@
                                                                       IsVisible="{Binding TagIconVisible}"
                                                                       HorizontalAlignment="Right"
                                                                       VerticalAlignment="Bottom"/>
-                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/warning_24_filled.svg"
+                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/Symbols/warning_24_filled.svg"
                                                                       Width="24" Height="24"
                                                                       Foreground="#F59E0B"
                                                                       IsVisible="{Binding InstallerHostChanged}"
                                                                       ToolTip.Tip="{Binding InstallerHostChangeTooltip}"
                                                                       HorizontalAlignment="Right"
                                                                       VerticalAlignment="Top"/>
-                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/arrow_sync_24_regular.svg"
+                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/Symbols/arrow_sync_24_regular.svg"
                                                                       Width="24" Height="24"
                                                                       IsVisible="{Binding RequiresReinstallToUpdate}"
                                                                       ToolTip.Tip="{Binding ReinstallTooltip}"
@@ -823,7 +823,7 @@
                                         Background="Transparent"
                                         automation:AutomationProperties.Name="{t:Translate Search for packages}"
                                         Command="{Binding SubmitSearch}">
-                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/search_20_regular.svg" Width="40" Height="40"/>
+                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/Symbols/search_20_regular.svg" Width="40" Height="40"/>
                                 </Button>
                             </Grid>
                             <!-- WinUI focus underline: accent line across the bottom of the whole box -->
@@ -872,7 +872,7 @@
                                 CornerRadius="4"
                                 ToolTip.Tip="{t:Translate Close}"
                                 automation:AutomationProperties.Name="{t:Translate Close}">
-                            <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/dismiss_12_regular.svg" Width="14" Height="14"/>
+                            <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/Symbols/dismiss_12_regular.svg" Width="14" Height="14"/>
                         </Button>
                     </Grid>
                     <Panel Grid.Row="1">

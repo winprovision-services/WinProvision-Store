@@ -254,7 +254,7 @@ public sealed partial class PackageWrapper : ObservableObject
 
     /// <summary>Ícone Fluent (MIT) da fonte: Microsoft Store ou gerenciador comum.</summary>
     public string SourceIconPath =>
-        "avares://WinProvision.Gui/Assets/Symbols/"
+        "avares://WinProvision.Gui/Assets/Icons/Symbols/"
         + (Package.Identity.ProviderId == WinProvision.Orchestration.ProviderIds.MicrosoftStore ? "store_microsoft_24_regular.svg" : "arrow_download_24_regular.svg");
 
     public bool HasCustomIcon => false;
@@ -272,5 +272,5 @@ public sealed partial class PackageWrapper : ObservableObject
 
     public string TagBackdropIconPath => TagIconVisible ? Symbols + "tag_backdrop.svg" : "";
 
-    private const string Symbols = "avares://WinProvision.Gui/Assets/Symbols/";
+    private const string Symbols = "avares://WinProvision.Gui/Assets/Icons/Symbols/";
 }

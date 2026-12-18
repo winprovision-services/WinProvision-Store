@@ -18,7 +18,7 @@ namespace WinProvision.Gui.Features.Discover;
 
 public sealed class DiscoverSoftwarePage : AbstractPackagesPage
 {
-    private const string Symbols = "avares://WinProvision.Gui/Assets/Symbols/";
+    private const string Symbols = "avares://WinProvision.Gui/Assets/Icons/Symbols/";
 
     private readonly DiscoverPackagesService _service;
 

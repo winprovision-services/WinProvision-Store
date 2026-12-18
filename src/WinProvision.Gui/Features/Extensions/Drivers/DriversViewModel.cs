@@ -11,7 +11,7 @@ namespace WinProvision.Gui.Features.Extensions.Drivers;
 /// <summary>Um dispositivo: atualização oferecida (<see cref="Update"/>) ou driver instalado (<see cref="Installed"/>).</summary>
 public sealed class DriverRow : ExtensionItemViewModel
 {
-    private const string Symbols = ExtensionPageViewModelBase.IconRoot + "Symbols/";
+    private const string Symbols = ExtensionPageViewModelBase.IconRoot + "Icons/Symbols/";
 
     public DriverRow(WindowsUpdateItem update)
     {
@@ -99,10 +99,10 @@ public sealed partial class DriversViewModel : ExtensionPageViewModelBase
         _rowAction = new AsyncRelayCommand<ExtensionItemViewModel>(RunRowAsync, _ => !IsBusy);
         _cancelAction = new(Localizer.T("Cancel"), CancelCommand) { IsVisible = false };
         _installAction = new(Localizer.T("Update selected items"), InstallCommand, IsPrimary: true,
-            icon: IconRoot + "Symbols/arrow_download_20_regular.svg");
+            icon: IconRoot + "Icons/Symbols/arrow_download_20_regular.svg");
         _rollbackAction = new(Localizer.T("Revert selected"), RollbackSelectedCommand) { IsVisible = false };
         Actions.Add(_cancelAction);
-        Actions.Add(new("Verificar drivers", ScanCommand, icon: IconRoot + "Symbols/arrow_sync_20_regular.svg"));
+        Actions.Add(new("Verificar drivers", ScanCommand, icon: IconRoot + "Icons/Symbols/arrow_sync_20_regular.svg"));
         Actions.Add(_rollbackAction);
         Actions.Add(_installAction);
         AddFilters(

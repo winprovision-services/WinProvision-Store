@@ -14,7 +14,7 @@ namespace WinProvision.Gui.Features.Office;
 /// <summary>Opções do Office sobre o layout padrão: aqui só se diz quais abas e campos existem.</summary>
 public partial class OfficeOptionsView : UserControl
 {
-    private const string Symbols = "avares://WinProvision.Gui/Assets/Symbols/";
+    private const string Symbols = "avares://WinProvision.Gui/Assets/Icons/Symbols/";
 
     public OfficeOptionsView()
     {

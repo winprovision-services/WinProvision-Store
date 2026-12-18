@@ -14,7 +14,7 @@ namespace WinProvision.Gui.Features.Updates;
 
 public sealed class UpdatesSoftwarePage : AbstractPackagesPage
 {
-    private const string Symbols = "avares://WinProvision.Gui/Assets/Symbols/";
+    private const string Symbols = "avares://WinProvision.Gui/Assets/Icons/Symbols/";
     private static string Title => Localizer.T("Software updates");
 
     private readonly UpdatesPackagesService _service;

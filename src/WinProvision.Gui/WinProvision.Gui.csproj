@@ -89,7 +89,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <AvaloniaResource Include="Assets\Symbols\*.svg" />
+        <AvaloniaResource Include="Assets\Icons\Symbols\*.svg" />
+        <AvaloniaResource Include="Assets\Icons\Providers\*.svg" />
         <AvaloniaResource Include="Assets\package_color.png" />
         <!-- BLOCO-113: ícone da bandeja do sistema. -->
         <AvaloniaResource Include="..\..\installer\assets\winprovision.ico">

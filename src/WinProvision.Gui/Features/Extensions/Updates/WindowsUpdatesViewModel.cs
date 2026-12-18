@@ -13,7 +13,7 @@ namespace WinProvision.Gui.Features.Extensions.Updates;
 /// <summary>Uma atualização na página Windows Update.</summary>
 public sealed partial class WindowsUpdateRow : ExtensionItemViewModel
 {
-    private const string Symbols = ExtensionPageViewModelBase.IconRoot + "Symbols/";
+    private const string Symbols = ExtensionPageViewModelBase.IconRoot + "Icons/Symbols/";
 
     // IDs de categoria do WUA: "Security Updates" e "Definition Updates".
     private static readonly string[] SecurityCategories =
@@ -122,9 +122,9 @@ public sealed partial class WindowsUpdatesViewModel : ExtensionPageViewModelBase
         _installOne = new AsyncRelayCommand<ExtensionItemViewModel>(InstallOneAsync, _ => !IsBusy);
         _cancelAction = new(Localizer.T("Cancel"), CancelCommand) { IsVisible = false };
         _installAction = new(Localizer.T("Install selected items"), InstallCommand, IsPrimary: true,
-            icon: IconRoot + "Symbols/arrow_download_20_regular.svg");
+            icon: IconRoot + "Icons/Symbols/arrow_download_20_regular.svg");
         Actions.Add(_cancelAction);
-        Actions.Add(new("Buscar atualizações", ScanCommand, icon: IconRoot + "Symbols/arrow_sync_20_regular.svg"));
+        Actions.Add(new("Buscar atualizações", ScanCommand, icon: IconRoot + "Icons/Symbols/arrow_sync_20_regular.svg"));
         Actions.Add(_installAction);
         AddFilters(
             new(Localizer.T("All updates")),

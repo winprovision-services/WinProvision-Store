@@ -29,7 +29,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
         _provider = providers.Count > 0 ? providers[0] : null;
         Title = Localizer.T("Agent Skills");
         SearchPlaceholder = Localizer.T("Search skills and plugins");
-        const string symbols = IconRoot + "Symbols/";
+        const string symbols = IconRoot + "Icons/Symbols/";
         Actions.Add(new(Localizer.T("Add source"), ShowAddSourceCommand, icon: symbols + "add_20_regular.svg"));
         Actions.Add(new(Localizer.T("Sync skills"), SyncCommand, IsPrimary: true, icon: symbols + "arrow_sync_20_regular.svg"));
         AddFilters(
