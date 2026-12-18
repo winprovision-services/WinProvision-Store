@@ -32,7 +32,9 @@ public static class OperationDiagnostics
         };
 
         // Só procura quem segura arquivos quando a falha pode ser isso.
-        if (inUse || result.ErrorCode is OperationErrorCode.ProcessNonZeroExit or OperationErrorCode.Unknown)
+        // Falha já explicada pelo código do winget não é trocada por "está em uso".
+        var explained = result.NativeExitCode is HashMismatch or InstallTechnologyMismatch or UpdateNotApplicable;
+        if (inUse || !explained && result.ErrorCode is OperationErrorCode.ProcessNonZeroExit or OperationErrorCode.Unknown)
         {
             try
             {
