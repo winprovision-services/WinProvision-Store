@@ -119,6 +119,8 @@ public partial class App : Application
             PackageFileActions.ConfiguredDirectory = () => downloadPolicy.GetDirectoryAsync();
             var iconCache = new BoundedIconCache(Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "icons"));
+            PackageIcons.Current = new PackageIcons(new PackageIconRepository(iconCache, Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinProvision", "Cache", "icon-index-v3.json")));
             ManualOperations.Orchestrator = orchestrator;
             var discover = new DiscoverSoftwarePage(new DiscoverPackagesService(orchestrator, iconCache));
 

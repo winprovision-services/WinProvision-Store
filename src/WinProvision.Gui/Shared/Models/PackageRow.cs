@@ -7,6 +7,7 @@ using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using WinProvision.Contracts.Packages;
 using WinProvision.Contracts.Providers;
+using WinProvision.Gui.Shell;
 
 namespace WinProvision.Gui.Shared.Models;
 
@@ -249,10 +250,43 @@ public sealed partial class PackageWrapper : ObservableObject
 
     public string PriceText => "";
 
-    /// <summary>Ícone do pacote. Nulo por enquanto: o caminho do cache já chega em <c>PackageRow.IconPath</c>, mas a renderização do bitmap entra com a fonte de ícones.</summary>
-    public IImage? IconBitmap => null;
+    private bool _iconRequested;
 
-    public bool HasCustomIcon => false;
+    /// <summary>
+    /// Ícone do pacote, pedido na primeira vez que a lista o exibe. A linha não guarda o bitmap: quem o mantém é o LRU
+    /// de <see cref="PackageIcons"/>, para a memória não crescer com o tamanho da lista.
+    /// </summary>
+    public IImage? IconBitmap
+    {
+        get
+        {
+            if (PackageIcons.Current is not { } icons || !InterfacePreferences.Current.ShowIcons)
+                return null;
+            if (icons.TryGet(Package) is { } bitmap)
+                return bitmap;
+
+            if (!_iconRequested)
+            {
+                _iconRequested = true;
+                _ = LoadIconAsync(icons);
+            }
+
+            return null;
+        }
+    }
+
+    public bool HasCustomIcon => IconBitmap is not null;
+
+    private async Task LoadIconAsync(PackageIcons icons)
+    {
+        var bitmap = await icons.LoadAsync(Package);
+        _iconRequested = false;
+        if (bitmap is null)
+            return;
+
+        OnPropertyChanged(nameof(IconBitmap));
+        OnPropertyChanged(nameof(HasCustomIcon));
+    }
 
     public bool TagIconVisible => Package.State != PackageRowState.Idle;
 

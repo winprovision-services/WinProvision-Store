@@ -25,7 +25,7 @@
     <s:ButtonCard Text="{t:Translate Manage WinProvision Store automatic startup}" Description="{t:Translate Opens the Windows startup apps.}" ButtonText="{t:Translate Open}" ButtonClick="OpenStartup_Click"/>
   </s:SettingsSection>
   <s:SettingsSection Title="{t:Translate Package lists}">
-    <s:ToggleCard Text="{t:Translate Show icons on packages}" Description="{t:Translate Takes effect in the details window; lists do not draw icons yet.}" IsChecked="{Binding ShowIcons}"/>
+    <s:ToggleCard Text="{t:Translate Show icons on packages}" Description="{t:Translate Icons in the package lists and in the details window.}" IsChecked="{Binding ShowIcons}"/>
     <s:ToggleCard Text="{t:Translate Show package illustrations}" Description="{t:Translate Screenshots in the details window.}" IsChecked="{Binding ShowIllustrations}"/>
     <s:ButtonCard Text="{t:Translate Icon cache}" Description="{Binding IconCacheText}" ButtonText="{t:Translate Clear cache}" ButtonClick="ClearIconCache_Click"/>
   </s:SettingsSection>
