@@ -550,7 +550,7 @@
                             <ItemsControl x:Name="GridViewItems" ItemsSource="{Binding FilteredPackages}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <WrapPanel Orientation="Horizontal"
+                                        <controls:VirtualizingWrapPanel ItemHeight="78"
                                                    ItemWidth="{Binding GridCardWidth}"/>
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
@@ -648,7 +648,7 @@
                             <ItemsControl x:Name="IconsViewItems" ItemsSource="{Binding FilteredPackages}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <WrapPanel Orientation="Horizontal"
+                                        <controls:VirtualizingWrapPanel ItemHeight="150"
                                                    ItemWidth="{Binding IconCardWidth}"/>
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
