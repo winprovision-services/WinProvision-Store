@@ -110,7 +110,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
             {
                 Source = source,
                 Icon = marketIcon,
-                Title = source.Name,
+                Title = source.Kind == SkillSourceKind.Local ? Path.GetFileName(source.Name) : source.Name,
                 Subtitle = source.Kind == SkillSourceKind.Local ? source.Name : source.Url.AbsoluteUri,
                 ActionLabel = Localizer.T("Remove"),
                 ItemActionCommand = _itemAction,
