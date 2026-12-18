@@ -180,7 +180,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
             try
             {
                 await _service.SetAgentAsync(skill, chip.AgentIds[0], !chip.IsChecked, progress, token);
-                StatusMessage = string.Format(Localizer.T(chip.IsChecked ? "{0} turned off for {1}." : "{0} turned on for {1}."), skill.Name, chip.Label);
+                StatusMessage = string.Format(Localizer.T(chip.IsChecked ? "{0} turned off for {1}." : "{0} turned on for {1}."), skill.Id, chip.Label);
             }
             finally
             {

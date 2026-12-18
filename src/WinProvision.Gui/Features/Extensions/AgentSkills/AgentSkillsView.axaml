@@ -31,6 +31,10 @@
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="Margin" Value="0,2,6,2"/>
     </Style>
+    <Style Selector="ToggleButton.sk-agent:not(:checked) /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseMediumLowBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+    </Style>
     <!-- Selos contornados, como na referência. -->
     <Style Selector="c|StatusBadge.status-success">
       <Setter Property="BorderBrush" Value="#666CCB7F"/>
