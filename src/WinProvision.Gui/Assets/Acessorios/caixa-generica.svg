@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="WinProvision Package">
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Contorno externo completo (abas superiores + corpo da caixa) -->
+    <path d="M 142 46 L 370 46 Q 398 46 416 70 L 474 148 L 474 426 Q 474 468 432 468 L 80 468 Q 38 468 38 426 L 38 148 L 96 70 Q 114 46 142 46 Z" stroke-width="26"/>
+    <!-- Linha horizontal da dobra superior -->
+    <line x1="38" y1="148" x2="474" y2="148" stroke-width="24"/>
+    <!-- Junção vertical entre as abas superiores -->
+    <line x1="256" y1="46" x2="256" y2="148" stroke-width="22"/>
+    <!-- Alça / fenda superior -->
+    <line x1="184" y1="202" x2="328" y2="202" stroke-width="24"/>
+    <!-- Símbolo W centralizado -->
+    <path d="M 152 280 L 204 404 L 256 304 L 308 404 L 360 280" stroke-width="34"/>
+  </g>
+</svg>

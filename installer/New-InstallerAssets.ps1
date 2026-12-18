@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $out = Join-Path $PSScriptRoot 'assets'
 New-Item -ItemType Directory -Force $out | Out-Null
-$logo = [System.Drawing.Image]::FromFile((Join-Path $PSScriptRoot '..\src\WinProvision.Gui\Assets\package_color.png'))
+$logo = [System.Drawing.Image]::FromFile((Join-Path $PSScriptRoot 'package-logo.png'))
 
 function New-Canvas([int]$w, [int]$h) {
     $bmp = [System.Drawing.Bitmap]::new($w, $h, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)

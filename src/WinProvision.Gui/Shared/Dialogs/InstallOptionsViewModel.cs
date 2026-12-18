@@ -3,6 +3,7 @@
 using WinProvision.Platform.Localization;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -11,6 +12,7 @@ using WinProvision.Contracts.Packages;
 using WinProvision.Core.Storage;
 using WinProvision.Gui.Features.Manual;
 using WinProvision.Gui.Features.Updates;
+using WinProvision.Gui.Shared.Controls;
 using WinProvision.Gui.Shared.Models;
 using WinProvision.Orchestration;
 
@@ -210,7 +212,7 @@ public sealed partial class InstallOptionsViewModel : ObservableObject
     public bool VersionIsTyped => false;
     public string TypedVersion => "";
 
-    [ObservableProperty] private Bitmap? _packageIcon;
+    [ObservableProperty] private IImage? _packageIcon;
     [ObservableProperty] private bool _followGlobal;
     [ObservableProperty] private bool _isCustomMode;
 
@@ -468,7 +470,7 @@ public sealed partial class InstallOptionsViewModel : ObservableObject
         }
     }
 
-    private static Bitmap LoadIcon(string? path)
+    private static IImage? LoadIcon(string? path)
     {
         try
         {
@@ -479,8 +481,10 @@ public sealed partial class InstallOptionsViewModel : ObservableObject
         {
         }
 
-        using var fallback = AssetLoader.Open(new Uri("avares://WinProvision.Gui/Assets/package_color.png"));
-        return new Bitmap(fallback);
+        // Sem ícone próprio: caixa genérica (SVG de traços), na cor do texto do tema atual.
+        var dark = Avalonia.Application.Current?.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
+        return StrokeSvgImage.Load("avares://WinProvision.Gui/Assets/Acessorios/caixa-generica.svg",
+            new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Avalonia.Media.Color.Parse(dark ? "#E8E8E8" : "#1E1E1E")));
     }
 }
 
