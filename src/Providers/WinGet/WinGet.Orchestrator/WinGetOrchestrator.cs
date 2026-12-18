@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using WinProvision.Contracts.Execution;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Packages;
@@ -115,10 +116,69 @@ public sealed class WinGetOrchestrator : PackageProviderBase, IPackageProvider, 
         return listing;
     }
 
-    public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(
+    /// <summary>
+    /// Atualizações do <c>winget upgrade</c> sem as que ele lista mas não consegue aplicar: programa instalado por
+    /// outro meio (o Edge do Windows, por exemplo) quando o manifesto só tem MSI.
+    /// </summary>
+    public async Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(
         bool includeUnknown = false,
-        CancellationToken cancellationToken = default) =>
-        _inventory.ListUpgradesAsync(includeUnknown, cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        var listing = await _inventory.ListUpgradesAsync(includeUnknown, cancellationToken).ConfigureAwait(false);
+        if (listing.Value is not { Count: > 0 } upgrades)
+            return listing;
+
+        using var gate = new SemaphoreSlim(3);
+        var blocked = await Task.WhenAll(upgrades.Select(async package =>
+        {
+            if (!_inventory.IsNonMsiInstall(package))
+                return false;
+
+            await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                return await IsTechnologyMismatchAsync(package, cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                gate.Release();
+            }
+        })).ConfigureAwait(false);
+
+        return OperationResults.Ok<IReadOnlyList<InstalledPackage>>(
+            upgrades.Where((_, index) => !blocked[index]).ToList());
+    }
+
+    private readonly ConcurrentDictionary<(string, string, string), bool> _mismatches = new();
+
+    // Se a versão instalada também não era MSI no manifesto, a troca de tipo é real: continua listada, para o
+    // usuário poder desinstalar e instalar de novo. Sem resposta do winget, também continua.
+    private async Task<bool> IsTechnologyMismatchAsync(InstalledPackage package, CancellationToken cancellationToken)
+    {
+        if (package.AvailableVersion is not { } available)
+            return false;
+
+        var key = (package.Identity.PackageId, package.InstalledVersion, available);
+        if (_mismatches.TryGetValue(key, out var known))
+            return known;
+
+        var upgrade = await _catalog.ShowAsync(package.Identity.PackageId, available, cancellationToken).ConfigureAwait(false);
+        if (upgrade.Value is not { } newer)
+            return false;
+
+        var mismatch = IsMsi(newer.InstallerType);
+        if (mismatch)
+        {
+            var installed = await _catalog.ShowAsync(package.Identity.PackageId, package.InstalledVersion, cancellationToken).ConfigureAwait(false);
+            mismatch = installed.Value?.InstallerType is not { } type || IsMsi(type);
+        }
+
+        _mismatches[key] = mismatch;
+        return mismatch;
+    }
+
+    private static bool IsMsi(string? installerType) =>
+        installerType?.Split(' ')[0].ToLowerInvariant() is "msi" or "wix";
 
     public string? FindInstallLocation(PackageIdentity identity, string name, string version) =>
         _inventory.ResolveInstallLocation(new InstalledPackage(identity, name, version));

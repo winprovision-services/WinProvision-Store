@@ -11,7 +11,7 @@ namespace WinProvision.Core.Storage;
 /// Resolves install folders from the Add/Remove Programs (ARP) "Uninstall" keys (HKLM x64/x86 and HKCU x64/x86).
 /// The index is built lazily and cached for a short TTL so repeated lookups stay cheap on CPU and disk.
 /// </summary>
-public sealed partial class ArpRegistryReader : IInstallScopeProbe
+public sealed partial class ArpRegistryReader : IInstallScopeProbe, IInstallTechnologyProbe
 {
     internal const long CacheTtlMs = 30_000;
 
@@ -99,6 +99,63 @@ public sealed partial class ArpRegistryReader : IInstallScopeProbe
             : Normalize(name) == target;
 
         return !user.Any(Matches) && machine.Any(Matches);
+    }
+
+    public bool IsNonMsiInstall(string? displayName, string? version) =>
+        IsOnlyNonMsi(displayName, version, Entries());
+
+    /// <summary>
+    /// True quando há entrada com este nome e versão e nenhuma delas é do Windows Installer. Sem entrada, ou com
+    /// qualquer uma do Windows Installer, a resposta é não. Nomes cortados com "…" valem como prefixo.
+    /// </summary>
+    internal static bool IsOnlyNonMsi(string? displayName, string? version,
+        IEnumerable<(string Name, string? Version, bool Msi)> entries)
+    {
+        var truncated = displayName?.EndsWith('…') == true;
+        var target = Normalize(displayName);
+        if (target.Length < 3 || string.IsNullOrWhiteSpace(version))
+            return false;
+
+        var found = false;
+        foreach (var entry in entries)
+        {
+            var name = Normalize(entry.Name);
+            if (!(truncated ? name.StartsWith(target, StringComparison.Ordinal) : name == target)
+                || !string.Equals(entry.Version, version, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (entry.Msi)
+                return false;
+            found = true;
+        }
+
+        return found;
+    }
+
+    // Inclui os SystemComponent: pacotes "burn" escondem ali o MSI de mesmo nome.
+    private static List<(string Name, string? Version, bool Msi)> Entries()
+    {
+        var entries = new List<(string, string?, bool)>();
+        foreach (var (hive, view) in UninstallRoots)
+        {
+            try
+            {
+                using var baseKey = RegistryKey.OpenBaseKey(hive, view);
+                using var root = baseKey.OpenSubKey(UninstallSubKey);
+                foreach (var key in root?.GetSubKeyNames() ?? [])
+                {
+                    using var entry = root!.OpenSubKey(key);
+                    if (entry?.GetValue("DisplayName") is string name)
+                        entries.Add((name, entry.GetValue("DisplayVersion") as string,
+                            entry.GetValue("WindowsInstaller") is int msi && msi == 1));
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                // Skip unreadable hives.
+            }
+        }
+
+        return entries;
     }
 
     private static List<string> DisplayNames(RegistryHive hive)

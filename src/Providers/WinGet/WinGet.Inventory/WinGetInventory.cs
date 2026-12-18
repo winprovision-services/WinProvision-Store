@@ -24,8 +24,12 @@ public sealed class WinGetInventory
 
     private readonly IInstallScopeProbe? _scopes;
 
-    public WinGetInventory(WinGetClient client, ArpRegistryReader? arp = null, IInstallScopeProbe? scopes = null)
+    private readonly IInstallTechnologyProbe? _technology;
+
+    public WinGetInventory(WinGetClient client, ArpRegistryReader? arp = null, IInstallScopeProbe? scopes = null,
+        IInstallTechnologyProbe? technology = null)
     {
+        _technology = technology ?? arp;
         _scopes = scopes ?? arp;
         _client = client ?? throw new ArgumentNullException(nameof(client));
         _arp = arp;
@@ -104,6 +108,10 @@ public sealed class WinGetInventory
     /// <summary>Whether the installed package belongs to all users. Unknown counts as no.</summary>
     public bool IsMachineWide(string packageId, string? displayName) =>
         _scopes?.IsMachineWide(packageId, displayName) ?? false;
+
+    /// <summary>Se o pacote instalado não veio de um MSI. Sem como saber conta como não.</summary>
+    public bool IsNonMsiInstall(InstalledPackage package) =>
+        _technology?.IsNonMsiInstall(package.Name, package.InstalledVersion) ?? false;
 
     /// <summary>Install folder from ARP, when an ARP reader was provided.</summary>
     public string? ResolveInstallLocation(InstalledPackage package)
