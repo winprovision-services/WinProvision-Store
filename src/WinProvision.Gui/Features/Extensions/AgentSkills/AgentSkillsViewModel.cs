@@ -132,7 +132,64 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
         OnPropertyChanged(nameof(Summary));
     }
 
-    private SkillRow Row(SkillItem skill) => new(skill)
+    private IReadOnlyList<Devolutions.AgentSkills.AgentInfo> _agents = [];
+
+    /// <summary>Onde a próxima instalação vai parar (aba "Descobrir").</summary>
+    public ObservableCollection<AgentChip> InstallTargets { get; } = [];
+
+    private void LoadInstallTargets()
+    {
+        var saved = AgentSkillsService.TargetAgents;
+        InstallTargets.Clear();
+        foreach (var chip in AgentChips.Build(_agents, saved.Count == 0 ? null : saved))
+            InstallTargets.Add(chip with { Command = new RelayCommand(() => ToggleInstallTarget(chip)) });
+    }
+
+    private void ToggleInstallTarget(AgentChip chip)
+    {
+        try
+        {
+            AgentSkillsService.TargetAgents = AgentChips.Remember(
+                [.. InstallTargets.Select(other => other.AgentIds[0] == chip.AgentIds[0] ? chip with { IsChecked = !chip.IsChecked } : other)]);
+        }
+        catch (IOException ex)
+        {
+            StatusMessage = ex.Message;
+        }
+
+        LoadInstallTargets();
+    }
+
+    private IReadOnlyList<AgentChip> CardChips(SkillItem skill) =>
+        !skill.IsInstalled || !AgentChips.IsInSharedFolder(skill.Path)
+            ? []
+            : [.. AgentChips.Build(_agents, skill.Agents ?? []).Select(chip =>
+                chip with { Command = new AsyncRelayCommand(() => ToggleAgentAsync(skill, chip)) })];
+
+    private async Task ToggleAgentAsync(SkillItem skill, AgentChip chip)
+    {
+        // O clique já inverteu o botão; republicar volta ao estado do disco se nada for feito.
+        if (IsBusy)
+        {
+            Publish();
+            return;
+        }
+
+        await RunAsync(async (progress, token) =>
+        {
+            try
+            {
+                await _service.SetAgentAsync(skill, chip.AgentIds[0], !chip.IsChecked, progress, token);
+                StatusMessage = string.Format(Localizer.T(chip.IsChecked ? "{0} turned off for {1}." : "{0} turned on for {1}."), skill.Name, chip.Label);
+            }
+            finally
+            {
+                await ReloadInstalledAsync(CancellationToken.None);
+            }
+        });
+    }
+
+    private SkillRow Row(SkillItem skill) => new(skill, CardChips(skill))
     {
         ItemActionCommand = _itemAction,
         OpenFolderCommand = new RelayCommand(() => OpenFolder(skill)),
@@ -228,7 +285,9 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
 
     private async Task ReloadInstalledAsync(CancellationToken token)
     {
-        var installed = await Task.Run(() => _service.ListInstalled(token), token);
+        var (agents, installed) = await Task.Run(() => (_service.GetSupportedAgents(), _service.ListInstalled(token)), token);
+        _agents = agents;
+        LoadInstallTargets();
         Installed.Clear();
         foreach (var skill in installed.OrderBy(skill => skill.Id, StringComparer.OrdinalIgnoreCase))
             Installed.Add(skill with { IsInstalled = true });
@@ -329,7 +388,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
 
         var warnings = Warnings(await _service.PreviewAsync(skill, token));
         if (!await _confirm(Localizer.T("Install skill"),
-            $"{warnings}Instalar {skill.Name} de {skill.SourceName} nos agentes detectados? Ela passa a instruir esses agentes.", Localizer.T("Install")))
+            $"{warnings}Instalar {skill.Name} de {skill.SourceName} nos agentes escolhidos? Ela passa a instruir esses agentes.", Localizer.T("Install")))
             return;
 
         await _service.PerformAsync(skill, SkillAction.Install, progress, token);

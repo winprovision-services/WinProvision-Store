@@ -24,6 +24,13 @@
       <Setter Property="Background" Value="{DynamicResource SettingsCardBackground}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}"/>
     </Style>
+    <Style Selector="ToggleButton.sk-agent">
+      <Setter Property="CornerRadius" Value="13"/>
+      <Setter Property="Padding" Value="12,2"/>
+      <Setter Property="MinHeight" Value="26"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Margin" Value="0,2,6,2"/>
+    </Style>
     <!-- Selos contornados, como na referência. -->
     <Style Selector="c|StatusBadge.status-success">
       <Setter Property="BorderBrush" Value="#666CCB7F"/>
@@ -91,6 +98,19 @@
             <Button Grid.Column="2" Content="{t:Translate Search}" Command="{Binding DiscoverCommand}"/>
             <Button Grid.Column="3" Content="{t:Translate Preview selected}" Command="{Binding PreviewSkillCommand}"/>
           </Grid>
+          <ItemsControl ItemsSource="{Binding InstallTargets}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel Orientation="Horizontal"/>
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:AgentChip">
+                <ToggleButton Classes="sk-agent accent-toggle" Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=OneWay}"
+                              IsEnabled="{Binding CanToggle}" ToolTip.Tip="{Binding Tooltip}" Command="{Binding Command}"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
           <TextBox Text="{Binding Preview}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="160"
                    IsVisible="{Binding Preview, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
         </StackPanel>
@@ -125,6 +145,29 @@
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
               <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
               <TextBlock Text="{Binding Subtitle}" FontSize="12" Opacity="0.65" TextTrimming="CharacterEllipsis"/>
+              <ContentControl Content="{Binding}">
+                <ContentControl.DataTemplates>
+                  <DataTemplate x:DataType="vm:SkillRow">
+                    <ItemsControl ItemsSource="{Binding AgentChips}" IsVisible="{Binding HasAgentChips}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <WrapPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AgentChip">
+                          <ToggleButton Classes="sk-agent accent-toggle" Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=OneWay}"
+                                        IsEnabled="{Binding CanToggle}" ToolTip.Tip="{Binding Tooltip}" ToolTip.ShowOnDisabled="True"
+                                        Command="{Binding Command}"/>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </DataTemplate>
+                  <DataTemplate x:DataType="c:ExtensionItemViewModel">
+                    <Panel/>
+                  </DataTemplate>
+                </ContentControl.DataTemplates>
+              </ContentControl>
             </StackPanel>
             <c:StatusBadge Grid.Column="2" Text="{Binding StatusText}" Severity="{Binding StatusTone}" IsVisible="{Binding HasStatus}"
                            ShowGlyph="False" CornerRadius="13" Padding="14,4" BorderThickness="1"/>

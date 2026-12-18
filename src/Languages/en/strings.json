@@ -4004,5 +4004,9 @@
   "{0} components": "{0} components",
   "Source code": "Source code",
   "Notice": "Notice",
-  "WinProvision Store is independent and is not affiliated with any of the supported package managers.": "WinProvision Store is independent and is not affiliated with any of the supported package managers."
+  "WinProvision Store is independent and is not affiliated with any of the supported package managers.": "WinProvision Store is independent and is not affiliated with any of the supported package managers.",
+  "Shared": "Shared",
+  "These agents read the shared folder, so the skill cannot be turned off for one of them: {0}": "These agents read the shared folder, so the skill cannot be turned off for one of them: {0}",
+  "{0} turned on for {1}.": "{0} turned on for {1}.",
+  "{0} turned off for {1}.": "{0} turned off for {1}."
 }

@@ -9,8 +9,9 @@ namespace WinProvision.Gui.Features.Extensions.AgentSkills;
 public sealed class SkillRow : ExtensionItemViewModel
 {
     public const string Destination = ".agents/skills";
-    public SkillRow(SkillItem skill)
+    public SkillRow(SkillItem skill, IReadOnlyList<AgentChip>? agentChips = null)
     {
+        AgentChips = agentChips ?? [];
         Source = skill;
         Title = skill.Id;
         Icon = (skill.Id.Split('-', '_').Any(word => word is "ui" or "ux" or "design" or "frontend")
@@ -22,7 +23,7 @@ public sealed class SkillRow : ExtensionItemViewModel
         var version = skill.HasUpdate ? $"{Version(skill.Version)} → {Version(skill.NewVersion)}"
             : skill.DeclaredVersion is { } declared ? Version(declared)
             : skill.IsInstalled && skill.Version != "local" ? skill.Version : "";
-        var agents = (skill.Agents ?? []).Select(AgentName).ToList();
+        var agents = HasAgentChips ? [] : (skill.Agents ?? []).Select(AgentName).ToList();
         var agentText = agents.Count <= 3 ? string.Join(", ", agents) : $"{string.Join(", ", agents.Take(3))} +{agents.Count - 3}";
         var detail = string.Join(" • ", new[] { version, origin, agentText }.Where(part => part.Length > 0));
         Subtitle = skill.IsInstalled || skill.Description.Length == 0 ? detail : $"{detail} — {skill.Description}";
@@ -31,6 +32,10 @@ public sealed class SkillRow : ExtensionItemViewModel
         StatusTone = skill.HasUpdate ? StatusBadgeSeverity.Info : StatusBadgeSeverity.Success;
         ActionLabel = skill.HasUpdate ? Localizer.T("Update") : !skill.IsInstalled ? Localizer.T("Install") : skill.Source is null ? Localizer.T("Remove") : Localizer.T("Configure");
     }
+
+    public IReadOnlyList<AgentChip> AgentChips { get; }
+
+    public bool HasAgentChips => AgentChips.Count > 0;
 
     public bool IsUpdate => ActionLabel == Localizer.T("Update");
 
