@@ -175,7 +175,7 @@
                                                 <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="2">
                                                     <controls:ProviderIcon Grid.Column="0" ProviderId="{Binding ProviderId}"
                                                                            Width="16" Height="16" VerticalAlignment="Center"/>
-                                            <Panel Grid.Column="1" Width="20" Height="20" VerticalAlignment="Center">
+                                            <Panel Grid.Column="1" Width="20" Height="20" VerticalAlignment="Center" IsVisible="{Binding HasChildren}">
                                             <ToggleButton IsChecked="{Binding IsExpanded, Mode=TwoWay}"
                                                           IsVisible="{Binding HasChildren}"
                                                           Classes="tree-chevron"
