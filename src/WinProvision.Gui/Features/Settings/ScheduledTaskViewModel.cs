@@ -1,5 +1,6 @@
 // Porte adaptado de UniGetUI.Avalonia.ViewModels.Pages.SettingsPages.ScheduledTaskViewModel
 // Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-75).
+using WinProvision.Platform.Localization;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -32,7 +33,7 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
     private static readonly int[] Graces = [0, 30, 60, 120, 240, 480, ScheduleSpec.UnlimitedGrace];
     private static readonly int[] Minutes = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
     // A interface roda em modo de globalização invariante: nomes e formatos em pt-BR são explícitos.
-    private static readonly string[] DayNames = ["dom.", "seg.", "ter.", "qua.", "qui.", "sex.", "sáb."];
+    private static readonly string[] DayNames = [Localizer.T("Sun."), Localizer.T("Mon."), Localizer.T("Tue."), Localizer.T("Wed."), Localizer.T("Thu."), Localizer.T("Fri."), Localizer.T("Sat.")];
 
     private readonly Func<ScheduledTaskViewModel, Task> _toggle;
     private readonly Func<ScheduledTaskViewModel, Task> _apply;
@@ -62,7 +63,7 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
         Kind = kind;
         Title = title;
         Description = description;
-        IconPath = $"avares://WinProvision.Gui/Assets/{icon}.svg";
+        IconPath = icon;
         _toggle = toggle;
         _apply = apply;
         ToggleCommand = new AsyncRelayCommand(() => _toggle(this));
@@ -93,7 +94,7 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
     private IReadOnlyList<string> _graceOptions = [];
 
     public IReadOnlyList<string> InstallTargetOptions { get; } =
-        ["Todas as atualizações disponíveis", "Só os pacotes marcados para atualização automática"];
+        [Localizer.T("All available updates"), Localizer.T("Only packages marked for automatic update")];
 
     public IReadOnlyList<string> HourOptions { get; } =
         [.. Enumerable.Range(0, 24).Select(hour => hour.ToString("00", CultureInfo.InvariantCulture))];
@@ -113,8 +114,8 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
         {
             var count = IsMarkedListVisible ? InstallOptionsStore.ListAutoUpdate().Count : 0;
             return count == 0
-                ? "Nenhum pacote marcado ainda, então nada será instalado"
-                : $"{count} pacote(s) marcado(s)";
+                ? Localizer.T("No package marked yet, so nothing will be installed")
+                : string.Format(Localizer.T("{0} package(s) marked"), count);
         }
     }
 
@@ -150,7 +151,7 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
 
     /// <summary>Estado no Agendador de Tarefas.</summary>
     [ObservableProperty]
-    private string _statusText = "Desativada";
+    private string _statusText = Localizer.T("Disabled (settings)");
 
     [ObservableProperty]
     private string _runText = string.Empty;
@@ -219,7 +220,7 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
 
         _lastRun = history?.LastRun;
         FailureText = history?.LastFailure is { } failure
-            ? $"A última tentativa falhou em {DateText(failure.ToLocalTime().DateTime)}; veja o log para detalhes."
+            ? string.Format(Localizer.T("The last attempt failed on {0}; see the log for details."), DateText(failure.ToLocalTime().DateTime))
             : string.Empty;
         Refresh();
     }
@@ -270,20 +271,20 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
         var selected = Days.Where(day => day.IsSelected).Select(day => day.Label).ToList();
         (PrimaryText, SecondaryText) = spec switch
         {
-            { NeverRuns: true } => ("Nunca", "Nenhum dia selecionado"),
+            { NeverRuns: true } => (Localizer.T("Never"), Localizer.T("No day selected")),
             { IsEventBased: true } => (FrequencyLabel(spec.Frequency), string.Empty),
-            { Frequency: ScheduleFrequency.Interval } => (IntervalLabel(spec.IntervalMinutes), "Em intervalo fixo"),
-            { Frequency: ScheduleFrequency.Daily } => (time, "Todos os dias"),
-            _ => (time, selected.Count == 7 ? "Todos os dias" : string.Join(", ", selected)),
+            { Frequency: ScheduleFrequency.Interval } => (IntervalLabel(spec.IntervalMinutes), Localizer.T("At fixed interval")),
+            { Frequency: ScheduleFrequency.Daily } => (time, Localizer.T("Every day")),
+            _ => (time, selected.Count == 7 ? Localizer.T("Every day") : string.Join(", ", selected)),
         };
 
         if (spec.IsTimeBased && spec.GraceMinutes > 0 && !spec.NeverRuns)
-            SecondaryText += $" · dentro de {IntervalLabel(spec.GraceMinutes)}";
+            SecondaryText += " · " + string.Format(Localizer.T("within {0}"), IntervalLabel(spec.GraceMinutes));
 
         HeaderOpacity = spec.NeverRuns ? 0.7 : 1;
         var next = Enabled ? spec.NextRun(DateTime.Now, _lastRun?.LocalDateTime) : null;
-        RunText = $"Última execução: {(_lastRun is { } last ? DateText(last.ToLocalTime().DateTime) : "Nunca")} · "
-            + $"Próxima execução: {(next is { } upcoming ? DateText(upcoming) : "—")}";
+        RunText = string.Format(Localizer.T("Last run: {0}"), _lastRun is { } last ? DateText(last.ToLocalTime().DateTime) : Localizer.T("Never")) + " · "
+            + string.Format(Localizer.T("Next run: {0}"), next is { } upcoming ? DateText(upcoming) : "—");
     }
 
     private static ScheduleFrequency[] SupportedFrequencies(MaintenanceTaskKind kind) => kind switch
@@ -296,28 +297,28 @@ public sealed partial class ScheduledTaskViewModel : ObservableObject
 
     private static string FrequencyLabel(ScheduleFrequency frequency) => frequency switch
     {
-        ScheduleFrequency.AtAppStart => "Ao abrir o app",
-        ScheduleFrequency.AfterEveryUpdateCheck => "Após cada verificação",
-        ScheduleFrequency.Daily => "Todos os dias",
-        ScheduleFrequency.Weekly => "Nos dias selecionados",
-        _ => "Em intervalo fixo",
+        ScheduleFrequency.AtAppStart => Localizer.T("When the app opens"),
+        ScheduleFrequency.AfterEveryUpdateCheck => Localizer.T("After each check"),
+        ScheduleFrequency.Daily => Localizer.T("Every day"),
+        ScheduleFrequency.Weekly => Localizer.T("On selected days (settings)"),
+        _ => Localizer.T("At fixed interval"),
     };
 
     private static string GraceLabel(int minutes) => minutes switch
     {
-        ScheduleSpec.UnlimitedGrace => "Executar assim que o computador puder",
-        0 => "Pular até a próxima ocorrência",
-        _ => $"Executar dentro de {IntervalLabel(minutes)}",
+        ScheduleSpec.UnlimitedGrace => Localizer.T("Run as soon as the computer can"),
+        0 => Localizer.T("Skip until the next occurrence (settings)"),
+        _ => string.Format(Localizer.T("Run within {0}"), IntervalLabel(minutes)),
     };
 
     private static string IntervalLabel(int minutes) => minutes switch
     {
-        60 => "1 hora",
-        1440 => "1 dia",
-        10080 => "1 semana",
-        _ when minutes % 1440 == 0 => $"{minutes / 1440} dias",
-        _ when minutes % 60 == 0 => $"{minutes / 60} horas",
-        _ => $"{minutes} minutos",
+        60 => Localizer.T("1 hour"),
+        1440 => Localizer.T("1 day"),
+        10080 => Localizer.T("1 week"),
+        _ when minutes % 1440 == 0 => string.Format(Localizer.T("{0} days"), minutes / 1440),
+        _ when minutes % 60 == 0 => string.Format(Localizer.T("{0} hours"), minutes / 60),
+        _ => string.Format(Localizer.T("{0} minutes"), minutes),
     };
 
     private static string DateText(DateTime value) => value.ToString("dd'/'MM'/'yyyy HH':'mm", CultureInfo.InvariantCulture);

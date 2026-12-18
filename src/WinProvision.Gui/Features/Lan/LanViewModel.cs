@@ -1,3 +1,4 @@
+using WinProvision.Platform.Localization;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -48,7 +49,7 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
 
         public CancellationTokenSource? Cancellation { get; set; } = cancellation;
 
-        public string Status { get; set; } = "Transferindo";
+        public string Status { get; set; } = Localizer.T("Transferring");
 
         public StatusBadgeSeverity Tone { get; set; } = StatusBadgeSeverity.Info;
 
@@ -76,9 +77,9 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
             : _bytesPerSecond > 0 ? $" • {percentage:0}% ({FormatSize((long)_bytesPerSecond)}/s)"
             : $" • {percentage:0}%";
 
-        public string DeviceLine => $"{(Sending ? "Enviando" : "Recebendo")}: {Title}{Measure}";
+        public string DeviceLine => $"{(Sending ? Localizer.T("Sending") : Localizer.T("Receiving"))}: {Title}{Measure}";
 
-        public string HistoryLine => $"{(Sending ? "Envio para" : "Recebimento de")} {Target}{Measure}";
+        public string HistoryLine => $"{(Sending ? Localizer.T("Sending to") : Localizer.T("Receiving from"))} {Target}{Measure}";
     }
 
     public LanViewModel(ILanDistributionService lan, string shareDirectory, string receiveDirectory)
@@ -100,16 +101,16 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
         SendFileCommand = new AsyncRelayCommand(PickAndSendAsync, () => !IsBusy);
 
         Title = "LAN";
-        SearchPlaceholder = "Pesquisar computadores na rede";
-        Actions.Add(new("Enviar arquivo", SendFileCommand, icon: IconRoot + "Symbols/arrow_circle_up_24_regular.svg"));
-        Actions.Add(new("Buscar dispositivos", DiscoverCommand, IsPrimary: true, icon: IconRoot + "Symbols/globe_search_24_regular.svg"));
-        MenuActions.Add(new("Compartilhar pasta", StartServeCommand));
-        MenuActions.Add(new("Parar compartilhamento", StopServeCommand));
-        MenuActions.Add(new("Opções de envio e recebimento", new RelayCommand(() => ShowOptions = !ShowOptions)));
+        SearchPlaceholder = Localizer.T("Search computers on the network");
+        Actions.Add(new("Enviar arquivo", SendFileCommand, icon: "icon:action.send"));
+        Actions.Add(new("Buscar dispositivos", DiscoverCommand, IsPrimary: true, icon: "icon:nav.discover"));
+        MenuActions.Add(new(Localizer.T("Share folder"), StartServeCommand));
+        MenuActions.Add(new(Localizer.T("Stop sharing"), StopServeCommand));
+        MenuActions.Add(new(Localizer.T("Send and receive options"), new RelayCommand(() => ShowOptions = !ShowOptions)));
         AddFilters(
-            new("Dispositivos", item => item is LanItemViewModel { Kind: LanItemKind.Device } || _recent.Contains(item)),
-            new("Recebidos", item => item is LanItemViewModel { Kind: LanItemKind.File }),
-            new("Transferências", item => item is LanItemViewModel { Kind: LanItemKind.Transfer }));
+            new(Localizer.T("Devices"), item => item is LanItemViewModel { Kind: LanItemKind.Device } || _recent.Contains(item)),
+            new(Localizer.T("Received files"), item => item is LanItemViewModel { Kind: LanItemKind.File }),
+            new(Localizer.T("Transfers"), item => item is LanItemViewModel { Kind: LanItemKind.Transfer }));
         Rebuild();
     }
 
@@ -142,7 +143,7 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
 
         SendTarget = PullTarget = $"{peer.Target}:{peer.Port}";
         ShowOptions = true;
-        StatusMessage = $"{peer.Alias} selecionado: envie ou receba arquivos abaixo.";
+        StatusMessage = string.Format(Localizer.T("{0} selected: send or receive files below."), peer.Alias);
     }
 
     private async Task PickAndSendAsync()
@@ -157,7 +158,7 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
         if (string.IsNullOrWhiteSpace(SendTarget))
         {
             ShowOptions = true;
-            StatusMessage = "Escolha o destino: clique em Conectar num dispositivo e depois em Enviar.";
+            StatusMessage = Localizer.T("Choose the destination: click Connect on a device and then Send.");
             return;
         }
 
@@ -217,15 +218,15 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
             {
                 Kind = LanItemKind.Device,
                 Source = (object?)transfer ?? peer,
-                Icon = IconRoot + "Symbols/phone_desktop_24_regular.svg",
+                Icon = "icon:nav.installed",
                 Title = $"{peer.Alias} ({peer.Target})",
-                Subtitle = transfer is null ? $"{peer.Model} • porta {peer.Port}" : transfer.DeviceLine,
+                Subtitle = transfer is null ? string.Format(Localizer.T("{0} • port {1}"), peer.Model, peer.Port) : transfer.DeviceLine,
                 StatusText = transfer?.Status ?? "Online",
                 StatusTone = transfer?.Tone ?? StatusBadgeSeverity.Success,
                 ShowProgress = transfer is not null,
                 IsIndeterminate = transfer?.Percentage is null,
                 ProgressValue = transfer?.Percentage ?? 0,
-                ActionLabel = transfer is null ? "Conectar" : "Cancelar",
+                ActionLabel = transfer is null ? Localizer.T("Connect") : Localizer.T("Cancel"),
                 ItemActionCommand = transfer is null ? _connect : _cancel,
             });
         }
@@ -236,7 +237,7 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
             {
                 Kind = LanItemKind.Transfer,
                 Source = transfer,
-                Icon = IconRoot + "Symbols/arrow_sync_24_regular.svg",
+                Icon = "icon:action.refresh",
                 Title = transfer.Title,
                 Subtitle = transfer.HistoryLine,
                 StatusText = transfer.Status,
@@ -244,7 +245,7 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
                 ShowProgress = transfer.Active,
                 IsIndeterminate = transfer.Percentage is null,
                 ProgressValue = transfer.Percentage ?? 0,
-                ActionLabel = transfer.Active ? "Cancelar" : "",
+                ActionLabel = transfer.Active ? Localizer.T("Cancel") : "",
                 ItemActionCommand = _cancel,
             });
         }
@@ -254,18 +255,18 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
         foreach (var file in LocalFiles())
         {
             var origin = string.Equals(file.DirectoryName, receiveRoot, StringComparison.OrdinalIgnoreCase)
-                ? "Recebido"
-                : "Pasta compartilhada";
+                ? Localizer.T("Received item")
+                : Localizer.T("Shared folder");
             var item = new LanItemViewModel
             {
                 Kind = LanItemKind.File,
                 Source = file,
-                Icon = IconRoot + "Symbols/document_24_regular.svg",
+                Icon = "icon:object.document",
                 Title = file.Name,
                 Subtitle = $"{origin} • {FormatSize(file.Length)}",
-                StatusText = "Pronto",
+                StatusText = Localizer.T("Ready"),
                 StatusTone = StatusBadgeSeverity.Success,
-                ActionLabel = CanImport(file) ? "Importar" : "Abrir pasta",
+                ActionLabel = CanImport(file) ? Localizer.T("Import") : Localizer.T("Open folder"),
                 ItemActionCommand = _fileAction,
             };
             if (_recent.Count < 3)
@@ -275,7 +276,7 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
 
         SetItems(items);
         IsOnline = Peers.Count > 0 || IsServing;
-        Summary = $"{Peers.Count} {(Peers.Count == 1 ? "dispositivo" : "dispositivos")} online • Porta {ServePort} {(IsServing ? "ativa" : "inativa")}";
+        Summary = string.Format(Localizer.T("{0} online • Port {1} {2}"), Peers.Count == 1 ? Localizer.T("1 device") : string.Format(Localizer.T("{0} devices"), Peers.Count), ServePort, IsServing ? Localizer.T("active") : Localizer.T("inactive"));
     }
 
     protected override void OnFilterChanged() => Rebuild();
@@ -357,15 +358,15 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
             if (!result.IsSuccess || result.Value is null)
             {
                 Rebuild();
-                StatusMessage = result.Message ?? "Falha na descoberta LAN.";
+                StatusMessage = result.Message ?? Localizer.T("LAN discovery failed.");
                 return;
             }
 
             foreach (var peer in result.Value)
-                Peers.Add(new LanPeerRow(peer.Info.Alias, peer.Address.ToString(), peer.Info.Port, peer.Info.DeviceModel ?? "Dispositivo"));
+                Peers.Add(new LanPeerRow(peer.Info.Alias, peer.Address.ToString(), peer.Info.Port, peer.Info.DeviceModel ?? Localizer.T("Device")));
 
             Rebuild();
-            StatusMessage = Peers.Count == 0 ? "Nenhum dispositivo encontrado na rede local." : string.Empty;
+            StatusMessage = Peers.Count == 0 ? Localizer.T("No device found on the local network.") : string.Empty;
         }
         finally
         {
@@ -383,13 +384,13 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
 
         if (string.IsNullOrWhiteSpace(ShareDirectory))
         {
-            StatusMessage = "Informe a pasta a compartilhar.";
+            StatusMessage = Localizer.T("Enter the folder to share.");
             return;
         }
 
         if (!int.TryParse(ServePort, out var port) || port is < 1 or > 65535)
         {
-            StatusMessage = "Porta inválida. Use um número entre 1 e 65535.";
+            StatusMessage = Localizer.T("Invalid port. Use a number between 1 and 65535.");
             return;
         }
 
@@ -400,7 +401,7 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
         {
             var request = new LanServeRequest(ShareDirectory.Trim(), port, NullIfBlank(ServePin));
             var result = await _lan.ServeAsync(request, message => StatusMessage = message, _serveCancellation.Token);
-            StatusMessage = result.IsSuccess ? "Compartilhamento encerrado." : result.Message ?? "Falha no modo Serve.";
+            StatusMessage = result.IsSuccess ? Localizer.T("Sharing ended.") : result.Message ?? Localizer.T("Serve mode failed.");
         }
         finally
         {
@@ -423,14 +424,14 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
     {
         if (string.IsNullOrWhiteSpace(SendTarget))
         {
-            StatusMessage = "Informe o destino (alias, IP ou URL).";
+            StatusMessage = Localizer.T("Enter the destination (alias, IP or URL).");
             return;
         }
 
         var files = SendFiles.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (files.Length == 0)
         {
-            StatusMessage = "Informe ao menos um arquivo para enviar.";
+            StatusMessage = Localizer.T("Enter at least one file to send.");
             return;
         }
 
@@ -440,8 +441,8 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
         {
             var result = await _lan.SendAsync(target, files, NullIfBlank(SendPin), progress, token);
             return result.IsSuccess && result.Value is not null
-                ? (true, $"Enviado: {result.Value.FilesSent} arquivo(s).")
-                : (false, result.Message ?? "Falha no envio.");
+                ? (true, string.Format(Localizer.T("Sent: {0} file(s)."), result.Value.FilesSent))
+                : (false, result.Message ?? Localizer.T("Sending failed."));
         }, cancellationToken);
     }
 
@@ -450,7 +451,7 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
     {
         if (string.IsNullOrWhiteSpace(PullTarget) || string.IsNullOrWhiteSpace(PullFile))
         {
-            StatusMessage = "Informe o destino e o nome (ou SHA-256) do arquivo.";
+            StatusMessage = Localizer.T("Enter the destination and the file name (or SHA-256).");
             return;
         }
 
@@ -459,8 +460,8 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
         {
             var result = await _lan.PullAsync(target, PullFile.Trim(), NullIfBlank(PullOutDirectory), NullIfBlank(PullPin), progress, token);
             return result.IsSuccess && result.Value is not null
-                ? (true, $"Recebido e verificado: {result.Value}")
-                : (false, result.Message ?? "Falha ao receber o arquivo.");
+                ? (true, string.Format(Localizer.T("Received and verified: {0}"), result.Value))
+                : (false, result.Message ?? Localizer.T("Failed to receive the file."));
         }, cancellationToken);
     }
 
@@ -499,13 +500,13 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
         }
         catch (OperationCanceledException)
         {
-            StatusMessage = "Transferência cancelada.";
+            StatusMessage = Localizer.T("Transfer canceled.");
         }
         finally
         {
-            (transfer.Status, transfer.Tone) = ok ? ("Concluído", StatusBadgeSeverity.Success)
-                : cancellation.IsCancellationRequested ? ("Cancelado", StatusBadgeSeverity.Warning)
-                : ("Falhou", StatusBadgeSeverity.Error);
+            (transfer.Status, transfer.Tone) = ok ? (Localizer.T("Completed"), StatusBadgeSeverity.Success)
+                : cancellation.IsCancellationRequested ? (Localizer.T("Canceled (lan)"), StatusBadgeSeverity.Warning)
+                : (Localizer.T("Failed"), StatusBadgeSeverity.Error);
             transfer.Cancellation = null;
             IsBusy = false;
             Rebuild();

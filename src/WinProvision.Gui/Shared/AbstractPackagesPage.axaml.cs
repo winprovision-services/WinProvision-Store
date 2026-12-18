@@ -28,8 +28,6 @@ namespace WinProvision.Gui.Shared;
 public abstract partial class AbstractPackagesPage : UserControl,
     IKeyboardShortcutListener, IEnterLeaveListener, ISearchBoxPage
 {
-    private const string IconFolder = "avares://WinProvision.Gui/Assets/Icons/fluent/mcp/";
-
     public PackagesPageViewModel ViewModel => (PackagesPageViewModel)DataContext!;
 
     private readonly ContextMenu? _contextMenu;
@@ -77,7 +75,7 @@ public abstract partial class AbstractPackagesPage : UserControl,
         // Botão Recarregar vem antes dos itens específicos de cada página
         if (!ViewModel.DisableReload)
         {
-            var reloadBtn = ViewModel.AddToolbarButton("avares://WinProvision.Gui/Assets/Symbols/arrow_clockwise_20_regular.svg", T("Reload"),
+            var reloadBtn = ViewModel.AddToolbarButton("icon:action.refresh", T("Reload"),
                 ViewModel.TriggerReload);
             UpdateReloadButtonTooltip(reloadBtn);
         }
@@ -247,15 +245,11 @@ public abstract partial class AbstractPackagesPage : UserControl,
             ? TranslateExtension.Translate(key)
             : string.Format(System.Globalization.CultureInfo.CurrentCulture, TranslateExtension.Translate(key), args);
 
-    /// <summary>Caminho avares de um ícone Fluent (MIT) já incluído em Platform.Icons.</summary>
-    protected static string FluentIcon(string fileName) =>
-        fileName.StartsWith("avares:", StringComparison.Ordinal) ? fileName : IconFolder + fileName;
-
     // ─── Ícones de menu ───────────────────────────────────────────────────────
 
     protected static SvgIcon LoadMenuIcon(string fileName) => new()
     {
-        Path = FluentIcon(fileName),
+        Path = fileName,
         Width = 16,
         Height = 16,
     };

@@ -2,6 +2,7 @@
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-31).
 // Nesta etapa o shell é ligado ao WinProvision.Next: navegação, estado da barra lateral e barra de operações
 // (operações da sessão no MultiProviderOrchestrator). O conteúdo de cada página entra nos blocos 32 a 36.
+using WinProvision.Platform.Localization;
 using System.Collections.ObjectModel;
 using System.Linq;
 using WinProvision.Gui.Features.History;
@@ -9,6 +10,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Settings;
 using WinProvision.Gui.Shared;
+using WinProvision.Gui.Shared.Models;
 using WinProvision.Orchestration;
 using WinProvision.Core.Storage;
 
@@ -46,36 +48,36 @@ public sealed partial class MainWindowViewModel : ObservableObject
         // As páginas enviadas a "Mais" viram blocos naquela página; Histórico e Logs são ferramentas fixas dela.
         NavItem[] main =
         [
-            new(NavKeys.Discover, "Descobrir Pacotes", Symbol("globe_search_24_regular.svg"), "BLOCO-32"),
-            new(NavKeys.Updates, "Atualizações de Software", Symbol("arrow_sync_24_regular.svg"), "BLOCO-33"),
-            new(NavKeys.Installed, "Pacotes Instalados", Symbol("phone_desktop_24_regular.svg"), "BLOCO-33"),
-            new(NavKeys.Bundles, "Coleção de Pacotes", Symbol("box_arrow_up_24_regular.svg"), "BLOCO-34"),
+            new(NavKeys.Discover, Localizer.T("Discover packages"), "icon:nav.discover", "BLOCO-32"),
+            new(NavKeys.Updates, Localizer.T("Software updates"), "icon:action.refresh", "BLOCO-33"),
+            new(NavKeys.Installed, Localizer.T("Installed packages"), "icon:nav.installed", "BLOCO-33"),
+            new(NavKeys.Bundles, Localizer.T("Package collection"), "icon:nav.collection", "BLOCO-34"),
         ];
         // Extensões: fora do menu até serem ativadas em Configurações > Extensões (BLOCO-65).
         _extensionItems =
         [
-            new(NavKeys.WindowsUpdate, "Windows Update", Symbol("arrow_sync_circle_24_regular.svg"), "BLOCO-63"),
-            new(NavKeys.Drivers, "Drivers", Symbol("phone_desktop_24_regular.svg"), "BLOCO-63"),
-            new(NavKeys.AgentSkills, "Agent Skills", Symbol("document_24_regular.svg"), "BLOCO-64"),
-            new(NavKeys.GitRepositories, "Repositórios Git", Symbol("box_arrow_up_24_regular.svg"), "BLOCO-63"),
-            new(NavKeys.Provisioning, "Provisionamento", Symbol("document_24_regular.svg"), "BLOCO-35"),
-            new(NavKeys.Lan, "LAN", Icon("globe_20_regular.svg"), "BLOCO-35"),
-            new(NavKeys.Office, "Office", Icon("apps_20_regular.svg"), "BLOCO-86"),
+            new(NavKeys.WindowsUpdate, "Windows Update", "icon:status.processing", "BLOCO-63") { ProviderIconId = ProviderIcons.WindowsUpdate },
+            new(NavKeys.Drivers, "Drivers", "icon:nav.installed", "BLOCO-63"),
+            new(NavKeys.AgentSkills, "Agent Skills", "icon:object.document", "BLOCO-64"),
+            new(NavKeys.GitRepositories, Localizer.T("Git repositories"), "icon:nav.collection", "BLOCO-63") { ProviderIconId = ProviderIcons.Git },
+            new(NavKeys.Provisioning, Localizer.T("Provisioning"), "icon:object.document", "BLOCO-35"),
+            new(NavKeys.Lan, "LAN", "icon:object.globe", "BLOCO-35"),
+            new(NavKeys.Office, "Office", "icon:nav.apps", "BLOCO-86") { ProviderIconId = ProviderIcons.Office },
         ];
         _movable = [.. main, .. _extensionItems];
         NavItems = new ObservableCollection<NavItem>(main);
         MoreNavItems = [];
-        MoreItem = new NavItem(NavKeys.More, "Mais", Icon("more_horizontal_16_regular.svg"), "BLOCO-67");
+        MoreItem = new NavItem(NavKeys.More, Localizer.T("More"), "icon:action.more", "BLOCO-67");
         FooterNavItems = new ObservableCollection<NavItem>(
         [
-            new NavItem(NavKeys.Settings, "Configurações", Symbol("settings_24_regular.svg"), "BLOCO-36"),
-            new NavItem(NavKeys.Managers, "Gerenciadores de Pacotes", Symbol("arrow_sync_circle_24_regular.svg"), "BLOCO-35"),
+            new NavItem(NavKeys.Settings, Localizer.T("Settings"), "icon:action.settings", "BLOCO-36"),
+            new NavItem(NavKeys.Managers, Localizer.T("Package managers"), "icon:status.processing", "BLOCO-35"),
             MoreItem,
         ]);
         ToolItems =
         [
-            new NavItem(NavKeys.History, "Histórico de operações", Icon("history_20_regular.svg"), "BLOCO-38"),
-            new NavItem(NavKeys.Logs, "Logs", Icon("document_search_20_regular.svg"), "BLOCO-35"),
+            new NavItem(NavKeys.History, Localizer.T("Operation history"), "icon:object.history", "BLOCO-38"),
+            new NavItem(NavKeys.Logs, "Logs", "icon:object.log", "BLOCO-35"),
         ];
         _order = [.. _movable.Select(item => item.Key)];
         _more = DefaultMore();
@@ -497,10 +499,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public string CurrentPageTitle => SelectedNav.Title;
 
     public string CurrentPageNote =>
-        $"Esta página é portada no {SelectedNav.PlannedBlock}. O shell, a navegação e a barra de operações já estão ligados ao motor.";
+        string.Format(Localizer.T("This page is ported in {0}. The shell, navigation and operations bar are already connected to the engine."), SelectedNav.PlannedBlock);
 
     public string OperationsHeaderText =>
-        $"{Operations.Count(item => item.IsFinished)} de {Operations.Count} operações concluídas";
+        string.Format(Localizer.T("{0} of {1} operations completed"), Operations.Count(item => item.IsFinished), Operations.Count);
 
     public bool OperationsPanelVisible => Operations.Count > 0 || RestartPending;
 
@@ -585,7 +587,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool RestartPending => PendingReboots?.Pending.Count > 0;
 
-    public string RestartText => $"Reiniciar ({PendingReboots?.Pending.Count ?? 0})";
+    public string RestartText => string.Format(Localizer.T("Restart ({0})"), PendingReboots?.Pending.Count ?? 0);
 
     /// <summary>Operações a repetir depois de reiniciar o computador; nulo desliga o recurso.</summary>
     public RetryAfterRestartStore? RetryAfterRestart { get; set; }
@@ -670,7 +672,4 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(RestartText));
     }
 
-    private static string Symbol(string file) => $"avares://WinProvision.Gui/Assets/Symbols/{file}";
-
-    private static string Icon(string file) => $"avares://WinProvision.Gui/Assets/Icons/fluent/mcp/{file}";
 }

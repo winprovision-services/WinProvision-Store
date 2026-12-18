@@ -3,34 +3,36 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WinProvision.Gui.Features.Settings"
              xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
              x:Class="WinProvision.Gui.Features.Settings.Pages.GeneralPage"
              x:DataType="vm:SettingsViewModel"
-                  Title="Preferências gerais">
-  <s:SettingsSection Title="Idioma">
-    <s:ComboCard Text="Idioma de exibição do WinProvision Store:" UnavailableValue="Português (Brasil)"/>
+                  Title="{t:Translate General preferences}">
+  <s:SettingsSection Title="{t:Translate Language}">
+    <s:ComboCard Text="{t:Translate Display language for WinProvision Store:}" Description="{t:Translate Takes effect after restarting WinProvision Store.}"
+                 ItemsSource="{Binding LanguageOptions}" SelectedItem="{Binding SelectedLanguage}"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="Atualizador do WinProvision Store">
-    <s:ToggleCard Text="Atualizar o WinProvision Store automaticamente" Description="{Binding SelfUpdateTask.StatusText}"
+  <s:SettingsSection Title="{t:Translate WinProvision Store updater}">
+    <s:ToggleCard Text="{t:Translate Update WinProvision Store automatically}" Description="{Binding SelfUpdateTask.StatusText}"
                   IsChecked="{Binding SelfUpdateTask.Enabled, Mode=OneWay}" Command="{Binding SelfUpdateTask.ToggleCommand}"/>
-    <s:ButtonCard Text="Procurar uma nova versão" Description="{Binding UpdateCheckText}" ButtonText="Verificar agora" Command="{Binding CheckForUpdatesCommand}"/>
-    <s:ToggleCard Text="Instalar as atualizações do aplicativo quando ele estiver ocioso"
-                  Description="Só funciona com o WinProvision Store executado como administrador; fora disso, apenas avisa."
+    <s:ButtonCard Text="{t:Translate Check for a new version}" Description="{Binding UpdateCheckText}" ButtonText="{t:Translate Check now}" Command="{Binding CheckForUpdatesCommand}"/>
+    <s:ToggleCard Text="{t:Translate Install application updates when it is idle}"
+                  Description="{t:Translate Only works when WinProvision Store runs as administrator; otherwise it only warns.}"
                   IsChecked="{Binding InstallWhenIdle}"/>
-    <s:ToggleCard Text="Instalar versões de pré-lançamento do WinProvision Store" IsChecked="{Binding IncludePrerelease}"/>
-    <s:ToggleCard Text="Mostrar as notas de versão depois de atualizar" IsChecked="{Binding ShowReleaseNotes}"/>
+    <s:ToggleCard Text="{t:Translate Install pre-release versions of WinProvision Store}" IsChecked="{Binding IncludePrerelease}"/>
+    <s:ToggleCard Text="{t:Translate Show release notes after updating}" IsChecked="{Binding ShowReleaseNotes}"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="Privacidade e registros">
-    <s:ToggleCard Text="Ocultar meu nome de usuário nos registros" Description="Troca o nome por **** nos registros."
+  <s:SettingsSection Title="{t:Translate Privacy and logs}">
+    <s:ToggleCard Text="{t:Translate Hide my username in logs}" Description="{t:Translate Replaces the name with **** in logs.}"
                   IsChecked="{Binding RedactUsername}"/>
-    <s:TextCard Text="Tamanho máximo do log (MB) — vale após reiniciar" Placeholder="De 1 a 100" Value="{Binding LogMaxMegabytesText}"/>
-    <s:TextCard Text="Logs rotacionados mantidos" Placeholder="De 0 a 10" Value="{Binding LogBackupCountText}"/>
+    <s:TextCard Text="{t:Translate Maximum log size (MB) — takes effect after restart}" Placeholder="{t:Translate From 1 to 100}" Value="{Binding LogMaxMegabytesText}"/>
+    <s:TextCard Text="{t:Translate Rotated logs kept}" Placeholder="{t:Translate From 0 to 10}" Value="{Binding LogBackupCountText}"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="Gerenciar as configurações do WinProvision Store">
-    <s:ButtonCard Text="Importar configurações de um arquivo local" ButtonText="Importar" ButtonClick="Import_Click"/>
-    <s:ButtonCard Text="Exportar configurações para um arquivo local" ButtonText="Exportar" ButtonClick="Export_Click"/>
-    <s:ButtonCard Text="Redefinir o WinProvision Store" ButtonText="Redefinir" ButtonClick="Reset_Click"/>
+  <s:SettingsSection Title="{t:Translate Manage WinProvision Store settings}">
+    <s:ButtonCard Text="{t:Translate Import settings from a local file}" ButtonText="{t:Translate Import}" ButtonClick="Import_Click"/>
+    <s:ButtonCard Text="{t:Translate Export settings to a local file}" ButtonText="{t:Translate Export}" ButtonClick="Export_Click"/>
+    <s:ButtonCard Text="{t:Translate Reset WinProvision Store}" ButtonText="{t:Translate Reset}" ButtonClick="Reset_Click"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="Configurações relacionadas">
-    <s:SettingsPageButton Page="Interface" Icon="paint_brush_20_regular" Text="Preferências da interface" UnderText="Tema do aplicativo, página inicial, ícones dos pacotes, limpeza automática de instalações"/>
+  <s:SettingsSection Title="{t:Translate Related settings}">
+    <s:SettingsPageButton Page="Interface" Icon="icon:object.appearance" Text="{t:Translate Interface preferences}" UnderText="{t:Translate App theme; home page; package icons; automatic installation cleanup}"/>
   </s:SettingsSection>
 </s:SettingsLayout>

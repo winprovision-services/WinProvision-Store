@@ -1,5 +1,6 @@
 // Inspirado em UniGetUI.Avalonia.Infrastructure.TrayService e MainWindow.ShowFromTray/QuitApplication —
 // Copyright (c) 2025 Martí Climent — MIT License. Reescrito para o shell do WinProvision.
+using WinProvision.Platform.Localization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
@@ -57,8 +58,8 @@ public sealed class BackgroundHost : IDisposable
         _tray.ToolTipText = count switch
         {
             0 => "WinProvision Store",
-            1 => "1 atualização disponível - WinProvision Store",
-            _ => $"{count} atualizações disponíveis - WinProvision Store",
+            1 => Localizer.T("1 update available - WinProvision Store"),
+            _ => string.Format(Localizer.T("{0} updates available - WinProvision Store"), count),
         };
 
     public void ShowFromTray()
@@ -98,12 +99,12 @@ public sealed class BackgroundHost : IDisposable
             menu.Add(item);
         }
 
-        Add("Descobrir pacotes", () => { _navigate(NavKeys.Discover); ShowFromTray(); });
-        Add("Atualizações disponíveis", () => { _navigate(NavKeys.Updates); ShowFromTray(); });
-        Add("Pacotes instalados", () => { _navigate(NavKeys.Installed); ShowFromTray(); });
+        Add(Localizer.T("Go to Discover"), () => { _navigate(NavKeys.Discover); ShowFromTray(); });
+        Add(Localizer.T("Go to available updates"), () => { _navigate(NavKeys.Updates); ShowFromTray(); });
+        Add(Localizer.T("Go to installed packages"), () => { _navigate(NavKeys.Installed); ShowFromTray(); });
         menu.Add(new NativeMenuItemSeparator());
-        Add("Mostrar o WinProvision Store", ShowFromTray);
-        Add("Sair", Quit);
+        Add(Localizer.T("Show WinProvision Store"), ShowFromTray);
+        Add(Localizer.T("Exit"), Quit);
         return menu;
     }
 

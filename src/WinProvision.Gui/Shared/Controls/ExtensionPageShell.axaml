@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="using:WinProvision.Gui.Shared.Controls"
              x:Class="WinProvision.Gui.Shared.Controls.ExtensionPageShell"
@@ -24,8 +25,8 @@
 
   <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="24,16,24,8">
     <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="14" Margin="0,0,0,12">
-      <Button Command="{Binding BackCommand}" Background="Transparent" ToolTip.Tip="Voltar">
-        <c:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/chevron_down_16_regular.svg" Width="16" Height="16">
+      <Button Command="{Binding BackCommand}" Background="Transparent" ToolTip.Tip="{t:Translate Back}">
+        <c:SvgIcon Path="icon:action.chevron-down" Width="16" Height="16">
           <c:SvgIcon.RenderTransform>
             <RotateTransform Angle="90"/>
           </c:SvgIcon.RenderTransform>
@@ -50,8 +51,8 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-      <Button x:Name="Gear" Grid.Column="3" Click="OnGearClick" ToolTip.Tip="Configurações" MinHeight="34">
-        <c:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/settings_20_regular.svg" Width="18" Height="18"/>
+      <Button x:Name="Gear" Grid.Column="3" Click="OnGearClick" ToolTip.Tip="{t:Translate Settings}" MinHeight="34">
+        <c:SvgIcon Path="icon:action.settings" Width="18" Height="18"/>
       </Button>
     </Grid>
 

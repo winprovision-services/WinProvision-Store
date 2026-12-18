@@ -1,5 +1,6 @@
 // Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-31).
+using WinProvision.Platform.Localization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
@@ -10,6 +11,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using WinProvision.Gui.Shared.Controls;
+using WinProvision.Gui.Shared.Models;
 using ICommand = System.Windows.Input.ICommand;
 
 namespace WinProvision.Gui.Shared.Controls.Settings;
@@ -117,15 +119,21 @@ public class SettingsCard : UserControl
         }
     }
 
-    /// <summary>Nome do ícone Microsoft Fluent (sem extensão) em Assets/Icons/fluent/mcp.</summary>
+    /// <summary>Chave <c>icon:</c> do mapa de icones.</summary>
     public string Icon
     {
         set => HeaderIcon = new SvgIcon
         {
-            Path = $"avares://WinProvision.Gui/Assets/Icons/fluent/mcp/{value}.svg",
+            Path = value,
             Width = 24,
             Height = 24,
         };
+    }
+
+    /// <summary>Id do catálogo <c>ProviderIcons</c> (ex.: Office, Git) usado como ícone do cartão.</summary>
+    public string ProviderIconId
+    {
+        set => HeaderIcon = new ProviderIcon { ProviderId = value, Width = 24, Height = 24 };
     }
 
     public bool IsClickEnabled
@@ -206,7 +214,7 @@ public class SettingsCard : UserControl
 
         _chevron = new SvgIcon
         {
-            Path = "avares://WinProvision.Gui/Assets/Icons/fluent/mcp/chevron_right_16_regular.svg",
+            Path = "icon:action.chevron-right",
             Width = 16,
             Height = 16,
             VerticalAlignment = VerticalAlignment.Center,
@@ -366,8 +374,8 @@ public class SettingsCard : UserControl
     protected static void ApplyToggleAutomationState(Control control, bool isChecked, string? baseName)
     {
         string state = isChecked
-            ? "Ativado"
-            : "Desativado";
+            ? Localizer.T("On")
+            : Localizer.T("Off");
         // ItemStatus: some screen readers read this separately
         AutomationProperties.SetItemStatus(control, state);
         // Name with state suffix: guarantees VoiceOver announces state on macOS

@@ -1,6 +1,7 @@
 // Porte adaptado de UniGetUI.Avalonia.Views.SoftwarePages.PackageBundlesPage — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-43).
 // Mesma barra de ferramentas, menu de botão e menu de contexto, ligados ao motor do WinProvision Store.
+using WinProvision.Platform.Localization;
 using System.Diagnostics;
 using System.Text;
 using Avalonia.Controls;
@@ -13,8 +14,7 @@ namespace WinProvision.Gui.Features.Bundles;
 
 public sealed class BundlesSoftwarePage : AbstractPackagesPage
 {
-    private const string Symbols = "avares://WinProvision.Gui/Assets/Symbols/";
-    private const string Title = "Coleção de Pacotes";
+    private static string Title => Localizer.T("Package collection");
 
     private readonly BundlesService _service;
 
@@ -27,72 +27,73 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
     {
         PageName = "Bundles",
         PageTitle = Title,
-        IconName = "collections_20_regular.svg",
+        IconName = "icon:object.collection",
         DisableAutomaticPackageLoadOnStart = true,
         DisableReload = true,
         DisableSuggestedResultsRadio = true,
         PackagesAreCheckedByDefault = false,
         LoadRows = (_, _) => Task.FromResult(service.Rows),
-        NoPackages_BackgroundText = "Adicione pacotes ou abra uma coleção de pacotes existente",
-        NoPackages_SubtitleText_Base = "A coleção atual não tem pacotes. Adicione alguns para começar",
-        MainSubtitle_StillLoading = "Carregando pacotes",
-        NoMatches_BackgroundText = "Nenhum resultado corresponde aos critérios",
+        NoPackages_ImageName = "caixa-vazia.png",
+        NoPackages_BackgroundText = Localizer.T("Add packages or open an existing package collection"),
+        NoPackages_SubtitleText_Base = Localizer.T("The current collection has no packages. Add some to get started"),
+        MainSubtitle_StillLoading = Localizer.T("Loading packages"),
+        NoMatches_BackgroundText = Localizer.T("No results match the criteria"),
     };
 
     protected override PageRecipe CreateRecipe() => new()
     {
-        MainButton = new("arrow_import_20_regular.svg", "Instalar seleção", () => InstallAsync(CheckedRows()))
+        MainButton = new("icon:action.download", Localizer.T("Install selection"), () => InstallAsync(CheckedRows()))
         {
             Menu =
             [
-                new("Instalar como administrador", () => InstallAsync(CheckedRows(), elevated: true)),
-                new("Instalação interativa", () => InstallAsync(CheckedRows(), interactive: true)),
-                new("Pular verificações de integridade", () => InstallAsync(CheckedRows(), skipHash: true)),
+                new(Localizer.T("Install as administrator"), () => InstallAsync(CheckedRows(), elevated: true)),
+                new(Localizer.T("Interactive installation"), () => InstallAsync(CheckedRows(), interactive: true)),
+                new(Localizer.T("Skip integrity checks (bundles)"), () => InstallAsync(CheckedRows(), skipHash: true)),
                 MainMenuItem.Separator,
-                new("Baixar instaladores selecionados", () => DownloadAsync(CheckedRows().Where(CanDownload).ToList())),
+                new(Localizer.T("Download selected installers"), () => DownloadAsync(CheckedRows().Where(CanDownload).ToList())),
             ],
         },
         Toolbar =
         [
             ToolbarItem.Separator,
-            new("collections_add_20_regular.svg", "Novo") { Run = () => _ = NewAsync() },
-            new("folder_open_16_regular.svg", "Abrir") { Run = () => _ = AskOpenAsync() },
+            new("icon:action.create-collection", Localizer.T("New")) { Run = () => _ = NewAsync() },
+            new("icon:action.open-folder", Localizer.T("Open")) { Run = () => _ = AskOpenAsync() },
             // Diferente do UniGetUI: coleção vazia não tem o que exportar. Vale a coleção inteira, não o filtro da busca.
-            new(Symbols + "arrow_download_20_regular.svg", "Salvar como")
+            new("icon:action.download", Localizer.T("Save as"))
                 { Run = () => _ = SaveAsync(), CanExecute = () => _service.Rows.Count > 0 },
-            new("code_20_regular.svg", "Criar script .ps1")
+            new("icon:object.code", Localizer.T("Create .ps1 script"))
                 { Run = () => _ = CreateScriptAsync(), CanExecute = () => _service.Rows.Count > 0 },
             ToolbarItem.Separator,
-            new("dismiss_16_regular.svg", "Remover seleção da coleção")
+            new("icon:action.dismiss", Localizer.T("Remove selection from the collection"))
                 { Run = () => Remove(CheckedRows()), CanExecute = () => HasCheckedPackages },
             ToolbarItem.Separator,
-            new(Symbols + "info_20_regular.svg", "Detalhes do pacote")
+            new("icon:status.info", Localizer.T("Package details"))
                 { Run = () => _ = ShowDetailsAsync(), CanExecute = () => HasSelectedItem, ShowLabel = false },
         ],
         // Mesmos itens e ordem do UniGetUI.
         RowMenu =
         [
-            new("Instalar", "arrow_import_20_regular.svg", () => InstallAsync(Focused())) { Shortcut = MainActionShortcut, IsEnabled = IsValid },
+            new("Instalar", "icon:action.download", () => InstallAsync(Focused())) { Shortcut = MainActionShortcut, IsEnabled = IsValid },
             RowMenuItem.Separator,
-            new("Opções de instalação", Symbols + "options_20_regular.svg", () => ShowOptionsAsync(SelectedItem))
+            new(Localizer.T("Installation options"), "icon:action.options", () => ShowOptionsAsync(SelectedItem))
                 { Shortcut = OptionsShortcut, IsEnabled = IsValid },
             RowMenuItem.Separator,
-            new("Instalar como administrador", Symbols + "shield_20_regular.svg", () => InstallAsync(Focused(), elevated: true))
+            new(Localizer.T("Install as administrator"), "icon:status.shield", () => InstallAsync(Focused(), elevated: true))
                 { IsEnabled = SupportsAdmin },
-            new("Instalação interativa", Symbols + "cursor_click_20_regular.svg", () => InstallAsync(Focused(), interactive: true))
+            new(Localizer.T("Interactive installation"), "icon:action.interactive", () => InstallAsync(Focused(), interactive: true))
                 { IsEnabled = SupportsAdmin },
-            new("Pular verificação de hash", Symbols + "shield_error_20_regular.svg", () => InstallAsync(Focused(), skipHash: true))
+            new(Localizer.T("Skip hash check (bundles)"), "icon:status.shield-error", () => InstallAsync(Focused(), skipHash: true))
                 { IsEnabled = package => IsValid(package) && package.Identity.ProviderId == "winget" },
-            new("Baixar instalador", Symbols + "arrow_download_20_regular.svg", () => DownloadAsync(Focused()))
+            new(Localizer.T("Download installer"), "icon:action.download", () => DownloadAsync(Focused()))
                 { IsEnabled = CanDownload },
             RowMenuItem.Separator,
-            new("Remover da lista", "dismiss_16_regular.svg", () =>
+            new(Localizer.T("Remove from list"), "icon:action.dismiss", () =>
             {
                 Remove(Focused());
                 return Task.CompletedTask;
             }),
             RowMenuItem.Separator,
-            new("Detalhes do pacote", Symbols + "info_20_regular.svg", ShowDetailsAsync)
+            new(Localizer.T("Package details"), "icon:status.info", ShowDetailsAsync)
                 { Shortcut = DetailsShortcut, IsEnabled = IsValid },
         ],
         RowAction = package => InstallAsync([package]),
@@ -141,8 +142,8 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
 
     /// <summary>Verdadeiro quando não há alterações a perder ou o usuário aceita descartá-las.</summary>
     public async Task<bool> ConfirmDiscardAsync() =>
-        !_service.HasChangesToLose || await MessageDialog.ShowAsync(this, "Alterações não salvas",
-            "Há alterações não salvas na coleção atual. Deseja descartá-las?", "Descartar alterações");
+        !_service.HasChangesToLose || await MessageDialog.ShowAsync(this, Localizer.T("Unsaved changes"),
+            Localizer.T("There are unsaved changes in the current collection. Do you want to discard them?"), Localizer.T("Discard changes"));
 
     public async Task OpenFileAsync(string path)
     {
@@ -151,7 +152,7 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
         {
             if (new FileInfo(path).Length > BundlesService.MaxBundleBytes)
             {
-                await ShowInvalidAsync("O arquivo excede 16 MB.");
+                await ShowInvalidAsync(Localizer.T("The file exceeds 16 MB."));
                 return;
             }
 
@@ -186,8 +187,8 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
         await ShowRowsAsync();
     }
 
-    private Task<bool> ShowInvalidAsync(string detail) => MessageDialog.ShowAsync(this, "A coleção de pacotes não é válida",
-        "A coleção que você tentou abrir parece inválida. Verifique o arquivo e tente novamente.\n\n" + detail);
+    private Task<bool> ShowInvalidAsync(string detail) => MessageDialog.ShowAsync(this, Localizer.T("The collection file is not valid"),
+        Localizer.T("The collection you tried to open seems invalid. Check the file and try again.") + "\n\n" + detail);
 
     private async Task ShowRowsAsync()
     {
@@ -221,8 +222,8 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType("Coleções de pacotes") { Patterns = ["*.ubundle", "*.json"] },
-                new FilePickerFileType("Todos os arquivos") { Patterns = ["*"] },
+                new FilePickerFileType(Localizer.T("Package collections")) { Patterns = ["*.ubundle", "*.json"] },
+                new FilePickerFileType(Localizer.T("All files")) { Patterns = ["*"] },
             ],
         });
         if (picked.Count > 0 && picked[0].TryGetLocalPath() is { } path)
@@ -230,21 +231,21 @@ public sealed class BundlesSoftwarePage : AbstractPackagesPage
     }
 
     private Task SaveAsync() => SaveTextAsync(
-        "Coleção de pacotes.ubundle",
+        Localizer.T("Package collection.ubundle"),
         [
-            new FilePickerFileType("Coleção do WinProvision Store") { Patterns = ["*.ubundle"] },
+            new FilePickerFileType(Localizer.T("WinProvision Store collection")) { Patterns = ["*.ubundle"] },
             new FilePickerFileType("JSON") { Patterns = ["*.json"] },
         ],
         () => _service.Serialize(),
-        "Não foi possível criar a coleção",
+        Localizer.T("Could not create the collection"),
         _service.MarkSaved);
 
     private Task CreateScriptAsync() => SaveTextAsync(
-        "Script de instalação.ps1",
-        [new FilePickerFileType("Script do PowerShell") { Patterns = ["*.ps1"] }],
+        Localizer.T("Installation script.ps1"),
+        [new FilePickerFileType(Localizer.T("PowerShell script")) { Patterns = ["*.ps1"] }],
         // Com BOM, para o Windows PowerShell 5.1 ler os acentos.
         () => [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(_service.CreateScript())],
-        "Não foi possível criar o script de instalação",
+        Localizer.T("Could not create the installation script"),
         saved: null);
 
     // Grava o conteúdo no arquivo escolhido e mostra o arquivo no Explorador, como o UniGetUI.

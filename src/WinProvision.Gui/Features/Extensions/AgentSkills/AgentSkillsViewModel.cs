@@ -1,3 +1,4 @@
+using WinProvision.Platform.Localization;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -26,20 +27,19 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
         Providers = providers ?? throw new ArgumentNullException(nameof(providers));
         _confirm = confirm ?? throw new ArgumentNullException(nameof(confirm));
         _provider = providers.Count > 0 ? providers[0] : null;
-        Title = "Agent Skills";
-        SearchPlaceholder = "Pesquisar skills e plugins";
-        const string symbols = IconRoot + "Symbols/";
-        Actions.Add(new("Adicionar fonte", ShowAddSourceCommand, icon: symbols + "add_20_regular.svg"));
-        Actions.Add(new("Sincronizar skills", SyncCommand, IsPrimary: true, icon: symbols + "arrow_sync_20_regular.svg"));
+        Title = Localizer.T("Agent Skills");
+        SearchPlaceholder = Localizer.T("Search skills and plugins");
+        Actions.Add(new(Localizer.T("Add source"), ShowAddSourceCommand, icon: "icon:action.add"));
+        Actions.Add(new(Localizer.T("Sync skills"), SyncCommand, IsPrimary: true, icon: "icon:action.refresh"));
         AddFilters(
-            new("Instaladas", item => item.Source is SkillItem { IsInstalled: true }),
-            new("Descobrir", item => item.Source is SkillItem { IsInstalled: false }),
-            new("Fontes", item => item.Source is SkillSourceLocator),
-            new("Plugins", item => item.Source is AgentPluginItem),
-            new("Marketplaces", item => item.Source is AgentPluginMarketplace));
+            new(Localizer.T("Installed skills"), item => item.Source is SkillItem { IsInstalled: true }),
+            new(Localizer.T("Discover"), item => item.Source is SkillItem { IsInstalled: false }),
+            new(Localizer.T("Sources"), item => item.Source is SkillSourceLocator),
+            new(Localizer.T("Plugins"), item => item.Source is AgentPluginItem),
+            new(Localizer.T("Marketplaces"), item => item.Source is AgentPluginMarketplace));
         Tabs = [.. Filters.Take(3)];
-        MenuActions.Add(new("Plugins dos agentes", new RelayCommand(() => SelectFilter(Filters[3]))));
-        MenuActions.Add(new("Marketplaces", new RelayCommand(() => SelectFilter(Filters[4]))));
+        MenuActions.Add(new(Localizer.T("Agent plugins"), new RelayCommand(() => SelectFilter(Filters[3]))));
+        MenuActions.Add(new(Localizer.T("Marketplaces"), new RelayCommand(() => SelectFilter(Filters[4]))));
         _itemAction = new AsyncRelayCommand<ExtensionItemViewModel>(ItemActionAsync);
     }
 
@@ -58,7 +58,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
 
     public bool IsProviderTab => IsPluginsTab || IsMarketplacesTab;
 
-    public string Summary => $"{Installed.Count} {(Installed.Count == 1 ? "skill instalada" : "skills instaladas")} • Destino: {SkillRow.Destination}";
+    public string Summary => string.Format(Localizer.T("{0} skill(s) installed • Destination: {1}"), Installed.Count, SkillRow.Destination);
 
     protected override void OnFilterChanged()
     {
@@ -90,8 +90,8 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
 
     private void Publish()
     {
-        const string pluginIcon = IconRoot + "Icons/fluent/mcp/apps_20_regular.svg";
-        const string marketIcon = IconRoot + "Icons/fluent/mcp/globe_20_regular.svg";
+        const string pluginIcon = "icon:nav.apps";
+        const string marketIcon = "icon:object.globe";
         var installedIds = Installed.Select(skill => skill.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         SetItems(
         [
@@ -105,7 +105,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
                 Icon = marketIcon,
                 Title = source.Name,
                 Subtitle = source.Url.AbsoluteUri,
-                ActionLabel = "Remover",
+                ActionLabel = Localizer.T("Remove"),
                 ItemActionCommand = _itemAction,
             }),
             .. Plugins.Select(plugin => new ExtensionItemViewModel
@@ -116,7 +116,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
                 Subtitle = plugin.Description,
                 StatusText = plugin.Status,
                 StatusTone = plugin.IsInstalled ? StatusBadgeSeverity.Success : StatusBadgeSeverity.Info,
-                ActionLabel = plugin.IsInstalled ? "Desinstalar" : "Instalar",
+                ActionLabel = plugin.IsInstalled ? Localizer.T("Uninstall") : Localizer.T("Install"),
                 ItemActionCommand = _itemAction,
             }),
             .. Marketplaces.Select(marketplace => new ExtensionItemViewModel
@@ -125,7 +125,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
                 Icon = marketIcon,
                 Title = marketplace.Name,
                 Subtitle = marketplace.Source,
-                ActionLabel = marketplace.CanManage ? "Remover" : "",
+                ActionLabel = marketplace.CanManage ? Localizer.T("Remove") : "",
                 ItemActionCommand = _itemAction,
             }),
         ]);
@@ -148,7 +148,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
         if (skill.Path is { } path && Directory.Exists(path))
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
         else
-            StatusMessage = $"Pasta de {skill.Id} não encontrada.";
+            StatusMessage = string.Format(Localizer.T("Folder of {0} not found."), skill.Id);
     }
 
     private Task ItemActionAsync(ExtensionItemViewModel? item)
@@ -257,18 +257,18 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
         Skills.Clear();
         LoadSources();
         SourceInput = "";
-        StatusMessage = result.Added ? $"Fonte {result.Source.Name} adicionada." : $"{result.Source.Name} já estava na lista.";
+        StatusMessage = result.Added ? string.Format(Localizer.T("Source {0} added."), result.Source.Name) : string.Format(Localizer.T("{0} was already in the list."), result.Source.Name);
     });
 
     private async Task RemoveSource(SkillSourceLocator source)
     {
-        if (IsBusy || !await _confirm("Remover fonte", $"Remover a fonte {source.Name}? As skills instaladas continuam.", "Remover"))
+        if (IsBusy || !await _confirm(Localizer.T("Remove source"), $"Remover a fonte {source.Name}? As skills instaladas continuam.", Localizer.T("Remove")))
             return;
 
         _service.RemoveSource(source);
         Skills.Clear();
         LoadSources();
-        StatusMessage = $"Fonte {source.Name} removida.";
+        StatusMessage = string.Format(Localizer.T("Source {0} removed."), source.Name);
     }
 
     [RelayCommand]
@@ -280,7 +280,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
         foreach (var item in found.OrderBy(item => item.Id, StringComparer.OrdinalIgnoreCase))
             Skills.Add(item);
         Publish();
-        StatusMessage = $"{Skills.Count} skill(s) encontrada(s).";
+        StatusMessage = string.Format(Localizer.T("{0} skill(s) found."), Skills.Count);
     });
 
     /// <summary>Relê as instaladas e procura atualizações nas fontes.</summary>
@@ -294,7 +294,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
         foreach (var update in updates)
             _updates[update.Id] = update;
         Publish();
-        StatusMessage = updates.Count == 0 ? "Nenhuma atualização encontrada." : $"{updates.Count} atualização(ões) disponível(is).";
+        StatusMessage = updates.Count == 0 ? Localizer.T("No updates found.") : $"{updates.Count} atualização(ões) disponível(is).";
     });
 
     [RelayCommand]
@@ -305,16 +305,16 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
 
         var preview = await _service.PreviewAsync(skill, token);
         Preview = Warnings(preview) + preview.Markdown;
-        StatusMessage = $"{preview.Files.Count} arquivo(s) em {skill.Name}.";
+        StatusMessage = string.Format(Localizer.T("{0} file(s) in {1}."), preview.Files.Count, skill.Name);
     });
 
     private static string Warnings(Devolutions.AgentSkills.SkillPreview preview)
     {
         List<string> warnings = [];
         if (preview.ContainsScripts || preview.ContainsExecutables)
-            warnings.Add("ATENÇÃO: contém scripts ou executáveis.");
+            warnings.Add(Localizer.T("WARNING: contains scripts or executables."));
         if (preview.AllowedTools.Count > 0)
-            warnings.Add("Pede acesso às ferramentas: " + string.Join(", ", preview.AllowedTools));
+            warnings.Add(Localizer.T("Requests access to tools: ") + string.Join(", ", preview.AllowedTools));
         return warnings.Count == 0 ? "" : string.Join('\n', warnings) + "\n\n";
     }
 
@@ -323,18 +323,18 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
     {
         if (SelectedSkill is not { IsInstalled: false } skill)
         {
-            StatusMessage = "Selecione uma skill ainda não instalada.";
+            StatusMessage = Localizer.T("Select a skill that is not installed yet.");
             return;
         }
 
         var warnings = Warnings(await _service.PreviewAsync(skill, token));
-        if (!await _confirm("Instalar skill",
-            $"{warnings}Instalar {skill.Name} de {skill.SourceName} nos agentes detectados? Ela passa a instruir esses agentes.", "Instalar"))
+        if (!await _confirm(Localizer.T("Install skill"),
+            $"{warnings}Instalar {skill.Name} de {skill.SourceName} nos agentes detectados? Ela passa a instruir esses agentes.", Localizer.T("Install")))
             return;
 
         await _service.PerformAsync(skill, SkillAction.Install, progress, token);
         await ReloadInstalledAsync(token);
-        StatusMessage = $"{skill.Name} instalada.";
+        StatusMessage = string.Format(Localizer.T("{0} installed."), skill.Name);
     });
 
     [RelayCommand]
@@ -342,27 +342,27 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
     {
         if (SelectedSkill is not { IsInstalled: true } skill)
         {
-            StatusMessage = "Selecione uma skill instalada.";
+            StatusMessage = Localizer.T("Select an installed skill.");
             return;
         }
 
         await _service.PerformAsync(skill, SkillAction.Update, progress, token);
         _updates.Remove(skill.Id);
         await ReloadInstalledAsync(token);
-        StatusMessage = $"{skill.Name} atualizada.";
+        StatusMessage = string.Format(Localizer.T("{0} updated."), skill.Name);
     });
 
     [RelayCommand]
     private Task RemoveSkillAsync() => RunAsync(async (progress, token) =>
     {
         if (SelectedSkill is not { IsInstalled: true } skill
-            || !await _confirm("Remover skill", $"Remover {skill.Name} de todos os agentes?", "Remover"))
+            || !await _confirm(Localizer.T("Remove skill"), $"Remover {skill.Name} de todos os agentes?", Localizer.T("Remove")))
             return;
 
         await _service.PerformAsync(skill, SkillAction.Remove, progress, token);
         _updates.Remove(skill.Id);
         await ReloadInstalledAsync(token);
-        StatusMessage = $"{skill.Name} removida.";
+        StatusMessage = string.Format(Localizer.T("{0} removed."), skill.Name);
     });
 
     [RelayCommand]
@@ -401,11 +401,11 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
 
         var question = action switch
         {
-            AgentPluginAction.Install => ($"Instalar {plugin.Id} no {provider.Name}?", "Instalar"),
-            AgentPluginAction.Uninstall => ($"Desinstalar {plugin.Id}? {provider.RemovalWarning}", "Desinstalar"),
+            AgentPluginAction.Install => ($"Instalar {plugin.Id} no {provider.Name}?", Localizer.T("Install")),
+            AgentPluginAction.Uninstall => ($"Desinstalar {plugin.Id}? {provider.RemovalWarning}", Localizer.T("Uninstall")),
             _ => ((string, string)?)null,
         };
-        if (question is var (message, button) && !await _confirm("Plugin", message, button))
+        if (question is var (message, button) && !await _confirm(Localizer.T("Plugin"), message, button))
             return;
 
         var output = await provider.PerformAsync(plugin.Id, action, token);
@@ -417,7 +417,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
     private Task AddMarketplaceAsync() => RunAsync(async (_, token) =>
     {
         if (Provider is not { } provider || string.IsNullOrWhiteSpace(MarketplaceInput)
-            || !await _confirm("Marketplace", $"Adicionar o marketplace {MarketplaceInput.Trim()} ao {provider.Name}?", "Adicionar"))
+            || !await _confirm(Localizer.T("Marketplace"), $"Adicionar o marketplace {MarketplaceInput.Trim()} ao {provider.Name}?", "Adicionar"))
             return;
 
         StatusMessage = await provider.AddMarketplaceAsync(MarketplaceInput.Trim(), token);
@@ -429,7 +429,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
     private Task RemoveMarketplaceAsync() => RunAsync(async (_, token) =>
     {
         if (Provider is not { } provider || SelectedMarketplace is not { CanManage: true } marketplace
-            || !await _confirm("Marketplace", $"Remover {marketplace.Name}? {provider.RemovalWarning}", "Remover"))
+            || !await _confirm(Localizer.T("Marketplace"), $"Remover {marketplace.Name}? {provider.RemovalWarning}", Localizer.T("Remove")))
             return;
 
         StatusMessage = await provider.RemoveMarketplaceAsync(marketplace.Name, token);
@@ -444,7 +444,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
         using var operation = new CancellationTokenSource();
         _operation = operation;
         IsBusy = true;
-        StatusMessage = "Trabalhando…";
+        StatusMessage = Localizer.T("Working…");
         try
         {
             await work(new Progress<string>(message =>
@@ -452,12 +452,12 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
                 if (IsBusy)
                     StatusMessage = message;
             }), operation.Token);
-            if (StatusMessage == "Trabalhando…")
+            if (StatusMessage == Localizer.T("Working…"))
                 StatusMessage = "";
         }
         catch (OperationCanceledException)
         {
-            StatusMessage = "Operação cancelada.";
+            StatusMessage = Localizer.T("Operation cancelled.");
         }
         catch (Exception ex)
         {

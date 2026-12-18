@@ -1,3 +1,4 @@
+using WinProvision.Platform.Localization;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
@@ -6,14 +7,13 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Extensions;
 using WinProvision.Gui.Shared.Controls;
+using WinProvision.Gui.Shared.Models;
 
 namespace WinProvision.Gui.Features.Extensions.Updates;
 
 /// <summary>Uma atualização na página Windows Update.</summary>
 public sealed partial class WindowsUpdateRow : ExtensionItemViewModel
 {
-    private const string Symbols = ExtensionPageViewModelBase.IconRoot + "Symbols/";
-
     // IDs de categoria do WUA: "Security Updates" e "Definition Updates".
     private static readonly string[] SecurityCategories =
         ["0fa1201d-4330-4fa8-8ae9-b877473b6441", "e0789628-ce08-4437-be74-2495b842f43b"];
@@ -36,28 +36,29 @@ public sealed partial class WindowsUpdateRow : ExtensionItemViewModel
         [
             release.Success ? release.Value.ToUpperInvariant()
                 : version.Success ? "v" + version.Groups[1].Value
-                : item.Optional ? "Opcional" : null,
+                : item.Optional ? Localizer.T("Optional") : null,
             item.Size > 0 ? FormatSize(item.Size) : null,
             item.Severity.ToUpperInvariant() switch
             {
-                "CRITICAL" => "Crítica",
-                "IMPORTANT" => "Importante",
-                "MODERATE" => "Moderada",
-                "LOW" => "Baixa",
+                "CRITICAL" => Localizer.T("Critical"),
+                "IMPORTANT" => Localizer.T("Important"),
+                "MODERATE" => Localizer.T("Moderate"),
+                "LOW" => Localizer.T("Low"),
                 _ => null,
             },
-            item.RebootBehavior == UpdateRebootBehavior.AlwaysRequiresReboot ? "exige reinício" : null,
+            item.RebootBehavior == UpdateRebootBehavior.AlwaysRequiresReboot ? Localizer.T("requires restart") : null,
         ];
         Subtitle = string.Join("  •  ", parts.OfType<string>());
 
         ShowSelection = true;
         IsSelected = !item.Optional;
-        ActionLabel = "Instalar";
+        ActionLabel = Localizer.T("Install");
 
-        var (badge, tone, icon) = item.Optional ? ("Opcional", StatusBadgeSeverity.Info, "settings_24_regular.svg")
-            : IsSecurity && !IsCumulative ? ("Segurança", StatusBadgeSeverity.Error, "shield_20_regular.svg")
-            : ("Pendente", StatusBadgeSeverity.Warning, "windows_update_24.svg");
-        Icon = Symbols + icon;
+        var (badge, tone, icon) = item.Optional ? (Localizer.T("Optional"), StatusBadgeSeverity.Info, "icon:action.settings")
+            : IsSecurity && !IsCumulative ? (Localizer.T("Security"), StatusBadgeSeverity.Error, "icon:status.shield")
+            : (Localizer.T("Pending"), StatusBadgeSeverity.Warning, "");
+        Icon = icon.Length > 0 ? icon : "";
+        ProviderIconId = icon.Length > 0 ? null : ProviderIcons.WindowsUpdate;
         Report(badge, tone);
         IsNeutral = item.Optional;
     }
@@ -115,21 +116,21 @@ public sealed partial class WindowsUpdatesViewModel : ExtensionPageViewModelBase
     public WindowsUpdatesViewModel(IWindowsUpdateExtension extension)
     {
         _extension = extension ?? throw new ArgumentNullException(nameof(extension));
-        Title = "Windows Update";
-        SearchPlaceholder = "Pesquisar atualizações";
-        Summary = "Clique em \"Buscar atualizações\" para consultar o Windows Update.";
+        Title = Localizer.T("Windows Update");
+        SearchPlaceholder = Localizer.T("Search updates");
+        Summary = Localizer.T("Click Check updates to query Windows Update.");
         _installOne = new AsyncRelayCommand<ExtensionItemViewModel>(InstallOneAsync, _ => !IsBusy);
-        _cancelAction = new("Cancelar", CancelCommand) { IsVisible = false };
-        _installAction = new("Instalar selecionadas", InstallCommand, IsPrimary: true,
-            icon: IconRoot + "Symbols/arrow_download_20_regular.svg");
+        _cancelAction = new(Localizer.T("Cancel"), CancelCommand) { IsVisible = false };
+        _installAction = new(Localizer.T("Install selected items"), InstallCommand, IsPrimary: true,
+            icon: "icon:action.download");
         Actions.Add(_cancelAction);
-        Actions.Add(new("Buscar atualizações", ScanCommand, icon: IconRoot + "Symbols/arrow_sync_20_regular.svg"));
+        Actions.Add(new("Buscar atualizações", ScanCommand, icon: "icon:action.refresh"));
         Actions.Add(_installAction);
         AddFilters(
-            new("Todas"),
-            new("Segurança", row => row is WindowsUpdateRow { IsSecurity: true }),
-            new("Cumulativas", row => row is WindowsUpdateRow { IsCumulative: true }),
-            new("Opcionais", row => row is WindowsUpdateRow { Item.Optional: true }));
+            new(Localizer.T("All updates")),
+            new(Localizer.T("Security"), row => row is WindowsUpdateRow { IsSecurity: true }),
+            new(Localizer.T("Cumulative"), row => row is WindowsUpdateRow { IsCumulative: true }),
+            new(Localizer.T("Optional items"), row => row is WindowsUpdateRow { Item.Optional: true }));
     }
 
     public ObservableCollection<WindowsUpdateRow> Rows { get; } = [];
@@ -161,13 +162,13 @@ public sealed partial class WindowsUpdatesViewModel : ExtensionPageViewModelBase
         using var scan = new CancellationTokenSource();
         _scan = scan;
         IsBusy = true;
-        StatusMessage = "Consultando o Windows Update (pode levar alguns minutos)…";
+        StatusMessage = Localizer.T("Checking Windows Update (this may take a few minutes)…");
         try
         {
             var result = await _extension.ScanAsync(scan.Token);
             if (result.Value is not { } found)
             {
-                StatusMessage = result.Message ?? "Falha ao consultar o Windows Update.";
+                StatusMessage = result.Message ?? Localizer.T("Could not check Windows Update.");
                 return;
             }
 
@@ -181,8 +182,8 @@ public sealed partial class WindowsUpdatesViewModel : ExtensionPageViewModelBase
 
             SetItems(Rows);
             IsScanned = true;
-            _checkedAt = string.Create(CultureInfo.CurrentCulture, $"hoje, {DateTime.Now:HH:mm}");
-            StatusMessage = found.RebootPending ? "Há um reinício pendente no Windows." : "";
+            _checkedAt = string.Format(CultureInfo.CurrentCulture, Localizer.T("today, {0:HH:mm}"), DateTime.Now);
+            StatusMessage = found.RebootPending ? Localizer.T("A restart is pending in Windows.") : "";
             UpdateSummary();
         }
         finally
@@ -206,14 +207,14 @@ public sealed partial class WindowsUpdatesViewModel : ExtensionPageViewModelBase
         var pending = Rows.Count(row => !row.Item.Optional && !row.IsInstalled);
         var count = pending switch
         {
-            0 => "Nenhuma pendente",
-            1 => "1 pendente",
-            _ => $"{pending} pendentes",
+            0 => Localizer.T("None pending"),
+            1 => Localizer.T("1 pending"),
+            _ => string.Format(Localizer.T("{0} pending"), pending),
         };
-        Summary = $"{count} • Última verificação: {_checkedAt}";
+        Summary = count + " • " + string.Format(Localizer.T("Last check: {0}"), _checkedAt);
 
         var selected = Rows.Count(row => row.IsSelected);
-        _installAction.Label = selected == 0 ? "Instalar selecionadas" : $"Instalar selecionadas ({selected})";
+        _installAction.Label = selected == 0 ? Localizer.T("Install selected items") : string.Format(Localizer.T("Install selected items ({0})"), selected);
         InstallCommand.NotifyCanExecuteChanged();
     }
 
@@ -229,10 +230,10 @@ public sealed partial class WindowsUpdatesViewModel : ExtensionPageViewModelBase
             return;
 
         IsBusy = true;
-        StatusMessage = $"Instalando {selected.Count} atualização(ões). Não desligue o computador.";
+        StatusMessage = string.Format(Localizer.T("Installing {0} update(s). Do not turn off the computer."), selected.Count);
         foreach (var row in selected)
         {
-            row.Report("Instalando…", StatusBadgeSeverity.Info);
+            row.Report(Localizer.T("Installing…"), StatusBadgeSeverity.Info);
             row.ShowProgress = true;
         }
 
@@ -242,8 +243,8 @@ public sealed partial class WindowsUpdatesViewModel : ExtensionPageViewModelBase
             if (result.Value is not { } report)
             {
                 foreach (var row in selected)
-                    row.Report("Não instalada", StatusBadgeSeverity.Error);
-                StatusMessage = result.Message ?? "Falha na instalação.";
+                    row.Report(Localizer.T("Update not installed"), StatusBadgeSeverity.Error);
+                StatusMessage = result.Message ?? Localizer.T("Installation failed.");
                 return;
             }
 
@@ -256,8 +257,8 @@ public sealed partial class WindowsUpdatesViewModel : ExtensionPageViewModelBase
             }
 
             var done = report.Results.Count(r => r.Succeeded);
-            StatusMessage = $"{done} de {selected.Count} instalada(s)."
-                + (report.RebootRequired ? " Reinicie o computador para concluir." : "");
+            StatusMessage = string.Format(Localizer.T("{0} of {1} update(s) installed."), done, selected.Count)
+                + (report.RebootRequired ? " " + Localizer.T("Restart the computer to finish.") : "");
             UpdateSummary();
         }
         finally
@@ -270,12 +271,12 @@ public sealed partial class WindowsUpdatesViewModel : ExtensionPageViewModelBase
 
     private static string Describe(WindowsUpdateItemResult? result) => result switch
     {
-        null => "Sem resultado",
-        { Succeeded: true, RebootRequired: true } => "Instalada — reiniciar",
-        { Succeeded: true } => "Instalada",
-        { ResultCode: WindowsUpdateResultCode.NotFound } => "Não é mais oferecida",
-        { ResultCode: WindowsUpdateResultCode.RequiresLicense } => "Exige aceitar a licença no Windows Update",
-        { ResultCode: WindowsUpdateResultCode.DownloadFailed } => $"Falha no download (0x{result.HResult:X8})",
-        _ => $"Falhou (0x{result.HResult:X8})",
+        null => Localizer.T("No result"),
+        { Succeeded: true, RebootRequired: true } => Localizer.T("Update installed — restart"),
+        { Succeeded: true } => Localizer.T("Installed update"),
+        { ResultCode: WindowsUpdateResultCode.NotFound } => Localizer.T("Update no longer offered"),
+        { ResultCode: WindowsUpdateResultCode.RequiresLicense } => Localizer.T("Requires accepting the licence in Windows Update"),
+        { ResultCode: WindowsUpdateResultCode.DownloadFailed } => string.Format(Localizer.T("Download failed (0x{0:X8})"), result.HResult),
+        _ => string.Format(Localizer.T("Failed (0x{0:X8})"), result.HResult),
     };
 }

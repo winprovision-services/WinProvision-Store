@@ -2,6 +2,7 @@
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-32a).
 // Reescrito sobre PackageRow (contratos do WinProvision). A fonte de linhas é injetada pela página (BLOCO-32c),
 // sem referência a Providers/*. Preferências persistidas e ícones remotos entram nos blocos de página (32b/32c).
+using WinProvision.Orchestration;
 using System.Globalization;
 using System.Text;
 using System.Diagnostics.CodeAnalysis;
@@ -16,6 +17,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Gui.Shared.Controls;
 using WinProvision.Gui.Shared.Models;
+using WinProvision.Platform.Localization;
 
 namespace WinProvision.Gui.Shared.ViewModels;
 
@@ -34,8 +36,6 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     public const string PriceColumn = "Price";
 
     public const int RelevanceSortIndex = 9;
-
-    private const string IconFolder = "avares://WinProvision.Gui/Assets/Icons/fluent/mcp/";
 
     private readonly Func<string, CancellationToken, Task<IReadOnlyList<PackageRow>>>? _loadRows;
     private readonly Func<string, CancellationToken, IAsyncEnumerable<IReadOnlyList<PackageRow>>>? _streamRows;
@@ -60,8 +60,8 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
         InitializeCommands();
         PageName = data.PageName ?? "";
         PageTitle = data.PageTitle ?? "";
-        // IconName já traz o arquivo completo (ex.: "search_20_regular.svg"); sem ele, o ícone do cabeçalho não aparece.
-        PageIconPath = ResolveIcon(data.IconName ?? "search_20_regular.svg");
+        // IconName já traz o arquivo completo (ex.: "icon:action.search"); sem ele, o ícone do cabeçalho não aparece.
+        PageIconPath = data.IconName ?? "icon:action.search";
         DisableFilterOnQueryChange = data.DisableFilterOnQueryChange;
         MegaQueryBoxEnabled = data.MegaQueryBlockEnabled;
         DisableReload = data.DisableReload;
@@ -77,12 +77,13 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
             _sortFieldIndex = RelevanceSortIndex;
             FilteredPackages.SortBy(ObservablePackageCollection.Sorter.Relevance);
         }
-        NoPackagesIconPath = data.NoPackages_IconPath is { } emptyIcon ? ResolveIcon(emptyIcon) : "";
-        NoPackagesText = Or(data.NoPackages_BackgroundText, "Nenhum pacote encontrado");
-        NoMatchesText = Or(data.NoMatches_BackgroundText, "Nenhum resultado corresponde aos critérios");
-        _noPackagesSubtitleBase = Or(data.NoPackages_SubtitleText_Base, "Nenhum pacote encontrado");
-        _stillLoadingSubtitle = Or(data.MainSubtitle_StillLoading, "Carregando pacotes");
-        SearchBoxPlaceholder = "Pesquisar pacotes";
+        NoPackagesImage = LoadAccessory(data.NoPackages_ImageName);
+        LoadingImage = LoadAccessory(data.Loading_ImageName);
+        NoPackagesText = Or(data.NoPackages_BackgroundText, Localizer.T("No packages found"));
+        NoMatchesText = Or(data.NoMatches_BackgroundText, Localizer.T("No results match the criteria"));
+        _noPackagesSubtitleBase = Or(data.NoPackages_SubtitleText_Base, Localizer.T("No packages found"));
+        _stillLoadingSubtitle = Or(data.MainSubtitle_StillLoading, Localizer.T("Loading packages"));
+        SearchBoxPlaceholder = Localizer.T("Search packages");
 
         AllPackagesChecked = data.PackagesAreCheckedByDefault;
         FilteredPackages.SelectionStateChanged += (_, _) =>
@@ -110,7 +111,6 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     public bool LoadsOnStart { get; private set; }
     public bool RoleIsUpdateLike { get; private set; }
     public bool SimilarSearchEnabled { get; private set; }
-    public string NoPackagesIconPath { get; }
     public string NoPackagesText { get; set; }
     public string NoMatchesText { get; private set; }
     public string SearchBoxPlaceholder { get; private set; }
@@ -209,21 +209,17 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     public event Action? FilteredPackagesRebuilding;
     public event Action? FilteredPackagesRebuilt;
 
-    public string ParentPageLinkName => $"Voltar para {ParentPageTitle}";
+    public string ParentPageLinkName => string.Format(CultureInfo.CurrentCulture, Localizer.T("Back to {0}"), ParentPageTitle);
 
     public bool HasParentPage => ParentPageTitle.Length > 0;
 
-    /// <summary>Aceita o nome de um SVG de Icons/fluent/mcp ou um caminho avares completo.</summary>
-    private static string ResolveIcon(string icon) =>
-        icon.StartsWith("avares:", StringComparison.Ordinal) ? icon : IconFolder + icon;
-
     // ─── Barra de ferramentas ─────────────────────────────────────────────────
-    /// <summary>Adiciona um botão de ação. <paramref name="iconFileName"/> é o SVG em Assets/Icons/fluent/mcp/.</summary>
+    /// <summary>Adiciona um botão de ação. <paramref name="iconFileName"/> é o chave <c>icon:</c> do mapa.</summary>
     public Button AddToolbarButton(string iconFileName, string label, Action onClick, bool showLabel = true)
     {
         var icon = new SvgIcon
         {
-            Path = ResolveIcon(iconFileName),
+            Path = iconFileName,
             Width = 20,
             Height = 20,
             VerticalAlignment = VerticalAlignment.Center,
@@ -402,11 +398,11 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
         {
             bool noQuery = string.IsNullOrWhiteSpace(query);
             BackgroundText = _loadFailed
-                ? "Não foi possível carregar os pacotes"
+                ? Localizer.T("Could not load packages")
                 : noQuery ? NoPackagesText : NoMatchesText;
             BackgroundTextVisible = !MegaQueryBoxEnabled || !noQuery || !MegaQueryVisible;
             LoadingImageVisible = false;
-            NoPackagesImageVisible = noQuery && !_loadFailed && NoPackagesIconPath.Length > 0;
+            NoPackagesImageVisible = noQuery && !_loadFailed && NoPackagesImage is not null;
             NoManagerReadyVisible = false;
         }
         else
@@ -464,7 +460,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
             {
                 IsLoading = false;
                 _lastLoadTime = DateTime.Now;
-                ReloadButtonTooltip = $"Última verificação: {_lastLoadTime.ToString(CultureInfo.CurrentCulture)}";
+                ReloadButtonTooltip = string.Format(CultureInfo.CurrentCulture, Localizer.T("Last check: {0}"), _lastLoadTime.ToString(CultureInfo.CurrentCulture));
                 FilterPackages();
             }
         }
@@ -528,16 +524,16 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     // ─── Ordenação ────────────────────────────────────────────────────────────
     public string SortFieldName => SortFieldIndex switch
     {
-        1 => "ID",
-        2 => "Versão",
-        3 => "Nova versão",
-        4 => "Fonte",
-        5 => "Tamanho do download",
-        6 => "Data de lançamento",
-        7 => "Host do instalador",
-        8 => "Preço",
-        RelevanceSortIndex => "Relevância",
-        _ => "Nome",
+        1 => Localizer.T("ID"),
+        2 => Localizer.T("Version"),
+        3 => Localizer.T("New version"),
+        4 => Localizer.T("Source"),
+        5 => Localizer.T("Download size"),
+        6 => Localizer.T("Release date"),
+        7 => Localizer.T("Installer host"),
+        8 => Localizer.T("Price"),
+        RelevanceSortIndex => Localizer.T("Relevance"),
+        _ => Localizer.T("Name"),
     };
 
     public static ObservablePackageCollection.Sorter SorterForIndex(int index) => index switch
@@ -652,8 +648,9 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
             }
             foreach (var source in provider.Children)
             {
+                // A seleção só é lembrada quando o usuário a muda (OnSourceNodeChanged): o padrão automático
+                // (ex.: WinGet msstore desmarcado) não pode virar escolha do usuário a cada reconstrução.
                 source.PropertyChanged -= OnSourceNodeChanged;
-                if (source.SelectionKey is { } key) _rememberedSourceSelection[key] = source.IsSelected;
             }
         }
         SourceNodes.Clear();
@@ -661,7 +658,15 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
         var groups = _wrappedPackages
             .Select(w => w.Package.Source)
             .GroupBy(s => s.ProviderId, StringComparer.Ordinal)
-            .OrderBy(g => g.Key, StringComparer.Ordinal);
+            .OrderBy(g => g.Key, ProviderOrder.Instance)
+            .ToList();
+
+        // Como no UniGetUI: o mesmo app da Store vem do store.exe e da fonte msstore do WinGet (mesmo ID).
+        // Havendo resultados do provedor Microsoft Store, a fonte msstore do WinGet começa desmarcada; o usuário pode marcá-la.
+        bool storeProviderPresent = groups.Any(g => g.Key == ProviderIds.MicrosoftStore);
+        bool DefaultSelected(string providerId, string sourceName) =>
+            !(storeProviderPresent && providerId == ProviderIds.WinGet
+              && string.Equals(sourceName, "msstore", StringComparison.OrdinalIgnoreCase));
 
         foreach (var group in groups)
         {
@@ -675,9 +680,10 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
                 var leaf = new SourceTreeNode
                 {
                     PackageName = ProviderDisplayNames.For(group.Key),
+                    ProviderId = group.Key,
                     Source = sourceNames[0],
                     SelectionKey = leafKey,
-                    IsSelected = !_rememberedSourceSelection.TryGetValue(leafKey, out bool rememberedLeaf) || rememberedLeaf,
+                    IsSelected = _rememberedSourceSelection.TryGetValue(leafKey, out bool rememberedLeaf) ? rememberedLeaf : DefaultSelected(group.Key, sourceNames[0]),
                 };
                 leaf.PropertyChanged += OnSourceNodeChanged;
                 SourceNodes.Add(leaf);
@@ -687,6 +693,7 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
             var providerNode = new SourceTreeNode
             {
                 PackageName = ProviderDisplayNames.For(group.Key),
+                ProviderId = group.Key,
                 SelectionKey = "provider:" + group.Key,
                 IsExpanded = _expandedProviders.Contains("provider:" + group.Key),
             };
@@ -698,12 +705,13 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
                     PackageName = sourceName,
                     Source = sourceName,
                     SelectionKey = key,
-                    IsSelected = !_rememberedSourceSelection.TryGetValue(key, out bool remembered) || remembered,
+                    IsSelected = _rememberedSourceSelection.TryGetValue(key, out bool remembered) ? remembered : DefaultSelected(group.Key, sourceName),
                 };
                 sourceNode.PropertyChanged += OnSourceNodeChanged;
                 providerNode.Children.Add(sourceNode);
             }
-            providerNode.IsSelected = providerNode.Children.All(c => c.IsSelected);
+            // Como no UniGetUI: o gerenciador fica marcado se ao menos uma fonte estiver marcada (ex.: WinGet com msstore desmarcada).
+            providerNode.IsSelected = providerNode.Children.Any(c => c.IsSelected);
             providerNode.PropertyChanged += OnSourceNodeChanged;
             SourceNodes.Add(providerNode);
         }
@@ -768,12 +776,12 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
             ? _stillLoadingSubtitle
             : total == 0
                 ? _noPackagesSubtitleBase
-                : $"{total} pacotes foram encontrados, dos quais {visible} correspondem aos filtros especificados. "
-                  + $"({selected} selecionado(s))";
+                : string.Format(CultureInfo.CurrentCulture, Localizer.T("{0} packages were found, of which {1} match the applied filters."), total, visible)
+                  + " " + string.Format(CultureInfo.CurrentCulture, Localizer.T("({0} selected)"), selected);
 
         SetSubtitle(text, total, visible, selected);
         SubtitleDetail = _showLastLoadTime && !IsLoading
-            ? $" (Última verificação: {_lastLoadTime.ToString("g", CultureInfo.CurrentCulture)})"
+            ? " " + string.Format(CultureInfo.CurrentCulture, Localizer.T("(Last check: {0})"), _lastLoadTime.ToString("g", CultureInfo.CurrentCulture))
             : "";
         SubtitleAccessibleText = text + SubtitleDetail;
     }
@@ -811,15 +819,15 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
 
     public void UpdateHeaderTexts()
     {
-        NameHeaderText = "Nome do Pacote";
-        IdHeaderText = "ID do Pacote";
-        VersionHeaderText = "Versão";
-        NewVersionHeaderText = "Nova versão";
-        SourceHeaderText = "Origem";
-        InstallerHostHeaderText = "Host do instalador";
-        DownloadSizeHeaderText = "Tamanho do download";
-        ReleaseDateHeaderText = "Data de lançamento";
-        PriceHeaderText = "Preço";
+        NameHeaderText = Localizer.T("Package name");
+        IdHeaderText = Localizer.T("Package ID");
+        VersionHeaderText = Localizer.T("Version");
+        NewVersionHeaderText = Localizer.T("New version");
+        SourceHeaderText = Localizer.T("Origin");
+        InstallerHostHeaderText = Localizer.T("Installer host");
+        DownloadSizeHeaderText = Localizer.T("Download size");
+        ReleaseDateHeaderText = Localizer.T("Release date");
+        PriceHeaderText = Localizer.T("Price");
     }
 
     partial void OnIsFilterPaneOpenChanged(bool value) => OnPropertyChanged(nameof(FilterPaneColumnWidth));
@@ -845,9 +853,23 @@ public sealed partial class PackagesPageViewModel : ObservableObject, IDisposabl
     }
 
     // ─── Imagens de estado (carregando / sem pacotes) ─────────────────────────
-    // Ilustrações ainda não portadas; ficam nulas e as mensagens de texto assumem o lugar.
+    // Artes PNG em Assets/Acessorios; páginas sem arte configurada ficam nulas e só o texto aparece.
     [ObservableProperty] private IImage? _loadingImage;
     [ObservableProperty] private IImage? _noPackagesImage;
+
+    private static Avalonia.Media.Imaging.Bitmap? LoadAccessory(string? fileName)
+    {
+        if (string.IsNullOrEmpty(fileName)) return null;
+        try
+        {
+            using var stream = Avalonia.Platform.AssetLoader.Open(new Uri("avares://WinProvision.Gui/Assets/Acessorios/" + fileName));
+            return new Avalonia.Media.Imaging.Bitmap(stream);
+        }
+        catch (Exception ex) when (ex is IOException or FileNotFoundException or ArgumentException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
 
     // ─── Comandos do XAML (menus de ordenação, fontes e cabeçalho) ────────────
     private void SetSortField(int index) => SortFieldIndex = index;

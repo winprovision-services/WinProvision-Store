@@ -1,6 +1,7 @@
 // Diálogo de opções de instalação, atualização ou desinstalação (BLOCO-34). Porte do InstallOptionsWindow do
 // UniGetUI — Copyright (c) 2025 Martí Climent — MIT License. Origem: https://github.com/Devolutions/UniGetUI.
 // O conteúdo é o InstallOptionsControl, o mesmo usado dentro da janela de detalhes.
+using WinProvision.Platform.Localization;
 using Avalonia.Controls;
 using WinProvision.Contracts.Packages;
 using WinProvision.Gui.Features.Manual;
@@ -38,13 +39,13 @@ public static class InstallOptionsDialog
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    await MessageDialog.ShowAsync(anchor, package.Name, "Não foi possível salvar as opções: " + ex.Message);
+                    await MessageDialog.ShowAsync(anchor, package.Name, Localizer.T("Could not save the options: ") + ex.Message);
                 }
 
                 close(new(chosen, proceed));
             }
 
-            var save = ModalDialog.Button("Salvar e fechar", () => _ = FinishAsync(false));
+            var save = ModalDialog.Button(Localizer.T("Save and close"), () => _ = FinishAsync(false));
             var proceed = proceedLabel is null
                 ? null
                 : ModalDialog.Button(proceedLabel, () => _ = FinishAsync(true), accent: true);

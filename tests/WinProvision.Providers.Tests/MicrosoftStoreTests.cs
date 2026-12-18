@@ -349,6 +349,9 @@ public sealed class MicrosoftStoreCatalogTests
         Assert.Equal("Microsoft Corporation", result.Value.Publisher);
         Assert.Equal("XP9KHM4BK9FZ7Q", result.Value.Identity.PackageId);
         Assert.StartsWith("Visual Studio Code is a free", result.Value.Description);
+        Assert.Equal("https://apps.microsoft.com/detail/XP9KHM4BK9FZ7Q", result.Value.Homepage);
+        Assert.Equal(result.Value.Homepage, result.Value.ManifestUrl);
+        Assert.StartsWith("Microsoft Store", result.Value.InstallerType);
     }
 
     [Fact]

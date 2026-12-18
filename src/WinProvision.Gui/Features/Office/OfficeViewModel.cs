@@ -1,3 +1,4 @@
+using WinProvision.Platform.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Operations;
@@ -64,16 +65,16 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
         CancelCommand = new RelayCommand(() => _running?.Cancel(), () => IsBusy);
 
         Title = "Office";
-        SearchPlaceholder = "Pesquisar aplicativos do Office";
+        SearchPlaceholder = Localizer.T("Search Office apps");
         _cancel = new("Cancelar", CancelCommand) { IsVisible = false };
-        _install = new("Instalar selecionados (0)", new AsyncRelayCommand(() => InstallAsync(SelectedIds(), Mark)),
-            IsPrimary: true, icon: IconRoot + "Symbols/arrow_download_20_regular.svg");
+        _install = new(Localizer.T("Install selected items (0)"), new AsyncRelayCommand(() => InstallAsync(SelectedIds(), Mark)),
+            IsPrimary: true, icon: "icon:action.download");
         Actions.Add(_cancel);
         Actions.Add(new("Exportar XML", new AsyncRelayCommand(ExportSelectedAsync)));
-        Actions.Add(new("Baixar offline", new AsyncRelayCommand(DownloadSelectedAsync)));
+        Actions.Add(new(Localizer.T("Download offline"), new AsyncRelayCommand(DownloadSelectedAsync)));
         Actions.Add(_install);
         // Só a primeira aba lista cartões; as outras mostram o próprio painel.
-        AddFilters(new("Aplicativos"), new("Configuração ODT", _ => false), new("Neste computador", _ => false));
+        AddFilters(new(Localizer.T("Apps")), new(Localizer.T("ODT configuration"), _ => false), new(Localizer.T("On this computer"), _ => false));
         EditOptionsCommand = new RelayCommand(() => OpenSettings?.Invoke());
         RefreshCommand = new RelayCommand(Refresh);
         _ready = true;
@@ -113,7 +114,7 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
         {
             var plans = BuildPlans(SelectedIds());
             return plans.Count == 0
-                ? "Marque ao menos um aplicativo para ver o configuration.xml."
+                ? Localizer.T("Select at least one app to see the configuration.xml.")
                 : string.Join(Environment.NewLine + Environment.NewLine,
                     plans.Select(plan => OfficeConfigurationBuilder.Build(plan) is var xml && xml.IsSuccess
                         ? xml.Value
@@ -122,13 +123,13 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
     }
 
     public string ComputerDetails => _installed is not { } office
-        ? "Nenhum Office Click-to-Run foi encontrado neste computador."
+        ? Localizer.T("No Office Click-to-Run was found on this computer.")
         : string.Join(Environment.NewLine,
-            $"Produtos: {string.Join(", ", office.ProductIds.Select(ProductName))}",
-            $"Versão: {office.Version}",
-            $"Canal: {(office.Channel.Length > 0 ? ChannelName(office.Channel) : "não identificado")}",
-            $"Arquitetura: {office.Architecture} bits",
-            $"Idioma: {LanguageName(office.Language)}");
+            string.Format(Localizer.T("Products: {0}"), string.Join(", ", office.ProductIds.Select(ProductName))),
+            string.Format(Localizer.T("Version: {0}"), office.Version),
+            string.Format(Localizer.T("Channel: {0}"), office.Channel.Length > 0 ? ChannelName(office.Channel) : Localizer.T("unidentified")),
+            string.Format(Localizer.T("Architecture: {0} bits"), office.Architecture),
+            string.Format(Localizer.T("Language: {0}"), LanguageName(office.Language)));
 
     /// <summary>Lê o Office instalado e marca o que já está nele, para uma instalação não removê-lo.</summary>
     public void Refresh()
@@ -212,11 +213,11 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
     {
         var installed = _installed?.HasApp(app.Id) == true;
         row.Subtitle = app.ProductId is { } own
-            ? $"{OfficeCatalog.DefaultChannel(own)}  •  Opcional"
+            ? OfficeCatalog.DefaultChannel(own) + "  •  " + Localizer.T("Optional")
             : $"{ProductName(SelectedProduct.Value)}  •  {ChannelName(ChannelFor(SelectedProduct.Value))}";
         if (installed && _installed!.Version.Length > 0)
             row.Subtitle += $"  •  v{_installed.Version}";
-        row.StatusText = installed ? "Instalado" : row.IsSelected ? "Selecionado" : "Não instalado";
+        row.StatusText = installed ? Localizer.T("Installed") : row.IsSelected ? Localizer.T("Selected") : Localizer.T("Not installed");
         row.StatusTone = installed ? StatusBadgeSeverity.Success : StatusBadgeSeverity.Info;
         row.IsNotChosen = !installed && !row.IsSelected;
     }
@@ -226,7 +227,7 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
         if (!_ready)
             return;
 
-        _install.Label = $"Instalar selecionados ({SelectedIds().Count})";
+        _install.Label = string.Format(Localizer.T("Install selected items ({0})"), SelectedIds().Count);
         OnPropertyChanged(nameof(Summary));
         OnPropertyChanged(nameof(ConfigurationXml));
     }
@@ -244,9 +245,9 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
 
     private static string LanguageName(string language) => language.ToLowerInvariant() switch
     {
-        "pt-br" => "Português (BR)",
-        "en-us" => "Inglês (EUA)",
-        "matchos" => "Idioma do Windows",
+        "pt-br" => Localizer.T("Portuguese (BR)"),
+        "en-us" => Localizer.T("English (US)"),
+        "matchos" => Localizer.T("Windows language"),
         _ => language,
     };
 
@@ -298,16 +299,16 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
 
     public IReadOnlyList<OfficeChoice> Channels { get; } =
     [
-        new("", "Automático (conforme o produto)"),
-        new("Current", "Canal Atual"),
-        new("MonthlyEnterprise", "Canal Empresarial Mensal"),
-        new("SemiAnnual", "Canal Empresarial Semestral"),
+        new("", Localizer.T("Automatic (per product)")),
+        new("Current", Localizer.T("Current channel")),
+        new("MonthlyEnterprise", Localizer.T("Monthly Enterprise channel")),
+        new("SemiAnnual", Localizer.T("Semi-Annual Enterprise channel")),
         new("PerpetualVL2024", "LTSC 2024"),
         new("PerpetualVL2021", "LTSC 2021"),
     ];
 
     public IReadOnlyList<OfficeChoice> Languages { get; } =
-        [new("pt-br", "Português (Brasil)"), new("en-us", "Inglês (Estados Unidos)"), new("MatchOS", "O mesmo do Windows")];
+        [new("pt-br", Localizer.T("Portuguese (Brazil)")), new("en-us", Localizer.T("English (United States)")), new("MatchOS", Localizer.T("Same as Windows"))];
 
     public IRelayCommand CancelCommand { get; }
 
@@ -397,13 +398,13 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
             return;
 
         var warning = appIds.Any(OfficeCatalog.Apps.Contains)
-            ? $" Do {SelectedProduct.Label} entram só os aplicativos escolhidos; os outros, se já instalados, são removidos."
+            ? " " + string.Format(Localizer.T("For {0} only the chosen apps are installed; the others, if already installed, are removed."), SelectedProduct.Label)
             : "";
         if (!await _confirmInstall(
-                $"{string.Join(", ", appIds)} será instalado agora, em silêncio.{warning} Feche os programas do Office antes de continuar."))
+                string.Format(Localizer.T("{0} will be installed now, silently.{1} Close the Office programs before continuing."), string.Join(", ", appIds), warning)))
             return;
 
-        await RunAsync("Instalando o Office…", "Office instalado.", appIds, plans, working,
+        await RunAsync(Localizer.T("Installing Office…"), Localizer.T("Office installed."), appIds, plans, working,
             (plan, progress, ct) => _actions.Install(tool, plan, progress, ct));
     }
 
@@ -414,7 +415,7 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
         if (IsBusy || plans.Count == 0 || Tool() is not { } tool)
             return;
 
-        await RunAsync("Baixando os arquivos do Office…", $"Arquivos do Office baixados em {folder}.", appIds, plans, working,
+        await RunAsync(Localizer.T("Downloading Office files…"), string.Format(Localizer.T("Office files downloaded to {0}."), folder), appIds, plans, working,
             (plan, progress, ct) => _actions.Download(tool, plan, folder, progress, ct));
     }
 
@@ -423,25 +424,25 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
         var plans = BuildPlans(appIds);
         if (plans.Count != 1)
         {
-            StatusMessage = "O configuration.xml descreve um produto: marque só aplicativos da suíte, só Visio ou só Project.";
+            StatusMessage = Localizer.T("The configuration.xml describes one product: select only suite apps, only Visio or only Project.");
             return;
         }
 
         var xml = OfficeConfigurationBuilder.Build(plans[0]);
         if (!xml.IsSuccess || xml.Value is null)
         {
-            StatusMessage = xml.Message ?? "Configuração do Office inválida.";
+            StatusMessage = xml.Message ?? Localizer.T("Invalid Office configuration.");
             return;
         }
 
         try
         {
             await File.WriteAllTextAsync(path, xml.Value);
-            StatusMessage = $"Configuração gravada em {path}.";
+            StatusMessage = string.Format(Localizer.T("Configuration saved to {0}."), path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            StatusMessage = $"Não foi possível gravar o arquivo: {ex.Message}";
+            StatusMessage = string.Format(Localizer.T("Could not write the file: {0}"), ex.Message);
         }
     }
 
@@ -474,7 +475,7 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
         if (Uri.TryCreate(ToolUrl.Trim(), UriKind.Absolute, out var url) && !string.IsNullOrWhiteSpace(ToolSha256))
             return new OfficeDeploymentToolSource(url, ToolSha256.Trim());
 
-        StatusMessage = "Em Opções de instalação, informe o endereço HTTPS e o SHA-256 do Office Deployment Tool.";
+        StatusMessage = Localizer.T("In Installation options, enter the HTTPS address and the SHA-256 of the Office Deployment Tool.");
         return null;
     }
 
@@ -506,14 +507,14 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
                 var result = await action(plan, progress, cancellation.Token);
                 if (!result.IsSuccess)
                 {
-                    outcome = result.Message ?? "A operação do Office falhou.";
+                    outcome = result.Message ?? Localizer.T("The Office operation failed.");
                     break;
                 }
             }
         }
         catch (OperationCanceledException)
         {
-            outcome = "Operação cancelada.";
+            outcome = Localizer.T("Operation canceled.");
         }
         finally
         {

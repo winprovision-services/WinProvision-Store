@@ -2,6 +2,7 @@
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md.
 // Reescrito sobre PackageRow e PackageDetails (contratos do WinProvision): o original depende de IPackage e do UniGetUI.Core.
 // Os rótulos seguem a ordem e o texto do original, traduzidos para pt-BR.
+using WinProvision.Platform.Localization;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
@@ -17,9 +18,9 @@ namespace WinProvision.Gui.Shared.Dialogs;
 public sealed partial class PackageDetailsViewModel : ObservableObject
 {
     /// <summary>Texto mostrado quando o provedor não informa um campo (o original usa "Not available").</summary>
-    public const string NotAvailable = "Não disponível";
+    public static string NotAvailable => Localizer.T("Not available");
 
-    public const string Loading = "Carregando...";
+    public static string Loading => Localizer.T("Loading...");
 
     public PackageDetailsViewModel(PackageRow package, PackageDetailsActions actions)
     {
@@ -28,10 +29,10 @@ public sealed partial class PackageDetailsViewModel : ObservableObject
         Role = actions.Role;
         MainActionLabel = Role switch
         {
-            PackageDetailsRole.Update when !string.IsNullOrWhiteSpace(package.NewVersion) && package.NewVersion != "Unknown" => "Atualizar para a versão " + package.NewVersion,
-            PackageDetailsRole.Update => "Atualizar",
-            PackageDetailsRole.Uninstall => "Desinstalar",
-            _ => "Instalar",
+            PackageDetailsRole.Update when !string.IsNullOrWhiteSpace(package.NewVersion) && package.NewVersion != "Unknown" => string.Format(Localizer.T("Update to version {0}"), package.NewVersion),
+            PackageDetailsRole.Update => Localizer.T("Update"),
+            PackageDetailsRole.Uninstall => Localizer.T("Uninstall"),
+            _ => Localizer.T("Install"),
         };
         _packageIcon = LoadIcon(package.IconPath);
     }
@@ -77,7 +78,7 @@ public sealed partial class PackageDetailsViewModel : ObservableObject
 
     public bool HasTags => Tags.Count > 0;
 
-    public string VersionLabel => Role == PackageDetailsRole.Install ? "Versão" : "Versão instalada";
+    public string VersionLabel => Role == PackageDetailsRole.Install ? Localizer.T("Version") : Localizer.T("Installed version");
 
     public string VersionDisplay => Role switch
     {
@@ -86,10 +87,10 @@ public sealed partial class PackageDetailsViewModel : ObservableObject
         _ => Package.VersionDisplay,
     };
 
-    public string LabelInstallationOptions => "Opções de instalação";
-    public string LabelSave => "Salvar";
-    public string LabelMoreOptions => "Mais opções";
-    public string LabelContributorBanner => "Este pacote não tem capturas de tela disponíveis no WinProvision Store.";
+    public string LabelInstallationOptions => Localizer.T("Installation options");
+    public string LabelSave => Localizer.T("Save");
+    public string LabelMoreOptions => Localizer.T("More options");
+    public string LabelContributorBanner => Localizer.T("This package has no screenshots available in WinProvision Store.");
 
     /// <summary>Rótulo de exibição de um provedor (identificador interno → nome comercial).</summary>
     public static string ProviderLabel(string providerId) => ProviderDisplayNames.For(providerId);

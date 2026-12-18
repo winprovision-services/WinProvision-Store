@@ -10,6 +10,8 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
   - Origem: https://github.com/Devolutions/UniGetUI/blob/main/LICENSE
   - Escopo de reuso autorizado: parsers de saída de CLI (`store.exe`, `winget.exe`, `choco.exe`), detecção de lock `Global\_MSIExecute` (`WindowsInstallerLock`), reconciliação ARP (`Uninstall` registry), cliente NuGet V3/V2 e fluxos de reparo de gerenciadores. Todo arquivo C# que portar ou adaptar algoritmos do UniGetUI DEVE manter cabeçalho de atribuição ao autor original.
 
+  - **Ícones das listas (BLOCO-193)**: `src/WinProvision.Gui/Shared/Models/PackageIcons.cs` ← carregamento preguiçoso e LRU de `UniGetUI.Avalonia/Models/PackageCollections.cs`, com cabeçalho de atribuição.
+
   - **Extensões (BLOCO-63)**, com cabeçalho de atribuição no topo de cada arquivo:
     - `src/Extensions/Extensions.GitRepositories/{GitError,GitRunner,GitRepositoryService}.cs` ← `UniGetUI.Extensions.GitRepositories/`.
     - `src/WinProvision.Contracts/Extensions/GitContracts.cs` ← `UniGetUI.Extensions.GitRepositories/GitModels.cs`.
@@ -42,8 +44,9 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
   - **Arquivos portados (BLOCO-07)**, com cabeçalho de atribuição no topo de cada arquivo:
     - `src/WinProvision.Engine.Base/Parsing/BoxDrawingTableParser.cs` ← `UniGetUI.PackageEngine.Managers.MicrosoftStore/MicrosoftStoreOutput.cs` (`ParseBoxTable` e helpers de tabela com caixa, fusão de células quebradas).
     - `src/Providers/MicrosoftStore/MicrosoftStore.Catalog/StoreCatalog.cs` ← `MicrosoftStoreOutput.cs` (`ParseShow`, `ParseKeyValues`, seções de `store show`).
+    - `src/Providers/MicrosoftStore/MicrosoftStore.Catalog/StoreProductIdLookup.cs` ← `UniGetUI.PackageEngine.Managers.MicrosoftStore/Internal/MicrosoftStoreCatalog.cs` (`LookupProductId`, `BuildFamilyLookupUrl`, `ParseFamilyLookupResponse`, `DownloadString`; versão assíncrona sem o cache genérico).
     - `src/Providers/MicrosoftStore/MicrosoftStore.Inventory/StoreInventory.cs` ← `MicrosoftStoreOutput.cs` (`ParseInstalled`, `ParseUpdates`).
-    - `src/Providers/MicrosoftStore/MicrosoftStore.Inventory/InstalledAppxIndex.cs` ← `UniGetUI.PackageEngine.Managers.MicrosoftStore/Internal/InstalledAppxIndex.cs` (porte parcial: leitura do AppModel e índice com TTL; resolução de nomes `ms-resource:` não portada).
+    - `src/Providers/MicrosoftStore/MicrosoftStore.Inventory/InstalledAppxIndex.cs` ← `UniGetUI.PackageEngine.Managers.MicrosoftStore/Internal/InstalledAppxIndex.cs` (leitura do AppModel, índice com TTL e resolução de nomes localizados `ms-resource:`/`@{...}` via `SHLoadIndirectString`).
     - Fixtures de `tests/WinProvision.Providers.Tests/MicrosoftStoreTests.cs` ← `UniGetUI.PackageEngine.Tests/Fixtures/MicrosoftStore/` (saídas do `store.exe`, copiadas e recortadas onde indicado).
 
   - **Arquivos portados (BLOCO-08)**, com cabeçalho de atribuição no topo de cada arquivo:
@@ -110,7 +113,7 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
       - `src/WinProvision.Gui/Shell/MainWindow.Modal.cs` e o `ModalLayer` de `MainWindow.axaml` ← camada modal de `Views/MainWindow` e `Views/DialogPages/ImmersiveDialog.cs`.
       - `src/WinProvision.Gui/Shared/Dialogs/PackageDetailsViewModel.cs` ← `PackageDetailsViewModel.cs` (reescrito sobre `PackageRow` e `PackageDetails`; sem `IPackage` do `UniGetUI.Core`; rótulos na ordem do original, em pt-BR).
       - `src/WinProvision.Gui/Shared/Controls/LinkTextBlock.cs` ← `Views/Controls/LinkTextBlock.cs` (versão enxuta: links clicáveis num bloco selecionável, dica de ferramenta e menu de cópia; sem navegação por teclado nem pares de automação).
-      - `src/WinProvision.Gui/Shared/Dialogs/InstallOptionsControl.axaml(.cs)` e `InstallOptionsViewModel.cs` ← `InstallOptionsControl.axaml(.cs)` e `InstallOptionsViewModel.cs` (painel completo, em pt-BR; sem avisos do agente Devolutions, seção Python e troca de sintaxe de variáveis). `Assets/Symbols/open_folder.svg`, `clipboard_list.svg` e `Assets/package_color.png` copiados do original.
+      - `src/WinProvision.Gui/Shared/Dialogs/InstallOptionsControl.axaml(.cs)` e `InstallOptionsViewModel.cs` ← `InstallOptionsControl.axaml(.cs)` e `InstallOptionsViewModel.cs` (painel completo, em pt-BR; sem avisos do agente Devolutions, seção Python e troca de sintaxe de variáveis). `Assets/Symbols/open_folder.svg`, `clipboard_list.svg` copiados do original (o antigo `Assets/package_color.png` foi substituído por `Assets/Acessorios/caixa-generica.svg`, arte própria; o logo do instalador ficou em `installer/package-logo.png`).
     - **Páginas exclusivas do WinProvision (BLOCO-35)**: escritas para o WinProvision; nenhum código foi copiado do UniGetUI (ele não tem equivalentes para Provisionamento e LAN). `Features/Managers/ManagersViewModel.cs` + `ManagersView.axaml` (saúde, reparo e fontes via `IEngineManagement`); `Features/Lan/LanViewModel.cs` + `LanView.axaml` (LocalSend v2 via `Platform.LanDistribution`); `Features/Provisioning/ProvisioningViewModel.cs` + `ProvisioningView.axaml` (perfil JSON via `ProvisioningProfileCodec`); `Features/Logs/` (já existente, agora compilado). Composição: `src/WinProvision.Composition/GuiComposition.cs` e `src/WinProvision.Orchestration/EngineManagement.cs`, escritos para o WinProvision.
     - **Página Configurações (BLOCO-36)**, inspirada em `Views/Pages/SettingsPages/` (General, Notifications, Scheduler, Updates, Internet e Backup) do UniGetUI (MIT — Copyright (c) 2025 Martí Climent):
       - `src/WinProvision.Gui/Features/Settings/SettingsView.axaml` e `SettingsView.axaml.cs`: seções em cartões (`SettingsCardBackground` de `Shared/Styles`) numa única página com rolagem. Não é cópia literal: a pilha de navegação e os controles `ButtonCard`/`ComboboxCard` do UniGetUI dependem de serviços do UniGetUI.Core e não foram portados.
@@ -150,11 +153,11 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
 
 - **Microsoft Fluent UI System Icons (`microsoft/fluentui-system-icons`, pacote `@fluentui/svg-icons` 1.1.341)**
   - Copyright (c) 2020 Microsoft Corporation — **MIT License**.
-  - Origem: https://github.com/microsoft/fluentui-system-icons (licença em `src/Platform/Platform.Icons/Assets/Icons/fluent/LICENSE`; aviso em `fluent/NOTICE.md`).
+  - Origem: https://github.com/microsoft/fluentui-system-icons (licença em `src/Platform/Platform.Icons/Assets/Icons/ui/LICENSE`; aviso em `ui/NOTICE.md`).
   - **Ativos migrados (BLOCO-28)**: `src/Platform/Platform.Icons/Assets/Icons/fluent/` (SVGs de `mcp/`, com `source-manifest.json` e SHA-256 por arquivo, e de `owner/`, com ícones monocromáticos de `currentColor`; os multicoloridos foram removidos e substituídos pelas variantes MCP), além de `icons.json`, `icons.schema.json`, `icon-sources.json` e o `icon-manifest.json` gerado.
   - Os SVGs são carregados por caminho relativo a partir do manifesto em tempo de execução; nenhum path data foi copiado para código C#.
   - Marcas de produto do legado (`chocolatey.svg`, `winget.svg`, `microsoft-store.svg` etc.) **não** foram migradas.
-  - **Uso na interface gráfica (BLOCO-31)**: `src/WinProvision.Gui/WinProvision.Gui.csproj` embute os SVGs de `Platform.Icons/Assets/Icons/fluent/**` como `AvaloniaResource` (`avares://WinProvision.Gui/Assets/Icons/fluent/...`) para a navegação e os ícones da barra de operações.
+  - **Uso na interface gráfica (BLOCO-31)**: `src/WinProvision.Gui/WinProvision.Gui.csproj` embute os SVGs de `Platform.Icons/Assets/Icons/**` como `AvaloniaResource` (`avares://WinProvision.Gui/Assets/Icons/fluent/...`) para a navegação e os ícones da barra de operações.
   - **Tela Descobrir igual ao UniGetUI (BLOCO-40)**: SVGs adicionais do mesmo pacote e versão em `src/WinProvision.Gui/Assets/Symbols/` (com `LICENSE`). Também portados do `UniGetUI` (MIT, Copyright (c) 2025 Martí Climent): menu de contexto de `DiscoverSoftwarePage`, painel de navegação recolhido/ancorado de `SidebarViewModel`/`SidebarView`, botão Voltar e `SetupTitleBarSearchLayout` de `MainWindow`.
   - **Atualizações de Software (BLOCO-41)**, portadas do `UniGetUI` (MIT, Copyright (c) 2025 Martí Climent): `Features/Updates/UpdatesSoftwarePage.cs` (barra de ferramentas e menus de `SoftwareUpdatesPage`), `IgnoredUpdatesStore.cs` (`IgnoredUpdatesDatabase`), `ManageIgnoredUpdatesDialog.cs` (`ManageIgnoredUpdatesWindow`), `UpdatesAutoInstaller.cs` (`WhenPackagesLoaded`) e `Shared/Dialogs/PackageFileActions.cs`. Ícones: Microsoft Fluent (MIT).
   - **BLOCO-41-FIX1**: o armazenamento de regras ignoradas passou para `WinProvision.Core/Storage/IgnoredUpdatesStore.cs` (mesma origem MIT); selos "na fila/atualizando" em `PackageRow.cs` e verificação periódica em `App.axaml.cs` seguem o comportamento do `UniGetUI`.
@@ -293,3 +296,9 @@ Portado de UniGetUI (MIT, Copyright (c) 2025 Martí Climent): ImmersiveDialog, I
 
 Usado apenas para gerar o instalador (`installer/`): WixToolset.Sdk, WixToolset.UI.wixext e WixToolset.Util.wixext 5.0.2,
 licença Microsoft Reciprocal License (MS-RL). https://github.com/wixtoolset/wix
+
+## Ícones de provedor (BLOCO-181)
+
+`src/Platform/Platform.Icons/Assets/Icons/brands/` (`chocolatey.svg`, `msstore.svg`, `powershell.svg`, `winget.svg`): arte própria do projeto,
+criada pelo autor com o Gemini. Não são os logotipos oficiais dos produtos; os nomes Chocolatey, WinGet, PowerShell e Microsoft Store
+pertencem aos respectivos titulares. Licenciados junto com o WinProvision (MIT).

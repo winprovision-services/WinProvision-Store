@@ -4,9 +4,10 @@
              xmlns:vm="using:WinProvision.Gui.Features.Settings"
              xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
              xmlns:c="using:WinProvision.Gui.Shared.Controls"
+             xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
              x:Class="WinProvision.Gui.Features.Settings.Pages.SchedulerPage"
              x:DataType="vm:SettingsViewModel"
-                  Title="Manutenção agendada">
+                  Title="{t:Translate Scheduled maintenance}">
   <s:SettingsLayout.Styles>
     <Style Selector="TextBlock.schedule-row-label">
       <Setter Property="FontSize" Value="14"/>
@@ -50,8 +51,8 @@
     </Style>
   </s:SettingsLayout.Styles>
 
-  <TextBlock Text="Tarefas de manutenção" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,4"/>
-  <TextBlock Text="As tarefas usam o Agendador de Tarefas do Windows e rodam mesmo com o WinProvision Store fechado."
+  <TextBlock Text="{t:Translate Maintenance tasks}" FontSize="14" FontWeight="SemiBold" Margin="44,32,4,4"/>
+  <TextBlock Text="{t:Translate Tasks use the Windows Task Scheduler and run even with the WinProvision Store closed.}"
              FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" Margin="44,0,44,12"/>
   <ItemsControl ItemsSource="{Binding MaintenanceTasks}">
     <ItemsControl.ItemsPanel>
@@ -86,7 +87,7 @@
 
               <Border Classes="schedule-row">
                 <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="schedule-row-label" Text="Repetir"/>
+                  <TextBlock Classes="schedule-row-label" Text="{t:Translate Repeat}"/>
                   <ComboBox Grid.Column="1" MinWidth="220" ItemsSource="{Binding FrequencyOptions}" SelectedIndex="{Binding FrequencyIndex}"
                             AutomationProperties.Name="Repetir"/>
                 </Grid>
@@ -94,7 +95,7 @@
 
               <Border Classes="schedule-row" IsVisible="{Binding IsIntervalVisible}">
                 <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="schedule-row-label" Text="Verificar a cada"/>
+                  <TextBlock Classes="schedule-row-label" Text="{t:Translate Check every}"/>
                   <ComboBox Grid.Column="1" MinWidth="220" ItemsSource="{Binding IntervalOptions}" SelectedIndex="{Binding IntervalIndex}"
                             AutomationProperties.Name="Verificar a cada"/>
                 </Grid>
@@ -102,7 +103,7 @@
 
               <Border Classes="schedule-row" IsVisible="{Binding IsDaySelectorVisible}">
                 <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="schedule-row-label" Text="Dias"/>
+                  <TextBlock Classes="schedule-row-label" Text="{t:Translate Days}"/>
                   <ItemsControl Grid.Column="1" ItemsSource="{Binding Days}">
                     <ItemsControl.ItemsPanel>
                       <ItemsPanelTemplate>
@@ -121,7 +122,7 @@
 
               <Border Classes="schedule-row" IsVisible="{Binding IsTimeVisible}">
                 <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="schedule-row-label" Text="Horário de início"/>
+                  <TextBlock Classes="schedule-row-label" Text="{t:Translate Start time}"/>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
                     <ComboBox MinWidth="76" ItemsSource="{Binding HourOptions}" SelectedIndex="{Binding HourIndex}" AutomationProperties.Name="Hora"/>
                     <TextBlock Text=":" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
@@ -132,7 +133,7 @@
 
               <Border Classes="schedule-row" IsVisible="{Binding IsTimeVisible}">
                 <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="schedule-row-label" Text="Se o horário agendado for perdido"/>
+                  <TextBlock Classes="schedule-row-label" Text="{t:Translate If the scheduled time is missed}"/>
                   <ComboBox Grid.Column="1" MinWidth="220" ItemsSource="{Binding GraceOptions}" SelectedIndex="{Binding GraceIndex}"
                             AutomationProperties.Name="Se o horário agendado for perdido"/>
                 </Grid>
@@ -142,7 +143,7 @@
 
               <Border Classes="schedule-row" IsVisible="{Binding IsInstallTargetSelectorVisible}">
                 <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Classes="schedule-row-label" Text="Instalar"/>
+                  <TextBlock Classes="schedule-row-label" Text="{t:Translate Install}"/>
                   <ComboBox Grid.Column="1" MinWidth="220" ItemsSource="{Binding InstallTargetOptions}" SelectedIndex="{Binding InstallTargetIndex}"
                             AutomationProperties.Name="Instalar"/>
                 </Grid>
@@ -152,7 +153,7 @@
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBlock Classes="schedule-row-label" Text="{Binding MarkedSummary}"
                              Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
-                  <Button Grid.Column="1" Classes="secondary-action" Content="Gerenciar a lista" Command="{Binding ManageCommand}"/>
+                  <Button Grid.Column="1" Classes="secondary-action" Content="{t:Translate Manage the list}" Command="{Binding ManageCommand}"/>
                 </Grid>
               </Border>
 
@@ -161,13 +162,13 @@
               <Border Classes="schedule-row">
                 <Grid ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="2">
-                    <TextBlock Classes="schedule-row-label" Text="Executar esta tarefa agora"/>
+                    <TextBlock Classes="schedule-row-label" Text="{t:Translate Run this task now}"/>
                     <TextBlock Text="{Binding RunText}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
                     <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
                     <TextBlock Text="{Binding FailureText}" IsVisible="{Binding HasFailure}" FontSize="12"
                                Foreground="{DynamicResource SettingWarningTextForeground}" TextWrapping="Wrap"/>
                   </StackPanel>
-                  <Button Grid.Column="1" Classes="secondary-action" Content="Executar agora" Command="{Binding RunNowCommand}"/>
+                  <Button Grid.Column="1" Classes="secondary-action" Content="{t:Translate Run now}" Command="{Binding RunNowCommand}"/>
                 </Grid>
               </Border>
             </StackPanel>
@@ -176,16 +177,16 @@
       </DataTemplate>
     </ItemsControl.ItemTemplate>
   </ItemsControl>
-  <s:SettingsSection Title="Restrições das atualizações automáticas">
-    <s:ToggleCard Text="Não instalar atualizações automaticamente em conexão limitada" IsChecked="{Binding SkipOnMetered}"/>
-    <s:ToggleCard Text="Não instalar atualizações automaticamente quando o dispositivo estiver na bateria" IsChecked="{Binding SkipOnBattery}"/>
-    <s:ToggleCard Text="Não instalar atualizações automaticamente com a economia de bateria ligada" IsChecked="{Binding SkipOnBatterySaver}"/>
-    <s:ToggleCard Text="Fechar o WinProvision Store quando as atualizações automáticas terminarem" Description="Por padrão, só com a janela minimizada." IsChecked="{Binding QuitAfterUpdates}"/>
-    <s:ToggleCard Text="Fechar o WinProvision Store quando não houver nada a instalar" Description="Por padrão, só com a janela minimizada." IsChecked="{Binding QuitWhenNothingToInstall}"/>
-    <s:ToggleCard Text="Fechar mesmo com a janela do WinProvision Store aberta" Description="Vale para as duas opções acima." IsChecked="{Binding QuitEvenWhenWindowOpen}" IsEnabled="{Binding IsAutomaticQuitEnabled}"/>
+  <s:SettingsSection Title="{t:Translate Automatic update restrictions}">
+    <s:ToggleCard Text="{t:Translate Do not install automatic updates on a metered connection}" IsChecked="{Binding SkipOnMetered}"/>
+    <s:ToggleCard Text="{t:Translate Do not install automatic updates when the device is on battery}" IsChecked="{Binding SkipOnBattery}"/>
+    <s:ToggleCard Text="{t:Translate Do not install automatic updates with battery saver on}" IsChecked="{Binding SkipOnBatterySaver}"/>
+    <s:ToggleCard Text="{t:Translate Close WinProvision Store when automatic updates finish}" Description="{t:Translate By default; only with the window minimized.}" IsChecked="{Binding QuitAfterUpdates}"/>
+    <s:ToggleCard Text="{t:Translate Close WinProvision Store when there is nothing to install}" Description="{t:Translate By default; only with the window minimized.}" IsChecked="{Binding QuitWhenNothingToInstall}"/>
+    <s:ToggleCard Text="{t:Translate Close even with the WinProvision Store window open}" Description="{t:Translate Applies to both options above.}" IsChecked="{Binding QuitEvenWhenWindowOpen}" IsEnabled="{Binding IsAutomaticQuitEnabled}"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="Configurações relacionadas">
-    <s:SettingsPageButton Page="Updates" Text="Preferências de atualização de pacotes" UnderText="Idade mínima das atualizações, avisos de mudança de instalador etc."/>
-    <s:SettingsPageButton Page="Backup" Text="Backup de pacotes" UnderText="Destino do backup, nome do arquivo e conta do backup na nuvem."/>
+  <s:SettingsSection Title="{t:Translate Related settings}">
+    <s:SettingsPageButton Page="Updates" Text="{t:Translate Package update preferences}" UnderText="{t:Translate Minimum update age; installer change warnings etc.}"/>
+    <s:SettingsPageButton Page="Backup" Text="{t:Translate Package backup}" UnderText="{t:Translate Backup destination; backup file name and cloud backup account.}"/>
   </s:SettingsSection>
 </s:SettingsLayout>

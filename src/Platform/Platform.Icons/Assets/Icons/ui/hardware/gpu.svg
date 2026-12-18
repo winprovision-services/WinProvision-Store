@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="GPU">
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Suporte lateral (I/O bracket) -->
+    <path d="M 40 94 L 64 94 Q 82 94 82 112 L 82 418" stroke-width="26"/>
+
+    <!-- Corpo principal da placa de vídeo -->
+    <path d="M 82 146 L 444 146 Q 474 146 474 176 L 474 334 Q 474 364 444 364 L 82 364" stroke-width="26"/>
+
+    <!-- Conectores PCIe inferiores (maior e menor) -->
+    <path d="M 136 364 L 136 386 Q 136 404 154 404 L 254 404 Q 272 404 272 386 L 272 364" stroke-width="24"/>
+    <path d="M 314 364 L 314 386 Q 314 404 332 404 L 380 404 Q 398 404 398 386 L 398 364" stroke-width="24"/>
+
+    <!-- Componentes simplificados no lado esquerdo -->
+    <rect x="128" y="196" width="52" height="52" rx="10" stroke-width="20"/>
+    <rect x="128" y="274" width="52" height="52" rx="10" stroke-width="20"/>
+    <line x1="216" y1="208" x2="256" y2="208" stroke-width="20"/>
+    <line x1="216" y1="244" x2="256" y2="244" stroke-width="20"/>
+
+    <!-- Anel da ventoinha -->
+    <circle cx="364" cy="254" r="66" stroke-width="22"/>
+    <!-- Pás da ventoinha -->
+    <path d="M 379.2 249.1 Q 400.9 263.2 422.0 254.0" stroke-width="16"/>
+    <path d="M 373.4 266.9 Q 366.7 291.9 381.9 309.2" stroke-width="16"/>
+    <path d="M 354.6 266.9 Q 328.8 268.2 317.1 288.1" stroke-width="16"/>
+    <path d="M 348.8 249.1 Q 339.6 224.9 317.1 219.9" stroke-width="16"/>
+    <path d="M 364.0 238.0 Q 384.1 221.8 381.9 198.8" stroke-width="16"/>
+  </g>
+  <!-- Capacitor inferior + núcleo central da ventoinha -->
+  <g fill="#FFFFFF">
+    <circle cx="236" cy="300" r="18"/>
+    <circle cx="364" cy="254" r="18"/>
+  </g>
+</svg>

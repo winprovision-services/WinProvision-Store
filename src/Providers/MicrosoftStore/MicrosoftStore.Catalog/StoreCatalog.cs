@@ -88,13 +88,29 @@ public sealed class StoreCatalog
         if (details.Pfn is { } family)
             _identities.RememberFamily(family, productIdResolved);
 
+        var storePage = StoreIdentity.IsProductId(productIdResolved)
+            ? $"https://apps.microsoft.com/detail/{Uri.EscapeDataString(productIdResolved)}"
+            : null;
+
         return OperationResults.Ok(new PackageDetails(
             new PackageIdentity(StoreIdentity.ProviderId, productIdResolved),
             details.Name ?? id,
             string.Empty,
             details.Publisher ?? details.Developer,
-            details.Description));
+            details.Description,
+            storePage)
+        {
+            Author = details.Developer ?? details.Publisher,
+            ManifestUrl = storePage,
+            InstallerType = FormatInstallerType(details.Price),
+            Tags = details.Categories ?? [],
+        });
     }
+
+    private static string FormatInstallerType(string? price) =>
+        string.IsNullOrWhiteSpace(price) || price.Trim().Equals("Free", StringComparison.OrdinalIgnoreCase)
+            ? "Microsoft Store"
+            : $"Microsoft Store ({price.Trim()})";
 
     private static bool IsValidArgument(string value) =>
         !string.IsNullOrWhiteSpace(value) && !value.StartsWith('-');
@@ -113,7 +129,9 @@ public sealed record StoreProductDetails(
     string? Developer,
     string? Description,
     string? ProductId,
-    string? Pfn);
+    string? Pfn,
+    string? Price = null,
+    IReadOnlyList<string>? Categories = null);
 
 /// <summary>
 /// Pure parsers for <c>store.exe</c> catalog output. No I/O, so every fixture is testable.
@@ -195,12 +213,16 @@ public static class StoreCatalogParser
         string? developer = Field(basic, "Developer");
         string? productId = Field(technical, "Product ID");
         string? pfn = Field(technical, "PFN");
+        string? price = Field(basic, "Price");
+        IReadOnlyList<string> categories = Field(basic, "Categories") is { } rawCategories
+            ? rawCategories.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            : [];
         string? description = ParseProse(sections.GetValueOrDefault("Description"));
 
         if (name is null && publisher is null && description is null && productId is null && pfn is null)
             return null;
 
-        return new StoreProductDetails(name, publisher, developer, description, productId, pfn);
+        return new StoreProductDetails(name, publisher, developer, description, productId, pfn, price, categories);
     }
 
     private static Dictionary<string, List<string>> ReadSections(IEnumerable<string> rawLines)

@@ -3,26 +3,27 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WinProvision.Gui.Features.Settings"
              xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
              x:Class="WinProvision.Gui.Features.Settings.Pages.ExperimentalPage"
              x:DataType="vm:SettingsViewModel"
-                  Title="Configurações experimentais">
+                  Title="{t:Translate Experimental settings}">
   <s:SettingsSection>
-    <s:ToggleCard Text="Mostrar o número da versão na barra de título" IsChecked="{Binding ShowVersionInTitleBar}"/>
+    <s:ToggleCard Text="{t:Translate Show the version number in the title bar}" IsChecked="{Binding ShowVersionInTitleBar}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:ToggleCard Text="Ativar a API em segundo plano (widgets e compartilhamento)" Unavailable="True"/>
-    <s:ToggleCard Text="Desativar o limite de 1 minuto para operações de pacotes" Description="Vale para buscas, instalados e atualizações; cada gerenciador passa a esperar sem prazo." IsChecked="{Binding DisableListingTimeout}"/>
+    <s:ToggleCard Text="{t:Translate Enable the background API (widgets and sharing)}" Unavailable="True"/>
+    <s:ToggleCard Text="{t:Translate Disable the 1-minute limit for package operations}" Description="{t:Translate Applies to searches; installed packages and updates; each manager waits with no deadline.}" IsChecked="{Binding DisableListingTimeout}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:TextCard Text="Endereço personalizado do banco de ícones e capturas de tela" Placeholder="Deixe vazio para o padrão (https://...)" Value="{Binding IconDatabaseUrlText}"/>
+    <s:TextCard Text="{t:Translate Custom address for the icon database and screenshots}" Placeholder="{t:Translate Leave empty for the default (https://...)}" Value="{Binding IconDatabaseUrlText}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:ToggleCard Text="Otimizar o uso de CPU em segundo plano" Description="Com a janela minimizada e nada em andamento, o app roda em modo de eficiência (EcoQoS)." IsChecked="{Binding OptimizeBackgroundCpu}"/>
+    <s:ToggleCard Text="{t:Translate Optimize background CPU usage}" Description="{t:Translate With the window minimized and nothing running; the app runs in efficiency mode (EcoQoS).}" IsChecked="{Binding OptimizeBackgroundCpu}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:ToggleCard Text="Verificar a integridade ao iniciar" Description="Confere as ferramentas da pasta Tools (hash SHA-256) quando o app abre." IsChecked="{Binding CheckIntegrityAtStartup}"/>
+    <s:ToggleCard Text="{t:Translate Check integrity at startup}" Description="{t:Translate Checks the Tools folder tools (SHA-256 hash) when the app opens.}" IsChecked="{Binding CheckIntegrityAtStartup}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:ToggleCard Text="Ao instalar uma coleção em lote, instalar também os pacotes já instalados" IsChecked="{Binding InstallInstalledInBundles}"/>
+    <s:ToggleCard Text="{t:Translate When installing a bundle in batch; also install packages already installed}" IsChecked="{Binding InstallInstalledInBundles}"/>
   </s:SettingsSection>
 </s:SettingsLayout>

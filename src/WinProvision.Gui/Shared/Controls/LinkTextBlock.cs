@@ -2,6 +2,7 @@
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-34-DETAILS).
 // Versão enxuta: links clicáveis dentro de um único bloco selecionável, com cursor de mão, dica de ferramenta e
 // "Copiar link" / "Copiar" no menu de contexto. Não porta a navegação por teclado nem os pares de automação do original.
+using WinProvision.Platform.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -61,9 +62,9 @@ public class LinkTextBlock : SelectableTextBlock
             _activationLink = null;
         };
 
-        _copySelectionItem = new MenuItem { Header = "Copiar" };
+        _copySelectionItem = new MenuItem { Header = Localizer.T("Copy") };
         _copySelectionItem.Click += async (_, _) => await CopyToClipboardAsync(SelectedPlainText);
-        _copyLinkItem = new MenuItem { Header = "Copiar link" };
+        _copyLinkItem = new MenuItem { Header = Localizer.T("Copy link") };
         _copyLinkItem.Click += async (_, _) => await CopyToClipboardAsync(_contextLink?.Url);
 
         var flyout = new MenuFlyout();

@@ -7,7 +7,9 @@ public sealed record ProcessRunOptions(
     TimeSpan? Timeout = null,
     IReadOnlyDictionary<string, string>? EnvironmentVariables = null,
     Action<string>? OnStandardOutput = null,
-    Action<string>? OnStandardError = null);
+    Action<string>? OnStandardError = null,
+    // Redireciona e fecha o stdin logo após iniciar: programas que perguntam "[y/n]" falham na hora em vez de esperar para sempre.
+    bool CloseStandardInput = false);
 
 public sealed record ProcessRunResult(
     int ExitCode,

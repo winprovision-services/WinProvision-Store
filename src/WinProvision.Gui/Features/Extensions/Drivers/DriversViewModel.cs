@@ -1,17 +1,17 @@
+using WinProvision.Platform.Localization;
 using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Extensions;
 using WinProvision.Gui.Shared.Controls;
+using WinProvision.Gui.Shared.Models;
 
 namespace WinProvision.Gui.Features.Extensions.Drivers;
 
 /// <summary>Um dispositivo: atualização oferecida (<see cref="Update"/>) ou driver instalado (<see cref="Installed"/>).</summary>
 public sealed class DriverRow : ExtensionItemViewModel
 {
-    private const string Symbols = ExtensionPageViewModelBase.IconRoot + "Symbols/";
-
     public DriverRow(WindowsUpdateItem update)
     {
         Update = update;
@@ -20,16 +20,17 @@ public sealed class DriverRow : ExtensionItemViewModel
         Subtitle = Join(" • ", name, update.Size > 0
             ? string.Create(CultureInfo.CurrentCulture, $"{update.Size / 1048576d:0.#} MB")
             : null);
-        Icon = Symbols + icon;
+        Icon = icon.Length > 0 ? icon : "";
+        ProviderIconId = icon.Length > 0 ? null : ProviderIcons.Gpu;
         Hint = Join(" • ", update.DeviceName,
-            update.InstalledVersion is { Length: > 0 } version ? $"instalado {version}" : null,
-            update.DriverDate is { Length: > 0 } date ? $"novo de {date}" : null,
-            update.RebootBehavior == UpdateRebootBehavior.NeverReboots ? null : "pode exigir reinício");
+            update.InstalledVersion is { Length: > 0 } version ? string.Format(Localizer.T("installed {0}"), version) : null,
+            update.DriverDate is { Length: > 0 } date ? string.Format(Localizer.T("new from {0}"), date) : null,
+            update.RebootBehavior == UpdateRebootBehavior.NeverReboots ? null : Localizer.T("may require restart"));
         ShowSelection = true;
         IsSelected = !update.Optional;
-        StatusText = update.Optional ? "Opcional" : "Recomendado";
+        StatusText = update.Optional ? Localizer.T("Optional") : Localizer.T("Recommended");
         StatusTone = update.Optional ? StatusBadgeSeverity.Warning : StatusBadgeSeverity.Info;
-        ActionLabel = "Atualizar";
+        ActionLabel = Localizer.T("Update");
     }
 
     public DriverRow(InstalledDriver installed)
@@ -37,13 +38,14 @@ public sealed class DriverRow : ExtensionItemViewModel
         Installed = installed;
         var (name, icon) = Category(installed.DriverClass);
         Title = Join(" - ", installed.Manufacturer, installed.DriverClass, installed.Version);
-        Subtitle = Join(" • ", name, installed.DeviceName, "Instalado");
+        Subtitle = Join(" • ", name, installed.DeviceName, Localizer.T("Installed"));
         Hint = installed.DeviceName;
-        Icon = Symbols + icon;
+        Icon = icon.Length > 0 ? icon : "";
+        ProviderIconId = icon.Length > 0 ? null : ProviderIcons.Gpu;
         ShowSelection = true;
-        StatusText = "Atualizado";
+        StatusText = Localizer.T("Updated");
         StatusTone = StatusBadgeSeverity.Success;
-        ActionLabel = "Reverter";
+        ActionLabel = Localizer.T("Revert");
     }
 
     public WindowsUpdateItem? Update { get; }
@@ -63,16 +65,16 @@ public sealed class DriverRow : ExtensionItemViewModel
 
     private static (string Name, string Icon) Category(string driverClass) => driverClass.ToUpperInvariant() switch
     {
-        "DISPLAY" => ("Placa de vídeo", "driver_gpu_24.svg"),
-        "MEDIA" or "AUDIOENDPOINT" or "AUDIOPROCESSINGOBJECT" => ("Áudio", "driver_audio_24.svg"),
-        "NET" => ("Rede", "driver_network_24.svg"),
-        "BLUETOOTH" => ("Bluetooth", "driver_network_24.svg"),
-        "SYSTEM" => ("Chipset", "driver_chip_24.svg"),
-        "PROCESSOR" => ("Processador", "driver_chip_24.svg"),
-        "FIRMWARE" => ("Firmware", "driver_chip_24.svg"),
-        "HDC" or "SCSIADAPTER" or "DISKDRIVE" => ("Armazenamento", "hard_drive_24_regular.svg"),
-        "MONITOR" => ("Monitor", "phone_desktop_24_regular.svg"),
-        _ => (driverClass.Length > 0 ? driverClass : "Dispositivo", "driver_chip_24.svg"),
+        "DISPLAY" => (Localizer.T("Graphics card"), ""),
+        "MEDIA" or "AUDIOENDPOINT" or "AUDIOPROCESSINGOBJECT" => (Localizer.T("Audio"), "icon:hardware.audio"),
+        "NET" => (Localizer.T("Network"), "icon:hardware.network"),
+        "BLUETOOTH" => (Localizer.T("Bluetooth"), "icon:hardware.network"),
+        "SYSTEM" => (Localizer.T("Chipset"), "icon:hardware.chip"),
+        "PROCESSOR" => (Localizer.T("Processor"), "icon:hardware.chip"),
+        "FIRMWARE" => ("Firmware", "icon:hardware.chip"),
+        "HDC" or "SCSIADAPTER" or "DISKDRIVE" => (Localizer.T("Storage"), "icon:hardware.storage"),
+        "MONITOR" => ("Monitor", "icon:nav.installed"),
+        _ => (driverClass.Length > 0 ? driverClass : Localizer.T("Device"), "icon:hardware.chip"),
     };
 }
 
@@ -92,22 +94,22 @@ public sealed partial class DriversViewModel : ExtensionPageViewModelBase
     {
         _extension = extension ?? throw new ArgumentNullException(nameof(extension));
         _confirm = confirm ?? throw new ArgumentNullException(nameof(confirm));
-        Title = "Drivers";
-        SearchPlaceholder = "Pesquisar drivers";
-        Summary = "Clique em \"Verificar drivers\" para consultar o Windows Update.";
+        Title = Localizer.T("Drivers");
+        SearchPlaceholder = Localizer.T("Search drivers");
+        Summary = Localizer.T("Click Check drivers to query Windows Update.");
         _rowAction = new AsyncRelayCommand<ExtensionItemViewModel>(RunRowAsync, _ => !IsBusy);
-        _cancelAction = new("Cancelar", CancelCommand) { IsVisible = false };
-        _installAction = new("Atualizar selecionados", InstallCommand, IsPrimary: true,
-            icon: IconRoot + "Symbols/arrow_download_20_regular.svg");
-        _rollbackAction = new("Reverter selecionados", RollbackSelectedCommand) { IsVisible = false };
+        _cancelAction = new(Localizer.T("Cancel"), CancelCommand) { IsVisible = false };
+        _installAction = new(Localizer.T("Update selected items"), InstallCommand, IsPrimary: true,
+            icon: "icon:action.download");
+        _rollbackAction = new(Localizer.T("Revert selected"), RollbackSelectedCommand) { IsVisible = false };
         Actions.Add(_cancelAction);
-        Actions.Add(new("Verificar drivers", ScanCommand, icon: IconRoot + "Symbols/arrow_sync_20_regular.svg"));
+        Actions.Add(new("Verificar drivers", ScanCommand, icon: "icon:action.refresh"));
         Actions.Add(_rollbackAction);
         Actions.Add(_installAction);
         AddFilters(
-            new("Disponíveis", row => row is DriverRow { Update: not null }),
-            new("Opcionais", row => row is DriverRow { Update.Optional: true }),
-            new("Todos"));
+            new(Localizer.T("Available filter"), row => row is DriverRow { Update: not null }),
+            new(Localizer.T("Optional items"), row => row is DriverRow { Update.Optional: true }),
+            new(Localizer.T("All")));
     }
 
     /// <summary>Texto do cartão de resumo.</summary>
@@ -140,7 +142,7 @@ public sealed partial class DriversViewModel : ExtensionPageViewModelBase
         using var scan = new CancellationTokenSource();
         _scan = scan;
         IsBusy = true;
-        StatusMessage = "Consultando o Windows Update (pode levar alguns minutos)…";
+        StatusMessage = Localizer.T("Checking Windows Update (this may take a few minutes)…");
         try
         {
             var installedTask = _extension.ListInstalledAsync(scan.Token);
@@ -149,7 +151,7 @@ public sealed partial class DriversViewModel : ExtensionPageViewModelBase
             var offered = await offeredTask;
             if (offered.Value is not { } found)
             {
-                StatusMessage = offered.Message ?? "Falha ao consultar o Windows Update.";
+                StatusMessage = offered.Message ?? Localizer.T("Could not check Windows Update.");
                 return;
             }
 
@@ -170,13 +172,13 @@ public sealed partial class DriversViewModel : ExtensionPageViewModelBase
             IsScanned = true;
             var updates = found.Updates.Count switch
             {
-                0 => "Nenhuma atualização disponível",
-                1 => "1 atualização disponível",
-                var count => $"{count} atualizações disponíveis",
+                0 => Localizer.T("No updates available"),
+                1 => Localizer.T("1 update available"),
+                var count => string.Format(Localizer.T("{0} updates available"), count),
             };
-            Summary = $"{updates} • {devices.Count} {(devices.Count == 1 ? "dispositivo" : "dispositivos")}";
-            StatusMessage = installed.Value is null ? installed.Message ?? "Não foi possível listar os drivers instalados."
-                : found.RebootPending ? "Há um reinício pendente no Windows." : "";
+            Summary = string.Format(Localizer.T("{0} • {1}"), updates, devices.Count == 1 ? Localizer.T("1 device") : string.Format(Localizer.T("{0} devices"), devices.Count));
+            StatusMessage = installed.Value is null ? installed.Message ?? Localizer.T("Could not list the installed drivers.")
+                : found.RebootPending ? Localizer.T("A restart is pending in Windows.") : "";
             UpdateSelectionLabel();
         }
         finally
@@ -198,11 +200,11 @@ public sealed partial class DriversViewModel : ExtensionPageViewModelBase
     private void UpdateSelectionLabel()
     {
         var selected = _rows.Count(row => row.IsSelected && row.Update is not null);
-        _installAction.Label = selected == 0 ? "Atualizar selecionados" : $"Atualizar selecionados ({selected})";
+        _installAction.Label = selected == 0 ? Localizer.T("Update selected items") : string.Format(Localizer.T("Update selected items ({0})"), selected);
         InstallCommand.NotifyCanExecuteChanged();
 
         var installed = _rows.Count(row => row.IsSelected && row.Installed is not null);
-        _rollbackAction.Label = $"Reverter selecionados ({installed})";
+        _rollbackAction.Label = string.Format(Localizer.T("Revert selected ({0})"), installed);
         _rollbackAction.IsVisible = installed > 0;
         RollbackSelectedCommand.NotifyCanExecuteChanged();
     }
@@ -227,9 +229,9 @@ public sealed partial class DriversViewModel : ExtensionPageViewModelBase
             return;
 
         var names = string.Join("\n", rows.Select(row => row.Installed!.DeviceName));
-        if (!await _confirm("Reverter driver",
-                $"Voltar para a versão anterior do driver?\n\n{names}\n\nOs dispositivos podem parar por alguns instantes.",
-                "Reverter"))
+        if (!await _confirm(Localizer.T("Revert driver"),
+                Localizer.T("Go back to the previous driver version?") + "\n\n" + names + "\n\n" + Localizer.T("Devices may stop for a few moments."),
+                Localizer.T("Revert")))
             return;
 
         IsBusy = true;
@@ -241,24 +243,24 @@ public sealed partial class DriversViewModel : ExtensionPageViewModelBase
             foreach (var row in rows)
             {
                 row.ShowProgress = true;
-                StatusMessage = $"Revertendo {row.Installed!.DeviceName}…";
+                StatusMessage = string.Format(Localizer.T("Reverting {0}…"), row.Installed!.DeviceName);
                 var result = await _extension.RollbackAsync(row.Installed.InstanceId);
                 row.ShowProgress = false;
                 if (!result.IsSuccess)
                 {
-                    row.Report("Não revertido", StatusBadgeSeverity.Error);
-                    failure = $"{row.Installed.DeviceName}: {result.Message ?? "Falha ao reverter o driver."}";
+                    row.Report(Localizer.T("Not reverted"), StatusBadgeSeverity.Error);
+                    failure = $"{row.Installed.DeviceName}: {result.Message ?? Localizer.T("Could not revert the driver.")}";
                     continue;
                 }
 
                 done++;
                 reboot |= result.Value;
-                row.Report(result.Value ? "Revertido — reiniciar" : "Revertido", StatusBadgeSeverity.Success);
+                row.Report(result.Value ? "Revertido — reiniciar" : Localizer.T("Reverted"), StatusBadgeSeverity.Success);
                 row.IsSelected = false;
             }
 
-            var summary = rows.Count == 1 ? failure : $"{done} de {rows.Count} revertido(s). {failure}".TrimEnd();
-            StatusMessage = reboot ? $"{summary} Reinicie o computador para concluir.".TrimStart() : summary;
+            var summary = rows.Count == 1 ? failure : string.Format(Localizer.T("{0} of {1} reverted. {2}"), done, rows.Count, failure).TrimEnd();
+            StatusMessage = reboot ? (summary + " " + Localizer.T("Restart the computer to finish.")).TrimStart() : summary;
         }
         finally
         {
@@ -274,10 +276,10 @@ public sealed partial class DriversViewModel : ExtensionPageViewModelBase
             return;
 
         IsBusy = true;
-        StatusMessage = $"Instalando {selected.Count} driver(s). Não desligue o computador.";
+        StatusMessage = string.Format(Localizer.T("Installing {0} driver(s). Do not turn off the computer."), selected.Count);
         foreach (var row in selected)
         {
-            row.Report("Instalando…", StatusBadgeSeverity.Info);
+            row.Report(Localizer.T("Installing…"), StatusBadgeSeverity.Info);
             row.ShowProgress = true;
         }
 
@@ -287,8 +289,8 @@ public sealed partial class DriversViewModel : ExtensionPageViewModelBase
             if (result.Value is not { } report)
             {
                 foreach (var row in selected)
-                    row.Report("Não instalado", StatusBadgeSeverity.Error);
-                StatusMessage = result.Message ?? "Falha na instalação.";
+                    row.Report(Localizer.T("Not installed"), StatusBadgeSeverity.Error);
+                StatusMessage = result.Message ?? Localizer.T("Installation failed.");
                 return;
             }
 
@@ -301,8 +303,8 @@ public sealed partial class DriversViewModel : ExtensionPageViewModelBase
             }
 
             var done = report.Results.Count(r => r.Succeeded);
-            StatusMessage = $"{done} de {selected.Count} instalado(s)."
-                + (report.RebootRequired ? " Reinicie o computador para concluir." : "");
+            StatusMessage = string.Format(Localizer.T("{0} of {1} driver(s) installed."), done, selected.Count)
+                + (report.RebootRequired ? " " + Localizer.T("Restart the computer to finish.") : "");
         }
         finally
         {
@@ -314,12 +316,12 @@ public sealed partial class DriversViewModel : ExtensionPageViewModelBase
 
     private static string Describe(WindowsUpdateItemResult? result) => result switch
     {
-        null => "Sem resultado",
-        { Succeeded: true, RebootRequired: true } => "Instalado — reiniciar",
-        { Succeeded: true } => "Instalado",
-        { ResultCode: WindowsUpdateResultCode.NotFound } => "Não é mais oferecido",
-        { ResultCode: WindowsUpdateResultCode.RequiresLicense } => "Exige aceitar a licença no Windows Update",
-        { ResultCode: WindowsUpdateResultCode.DownloadFailed } => $"Falha no download (0x{result.HResult:X8})",
-        _ => $"Falhou (0x{result.HResult:X8})",
+        null => Localizer.T("No result"),
+        { Succeeded: true, RebootRequired: true } => Localizer.T("Installed — restart"),
+        { Succeeded: true } => Localizer.T("Installed"),
+        { ResultCode: WindowsUpdateResultCode.NotFound } => Localizer.T("No longer offered"),
+        { ResultCode: WindowsUpdateResultCode.RequiresLicense } => Localizer.T("Requires accepting the licence in Windows Update"),
+        { ResultCode: WindowsUpdateResultCode.DownloadFailed } => string.Format(Localizer.T("Download failed (0x{0:X8})"), result.HResult),
+        _ => string.Format(Localizer.T("Failed (0x{0:X8})"), result.HResult),
     };
 }

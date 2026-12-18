@@ -2,6 +2,7 @@
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-31, BLOCO-67).
 // As duas listas (principal e rodapé) compartilham a seleção por código, sem TwoWay. As páginas da lista
 // principal podem ser reordenadas ou enviadas a "Mais" arrastando, pelo teclado (Alt+setas) ou pelo botão direito.
+using WinProvision.Platform.Localization;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
@@ -148,7 +149,7 @@ public partial class SidebarView : UserControl, INavigationDropTarget
         }
 
         flyout.Items.Add(new Separator());
-        var reset = new MenuItem { Header = "Restaurar o menu de navegação" };
+        var reset = new MenuItem { Header = Localizer.T("Restore navigation menu") };
         reset.Click += (_, _) => viewModel.ResetNavigationPages();
         flyout.Items.Add(reset);
 

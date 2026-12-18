@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="PowerShell">
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 93.57 110.94 Q 99.51 85.29 125.84 85.29 L 469.02 85.29 Q 495.35 85.29 489.41 110.94 L 422.29 401.06 Q 416.36 426.71 390.02 426.71 L 46.84 426.71 Q 20.51 426.71 26.45 401.06 Z" stroke-width="26"/>
+    <path d="M 186.84 143.22 L 289.09 249.42 L 132.86 364.4" stroke-width="44"/>
+    <line x1="257.49" y1="362.64" x2="341.75" y2="362.64" stroke-width="40"/>
+  </g>
+</svg>

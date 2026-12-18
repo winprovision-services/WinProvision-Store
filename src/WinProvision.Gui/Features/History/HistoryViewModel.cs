@@ -1,5 +1,6 @@
 // Porte adaptado de UniGetUI.Avalonia.ViewModels.Pages.LogPages.OperationHistoryListViewModel — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-38).
+using WinProvision.Platform.Localization;
 using System.Collections.ObjectModel;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -29,17 +30,17 @@ public sealed partial class HistoryViewModel : ObservableObject
         var post = dispatch ?? (action => action());
         StatusOptions =
         [
-            new("", "Todos os estados"), new("Bem-sucedida", "Bem-sucedida"), new("Falhou", "Falhou"),
-            new("Cancelada", "Cancelada"), new("Reinício necessário", "Reinício necessário"),
+            new("", Localizer.T("All statuses (history)")), new("success", Localizer.T("Successful")), new("failed", Localizer.T("Failed")),
+            new("cancelled", Localizer.T("Cancelled (history)")), new("reboot", Localizer.T("Restart required (history)")),
         ];
         KindOptions =
         [
-            new("", "Todos os tipos"), new("install", "Instalação"), new("upgrade", "Atualização"),
-            new("uninstall", "Desinstalação"),
+            new("", Localizer.T("All types")), new("install", Localizer.T("Installation")), new("upgrade", Localizer.T("Update (history)")),
+            new("uninstall", Localizer.T("Uninstallation")),
         ];
         _selectedStatus = StatusOptions[0];
         _selectedKind = KindOptions[0];
-        _selectedManager = new("", "Todos os gerenciadores");
+        _selectedManager = new("", Localizer.T("All managers"));
         _history.Changed += () => post(Load);
         Load();
     }
@@ -87,8 +88,8 @@ public sealed partial class HistoryViewModel : ObservableObject
 
         var previous = SelectedManager?.Key;
         ManagerOptions.Clear();
-        ManagerOptions.Add(new("", "Todos os gerenciadores"));
-        foreach (var id in _all.Select(row => row.Entry.ProviderId).Distinct().Order(StringComparer.OrdinalIgnoreCase))
+        ManagerOptions.Add(new("", Localizer.T("All managers")));
+        foreach (var id in _all.Select(row => row.Entry.ProviderId).Distinct().Order(ProviderOrder.Instance))
             ManagerOptions.Add(new(id, ProviderDisplayNames.For(id)));
         SelectedManager = ManagerOptions.FirstOrDefault(option => option.Key == previous) ?? ManagerOptions[0];
 
@@ -123,7 +124,7 @@ public sealed partial class HistoryViewModel : ObservableObject
         Entries.Clear();
         foreach (var row in _all)
         {
-            if (status.Length > 0 && row.StatusLabel != status) continue;
+            if (status.Length > 0 && row.StatusKey != status) continue;
             if (kind.Length > 0 && row.Entry.Action != kind) continue;
             if (manager.Length > 0 && row.Entry.ProviderId != manager) continue;
             if (_filter.Length > 0 && !row.DetailsSummary.Contains(_filter, StringComparison.OrdinalIgnoreCase)) continue;
@@ -133,8 +134,8 @@ public sealed partial class HistoryViewModel : ObservableObject
         IsEmpty = Entries.Count == 0;
         var filtered = _filter.Length > 0 || status.Length > 0 || kind.Length > 0 || manager.Length > 0;
         EmptyMessage = filtered
-            ? "Nenhuma operação corresponde aos filtros atuais"
-            : "Nenhuma operação foi realizada ainda";
+            ? Localizer.T("No operation matches the current filters")
+            : Localizer.T("No operation has been performed yet");
     }
 
     private static string BuildLog(List<HistoryRowViewModel> rows)
@@ -143,7 +144,7 @@ public sealed partial class HistoryViewModel : ObservableObject
         foreach (var row in rows)
         {
             text.Append('▄', 80).AppendLine()
-                .Append("Operação: ").Append(row.KindLabel).Append(' ').Append(row.SourceLabel).Append(' ')
+                .Append(Localizer.T("Operation: ")).Append(row.KindLabel).Append(' ').Append(row.SourceLabel).Append(' ')
                 .Append(row.TargetName).Append(" [").Append(row.StatusLabel).Append("] — ").AppendLine(row.TimestampTooltip);
             foreach (var line in row.Entry.Output)
                 text.AppendLine(line);

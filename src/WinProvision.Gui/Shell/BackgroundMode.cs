@@ -1,5 +1,6 @@
 // Segundo plano e bandeja (BLOCO-113). Inspirado em UniGetUI.Avalonia.Infrastructure.TrayService e na regra de fechamento de
 // MainWindow — Copyright (c) 2025 Martí Climent — MIT License. Reescrito sobre o shell do WinProvision.
+using WinProvision.Platform.Localization;
 using System.Text.Json;
 using Avalonia.Controls;
 
@@ -17,10 +18,10 @@ public static class BackgroundMode
 
     public static string? KeepRunningWarning(bool keepRunning) => keepRunning
         ? null
-        : "O WinProvision Store deixa de procurar atualizações e de enviar notificações até você abri-lo de novo.";
+        : Localizer.T("The WinProvision Store stops looking for updates and sending notifications until you open it again.");
 
     public static string? TrayIconWarning(bool keepRunning, bool showTrayIcon) => keepRunning && !showTrayIcon
-        ? "Para reabrir, inicie o WinProvision Store de novo. Para sair, use Mais > Sair no menu de navegação."
+        ? Localizer.T("To reopen, start WinProvision Store again. To exit, use More > Exit in the navigation menu.")
         : null;
 
     /// <summary>Lê um booleano de <c>settings.json</c> antes de qualquer serviço existir; ausente ou ilegível vale o padrão.</summary>

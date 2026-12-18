@@ -1,5 +1,6 @@
 // Porte simplificado de ManageShortcutsWindow do UniGetUI — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-119).
+using WinProvision.Platform.Localization;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
@@ -27,11 +28,11 @@ public static class ManageShortcutsDialog
         var loaded = (await settings.LoadAsync()).Value;
         var autoDelete = new CheckBox
         {
-            Content = "Excluir automaticamente os novos atalhos da área de trabalho, sem perguntar",
+            Content = Localizer.T("Automatically delete new desktop shortcuts, without asking"),
             IsChecked = loaded?.RemoveAllDesktopShortcuts == true,
             IsVisible = desktop,
         };
-        var showAll = new CheckBox { Content = "Mostrar todos os atalhos do Menu Iniciar", IsVisible = !desktop };
+        var showAll = new CheckBox { Content = Localizer.T("Show all Start menu shortcuts"), IsVisible = !desktop };
         var rows = new StackPanel { Spacing = 6 };
         var empty = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap, Opacity = 0.7 };
         IReadOnlyList<ShortcutEntry> entries = [];
@@ -48,8 +49,8 @@ public static class ManageShortcutsDialog
             var visible = entries.Where(entry => !entry.Forgotten).ToList();
             empty.IsVisible = visible.Count == 0;
             empty.Text = desktop
-                ? "Nenhum atalho na área de trabalho."
-                : "Nenhum atalho do Menu Iniciar foi tratado ainda. Eles aparecem aqui depois que uma instalação os cria.";
+                ? Localizer.T("No desktop shortcut.")
+                : Localizer.T("No Start menu shortcut has been handled yet. They appear here after an installation creates them.");
             foreach (var entry in visible)
                 rows.Children.Add(Row(entry, () => Render()));
         }
@@ -69,7 +70,7 @@ public static class ManageShortcutsDialog
                 return;
             foreach (var key in rules.Keys.OrderBy(k => k, StringComparer.CurrentCultureIgnoreCase).ToList())
             {
-                var box = new TextBox { Text = rules[key], MinWidth = 180, Watermark = "Pasta em Programas" };
+                var box = new TextBox { Text = rules[key], MinWidth = 180, Watermark = Localizer.T("Folder in Programs") };
                 var captured = key;
                 box.TextChanged += (_, _) => rules[captured] = box.Text ?? "";
                 var remove = new Button { Content = "Remover", Padding = new Thickness(8, 2) };
@@ -88,9 +89,9 @@ public static class ManageShortcutsDialog
             }
         }
 
-        var newPackage = new TextBox { Watermark = "provedor\\id do pacote (ex.: winget\\Mozilla.Firefox)", MinWidth = 240 };
+        var newPackage = new TextBox { Watermark = string.Format(Localizer.T("provider{0}package id (e.g.: winget{0}Mozilla.Firefox)"), "\\"), MinWidth = 240 };
         var newFolder = new TextBox { Watermark = "Pasta (ex.: Navegadores)", MinWidth = 140 };
-        var add = new Button { Content = "Adicionar regra", Padding = new Thickness(8, 2) };
+        var add = new Button { Content = Localizer.T("Add rule"), Padding = new Thickness(8, 2) };
         add.Click += (_, _) =>
         {
             if (rules is null || string.IsNullOrWhiteSpace(newPackage.Text) || string.IsNullOrWhiteSpace(newFolder.Text))
@@ -101,7 +102,7 @@ public static class ManageShortcutsDialog
         };
         RenderRules();
 
-        var saved = await ModalDialog.ShowAsync<bool>(anchor, desktop ? "Gerenciar atalhos da área de trabalho" : "Gerenciar atalhos do Menu Iniciar", close =>
+        var saved = await ModalDialog.ShowAsync<bool>(anchor, desktop ? Localizer.T("Manage desktop shortcuts") : Localizer.T("Manage Start menu shortcuts"), close =>
         {
             var body = new StackPanel
             {
@@ -110,7 +111,7 @@ public static class ManageShortcutsDialog
                 {
                     new TextBlock
                     {
-                        Text = "Atalhos marcados são excluídos agora e sempre que uma instalação ou atualização os criar de novo. Os desmarcados são mantidos.",
+                        Text = Localizer.T("Checked shortcuts are deleted now and whenever an installation or update creates them again. Unchecked ones are kept."),
                         TextWrapping = Avalonia.Media.TextWrapping.Wrap,
                         Opacity = 0.7,
                     },
@@ -124,7 +125,7 @@ public static class ManageShortcutsDialog
             {
                 body.Children.Add(new TextBlock
                 {
-                    Text = "Pasta por pacote: os atalhos que a instalação deste pacote criar vão para essa subpasta do Menu Iniciar (e saem junto na desinstalação).",
+                    Text = Localizer.T("Folder per package: the shortcuts this package's installation creates go to that Start menu subfolder (and are removed together on uninstall)."),
                     TextWrapping = Avalonia.Media.TextWrapping.Wrap,
                     Opacity = 0.7,
                     Margin = new Thickness(0, 8, 0, 0),
@@ -133,7 +134,7 @@ public static class ManageShortcutsDialog
                 body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { newPackage, newFolder, add } });
             }
 
-            var reset = ModalDialog.Button("Redefinir lista", () =>
+            var reset = ModalDialog.Button(Localizer.T("Reset list"), () =>
             {
                 foreach (var entry in entries)
                     entry.Forgotten = true;
@@ -160,7 +161,7 @@ public static class ManageShortcutsDialog
             await settings.SaveAsync(current with { RemoveAllDesktopShortcuts = autoDelete.IsChecked == true });
 
         if (failed.Count > 0)
-            await MessageDialog.ShowAsync(anchor, "Gerenciar atalhos", "Não foi possível excluir:\n" + string.Join("\n", failed));
+            await MessageDialog.ShowAsync(anchor, Localizer.T("Manage shortcuts"), Localizer.T("Could not delete:") + "\n" + string.Join("\n", failed));
     }
 
     /// <summary>Grava as regras editadas e move, para a pasta nova, os atalhos soltos que parecem do pacote.</summary>
@@ -188,7 +189,7 @@ public static class ManageShortcutsDialog
     {
         var delete = new CheckBox { Content = entry.Name, IsChecked = entry.IsDeletable };
         delete.IsCheckedChanged += (_, _) => entry.IsDeletable = delete.IsChecked == true;
-        var open = new Button { Content = "Abrir local", Padding = new Thickness(8, 2) };
+        var open = new Button { Content = Localizer.T("Open location"), Padding = new Thickness(8, 2) };
         open.Click += (_, _) => Reveal(entry.Path);
         var forget = new Button { Content = "Esquecer", Padding = new Thickness(8, 2) };
         forget.Click += (_, _) =>

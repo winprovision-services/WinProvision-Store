@@ -1,3 +1,4 @@
+using WinProvision.Platform.Localization;
 using Avalonia.Platform.Storage;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -24,7 +25,7 @@ public partial class GitRepositoriesView : UserControl
             || e.Source is not Control { DataContext: GitRepositoryRow row } target)
             return;
 
-        var remove = new MenuItem { Header = "Tirar da lista" };
+        var remove = new MenuItem { Header = Localizer.T("Remove from list (Git)") };
         remove.Click += async (_, _) => await model.RemoveFromListAsync(row);
         new MenuFlyout { Items = { remove } }.ShowAt(target, showAtPointer: true);
         e.Handled = true;
@@ -36,7 +37,7 @@ public partial class GitRepositoriesView : UserControl
             return null;
 
         var folders = await top.StorageProvider.OpenFolderPickerAsync(
-            new FolderPickerOpenOptions { Title = "Pasta de um clone ou que contém clones" });
+            new FolderPickerOpenOptions { Title = Localizer.T("Folder of a clone or containing clones") });
         return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
     }
 }

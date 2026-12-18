@@ -79,7 +79,7 @@
                           automation:AutomationProperties.Name="{t:Translate Filters}"
                           IsChecked="{Binding IsFilterPaneOpen, Mode=TwoWay}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/filter_20_regular.svg" Width="20" Height="20" VerticalAlignment="Center"/>
+                    <controls:SvgIcon Path="icon:action.filter" Width="20" Height="20" VerticalAlignment="Center"/>
                     <TextBlock Text="{t:Translate Filters}" FontSize="12" VerticalAlignment="Center"/>
                 </StackPanel>
             </ToggleButton>

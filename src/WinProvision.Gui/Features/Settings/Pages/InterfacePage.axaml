@@ -3,32 +3,33 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:WinProvision.Gui.Features.Settings"
              xmlns:s="using:WinProvision.Gui.Shared.Controls.Settings"
+             xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
              x:Class="WinProvision.Gui.Features.Settings.Pages.InterfacePage"
              x:DataType="vm:SettingsViewModel"
-                  Title="Preferências da interface">
-  <s:SettingsSection Title="Aparência">
-    <s:ComboCard Text="Tema do aplicativo:" ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding SelectedTheme}"/>
-    <s:ToggleCard Text="Usar a fonte configurada no Windows em vez da fonte padrão" IsChecked="{Binding UseSystemFont}"/>
-    <s:ComboCard Text="Página inicial do WinProvision Store:" ItemsSource="{Binding StartupOptions}" SelectedItem="{Binding SelectedStartup}"/>
-    <s:ComboCard Text="Menu de navegação:" ItemsSource="{Binding NavModeOptions}" SelectedItem="{Binding SelectedNavMode}"/>
+                  Title="{t:Translate Interface preferences}">
+  <s:SettingsSection Title="{t:Translate Appearance}">
+    <s:ComboCard Text="{t:Translate App theme:}" ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding SelectedTheme}"/>
+    <s:ToggleCard Text="{t:Translate Use the font configured in Windows instead of the default font}" IsChecked="{Binding UseSystemFont}"/>
+    <s:ComboCard Text="{t:Translate WinProvision Store home page:}" ItemsSource="{Binding StartupOptions}" SelectedItem="{Binding SelectedStartup}"/>
+    <s:ComboCard Text="{t:Translate Navigation menu:}" ItemsSource="{Binding NavModeOptions}" SelectedItem="{Binding SelectedNavMode}"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:ButtonCard Text="Ordem do menu de navegação" Description="Arraste as páginas no menu para reordenar. Redefinir traz todas de volta ao lugar padrão." ButtonText="Redefinir" ButtonClick="ResetNavigation_Click"/>
+    <s:ButtonCard Text="{t:Translate Navigation menu order}" Description="{t:Translate Drag the pages in the menu to reorder them. Reset brings them all back to their default place.}" ButtonText="{t:Translate Reset}" ButtonClick="ResetNavigation_Click"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="Renderização">
-    <s:ToggleCard Text="Alternar para renderização por software quando o Windows não tiver GPU" Description="Vale na próxima vez que o WinProvision Store for aberto." IsChecked="{Binding AutoSoftwareRendering}"/>
+  <s:SettingsSection Title="{t:Translate Rendering}">
+    <s:ToggleCard Text="{t:Translate Switch to software rendering when Windows has no GPU}" Description="{t:Translate Takes effect the next time WinProvision Store is opened.}" IsChecked="{Binding AutoSoftwareRendering}"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="WinProvision Store em segundo plano e bandeja do sistema">
-    <s:ToggleCard x:Name="KeepRunningCard" Text="Manter o WinProvision Store em execução quando a janela for fechada" IsChecked="{Binding KeepRunningInBackground}"/>
-    <s:ToggleCard x:Name="TrayIconCard" Text="Mostrar o ícone do WinProvision Store na bandeja do sistema" IsChecked="{Binding ShowTrayIcon}" IsEnabled="{Binding TrayIconCardEnabled}"/>
-    <s:ButtonCard Text="Gerenciar a inicialização automática do WinProvision Store" Description="Abre os aplicativos de inicialização do Windows." ButtonText="Abrir" ButtonClick="OpenStartup_Click"/>
+  <s:SettingsSection Title="{t:Translate WinProvision Store in background and system tray}">
+    <s:ToggleCard x:Name="KeepRunningCard" Text="{t:Translate Keep WinProvision Store running when the window is closed}" IsChecked="{Binding KeepRunningInBackground}"/>
+    <s:ToggleCard x:Name="TrayIconCard" Text="{t:Translate Show the WinProvision Store icon in the system tray}" IsChecked="{Binding ShowTrayIcon}" IsEnabled="{Binding TrayIconCardEnabled}"/>
+    <s:ButtonCard Text="{t:Translate Manage WinProvision Store automatic startup}" Description="{t:Translate Opens the Windows startup apps.}" ButtonText="{t:Translate Open}" ButtonClick="OpenStartup_Click"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="Listas de pacotes">
-    <s:ToggleCard Text="Mostrar ícones nos pacotes" Description="Vale para a janela de detalhes; as listas ainda não desenham ícones." IsChecked="{Binding ShowIcons}"/>
-    <s:ToggleCard Text="Mostrar ilustrações dos pacotes" Description="Capturas de tela na janela de detalhes." IsChecked="{Binding ShowIllustrations}"/>
-    <s:ButtonCard Text="Cache de ícones" Description="{Binding IconCacheText}" ButtonText="Limpar cache" ButtonClick="ClearIconCache_Click"/>
+  <s:SettingsSection Title="{t:Translate Package lists}">
+    <s:ToggleCard Text="{t:Translate Show icons on packages}" Description="{t:Translate Icons in the package lists and in the details window.}" IsChecked="{Binding ShowIcons}"/>
+    <s:ToggleCard Text="{t:Translate Show package illustrations}" Description="{t:Translate Screenshots in the details window.}" IsChecked="{Binding ShowIllustrations}"/>
+    <s:ButtonCard Text="{t:Translate Icon cache}" Description="{Binding IconCacheText}" ButtonText="{t:Translate Clear cache}" ButtonClick="ClearIconCache_Click"/>
   </s:SettingsSection>
   <s:SettingsSection>
-    <s:ToggleCard Text="Selecionar os pacotes atualizáveis por padrão" IsChecked="{Binding SelectUpdatesByDefault}"/>
+    <s:ToggleCard Text="{t:Translate Select upgradable packages by default}" IsChecked="{Binding SelectUpdatesByDefault}"/>
   </s:SettingsSection>
 </s:SettingsLayout>

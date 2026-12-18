@@ -113,7 +113,7 @@
 
 ### `BLOCO-11` — Domínio `Provisioning` (`SystemTweaks`, `AppxCleanup`, `Office`, `Orchestrator`)
 - **O que fazer**:
-  - Criar submódulos isolados em `src/Providers/Provisioning/`:
+  - Criar submódulos isolados em `src/Extensions/Provisioning/`:
     - `Provisioning.SystemTweaks`: aplicação idempotente e reversível de políticas de Registro/Serviços/Energia (separando escopo `HKLM`/`Machine` para `SetupComplete` e `HKCU`/`User` para `FirstLogon`).
     - `Provisioning.AppxCleanup`: remoção segura de bloatware (`Remove-AppxProvisionedPackage` online via Dism/WinRT em `SetupComplete` e pacotes de usuário em `FirstLogon`, com allowlist protegendo `DesktopAppInstaller`, `WindowsStore`, `VCLibs`, `UI.Xaml`).
     - `Provisioning.Office`: download/execução silenciosa do Office Deployment Tool (ODT) com XML gerado sem lixo em disco.

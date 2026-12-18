@@ -1,5 +1,6 @@
 // Porte adaptado de UniGetUI.Avalonia.Views.Pages.LogPages.OperationHistoryPage — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-38).
+using WinProvision.Platform.Localization;
 using WinProvision.Gui.Shared;
 using WinProvision.Gui.Shared.Search;
 using Avalonia;
@@ -17,7 +18,7 @@ public partial class HistoryView : UserControl
 {
     private ISearchBoxPage? _search;
 
-    public ISearchBoxPage Search => _search ??= new PageSearch("Pesquisar histórico de operações",
+    public ISearchBoxPage Search => _search ??= new PageSearch(Localizer.T("Search operation history"),
         query => (DataContext as HistoryViewModel)?.SetFilter(query));
 
     public HistoryView()
@@ -109,7 +110,7 @@ public partial class HistoryView : UserControl
     {
         // Repetir uma desinstalação remove um pacote: confirma antes.
         if (row.Entry.Action == "uninstall" && !await MessageDialog.ShowAsync(
-                this, "Executar novamente", $"Isso desinstalará {row.TargetName}. Continuar?", "Desinstalar"))
+                this, Localizer.T("Run again"), string.Format(Localizer.T("This will uninstall {0}. Continue?"), row.TargetName), Localizer.T("Uninstall")))
             return;
 
         if (Model is { } model)
@@ -120,11 +121,11 @@ public partial class HistoryView : UserControl
     {
         var question = row.Entry.Action switch
         {
-            "install" => $"Isso desinstalará {row.TargetName}. Continuar?",
-            "upgrade" => $"Isso fará o downgrade de {row.TargetName} para a versão {row.Entry.VersionBefore}. Continuar?",
+            "install" => string.Format(Localizer.T("This will uninstall {0}. Continue?"), row.TargetName),
+            "upgrade" => string.Format(Localizer.T("This will downgrade {0} to version {1}. Continue?"), row.TargetName, row.Entry.VersionBefore),
             _ => null,
         };
-        if (question is not null && !await MessageDialog.ShowAsync(this, "Reverter operação", question, "Reverter"))
+        if (question is not null && !await MessageDialog.ShowAsync(this, Localizer.T("Revert operation"), question, Localizer.T("Revert")))
             return;
 
         if (Model is { } model)
@@ -133,8 +134,8 @@ public partial class HistoryView : UserControl
 
     private async void Clear_Click(object? sender, RoutedEventArgs e)
     {
-        if (await MessageDialog.ShowAsync(this, "Limpar histórico",
-                "Isso removerá permanentemente todo o histórico de operações. Continuar?", "Limpar"))
+        if (await MessageDialog.ShowAsync(this, Localizer.T("Clear history"),
+                Localizer.T("This will permanently remove all operation history. Continue?"), Localizer.T("Clear")))
             Model?.ClearConfirmed();
     }
 
@@ -146,23 +147,23 @@ public partial class HistoryView : UserControl
             return;
 
         var menu = new MenuFlyout();
-        menu.Items.Add(OperationMenu.Item("Reverter esta operação", "arrow_undo_16_regular.svg",
+        menu.Items.Add(OperationMenu.Item(Localizer.T("Revert this operation"), "icon:action.undo",
             () => _ = RevertAsync(row), model.Actions.CanRevert(row.Entry)));
-        menu.Items.Add(OperationMenu.Item("Executar esta operação novamente", "arrow_repeat_all_16_regular.svg",
+        menu.Items.Add(OperationMenu.Item(Localizer.T("Run this operation again"), "icon:action.repeat",
             () => _ = ReRunAsync(row), model.Actions.CanReRun(row.Entry)));
-        menu.Items.Add(OperationMenu.Item("Ver log completo", "document_search_20_regular.svg",
+        menu.Items.Add(OperationMenu.Item(Localizer.T("View full log"), "icon:object.log",
             () => ViewLog(row), row.Entry.Output.Length > 0));
-        menu.Items.Add(OperationMenu.Item("Copiar detalhes", "link_20_regular.svg",
+        menu.Items.Add(OperationMenu.Item(Localizer.T("Copy details"), "icon:object.link",
             () => _ = TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(row.DetailsSummary)));
         if (row.Entry.Status == OperationStatus.Failed && model.Actions.CanReRun(row.Entry))
         {
             menu.Items.Add(new Separator());
-            menu.Items.Add(OperationMenu.Item("Tentar de modo interativo", "arrow_repeat_all_16_regular.svg",
+            menu.Items.Add(OperationMenu.Item(Localizer.T("Try in interactive mode"), "icon:action.repeat",
                 () => _ = model.Actions.ReRunAsync(row.Entry, interactive: true)));
         }
 
         menu.Items.Add(new Separator());
-        menu.Items.Add(OperationMenu.Item("Remover do histórico", "dismiss_16_regular.svg", () => model.Remove(row)));
+        menu.Items.Add(OperationMenu.Item(Localizer.T("Remove from history"), "icon:action.dismiss", () => model.Remove(row)));
         menu.ShowAt(source, showAtPointer: true);
         e.Handled = true;
     }

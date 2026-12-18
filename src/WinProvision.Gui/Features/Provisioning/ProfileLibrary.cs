@@ -1,3 +1,4 @@
+using WinProvision.Platform.Localization;
 using WinProvision.Providers.Provisioning.Orchestrator;
 
 namespace WinProvision.Gui.Features.Provisioning;
@@ -51,14 +52,14 @@ public static class BuiltInProfiles
             Packages: Winget(
                 "7zip.7zip", "Google.Chrome", "VideoLAN.VLC", "Microsoft.PowerToys", "Mozilla.Firefox",
                 "Notepad++.Notepad++", "Adobe.Acrobat.Reader.64-bit", "Microsoft.WindowsTerminal", "ShareX.ShareX"),
-            Name: "Pós-Formatação Essencial")),
+            Name: Localizer.T("Essential post-format setup"))),
         (Office, new ProvisioningProfile(
             ProvisioningProfile.CurrentSchemaVersion,
             Office: office,
             Packages: Winget(
                 "7zip.7zip", "Google.Chrome", "Adobe.Acrobat.Reader.64-bit", "Microsoft.Teams", "Zoom.Zoom",
                 "Notepad++.Notepad++"),
-            Name: "Escritório + Office ODT")),
+            Name: Localizer.T("Office + Office ODT"))),
     ];
 
     private static List<ProfilePackage> Winget(params string[] ids) =>

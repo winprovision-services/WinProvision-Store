@@ -1,6 +1,7 @@
 // Estado da coleção aberta. Porte adaptado de UniGetUI (PackageBundlesPage e PackageBundlesLoader)
 // — Copyright (c) 2025 Martí Climent — MIT License. Ver THIRD-PARTY-NOTICES.md (BLOCO-43).
 // A leitura e a escrita dos formatos ficam em BundleDocuments (Orchestration).
+using WinProvision.Platform.Localization;
 using WinProvision.Contracts.Settings;
 using System.Text.Json.Nodes;
 using WinProvision.Contracts.Operations;
@@ -89,11 +90,11 @@ public sealed class BundlesService(MultiProviderOrchestrator orchestrator, ISett
     public static OperationResult<PendingBundle> Read(ReadOnlyMemory<byte> utf8Json, BundleImportPolicy? policy = null)
     {
         if (utf8Json.Length > MaxBundleBytes)
-            return OperationResults.Fail<PendingBundle>(OperationErrorCode.InvalidArgument, "O arquivo de coleção excede 16 MB.");
+            return OperationResults.Fail<PendingBundle>(OperationErrorCode.InvalidArgument, Localizer.T("The collection file exceeds 16 MB."));
 
         var parsed = BundleDocuments.Parse(utf8Json);
         if (!parsed.IsSuccess || parsed.Value is null)
-            return OperationResults.Fail<PendingBundle>(parsed.ErrorCode, parsed.Message ?? "Não foi possível ler a coleção.");
+            return OperationResults.Fail<PendingBundle>(parsed.ErrorCode, parsed.Message ?? Localizer.T("Could not read the collection."));
 
         var reports = new List<BundleReportPackage>();
         var entries = parsed.Value.Entries.Select(entry =>
@@ -153,7 +154,7 @@ public sealed class BundlesService(MultiProviderOrchestrator orchestrator, ISett
             var item = new Item(copy, ToJson(InstallOptionsStore.Load(copy), []), null)
             {
                 Incompatible = local,
-                SourceText = local ? "PC local" : "",
+                SourceText = local ? Localizer.T("Local PC") : "",
             };
             added |= Append(item);
         }

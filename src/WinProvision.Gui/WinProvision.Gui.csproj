@@ -44,13 +44,14 @@
         <ProjectReference Include="..\Extensions\Extensions.AgentSkills\Extensions.AgentSkills.csproj" />
         <ProjectReference Include="..\Platform\Platform.Icons\Platform.Icons.csproj" />
         <ProjectReference Include="..\Platform\Platform.InstallOptions\Platform.InstallOptions.csproj" />
+        <ProjectReference Include="..\Platform\Platform.Localization\Platform.Localization.csproj" />
         <!-- Tipos de resultado do backup em nuvem (BLOCO-36). A composição, não a GUI, cria o serviço. -->
         <ProjectReference Include="..\Platform\Platform.CloudBackup\Platform.CloudBackup.csproj" />
     </ItemGroup>
 
     <!--
         Ícones: Microsoft Fluent UI System Icons (MIT). A fonte única fica em Platform.Icons; a GUI
-        apenas a expõe como recurso Avalonia em avares://WinProvision.Gui/Assets/Icons/fluent/...
+        apenas a expõe como recurso Avalonia em avares://WinProvision.Gui/Assets/Icons/...
     -->
     <!--
         BLOCO-37: empacotamento conjunto. A GUI procura winprovision.exe e Tools/ ao lado do próprio executável
@@ -79,15 +80,23 @@
         <Copy SourceFiles="@(_WinProvisionCliFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
     </Target>
 
+    <!-- Idiomas (Platform.Localization): Languages/<locale>/**.json, copiados ao lado do executável. -->
     <ItemGroup>
-        <AvaloniaResource Include="Assets\Symbols\*.svg" />
-        <AvaloniaResource Include="Assets\package_color.png" />
+        <Content Include="..\Languages\**\*.json">
+            <Link>Languages\%(RecursiveDir)%(Filename)%(Extension)</Link>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </Content>
+    </ItemGroup>
+
+    <ItemGroup>
+        <AvaloniaResource Include="Assets\Acessorios\*.svg" />
+        <AvaloniaResource Include="Assets\Acessorios\*.png" />
         <!-- BLOCO-113: ícone da bandeja do sistema. -->
         <AvaloniaResource Include="..\..\installer\assets\winprovision.ico">
             <Link>Assets\winprovision.ico</Link>
         </AvaloniaResource>
-        <AvaloniaResource Include="..\Platform\Platform.Icons\Assets\Icons\fluent\**\*.svg">
-            <Link>Assets\Icons\fluent\%(RecursiveDir)%(Filename)%(Extension)</Link>
+        <AvaloniaResource Include="..\Platform\Platform.Icons\Assets\Icons\**\*.svg;..\Platform\Platform.Icons\Assets\Icons\icon-manifest.json">
+            <Link>Assets\Icons\%(RecursiveDir)%(Filename)%(Extension)</Link>
         </AvaloniaResource>
     </ItemGroup>
 

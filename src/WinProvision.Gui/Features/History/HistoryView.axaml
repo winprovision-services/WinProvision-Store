@@ -2,6 +2,7 @@
      Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-38). -->
 <UserControl x:Class="WinProvision.Gui.Features.History.HistoryView"
              xmlns="https://github.com/avaloniaui"
+             xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:automation="clr-namespace:Avalonia.Automation;assembly=Avalonia.Controls"
              xmlns:vm="using:WinProvision.Gui.Features.History"
@@ -31,11 +32,11 @@
 
     <TabControl Background="Transparent" Margin="8" Padding="0">
 
-        <TabItem automation:AutomationProperties.Name="Histórico">
+        <TabItem automation:AutomationProperties.Name="{t:Translate History}">
             <TabItem.Header>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/history_20_regular.svg" Width="16" Height="16"/>
-                    <TextBlock Text="Histórico" VerticalAlignment="Center"/>
+                    <controls:SvgIcon Path="icon:object.history" Width="16" Height="16"/>
+                    <TextBlock Text="{t:Translate History}" VerticalAlignment="Center"/>
                 </StackPanel>
             </TabItem.Header>
 
@@ -53,7 +54,7 @@
                                   GridLinesVisibility="None"
                                   SelectionMode="Single">
                             <DataGrid.Columns>
-                                <DataGridTemplateColumn Header="Operação" Width="1.2*" Tag="kind">
+                                <DataGridTemplateColumn Header="{t:Translate Operation}" Width="1.2*" Tag="kind">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate x:DataType="vm:HistoryRowViewModel">
                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" Margin="12,0,4,0" VerticalAlignment="Center">
@@ -63,7 +64,7 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="Pacote" Width="2.4*" Tag="package">
+                                <DataGridTemplateColumn Header="{t:Translate Package}" Width="2.4*" Tag="package">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate x:DataType="vm:HistoryRowViewModel">
                                             <StackPanel Margin="4,0" VerticalAlignment="Center">
@@ -73,21 +74,21 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="Versão" Width="1.3*" Tag="version">
+                                <DataGridTemplateColumn Header="{t:Translate Version}" Width="1.3*" Tag="version">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate x:DataType="vm:HistoryRowViewModel">
                                             <TextBlock Text="{Binding VersionChange}" Margin="4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="Fonte" Width="1.1*" Tag="source">
+                                <DataGridTemplateColumn Header="{t:Translate Source}" Width="1.1*" Tag="source">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate x:DataType="vm:HistoryRowViewModel">
                                             <TextBlock Text="{Binding SourceLabel}" Margin="4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="Estado" Width="1.2*" Tag="status">
+                                <DataGridTemplateColumn Header="{t:Translate Status}" Width="1.2*" Tag="status">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate x:DataType="vm:HistoryRowViewModel">
                                             <controls:StatusBadge Text="{Binding StatusLabel}"
@@ -96,7 +97,7 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Header="Data" Width="1*" Tag="date">
+                                <DataGridTemplateColumn Header="{t:Translate Date}" Width="1*" Tag="date">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate x:DataType="vm:HistoryRowViewModel">
                                             <TextBlock Text="{Binding TimestampLabel}" ToolTip.Tip="{Binding TimestampTooltip}"
@@ -111,21 +112,21 @@
                                                         HorizontalAlignment="Center" VerticalAlignment="Center"
                                                         DataContextChanged="RowActions_Changed"
                                                         AttachedToVisualTree="RowActions_Attached">
-                                                <Button Tag="revert" Click="RowAction_Click" ToolTip.Tip="Reverter esta operação"
-                                                        automation:AutomationProperties.Name="Reverter esta operação">
-                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/arrow_undo_16_regular.svg" Width="16" Height="16"/>
+                                                <Button Tag="revert" Click="RowAction_Click" ToolTip.Tip="{t:Translate Revert this operation}"
+                                                        automation:AutomationProperties.Name="{t:Translate Revert this operation}">
+                                                    <controls:SvgIcon Path="icon:action.undo" Width="16" Height="16"/>
                                                 </Button>
-                                                <Button Tag="rerun" Click="RowAction_Click" ToolTip.Tip="Executar esta operação novamente"
-                                                        automation:AutomationProperties.Name="Executar esta operação novamente">
-                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/arrow_repeat_all_16_regular.svg" Width="16" Height="16"/>
+                                                <Button Tag="rerun" Click="RowAction_Click" ToolTip.Tip="{t:Translate Run this operation again}"
+                                                        automation:AutomationProperties.Name="{t:Translate Run this operation again}">
+                                                    <controls:SvgIcon Path="icon:action.repeat" Width="16" Height="16"/>
                                                 </Button>
-                                                <Button Tag="log" Click="RowAction_Click" ToolTip.Tip="Ver log completo"
-                                                        automation:AutomationProperties.Name="Ver log completo">
-                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/document_search_20_regular.svg" Width="16" Height="16"/>
+                                                <Button Tag="log" Click="RowAction_Click" ToolTip.Tip="{t:Translate View full log}"
+                                                        automation:AutomationProperties.Name="{t:Translate View full log}">
+                                                    <controls:SvgIcon Path="icon:object.log" Width="16" Height="16"/>
                                                 </Button>
-                                                <Button Tag="remove" Click="RowAction_Click" ToolTip.Tip="Remover do histórico"
-                                                        automation:AutomationProperties.Name="Remover do histórico">
-                                                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/dismiss_16_regular.svg" Width="16" Height="16"/>
+                                                <Button Tag="remove" Click="RowAction_Click" ToolTip.Tip="{t:Translate Remove from history}"
+                                                        automation:AutomationProperties.Name="{t:Translate Remove from history}">
+                                                    <controls:SvgIcon Path="icon:action.dismiss" Width="16" Height="16"/>
                                                 </Button>
                                             </StackPanel>
                                         </DataTemplate>
@@ -138,36 +139,36 @@
                     <StackPanel IsVisible="{Binding IsEmpty}"
                                 HorizontalAlignment="Center" VerticalAlignment="Center"
                                 Spacing="12" IsHitTestVisible="False">
-                        <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/history_20_regular.svg" Width="48" Height="48" Opacity="0.4"/>
+                        <controls:SvgIcon Path="icon:object.history" Width="48" Height="48" Opacity="0.4"/>
                         <TextBlock Text="{Binding EmptyMessage}" Opacity="0.6" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Panel>
 
                 <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,0">
                     <Button Grid.Column="0" Height="40" Padding="10,4" Click="Clear_Click"
-                            automation:AutomationProperties.Name="Limpar histórico">
+                            automation:AutomationProperties.Name="{t:Translate Clear history}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/owner/Lixeira.svg" Width="16" Height="16"/>
-                            <TextBlock Text="Limpar histórico" VerticalAlignment="Center"/>
+                            <controls:SvgIcon Path="icon:action.delete" Width="16" Height="16"/>
+                            <TextBlock Text="{t:Translate Clear history}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <ComboBox MinWidth="160" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}"
-                                  automation:AutomationProperties.Name="Filtrar por estado"/>
+                                  automation:AutomationProperties.Name="{t:Translate Filter by status (history)}"/>
                         <ComboBox MinWidth="160" ItemsSource="{Binding KindOptions}" SelectedItem="{Binding SelectedKind}"
-                                  automation:AutomationProperties.Name="Filtrar por tipo"/>
+                                  automation:AutomationProperties.Name="{t:Translate Filter by type}"/>
                         <ComboBox MinWidth="180" ItemsSource="{Binding ManagerOptions}" SelectedItem="{Binding SelectedManager}"
-                                  automation:AutomationProperties.Name="Filtrar por gerenciador"/>
+                                  automation:AutomationProperties.Name="{t:Translate Filter by manager}"/>
                     </StackPanel>
                 </Grid>
             </Grid>
         </TabItem>
 
-        <TabItem automation:AutomationProperties.Name="Log">
+        <TabItem automation:AutomationProperties.Name="{t:Translate Log}">
             <TabItem.Header>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/list_20_regular.svg" Width="16" Height="16"/>
-                    <TextBlock Text="Log" VerticalAlignment="Center"/>
+                    <controls:SvgIcon Path="icon:view.list" Width="16" Height="16"/>
+                    <TextBlock Text="{t:Translate Log}" VerticalAlignment="Center"/>
                 </StackPanel>
             </TabItem.Header>
             <TextBox Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" Margin="0,8,0,0"

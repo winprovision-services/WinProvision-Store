@@ -1,5 +1,6 @@
 // Layout padrão das páginas de Configurações: a página declara título, seções e cartões; margens, cantos e
 // bordas dos grupos são resolvidos aqui.
+using WinProvision.Platform.Localization;
 using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
@@ -13,7 +14,7 @@ public class SettingsLayout : StackPanel
     public SettingsLayout() => Margin = new Thickness(0, 0, 0, 24);
 
     /// <summary>Título mostrado no cabeçalho de Configurações.</summary>
-    public string Title { get; set; } = "Configurações do WinProvision Store";
+    public string Title { get; set; } = Localizer.T("WinProvision Store settings");
 
     /// <summary>Painéis que a pesquisa filtra: a própria página e cada uma das seções.</summary>
     public IEnumerable<Panel> SearchPanels => Children.OfType<SettingsSection>().Prepend<Panel>(this);

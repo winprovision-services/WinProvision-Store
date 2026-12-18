@@ -1,4 +1,5 @@
 using WinProvision.Contracts.Operations;
+using WinProvision.Engine.Base.Parsing;
 using WinProvision.Providers.MicrosoftStore.Interop;
 
 namespace WinProvision.Providers.MicrosoftStore.Installer;
@@ -96,8 +97,10 @@ public sealed class StoreInstaller
 
         void Forward(string line)
         {
-            if (!string.IsNullOrWhiteSpace(line))
-                progress?.Report(new OperationProgress(Stage, Message: line.TrimEnd('\r')));
+            // store.exe colore a saída com sequências ANSI; na interface elas apareceriam como "[38;5;12m".
+            var text = BoxDrawingTableParser.StripAnsi(line).Trim();
+            if (text.Length > 0)
+                progress?.Report(new OperationProgress(Stage, Message: text));
         }
 
         var run = await _client.RunStoreAsync(arguments, Forward, StoreClient.InstallTimeout, cancellationToken).ConfigureAwait(false);

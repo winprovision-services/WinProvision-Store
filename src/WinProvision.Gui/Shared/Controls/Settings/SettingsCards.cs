@@ -1,6 +1,7 @@
 // Porte adaptado de UniGetUI.Avalonia — Copyright (c) 2025 Martí Climent — MIT License.
 // Cartões de Configurações (SettingsPageButton, CheckboxCard, ComboboxCard, TextboxCard, ButtonCard) reescritos com
 // propriedades vinculáveis ao ViewModel no lugar do CoreSettings. Ver THIRD-PARTY-NOTICES.md (BLOCO-44).
+using WinProvision.Platform.Localization;
 using System.Collections;
 using Avalonia;
 using Avalonia.Automation;
@@ -15,7 +16,7 @@ namespace WinProvision.Gui.Shared.Controls.Settings;
 
 internal static class CardText
 {
-    public const string Unavailable = "Ainda não disponível";
+    public static string Unavailable => Localizer.T("Not available yet");
 }
 
 /// <summary>Cartão que abre outra página de Configurações: ao clicar, propaga <see cref="NavigateEvent"/>.</summary>
@@ -44,7 +45,7 @@ public sealed class ToggleCard : SettingsCard
         AvaloniaProperty.Register<ToggleCard, bool>(nameof(IsChecked), defaultBindingMode: BindingMode.TwoWay);
 
     private readonly ToggleSwitch _toggle = new() { OnContent = null, OffContent = null, VerticalAlignment = VerticalAlignment.Center };
-    private readonly TextBlock _state = new() { Text = "Desativado", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+    private readonly TextBlock _state = new() { Text = Localizer.T("Off"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
 
     private readonly TextBlock _title = new() { FontSize = 14, TextWrapping = TextWrapping.Wrap, Opacity = 0.7 };
     private readonly TextBlock _warning = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap, IsVisible = false, Classes = { "setting-warning-text" } };
@@ -61,7 +62,7 @@ public sealed class ToggleCard : SettingsCard
         };
         _toggle.IsCheckedChanged += (_, _) =>
         {
-            _state.Text = _toggle.IsChecked == true ? "Ativado" : "Desativado";
+            _state.Text = _toggle.IsChecked == true ? Localizer.T("On") : Localizer.T("Off");
             _title.Opacity = _toggle.IsChecked == true ? 1 : 0.7;
             if (_toggle.IsChecked is not { } value || value == IsChecked)
                 return;

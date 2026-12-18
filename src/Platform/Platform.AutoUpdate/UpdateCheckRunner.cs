@@ -14,7 +14,7 @@ public sealed class UpdateCheckRunner(MultiProviderOrchestrator packages, INotif
 
     public async Task<OperationResult> RunAsync(bool background, CancellationToken cancellationToken = default)
     {
-        var upgrades = await packages.GetUpgradesAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        var upgrades = await packages.GetUpgradesAsync(includeUnknown: true, cancellationToken: cancellationToken).ConfigureAwait(false);
         var count = upgrades.Items.Count;
         if (notifications is not null && count > 0)
         {

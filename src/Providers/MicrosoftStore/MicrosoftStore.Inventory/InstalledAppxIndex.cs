@@ -1,7 +1,8 @@
 // Porte parcial de UniGetUI.PackageEngine.Managers.MicrosoftStore/Internal/InstalledAppxIndex.cs.
 // Copyright (c) 2025 Martí Climent — MIT License. Origem: https://github.com/Devolutions/UniGetUI/blob/main/LICENSE
-// Adaptado: leitura do repositório AppModel do registro e índice com TTL. Nomes "ms-resource:" não são resolvidos
-// (SHLoadIndirectString não foi portado); esses pacotes só são encontrados pela família de pacote.
+// Adaptado: leitura do repositório AppModel do registro e índice com TTL. Nomes localizados ("ms-resource:" e "@{...}")
+// são resolvidos com SHLoadIndirectString (BuildIndirectStringCandidates, ResolveDisplayName, AppxNative).
+using System.Runtime.InteropServices;
 using System.Security;
 using System.Text;
 using Microsoft.Win32;
@@ -89,13 +90,20 @@ public sealed class InstalledAppxIndex
     private readonly TimeProvider _clock;
     private readonly TimeSpan _lifetime;
     private readonly Lock _lock = new();
+    private readonly Func<string, string?> _resolveIndirect;
 
     // Guarded by _lock.
     private Snapshot? _snapshot;
     private DateTimeOffset _builtAt;
 
-    public InstalledAppxIndex(IAppxPackageSource source, TimeProvider? clock = null, TimeSpan? lifetime = null)
+    /// <param name="resolveIndirect">Resolve <c>@{pacote?ms-resource://...}</c> para o texto localizado; padrão: SHLoadIndirectString.</param>
+    public InstalledAppxIndex(
+        IAppxPackageSource source,
+        TimeProvider? clock = null,
+        TimeSpan? lifetime = null,
+        Func<string, string?>? resolveIndirect = null)
     {
+        _resolveIndirect = resolveIndirect ?? AppxNative.LoadIndirectString;
         _source = source ?? throw new ArgumentNullException(nameof(source));
         _clock = clock ?? TimeProvider.System;
         _lifetime = lifetime ?? DefaultLifetime;
@@ -173,7 +181,7 @@ public sealed class InstalledAppxIndex
         }
     }
 
-    private static Snapshot Build(IReadOnlyList<InstalledAppxPackage> packages)
+    private Snapshot Build(IReadOnlyList<InstalledAppxPackage> packages)
     {
         var snapshot = new Snapshot();
         foreach (var package in packages)
@@ -184,7 +192,11 @@ public sealed class InstalledAppxIndex
             snapshot.ByFamily.TryAdd(package.FamilyName, package);
 
             string raw = package.RawDisplayName.Trim();
-            if (raw.Length == 0 || raw.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase) || raw.StartsWith("@{", StringComparison.Ordinal))
+            if (raw.Length == 0)
+                continue;
+            if (IsResourceReference(raw))
+                raw = ResolveDisplayName(package) ?? string.Empty;
+            if (raw.Length == 0)
                 continue;
 
             string key = NormalizeName(raw);
@@ -205,10 +217,81 @@ public sealed class InstalledAppxIndex
                ?? candidates[0];
     }
 
+    private string? ResolveDisplayName(InstalledAppxPackage package)
+    {
+        foreach (string candidate in BuildIndirectStringCandidates(package.FullName, package.RawDisplayName))
+        {
+            try
+            {
+                string? value = _resolveIndirect(candidate);
+                if (!string.IsNullOrWhiteSpace(value) && !IsResourceReference(value))
+                    return value.Trim();
+            }
+            catch (Exception ex) when (ex is COMException or ArgumentException or InvalidOperationException)
+            {
+                // Recurso ausente neste idioma: tenta o próximo formato.
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Monta as strings <c>@{NomeCompleto?ms-resource://...}</c> a tentar. Chave simples (<c>ms-resource:AppStoreName</c>) fica
+    /// em <c>Resources</c>; chave com caminho é relativa à raiz do pacote; a outra forma vem em segundo porque os manifestos
+    /// nem sempre seguem a convenção.
+    /// </summary>
+    public static IReadOnlyList<string> BuildIndirectStringCandidates(string fullName, string rawDisplayName)
+    {
+        string raw = rawDisplayName.Trim();
+        if (raw.StartsWith("@{", StringComparison.Ordinal))
+            return [raw];
+
+        const string Scheme = "ms-resource:";
+        if (!raw.StartsWith(Scheme, StringComparison.OrdinalIgnoreCase) || fullName.Length == 0)
+            return [];
+
+        string name = fullName.Split('_')[0];
+        string key = raw[Scheme.Length..];
+
+        if (key.StartsWith("//", StringComparison.Ordinal))
+            return [$"@{{{fullName}?{raw}}}"];
+        if (key.StartsWith('/'))
+            return [$"@{{{fullName}?ms-resource://{name}{key}}}"];
+        if (key.Length == 0)
+            return [];
+
+        string inResources = $"@{{{fullName}?ms-resource://{name}/Resources/{key}}}";
+        string fromRoot = $"@{{{fullName}?ms-resource://{name}/{key}}}";
+        return key.Contains('/') ? [fromRoot, inResources] : [inResources, fromRoot];
+    }
+
+    private static bool IsResourceReference(string value) =>
+        value.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase)
+        || value.StartsWith("@{", StringComparison.Ordinal);
+
     private sealed class Snapshot
     {
         public Dictionary<string, InstalledAppxPackage> ByFamily { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         public Dictionary<string, List<InstalledAppxPackage>> ByDisplayName { get; } = new(StringComparer.Ordinal);
     }
+}
+
+internal static partial class AppxNative
+{
+    private const int BufferLength = 1024;
+
+    internal static unsafe string? LoadIndirectString(string source)
+    {
+        if (!OperatingSystem.IsWindows())
+            return null;
+
+        char* buffer = stackalloc char[BufferLength];
+        int hr = SHLoadIndirectString(source, buffer, BufferLength, 0);
+        return hr == 0 ? new string(buffer) : null;
+    }
+
+    [LibraryImport("shlwapi.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static unsafe partial int SHLoadIndirectString(string pszSource, char* pszOutBuf, uint cchOutBuf, nint ppvReserved);
 }

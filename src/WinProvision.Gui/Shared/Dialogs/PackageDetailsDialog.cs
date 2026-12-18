@@ -1,4 +1,5 @@
 // Diálogo de detalhes do pacote (BLOCO-34). Porte do PackageDetailsWindow do UniGetUI (MIT).
+using WinProvision.Platform.Localization;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using WinProvision.Contracts.Operations;
@@ -48,7 +49,7 @@ public static class PackageDetailsDialog
             return;
 
         var view = new PackageDetailsView(package, actions);
-        var modal = new ModalContent(view, "Detalhes do pacote", maxWidth: 1200, maxHeight: 800);
+        var modal = new ModalContent(view, Localizer.T("Package details"), maxWidth: 1200, maxHeight: 800);
         view.CloseRequested += (_, _) => modal.Close();
         view.AttachedToVisualTree += (_, _) => Dispatcher.UIThread.Post(view.FocusMainAction, DispatcherPriority.Background);
         await host.ShowModalAsync(modal);

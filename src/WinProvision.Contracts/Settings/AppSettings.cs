@@ -36,6 +36,9 @@ public sealed record AppSettings
 
     public InterfaceSettings Interface { get; set; } = new();
 
+    /// <summary>Idioma de exibição da interface (pasta em src/Languages). Não confundir com <see cref="OfficeSettings.Language"/>.</summary>
+    public string DisplayLanguage { get; set; } = "pt-br";
+
     public ProxySettings Proxy { get; set; } = new();
 
     public ManagerSettings Managers { get; set; } = new();

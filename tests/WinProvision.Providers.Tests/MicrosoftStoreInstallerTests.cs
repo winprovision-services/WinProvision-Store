@@ -244,6 +244,38 @@ public sealed class MicrosoftStoreOrchestratorTests
     private static PackageIdentity Store(string id) => new(StoreIdentity.ProviderId, id);
 
     [Fact]
+    public async Task StoreOutputIsForwardedWithoutAnsiColorCodes()
+    {
+        var files = new FakeStoreFiles();
+        files.ExistingFiles.Add(files.StoreAlias);
+        var runner = new FakeProcessRunner(options =>
+        {
+            options.OnStandardOutput?.Invoke("\u001b[38;5;12mDownloading\u001b[0m: 46%");
+            return new ProcessRunResult(0, string.Empty, string.Empty, false);
+        });
+        var installer = new StoreInstaller(new StoreClient(runner, files), new FakeAppxRemover(_ => OperationResult.Ok("ok")));
+        var messages = new List<string>();
+
+        await installer.UpdateAsync("Microsoft.ScreenSketch_8wekyb3d8bbwe", new Progress<OperationProgress>(p => messages.Add(p.Message ?? string.Empty)));
+        await Task.Delay(100);
+
+        Assert.Contains("Downloading: 46%", messages);
+        Assert.DoesNotContain(messages, m => m.Contains('\u001b'));
+    }
+
+    [Fact]
+    public async Task UpgradeOfAnMsixProductUsesItsPackageFamilyAsTheUpdateTarget()
+    {
+        var harness = Build();
+        harness.Identities.RememberFamily("Microsoft.PowerAutomateDesktop_8wekyb3d8bbwe", "9NFTCH6J7FHV");
+
+        await harness.Orchestrator.UpgradeAsync(new InstallRequest(Store("9NFTCH6J7FHV")));
+
+        var call = Assert.Single(harness.Runner.Calls);
+        Assert.Equal(["update", "Microsoft.PowerAutomateDesktop_8wekyb3d8bbwe", "--apply"], call.Arguments);
+    }
+
+    [Fact]
     public async Task SystemDefersStoreInstallToAUserSession()
     {
         var harness = Build(PrivilegeLevel.System);

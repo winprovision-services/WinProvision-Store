@@ -22,7 +22,7 @@ namespace WinProvision.Providers.MicrosoftStore.Orchestrator;
 /// </list>
 /// Installed-package listings are cached in the shared snapshot and invalidated after every mutation.
 /// </summary>
-public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, IPackageLocationProvider, IPackageManagerInfoProvider, IPackageManualCommandProvider
+public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, IPackageDetailsProvider, IPackageLocationProvider, IPackageManagerInfoProvider, IPackageManualCommandProvider
 {
     public const string Id = StoreIdentity.ProviderId;
 
@@ -34,6 +34,7 @@ public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, I
     private readonly StoreIdentityMap _identities;
     private readonly InstalledAppxIndex _appx;
     private readonly IExecutionEnvironment _environment;
+    private readonly StoreProductIdLookup? _productIds;
 
     public StoreOrchestrator(
         StoreClient client,
@@ -45,9 +46,11 @@ public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, I
         InstalledAppxIndex appx,
         IExecutionEnvironment environment,
         TimeSpan? snapshotTtl = null,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        StoreProductIdLookup? productIds = null)
         : base(Id, snapshotTtl, clock)
     {
+        _productIds = productIds;
         _client = client ?? throw new ArgumentNullException(nameof(client));
         _bootstrap = bootstrap ?? throw new ArgumentNullException(nameof(bootstrap));
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
@@ -96,6 +99,19 @@ public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, I
         CancellationToken cancellationToken = default) =>
         _catalog.SearchAsync(query, limit, cancellationToken);
 
+    /// <summary>Detalhes do produto via <c>store show</c> (aceita Product ID ou package family name).</summary>
+    public Task<OperationResult<PackageDetails>> GetDetailsAsync(PackageIdentity identity, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        return IsStore(identity)
+            ? _catalog.ShowAsync(identity.PackageId, cancellationToken)
+            : Task.FromResult(OperationResults.Fail<PackageDetails>(OperationErrorCode.InvalidArgument, "O pacote não pertence ao provedor Microsoft Store."));
+    }
+
+    /// <summary>A Store só instala a versão mais recente: não há lista de versões.</summary>
+    public Task<OperationResult<IReadOnlyList<string>>> ListVersionsAsync(PackageIdentity identity, CancellationToken cancellationToken = default) =>
+        Task.FromResult(OperationResults.Ok<IReadOnlyList<string>>([]));
+
     public string? FindInstallLocation(PackageIdentity identity, string name, string version)
     {
         string[] families = StoreIdentity.IsPackageFamilyName(identity.PackageId) ? [identity.PackageId] : [];
@@ -119,10 +135,38 @@ public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, I
     /// The Store has no "include unknown" flag (<c>store updates</c> has none), so <paramref name="includeUnknown"/>
     /// is accepted for the contract and ignored on purpose.
     /// </summary>
-    public Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(
+    public async Task<OperationResult<IReadOnlyList<InstalledPackage>>> GetUpgradesAsync(
         bool includeUnknown = false,
-        CancellationToken cancellationToken = default) =>
-        _inventory.ListUpgradesAsync(cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        var listing = await _inventory.ListUpgradesAsync(cancellationToken).ConfigureAwait(false);
+        if (listing.Value is not { Count: > 0 } upgrades || _productIds is null)
+            return listing;
+
+        // "store updates" lista só o nome; o Product ID vem do catálogo pelo package family do app (como no UniGetUI).
+        var resolved = await Task.WhenAll(upgrades.Select(package => WithProductIdAsync(package, cancellationToken))).ConfigureAwait(false);
+        return OperationResults.Ok<IReadOnlyList<InstalledPackage>>(resolved);
+    }
+
+    private async Task<InstalledPackage> WithProductIdAsync(InstalledPackage package, CancellationToken cancellationToken)
+    {
+        if (StoreIdentity.IsProductId(package.Identity.PackageId))
+            return package;
+
+        var id = package.Identity.PackageId;
+        var family = StoreIdentity.IsPackageFamilyName(id)
+            ? id
+            : _appx.Find([], package.Name, package.InstalledVersion)?.FamilyName;
+        if (family is null)
+            return package;
+
+        var productId = await _productIds!.LookupAsync(family, cancellationToken).ConfigureAwait(false);
+        if (productId is null)
+            return package;
+
+        _identities.RememberFamily(family, productId);
+        return package with { Identity = new PackageIdentity(StoreIdentity.ProviderId, productId) };
+    }
 
     public OperationResult<string> BuildInstallCommand(InstallRequest request, bool update)
     {
@@ -133,7 +177,8 @@ public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, I
         if (RejectUnsupportedOptions(request.Scope, request.Version) is { } unsupported)
             return OperationResults.Fail<string>(unsupported.ErrorCode, unsupported.Message ?? "Opção não suportada.");
 
-        return ManualCommandLine.Format("store", update ? ["update", id, "--apply"] : ["install", id]);
+        var target = update && StoreIdentity.IsProductId(id) ? _identities.FamilyForProductId(id) ?? id : id;
+        return ManualCommandLine.Format("store", update ? ["update", target, "--apply"] : ["install", id]);
     }
 
     public OperationResult<string> BuildUninstallCommand(UninstallRequest request)
@@ -189,7 +234,25 @@ public sealed class StoreOrchestrator : PackageProviderBase, IPackageProvider, I
         if (RejectUnsupportedOptions(request.Scope, request.Version) is { } unsupported)
             return unsupported;
 
-        return Complete(await _installer.UpdateAsync(request.Identity.PackageId, progress, cancellationToken).ConfigureAwait(false));
+        var target = await ResolveUpdateTargetAsync(request.Identity.PackageId.Trim(), cancellationToken).ConfigureAwait(false);
+        return Complete(await _installer.UpdateAsync(target, progress, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// O que <c>store update</c> aceita: o package family name de um app MSIX (o Product ID dele é recusado com
+    /// "Could not find installed product metadata"), como no GetUpdateTarget do UniGetUI. Apps Win32 (<c>XP...</c>)
+    /// e ids já em família seguem como estão. Sem família conhecida, <c>store show</c> a descobre.
+    /// </summary>
+    private async Task<string> ResolveUpdateTargetAsync(string id, CancellationToken cancellationToken)
+    {
+        if (!StoreIdentity.IsProductId(id) || id.StartsWith("XP", StringComparison.OrdinalIgnoreCase))
+            return id;
+
+        if (_identities.FamilyForProductId(id) is { } known)
+            return known;
+
+        await _catalog.ShowAsync(id, cancellationToken).ConfigureAwait(false);
+        return _identities.FamilyForProductId(id) ?? id;
     }
 
     /// <summary>

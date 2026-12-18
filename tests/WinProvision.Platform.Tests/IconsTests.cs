@@ -28,7 +28,7 @@ public sealed class IconsTests : IDisposable
 
         Assert.True(result.IsSuccess, result.Message);
         var catalog = result.Value!;
-        Assert.Equal(63, catalog.Keys.Count);
+        Assert.NotEmpty(catalog.Keys);
         foreach (var key in catalog.Keys)
         {
             var icon = catalog.Resolve(key);
@@ -41,40 +41,12 @@ public sealed class IconsTests : IDisposable
     }
 
     [Fact]
-    public void RealCatalogResolvesLegacyAliasToItsTargetIcon()
-    {
-        var catalog = IconCatalog.Load(RealAssetsRoot).Value!;
-
-        var viaAlias = catalog.Resolve("Alert");
-        var viaKey = catalog.Resolve("action.alert");
-
-        Assert.NotNull(viaAlias);
-        Assert.Equal("action.alert", viaAlias.Key);
-        Assert.Equal(viaKey!.AbsolutePath, viaAlias.AbsolutePath);
-    }
-
-    [Fact]
     public void UnknownOrEmptyKeysResolveToNull()
     {
         var catalog = IconCatalog.Load(RealAssetsRoot).Value!;
 
         Assert.Null(catalog.Resolve("action.does-not-exist"));
         Assert.Null(catalog.Resolve(string.Empty));
-    }
-
-    [Fact]
-    public void AliasResolvesToTargetInSyntheticCatalog()
-    {
-        var assets = WriteAssets(
-            ("a.svg", "<svg viewBox=\"0 0 20 20\"/>"),
-            manifest: """
-            {"schemaVersion":1,"icons":[{"key":"action.x","path":"a.svg","style":"regular","size":20,"colorRole":"primary","category":"INTERFACE"}],
-             "aliases":{"Legacy":"action.x"}}
-            """);
-
-        var catalog = IconCatalog.Load(assets).Value!;
-
-        Assert.Equal("action.x", catalog.Resolve("Legacy")!.Key);
     }
 
     [Theory]
@@ -85,9 +57,7 @@ public sealed class IconsTests : IDisposable
     public void RejectsIconPathsThatEscapeTheAssetRoot(string path)
     {
         var escaped = path.Replace("\\", "\\\\");
-        var manifest = """
-            {"schemaVersion":1,"icons":[{"key":"action.x","path":"PATH","style":"regular","size":20,"colorRole":"primary","category":"INTERFACE"}],"aliases":{}}
-            """.Replace("PATH", escaped);
+        var manifest = """{"schemaVersion":2,"icons":{"action.x":"PATH"}}""".Replace("PATH", escaped);
         var assets = WriteAssets(("a.svg", "<svg viewBox=\"0 0 20 20\"/>"), manifest);
 
         var result = IconCatalog.Load(assets);
@@ -101,21 +71,14 @@ public sealed class IconsTests : IDisposable
     {
         var assets = WriteAssets(
             ("a.svg", "<svg viewBox=\"0 0 20 20\"/>"),
-            manifest: """
-            {"schemaVersion":1,"icons":[{"key":"action.x","path":"nao-existe.svg","style":"regular","size":20,"colorRole":"primary","category":"INTERFACE"}],"aliases":{}}
-            """);
+            manifest: """{"schemaVersion":2,"icons":{"action.x":"nao-existe.svg"}}""");
 
         Assert.False(IconCatalog.Load(assets).IsSuccess);
     }
 
     [Theory]
-    [InlineData("""{"schemaVersion":1,"icons":[{"key":"Action.Bad","path":"a.svg","style":"regular","size":20,"colorRole":"primary","category":"INTERFACE"}]}""")]
-    [InlineData("""{"schemaVersion":1,"icons":[{"key":"action.x","path":"a.svg","style":"regular","size":32,"colorRole":"primary","category":"INTERFACE"}]}""")]
-    [InlineData("""{"schemaVersion":1,"icons":[{"key":"action.x","path":"a.svg","style":"regular","size":20,"colorRole":"neon","category":"INTERFACE"}]}""")]
-    [InlineData("""{"schemaVersion":1,"icons":[{"key":"action.x","path":"a.svg","style":"regular","size":20,"colorRole":"primary","category":"OUTRO"}]}""")]
-    [InlineData("""{"schemaVersion":1,"icons":[{"key":"action.x","path":"a.svg","style":"regular","size":20,"colorRole":"primary","category":"INTERFACE"},{"key":"action.x","path":"a.svg","style":"regular","size":20,"colorRole":"primary","category":"INTERFACE"}]}""")]
-    [InlineData("""{"schemaVersion":1,"icons":[{"key":"action.x","path":"a.svg","style":"regular","size":20,"colorRole":"primary","category":"INTERFACE"}],"aliases":{"action.y":"action.nao-existe"}}""")]
-    [InlineData("""{"schemaVersion":2,"icons":[]}""")]
+    [InlineData("""{"schemaVersion":2,"icons":{"Action.Bad":"a.svg"}}""")]
+    [InlineData("""{"schemaVersion":1,"icons":{}}""")]
     [InlineData("{ isto nao e json")]
     public void RejectsInvalidManifests(string manifest)
     {

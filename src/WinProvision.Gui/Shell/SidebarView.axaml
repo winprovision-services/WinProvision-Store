@@ -34,7 +34,8 @@
             <Panel ToolTip.Tip="{Binding Title}"
                    automation:AutomationProperties.Name="{Binding Title}">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="8,8">
-                    <controls:SvgIcon Path="{Binding IconPath}" Width="24" Height="24" VerticalAlignment="Center"/>
+                    <controls:SvgIcon Path="{Binding IconPath}" Width="24" Height="24" VerticalAlignment="Center" IsVisible="{Binding HasSvgIcon}"/>
+                    <controls:ProviderIcon ProviderId="{Binding ProviderIconId}" Width="24" Height="24" VerticalAlignment="Center" IsVisible="{Binding HasProviderIcon}"/>
                     <TextBlock Grid.Column="1" Classes="nav-label" Text="{Binding Title}" FontSize="14"
                                VerticalAlignment="Center"/>
                 </Grid>

@@ -1,11 +1,13 @@
 // Porte adaptado de UniGetUI.Avalonia.ViewModels.Pages.PackageWrapper — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md (BLOCO-32a).
 // Reescrito sobre os contratos do WinProvision (PackageIdentity, InstalledPackage, PackageSearchResult).
+using WinProvision.Platform.Localization;
 using System.Diagnostics.CodeAnalysis;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using WinProvision.Contracts.Packages;
 using WinProvision.Contracts.Providers;
+using WinProvision.Gui.Shell;
 
 namespace WinProvision.Gui.Shared.Models;
 
@@ -58,9 +60,9 @@ public sealed class PackageRow
     public string NewVersionString => NewVersion ?? "";
 
     /// <summary>A Store só informa a versão depois de instalado; o texto abaixo ocupa o lugar dela.</summary>
-    public const string AvailableOnceInstalled = "Disponível após a instalação";
+    public static string AvailableOnceInstalled => Localizer.T("Available after installation");
 
-    public const string LatestVersion = "Última";
+    public static string LatestVersion => Localizer.T("Latest");
 
     /// <summary>Pacote da Microsoft Store, pelo provedor próprio ou pela fonte <c>msstore</c> do WinGet.</summary>
     public bool IsFromStore => Identity.ProviderId == WinProvision.Orchestration.ProviderIds.MicrosoftStore
@@ -238,7 +240,7 @@ public sealed partial class PackageWrapper : ObservableObject
 
     public string InstallerHostChangeTooltip => Package.InstallerHostChange?.Describe() ?? "";
 
-    public string InstallerHostAutomationName => InstallerHostChanged ? "Endereço do instalador mudou" : "";
+    public string InstallerHostAutomationName => InstallerHostChanged ? Localizer.T("Installer address changed") : "";
 
     public string DownloadSizeText => "";
 
@@ -248,28 +250,55 @@ public sealed partial class PackageWrapper : ObservableObject
 
     public string PriceText => "";
 
-    /// <summary>Ícone do pacote. Nulo por enquanto: o caminho do cache já chega em <c>PackageRow.IconPath</c>, mas a renderização do bitmap entra com a fonte de ícones.</summary>
-    public IImage? IconBitmap => null;
+    private bool _iconRequested;
 
-    /// <summary>Ícone Fluent (MIT) da fonte: Microsoft Store ou gerenciador comum.</summary>
-    public string SourceIconPath =>
-        "avares://WinProvision.Gui/Assets/Symbols/"
-        + (Package.Identity.ProviderId == WinProvision.Orchestration.ProviderIds.MicrosoftStore ? "store_microsoft_24_regular.svg" : "arrow_download_24_regular.svg");
+    /// <summary>
+    /// Ícone do pacote, pedido na primeira vez que a lista o exibe. A linha não guarda o bitmap: quem o mantém é o LRU
+    /// de <see cref="PackageIcons"/>, para a memória não crescer com o tamanho da lista.
+    /// </summary>
+    public IImage? IconBitmap
+    {
+        get
+        {
+            if (PackageIcons.Current is not { } icons || !InterfacePreferences.Current.ShowIcons)
+                return null;
+            if (icons.TryGet(Package) is { } bitmap)
+                return bitmap;
 
-    public bool HasCustomIcon => false;
+            if (!_iconRequested)
+            {
+                _iconRequested = true;
+                _ = LoadIconAsync(icons);
+            }
+
+            return null;
+        }
+    }
+
+    public bool HasCustomIcon => IconBitmap is not null;
+
+    private async Task LoadIconAsync(PackageIcons icons)
+    {
+        var bitmap = await icons.LoadAsync(Package);
+        _iconRequested = false;
+        if (bitmap is null)
+            return;
+
+        OnPropertyChanged(nameof(IconBitmap));
+        OnPropertyChanged(nameof(HasCustomIcon));
+    }
 
     public bool TagIconVisible => Package.State != PackageRowState.Idle;
 
     public string TagSymbolIconPath => Package.State switch
     {
-        PackageRowState.Queued => Symbols + "history_24_regular.svg",
-        PackageRowState.Processing => Symbols + "arrow_sync_circle_24_regular.svg",
-        PackageRowState.AlreadyInstalled => "avares://WinProvision.Gui/Assets/Icons/fluent/mcp/checkmark_circle_20_regular.svg",
-        PackageRowState.Incompatible => "avares://WinProvision.Gui/Assets/Icons/fluent/mcp/warning_20_regular.svg",
+        PackageRowState.Queued => "icon:object.history",
+        PackageRowState.Processing => "icon:status.processing",
+        PackageRowState.AlreadyInstalled => "icon:status.success",
+        PackageRowState.Incompatible => "icon:status.warning",
         _ => "",
     };
 
-    public string TagBackdropIconPath => TagIconVisible ? Symbols + "tag_backdrop.svg" : "";
+    public string TagBackdropIconPath => TagIconVisible ? "icon:object.tag-backdrop" : "";
 
-    private const string Symbols = "avares://WinProvision.Gui/Assets/Symbols/";
 }

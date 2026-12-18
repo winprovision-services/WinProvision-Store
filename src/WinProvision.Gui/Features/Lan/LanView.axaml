@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="using:WinProvision.Gui.Shared.Controls"
              xmlns:vm="using:WinProvision.Gui.Features.Lan"
@@ -90,30 +91,30 @@
       <StackPanel Margin="0,0,0,8">
         <Border Classes="lan-card" IsVisible="{Binding ShowOptions}">
           <StackPanel Spacing="8">
-            <TextBlock Text="Compartilhar pasta" FontWeight="SemiBold"/>
+            <TextBlock Text="{t:Translate Share folder}" FontWeight="SemiBold"/>
             <Grid ColumnDefinitions="*,100,160" ColumnSpacing="8">
-              <TextBox Text="{Binding ShareDirectory}" PlaceholderText="Pasta a compartilhar" IsEnabled="{Binding !IsServing}"/>
-              <TextBox Grid.Column="1" Text="{Binding ServePort}" PlaceholderText="Porta" IsEnabled="{Binding !IsServing}"/>
-              <TextBox Grid.Column="2" Text="{Binding ServePin}" PlaceholderText="PIN (opcional)" IsEnabled="{Binding !IsServing}"/>
+              <TextBox Text="{Binding ShareDirectory}" PlaceholderText="{t:Translate Folder to share}" IsEnabled="{Binding !IsServing}"/>
+              <TextBox Grid.Column="1" Text="{Binding ServePort}" PlaceholderText="{t:Translate Port}" IsEnabled="{Binding !IsServing}"/>
+              <TextBox Grid.Column="2" Text="{Binding ServePin}" PlaceholderText="{t:Translate PIN (optional)}" IsEnabled="{Binding !IsServing}"/>
             </Grid>
 
-            <TextBlock Text="Enviar arquivos" FontWeight="SemiBold"/>
-            <TextBox Text="{Binding SendFiles}" PlaceholderText="Arquivos, separados por ';'"/>
+            <TextBlock Text="{t:Translate Send files}" FontWeight="SemiBold"/>
+            <TextBox Text="{Binding SendFiles}" PlaceholderText="{t:Translate Files; separated by semicolons}"/>
             <Grid ColumnDefinitions="*,160,Auto" ColumnSpacing="8">
-              <TextBox Text="{Binding SendTarget}" PlaceholderText="Destino (alias, IP ou URL)"/>
-              <TextBox Grid.Column="1" Text="{Binding SendPin}" PlaceholderText="PIN (opcional)"/>
-              <Button Grid.Column="2" Content="Enviar" Command="{Binding SendCommand}"/>
+              <TextBox Text="{Binding SendTarget}" PlaceholderText="{t:Translate Destination (alias; IP or URL)}"/>
+              <TextBox Grid.Column="1" Text="{Binding SendPin}" PlaceholderText="{t:Translate PIN (optional)}"/>
+              <Button Grid.Column="2" Content="{t:Translate Send}" Command="{Binding SendCommand}"/>
             </Grid>
 
-            <TextBlock Text="Receber arquivo" FontWeight="SemiBold"/>
+            <TextBlock Text="{t:Translate Receive file}" FontWeight="SemiBold"/>
             <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-              <TextBox Text="{Binding PullTarget}" PlaceholderText="Origem (alias, IP ou URL)"/>
-              <TextBox Grid.Column="1" Text="{Binding PullFile}" PlaceholderText="Nome ou SHA-256 do arquivo"/>
+              <TextBox Text="{Binding PullTarget}" PlaceholderText="{t:Translate Source (alias; IP or URL)}"/>
+              <TextBox Grid.Column="1" Text="{Binding PullFile}" PlaceholderText="{t:Translate File name or SHA-256}"/>
             </Grid>
             <Grid ColumnDefinitions="*,160,Auto" ColumnSpacing="8">
-              <TextBox Text="{Binding PullOutDirectory}" PlaceholderText="Pasta de destino"/>
-              <TextBox Grid.Column="1" Text="{Binding PullPin}" PlaceholderText="PIN (opcional)"/>
-              <Button Grid.Column="2" Content="Receber" Command="{Binding PullCommand}"/>
+              <TextBox Text="{Binding PullOutDirectory}" PlaceholderText="{t:Translate Destination folder}"/>
+              <TextBox Grid.Column="1" Text="{Binding PullPin}" PlaceholderText="{t:Translate PIN (optional)}"/>
+              <Button Grid.Column="2" Content="{t:Translate Receive}" Command="{Binding PullCommand}"/>
             </Grid>
           </StackPanel>
         </Border>

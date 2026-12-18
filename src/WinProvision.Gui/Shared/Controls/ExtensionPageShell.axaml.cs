@@ -1,3 +1,4 @@
+using WinProvision.Platform.Localization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
@@ -49,7 +50,7 @@ public partial class ExtensionPageShell : UserControl
         var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
         foreach (var action in model.MenuActions)
             menu.Items.Add(new MenuItem { Header = action.Label, Command = action.Command });
-        menu.Items.Add(new MenuItem { Header = "Configurações de extensões", Command = model.SettingsCommand });
+        menu.Items.Add(new MenuItem { Header = Localizer.T("Extension settings"), Command = model.SettingsCommand });
         menu.ShowAt(gear);
     }
 

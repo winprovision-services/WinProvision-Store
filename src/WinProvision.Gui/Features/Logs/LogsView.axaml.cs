@@ -1,3 +1,4 @@
+using WinProvision.Platform.Localization;
 using WinProvision.Gui.Shared;
 using WinProvision.Gui.Shared.Search;
 using WinProvision.Contracts.Diagnostics;
@@ -18,7 +19,7 @@ public partial class LogsView : UserControl
             {
                 var filter = new ViewSearch.Items<LogEntry>(LogList,
                     () => (DataContext as LogsViewModel)?.Entries, entry => $"{entry.Source} {entry.Module} {entry.Message}");
-                _search = new PageSearch("Pesquisar logs", filter.Apply);
+                _search = new PageSearch(Localizer.T("Search logs"), filter.Apply);
             }
 
             return _search;

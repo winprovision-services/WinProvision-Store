@@ -1,3 +1,4 @@
+using WinProvision.Platform.Localization;
 using System.Windows.Input;
 using WinProvision.Extensions.AgentSkills;
 using WinProvision.Gui.Shared.Controls;
@@ -8,18 +9,16 @@ namespace WinProvision.Gui.Features.Extensions.AgentSkills;
 public sealed class SkillRow : ExtensionItemViewModel
 {
     public const string Destination = ".agents/skills";
-    private const string Symbols = ExtensionPageViewModelBase.IconRoot + "Symbols/";
-
     public SkillRow(SkillItem skill)
     {
         Source = skill;
         Title = skill.Id;
-        Icon = Symbols + (skill.Id.Split('-', '_').Any(word => word is "ui" or "ux" or "design" or "frontend")
-            ? "skill_layout_24.svg" : "skill_terminal_24.svg");
+        Icon = (skill.Id.Split('-', '_').Any(word => word is "ui" or "ux" or "design" or "frontend")
+            ? "icon:object.layout" : "icon:object.terminal");
 
         var origin = skill.Source is { } source
             ? (source.Url.Host.Replace("www.", "") + source.Url.AbsolutePath).TrimEnd('/')
-            : $"Local ({Destination})";
+            : string.Format(Localizer.T("Local ({0})"), Destination);
         var version = skill.HasUpdate ? $"{Version(skill.Version)} → {Version(skill.NewVersion)}"
             : skill.DeclaredVersion is { } declared ? Version(declared)
             : skill.IsInstalled && skill.Version != "local" ? skill.Version : "";
@@ -28,17 +27,17 @@ public sealed class SkillRow : ExtensionItemViewModel
         var detail = string.Join(" • ", new[] { version, origin, agentText }.Where(part => part.Length > 0));
         Subtitle = skill.IsInstalled || skill.Description.Length == 0 ? detail : $"{detail} — {skill.Description}";
 
-        StatusText = skill.HasUpdate ? "Atualização" : skill.IsInstalled ? "Ativa" : "";
+        StatusText = skill.HasUpdate ? Localizer.T("Skill update") : skill.IsInstalled ? Localizer.T("Skill active") : "";
         StatusTone = skill.HasUpdate ? StatusBadgeSeverity.Info : StatusBadgeSeverity.Success;
-        ActionLabel = skill.HasUpdate ? "Atualizar" : !skill.IsInstalled ? "Instalar" : skill.Source is null ? "Remover" : "Configurar";
+        ActionLabel = skill.HasUpdate ? Localizer.T("Update") : !skill.IsInstalled ? Localizer.T("Install") : skill.Source is null ? Localizer.T("Remove") : Localizer.T("Configure");
     }
 
-    public bool IsUpdate => ActionLabel == "Atualizar";
+    public bool IsUpdate => ActionLabel == Localizer.T("Update");
 
     /// <summary>Skill de uma fonte: o botão abre o menu em vez de agir direto.</summary>
-    public bool IsConfigure => ActionLabel == "Configurar";
+    public bool IsConfigure => ActionLabel == Localizer.T("Configure");
 
-    public bool IsRemove => ActionLabel == "Remover";
+    public bool IsRemove => ActionLabel == Localizer.T("Remove");
 
     public bool IsPlainAction => HasAction && !IsConfigure;
 

@@ -110,7 +110,7 @@
             <TabItem automation:AutomationProperties.Name="{Binding TabGeneralName}">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/settings_24_regular.svg"
+                        <controls:SvgIcon Path="icon:action.settings"
                                           Width="20" Height="20" VerticalAlignment="Center"/>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{Binding TabGeneralLine1}" FontSize="14"/>
@@ -210,7 +210,7 @@
             <TabItem automation:AutomationProperties.Name="{Binding TabLocationName}">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/open_folder.svg"
+                        <controls:SvgIcon Path="icon:action.open-folder"
                                           Width="20" Height="20" VerticalAlignment="Center"/>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{Binding TabLocationLine1}" FontSize="14"/>
@@ -301,7 +301,7 @@
             <TabItem automation:AutomationProperties.Name="{Binding TabCLIName}">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/window_console_20_regular.svg"
+                        <controls:SvgIcon Path="icon:object.terminal"
                                           Width="20" Height="20" VerticalAlignment="Center"/>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{Binding TabCLILine1}" FontSize="14"/>
@@ -390,7 +390,7 @@
             <TabItem automation:AutomationProperties.Name="{Binding TabCloseAppsName}">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/dismiss_12_regular.svg"
+                        <controls:SvgIcon Path="icon:action.dismiss"
                                           Width="20" Height="20" VerticalAlignment="Center"/>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{Binding TabCloseAppsLine1}" FontSize="14"/>
@@ -446,7 +446,7 @@
             <TabItem automation:AutomationProperties.Name="{Binding TabPrePostName}">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Symbols/clipboard_list.svg"
+                        <controls:SvgIcon Path="icon:object.clipboard"
                                           Width="20" Height="20" VerticalAlignment="Center"/>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{Binding TabPrePostLine1}" FontSize="14"/>

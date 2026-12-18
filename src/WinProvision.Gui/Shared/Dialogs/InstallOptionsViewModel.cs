@@ -1,7 +1,9 @@
 // Porte adaptado de UniGetUI.Avalonia.ViewModels.DialogPages.InstallOptionsViewModel — Copyright (c) 2025 Martí Climent — MIT License.
 // Origem: https://github.com/Devolutions/UniGetUI. Ver THIRD-PARTY-NOTICES.md.
+using WinProvision.Platform.Localization;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -10,6 +12,7 @@ using WinProvision.Contracts.Packages;
 using WinProvision.Core.Storage;
 using WinProvision.Gui.Features.Manual;
 using WinProvision.Gui.Features.Updates;
+using WinProvision.Gui.Shared.Controls;
 using WinProvision.Gui.Shared.Models;
 using WinProvision.Orchestration;
 
@@ -32,11 +35,11 @@ public sealed record InstallOptionsCapabilities(
 [SuppressMessage("Performance", "CA1822", Justification = "Propriedades de texto são o contrato de binding do XAML portado do UniGetUI.")]
 public sealed partial class InstallOptionsViewModel : ObservableObject
 {
-    private const string Latest = "Mais recente";
-    private const string PreReleaseLabel = "Pré-lançamento";
-    private const string Default = "Padrão";
-    private const string UserScope = "Usuário";
-    private const string MachineScope = "Máquina";
+    private static string Latest => Localizer.T("Latest");
+    private static string PreReleaseLabel => Localizer.T("Pre-release");
+    private static string Default => Localizer.T("Default");
+    private static string UserScope => Localizer.T("User");
+    private static string MachineScope => Localizer.T("Machine");
 
     private readonly InstallOptions _original;
     private readonly InstallOptionsCapabilities _caps;
@@ -58,8 +61,8 @@ public sealed partial class InstallOptionsViewModel : ObservableObject
         var options = own ?? InstallOptionsStore.Load(package);
         _original = options;
 
-        DialogTitle = $"Opções de instalação de {package.Name}";
-        PlaceholderText = $"As opções de instalação de {package.Name} estão bloqueadas porque ele segue as opções padrão.";
+        DialogTitle = string.Format(Localizer.T("Installation options for {0}"), package.Name);
+        PlaceholderText = string.Format(Localizer.T("The installation options for {0} are locked because it follows the default options."), package.Name);
         _packageIcon = LoadIcon(package.IconPath);
 
         FollowGlobal = options.FollowDefaults ?? (initial is null ? own is null : initial == InstallOptions.Default);
@@ -133,71 +136,71 @@ public sealed partial class InstallOptionsViewModel : ObservableObject
 
     public string DialogTitle { get; }
     public string PlaceholderText { get; }
-    public string UnlockLabel => "Alterar e desbloquear";
-    public string ProfileLabel => "Perfil da operação:";
-    public string FollowGlobalLabel => "Seguir as opções padrão ao instalar, atualizar ou desinstalar este pacote";
-    public string ChangeDefaultOptionsLabel => "Alterar opções padrão";
-    public string GeneralInfoLabel => "As configurações abaixo serão aplicadas sempre que este pacote for instalado, atualizado ou removido.";
-    public string VersionLabel => "Versão a instalar:";
-    public string ArchLabel => "Arquitetura a instalar:";
-    public string ScopeLabel => "Escopo da instalação:";
-    public string LocationLabel => "Local de instalação:";
-    public string SelectDirLabel => "Selecionar";
-    public string ResetDirLabel => "Redefinir";
-    public string ParamsInstallLabel => "Argumentos de instalação:";
-    public string ParamsUpdateLabel => "Argumentos de atualização:";
-    public string ParamsUninstallLabel => "Argumentos de desinstalação:";
-    public string CliArgsHintLabel => "Estes campos são independentes: um argumento de instalação não vale para atualização nem desinstalação, e vice-versa.";
-    public string LocationPlaceholderHintLabel => "%PACKAGE% é substituído pelo ID do pacote, e %NAME% pelo nome.";
+    public string UnlockLabel => Localizer.T("Change and unlock");
+    public string ProfileLabel => Localizer.T("Operation profile:");
+    public string FollowGlobalLabel => Localizer.T("Follow the default options when installing, updating or uninstalling this package");
+    public string ChangeDefaultOptionsLabel => Localizer.T("Change default options");
+    public string GeneralInfoLabel => Localizer.T("The settings below will be applied whenever this package is installed, updated or removed.");
+    public string VersionLabel => Localizer.T("Version to install:");
+    public string ArchLabel => Localizer.T("Architecture to install:");
+    public string ScopeLabel => Localizer.T("Install scope:");
+    public string LocationLabel => Localizer.T("Install location:");
+    public string SelectDirLabel => Localizer.T("Select");
+    public string ResetDirLabel => Localizer.T("Reset");
+    public string ParamsInstallLabel => Localizer.T("Install arguments:");
+    public string ParamsUpdateLabel => Localizer.T("Update arguments:");
+    public string ParamsUninstallLabel => Localizer.T("Uninstall arguments:");
+    public string CliArgsHintLabel => Localizer.T("These fields are independent: an install argument does not apply to update or uninstall, and vice versa.");
+    public string LocationPlaceholderHintLabel => Localizer.T("%PACKAGE% is replaced by the package ID, and %NAME% by the name.");
     public string EnvVarSyntaxHintLabel => _percentSyntax
-        ? "Variáveis de ambiente usam a sintaxe %VARIÁVEL%."
-        : "Variáveis de ambiente usam a sintaxe <VARIÁVEL>.";
+        ? Localizer.T("Environment variables use the %VARIABLE% syntax.")
+        : Localizer.T("Environment variables use the <VARIABLE> syntax.");
 
     private bool _percentSyntax;
-    public string CopyInstallArgsLabel => "Copiar os argumentos de instalação para atualização e desinstalação";
-    public string PreInstallLabel => "Comando antes de instalar:";
-    public string PostInstallLabel => "Comando depois de instalar:";
-    public string AbortInstallLabel => "Cancelar a instalação se o comando anterior falhar";
-    public string PreUpdateLabel => "Comando antes de atualizar:";
-    public string PostUpdateLabel => "Comando depois de atualizar:";
-    public string AbortUpdateLabel => "Cancelar a atualização se o comando anterior falhar";
-    public string PreUninstallLabel => "Comando antes de desinstalar:";
-    public string PostUninstallLabel => "Comando depois de desinstalar:";
-    public string AbortUninstallLabel => "Cancelar a desinstalação se o comando anterior falhar";
-    public string CommandPreviewLabel => "Linha de comando a executar:";
-    public string TabGeneralLine1 => "Geral";
-    public string TabGeneralLine2 => "Versão";
-    public string TabLocationLine1 => "Arquitetura";
-    public string TabLocationLine2 => "Local e escopo";
-    public string TabCLILine1 => "Linha de comando";
-    public string TabCLILine2 => "Argumentos";
-    public string TabCloseAppsLine1 => "Fechar apps";
-    public string TabCloseAppsLine2 => "antes de instalar";
-    public string TabPrePostLine1 => "Pré-instalação";
-    public string TabPrePostLine2 => "Pós-instalação";
-    public string TabGeneralName => "Geral — Versão";
-    public string TabLocationName => "Arquitetura — Local e escopo";
-    public string TabCLIName => "Linha de comando — Argumentos";
-    public string TabCloseAppsName => "Fechar apps — antes de instalar";
-    public string TabPrePostName => "Pré-instalação — Pós-instalação";
-    public string KillProcessesDescriptionLabel => "Selecione os processos que devem ser fechados antes de instalar, atualizar ou desinstalar este pacote.";
-    public string KillProcessesPlaceholderLabel => "Digite os nomes dos processos, separados por vírgulas (,)";
-    public string ForceKillLabelText => "Encerrar à força os processos que se recusarem a fechar";
-    public string AdminCheckBox_Content => "Executar como administrador";
-    public string InteractiveCheckBox_Content => "Instalação interativa";
-    public string SkipHashCheckBox_Content => "Ignorar verificação de hash";
-    public string UninstallPrevCheckBox_Content => "Desinstalar versões anteriores ao atualizar";
-    public string UninstallBeforeUpdateCheckBox_Content => "Desinstalar e reinstalar ao atualizar";
-    public string SkipMinorCheckBox_Content => "Ignorar atualizações menores deste pacote";
-    public string SkipMinorLevelPrefix_Content => "Ignorar mudanças depois dos primeiros";
-    public string SkipMinorLevelSuffix_Content => "números da versão";
-    public string SkipMajorCheckBox_Content => "Ignorar atualizações principais deste pacote";
-    public string AutoUpdateCheckBox_Content => "Atualizar este pacote automaticamente";
-    public string IgnoreUpdatesCheckBox_Content => "Ignorar futuras atualizações deste pacote";
-    public string CliDisabledLabel => "Por segurança, os argumentos personalizados vêm desativados. Ative-os nas configurações de segurança do WinProvision.";
-    public string PrePostDisabledLabel => "Por segurança, os comandos antes e depois das operações vêm desativados. Ative-os nas configurações de segurança do WinProvision.";
-    public string PrePostExplainerLabel => "Você pode definir comandos executados antes ou depois de instalar, atualizar ou desinstalar este pacote. Eles rodam no prompt de comando.";
-    public string GoToSecurityLabel => "Ir para as configurações de segurança";
+    public string CopyInstallArgsLabel => Localizer.T("Copy the install arguments to update and uninstall");
+    public string PreInstallLabel => Localizer.T("Command before installing:");
+    public string PostInstallLabel => Localizer.T("Command after installing:");
+    public string AbortInstallLabel => Localizer.T("Cancel the installation if the previous command fails");
+    public string PreUpdateLabel => Localizer.T("Command before updating:");
+    public string PostUpdateLabel => Localizer.T("Command after updating:");
+    public string AbortUpdateLabel => Localizer.T("Cancel the update if the previous command fails");
+    public string PreUninstallLabel => Localizer.T("Command before uninstalling:");
+    public string PostUninstallLabel => Localizer.T("Command after uninstalling:");
+    public string AbortUninstallLabel => Localizer.T("Cancel the uninstall if the previous command fails");
+    public string CommandPreviewLabel => Localizer.T("Command line to run:");
+    public string TabGeneralLine1 => Localizer.T("General");
+    public string TabGeneralLine2 => Localizer.T("Version");
+    public string TabLocationLine1 => Localizer.T("Architecture");
+    public string TabLocationLine2 => Localizer.T("Location and scope");
+    public string TabCLILine1 => Localizer.T("Command line");
+    public string TabCLILine2 => Localizer.T("Arguments");
+    public string TabCloseAppsLine1 => Localizer.T("Close apps");
+    public string TabCloseAppsLine2 => Localizer.T("before installing");
+    public string TabPrePostLine1 => Localizer.T("Pre-install");
+    public string TabPrePostLine2 => Localizer.T("Post-install");
+    public string TabGeneralName => Localizer.T("General — Version");
+    public string TabLocationName => Localizer.T("Architecture — Location and scope");
+    public string TabCLIName => Localizer.T("Command line — Arguments");
+    public string TabCloseAppsName => Localizer.T("Close apps — before installing");
+    public string TabPrePostName => Localizer.T("Pre-install — Post-install");
+    public string KillProcessesDescriptionLabel => Localizer.T("Select the processes that must be closed before installing, updating or uninstalling this package.");
+    public string KillProcessesPlaceholderLabel => Localizer.T("Type the process names, separated by commas (,)");
+    public string ForceKillLabelText => Localizer.T("Force-close processes that refuse to close");
+    public string AdminCheckBox_Content => Localizer.T("Run as administrator");
+    public string InteractiveCheckBox_Content => Localizer.T("Interactive installation");
+    public string SkipHashCheckBox_Content => Localizer.T("Skip hash check");
+    public string UninstallPrevCheckBox_Content => Localizer.T("Uninstall previous versions when updating");
+    public string UninstallBeforeUpdateCheckBox_Content => Localizer.T("Uninstall and reinstall when updating");
+    public string SkipMinorCheckBox_Content => Localizer.T("Skip minor updates for this package");
+    public string SkipMinorLevelPrefix_Content => Localizer.T("Ignore changes after the first");
+    public string SkipMinorLevelSuffix_Content => Localizer.T("version numbers");
+    public string SkipMajorCheckBox_Content => Localizer.T("Skip major updates for this package");
+    public string AutoUpdateCheckBox_Content => Localizer.T("Update this package automatically");
+    public string IgnoreUpdatesCheckBox_Content => Localizer.T("Ignore future updates for this package");
+    public string CliDisabledLabel => Localizer.T("For safety, custom arguments are disabled. Enable them in the WinProvision security settings.");
+    public string PrePostDisabledLabel => Localizer.T("For safety, commands before and after operations are disabled. Enable them in the WinProvision security settings.");
+    public string PrePostExplainerLabel => Localizer.T("You can set commands to run before or after installing, updating or uninstalling this package. They run in the command prompt.");
+    public string GoToSecurityLabel => Localizer.T("Go to security settings");
     public string TypedVersionPlaceholder => Latest;
 
     public bool CanRunAsAdmin => _caps.Admin;
@@ -209,11 +212,11 @@ public sealed partial class InstallOptionsViewModel : ObservableObject
     public bool VersionIsTyped => false;
     public string TypedVersion => "";
 
-    [ObservableProperty] private Bitmap? _packageIcon;
+    [ObservableProperty] private IImage? _packageIcon;
     [ObservableProperty] private bool _followGlobal;
     [ObservableProperty] private bool _isCustomMode;
 
-    public ObservableCollection<string> ProfileOptions { get; } = ["Instalar", "Atualizar", "Desinstalar"];
+    public ObservableCollection<string> ProfileOptions { get; } = [Localizer.T("Install"), Localizer.T("Update"), Localizer.T("Uninstall")];
     [ObservableProperty] private string? _selectedProfile;
     [ObservableProperty] private string _manualActionLabel = "";
 
@@ -337,7 +340,7 @@ public sealed partial class InstallOptionsViewModel : ObservableObject
     public InstallOptions Snapshot()
     {
         static string? Text(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-        var version = SelectedVersion is null or Latest or PreReleaseLabel ? null : SelectedVersion;
+        var version = SelectedVersion is null || SelectedVersion == Latest || SelectedVersion == PreReleaseLabel ? null : SelectedVersion;
         return _original with
         {
             FollowDefaults = FollowGlobal,
@@ -352,8 +355,8 @@ public sealed partial class InstallOptionsViewModel : ObservableObject
             AutoUpdate = AutoUpdateChecked,
             Version = version,
             PreRelease = SelectedVersion == PreReleaseLabel,
-            Architecture = SelectedArch is null or Default ? null : SelectedArch,
-            Scope = SelectedScope switch { UserScope => PackageScope.User, MachineScope => PackageScope.Machine, _ => PackageScope.Default },
+            Architecture = SelectedArch is null || SelectedArch == Default ? null : SelectedArch,
+            Scope = SelectedScope == UserScope ? PackageScope.User : SelectedScope == MachineScope ? PackageScope.Machine : PackageScope.Default,
             InstallLocation = Text(LocationText),
             InstallParameters = Text(ParamsInstall),
             UpdateParameters = Text(ParamsUpdate),
@@ -442,9 +445,9 @@ public sealed partial class InstallOptionsViewModel : ObservableObject
         OnPropertyChanged(nameof(EnvVarSyntaxHintLabel));
         AutoUpdateHint_Content = settings?.AutoUpdate switch
         {
-            null or { Enabled: false } => "Ligue a instalação automática de atualizações nas configurações para isto ter efeito.",
-            { OnlyMarked: false } => "Todos os pacotes já são atualizados automaticamente; isto só muda algo se a opção de atualizar só os marcados estiver ligada.",
-            _ => "Este pacote será atualizado na próxima atualização automática.",
+            null or { Enabled: false } => Localizer.T("Turn on automatic update installation in the settings for this to take effect."),
+            { OnlyMarked: false } => Localizer.T("All packages are already updated automatically; this only matters if the option to update only checked packages is on."),
+            _ => Localizer.T("This package will be updated in the next automatic update."),
         };
     }
 
@@ -467,7 +470,7 @@ public sealed partial class InstallOptionsViewModel : ObservableObject
         }
     }
 
-    private static Bitmap LoadIcon(string? path)
+    private static IImage? LoadIcon(string? path)
     {
         try
         {
@@ -478,8 +481,10 @@ public sealed partial class InstallOptionsViewModel : ObservableObject
         {
         }
 
-        using var fallback = AssetLoader.Open(new Uri("avares://WinProvision.Gui/Assets/package_color.png"));
-        return new Bitmap(fallback);
+        // Sem ícone próprio: caixa genérica (SVG de traços), na cor do texto do tema atual.
+        var dark = Avalonia.Application.Current?.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
+        return StrokeSvgImage.Load("avares://WinProvision.Gui/Assets/Acessorios/caixa-generica.svg",
+            new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Avalonia.Media.Color.Parse(dark ? "#E8E8E8" : "#1E1E1E")));
     }
 }
 

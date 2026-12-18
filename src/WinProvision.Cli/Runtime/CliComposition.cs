@@ -131,7 +131,8 @@ public static class CliComposition
             new StoreInstaller(storeClient, new WinRtAppxPackageRemover()),
             storeIdentities,
             appxIndex,
-            environment));
+            environment,
+            productIds: new StoreProductIdLookup()));
 
         // Chocolatey
         var chocoFiles = new SystemChocolateyFileProbe();
@@ -259,7 +260,7 @@ public static class CliComposition
 
         var scheduler = new SchedulerService(
             new MaintenanceScheduleStore(Path.Combine(userData, "schedule.json")),
-            new WindowsTaskRegistrar(processRunner),
+            new WindowsTaskRegistrar(processRunner, elevation),
             new BackgroundEfficiencyGuard(new ProcessEfficiencyController(), new SystemPowerStatusProbe()),
             clock: null,
             runners: new IMaintenanceTaskRunner[]

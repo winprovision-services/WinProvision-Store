@@ -82,7 +82,7 @@ public sealed class SchedulerTests : IDisposable
     }
 
     [Fact]
-    public void TaskDefinitionCarriesCommandArgumentsIntervalAndNoElevation()
+    public void TaskDefinitionCarriesCommandArgumentsIntervalAndLeastPrivilegeForChecks()
     {
         var xml = ScheduledTaskDefinition.Build(MaintenanceTaskKind.CheckUpdates, 6, ExePath,
             new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero));
@@ -95,6 +95,18 @@ public sealed class SchedulerTests : IDisposable
         Assert.Equal(@"C:\Program Files\WinProvision", task.Descendants(TaskNs + "WorkingDirectory").Single().Value);
         Assert.Equal("LeastPrivilege", task.Descendants(TaskNs + "RunLevel").Single().Value);
         Assert.Equal("PT2H", task.Descendants(TaskNs + "ExecutionTimeLimit").Single().Value);
+    }
+
+    [Theory]
+    [InlineData(MaintenanceTaskKind.AutoUpdatePackages, "HighestAvailable")]
+    [InlineData(MaintenanceTaskKind.SelfUpdate, "HighestAvailable")]
+    [InlineData(MaintenanceTaskKind.CheckUpdates, "LeastPrivilege")]
+    [InlineData(MaintenanceTaskKind.CloudBackup, "LeastPrivilege")]
+    public void InstallingTasksAreRegisteredElevatedSoNoUacAppearsAtRunTime(MaintenanceTaskKind kind, string runLevel)
+    {
+        var xml = ScheduledTaskDefinition.Build(kind, 6, ExePath, DateTimeOffset.UnixEpoch);
+
+        Assert.Equal(runLevel, xml.Root!.Descendants(TaskNs + "RunLevel").Single().Value);
     }
 
     [Fact]

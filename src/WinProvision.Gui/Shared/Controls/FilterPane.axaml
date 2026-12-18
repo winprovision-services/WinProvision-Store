@@ -109,7 +109,7 @@
                 <Expander.Header>
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                         <controls:SvgIcon Grid.Column="0"
-                                          Path="avares://WinProvision.Gui/Assets/Symbols/library_20_regular.svg"
+                                          Path="icon:object.library"
                                           Width="16" Height="16"
                                           VerticalAlignment="Center"/>
                         <TextBlock Grid.Column="1"
@@ -172,8 +172,11 @@
                                                   VerticalAlignment="Center"
                                                   automation:AutomationProperties.Name="{Binding PackageName}">
                                             <CheckBox.Content>
-                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
-                                            <ToggleButton Grid.Column="0" IsChecked="{Binding IsExpanded, Mode=TwoWay}"
+                                                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="2">
+                                                    <controls:ProviderIcon Grid.Column="0" ProviderId="{Binding ProviderId}"
+                                                                           Width="16" Height="16" VerticalAlignment="Center"/>
+                                            <Panel Grid.Column="1" Width="20" Height="20" VerticalAlignment="Center" IsVisible="{Binding HasChildren}">
+                                            <ToggleButton IsChecked="{Binding IsExpanded, Mode=TwoWay}"
                                                           IsVisible="{Binding HasChildren}"
                                                           Classes="tree-chevron"
                                                           BorderThickness="0"
@@ -201,7 +204,8 @@
                                                           IsVisible="{Binding IsExpanded}"/>
                                                 </Grid>
                                             </ToggleButton>
-                                                    <TextBlock Grid.Column="1"
+                                            </Panel>
+                                                    <TextBlock Grid.Column="2"
                                                                Text="{Binding PackageName}"
                                                                VerticalAlignment="Center"
                                                                TextWrapping="Wrap"/>
@@ -238,7 +242,7 @@
                 <Expander.Header>
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                         <controls:SvgIcon Grid.Column="0"
-                                          Path="avares://WinProvision.Gui/Assets/Symbols/search_20_filled.svg"
+                                          Path="icon:action.search"
                                           Width="16" Height="16"
                                           VerticalAlignment="Center"/>
                         <TextBlock Grid.Column="1"

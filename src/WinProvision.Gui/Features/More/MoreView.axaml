@@ -6,6 +6,7 @@
              xmlns:automation="clr-namespace:Avalonia.Automation;assembly=Avalonia.Controls"
              xmlns:vm="using:WinProvision.Gui.Shell"
              xmlns:controls="using:WinProvision.Gui.Shared.Controls"
+             xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
              x:DataType="vm:MainWindowViewModel">
     <UserControl.Styles>
         <Style Selector="Button.more-tile">
@@ -44,9 +45,9 @@
 
     <ScrollViewer x:Name="PageScroller" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="24,12,24,24">
-            <TextBlock Text="Mais" FontSize="28" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display"/>
+            <TextBlock Text="{t:Translate More}" FontSize="28" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display"/>
 
-            <TextBlock x:Name="PagesHeader" Classes="more-section" Text="Páginas"/>
+            <TextBlock x:Name="PagesHeader" Classes="more-section" Text="{t:Translate Pages}"/>
             <Border x:Name="PageDropZone" Margin="-9,0" Padding="8,8,0,0" CornerRadius="8" BorderThickness="1"
                     BorderBrush="Transparent" Background="Transparent">
                 <StackPanel>
@@ -54,7 +55,7 @@
                             Background="{DynamicResource SettingsCardBackground}"
                             BorderBrush="{DynamicResource AppBorderBrush}">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
-                            <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/apps_20_regular.svg"
+                            <controls:SvgIcon Path="icon:nav.apps"
                                               Width="32" Height="32" VerticalAlignment="Center"
                                               automation:AutomationProperties.AccessibilityView="Raw"/>
                             <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
@@ -62,7 +63,7 @@
                                 <TextBlock x:Name="EmptyPagesText" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
                             </StackPanel>
                             <Button x:Name="BrowseExtensionsButton" Grid.Column="2" VerticalAlignment="Center"
-                                    Content="Ver extensões" Click="BrowseExtensions_Click"/>
+                                    Content="{t:Translate View extensions}" Click="BrowseExtensions_Click"/>
                         </Grid>
                     </Border>
                     <Panel>
@@ -75,7 +76,7 @@
                 </StackPanel>
             </Border>
 
-            <TextBlock Classes="more-section" Text="Ferramentas"/>
+            <TextBlock Classes="more-section" Text="{t:Translate Tools}"/>
             <WrapPanel x:Name="ToolTiles" ItemWidth="176" Margin="0,0,-8,0"
                        automation:AutomationProperties.Name="Ferramentas"/>
 
@@ -83,7 +84,7 @@
                     BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="0,1,0,0">
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/info_20_regular.svg"
+                        <controls:SvgIcon Path="icon:status.info"
                                           Width="16" Height="16" VerticalAlignment="Center"
                                           automation:AutomationProperties.AccessibilityView="Raw"/>
                         <TextBlock x:Name="VersionText" VerticalAlignment="Center" TextWrapping="Wrap"/>
@@ -91,17 +92,17 @@
                     <Button Grid.Column="1" Click="CheckForUpdates_Click"
                             automation:AutomationProperties.Name="Verificar atualizações do WinProvision Store">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/arrow_sync_20_regular.svg"
+                            <controls:SvgIcon Path="icon:action.refresh"
                                               Width="16" Height="16" VerticalAlignment="Center"/>
-                            <TextBlock Text="Verificar atualizações do WinProvision Store" VerticalAlignment="Center"/>
+                            <TextBlock Text="{t:Translate Check for WinProvision Store updates}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Grid.Column="2" Click="Quit_Click"
                             automation:AutomationProperties.Name="Sair do WinProvision Store">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <controls:SvgIcon Path="avares://WinProvision.Gui/Assets/Icons/fluent/mcp/dismiss_16_regular.svg"
+                            <controls:SvgIcon Path="icon:action.dismiss"
                                               Width="16" Height="16" VerticalAlignment="Center"/>
-                            <TextBlock Text="Sair do WinProvision Store" VerticalAlignment="Center"/>
+                            <TextBlock Text="{t:Translate Quit WinProvision Store}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                 </Grid>
