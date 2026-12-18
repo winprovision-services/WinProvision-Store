@@ -110,9 +110,11 @@
           <Button Grid.Column="2" Content="{t:Translate Import}" Command="{Binding ImportPresetCommand}"/>
         </Grid>
 
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,8" IsVisible="{Binding IsSourcesTab}">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8" IsVisible="{Binding IsSourcesTab}">
           <TextBox Text="{Binding SourceInput}" PlaceholderText="{t:Translate Source: owner/repository; git URL or HTTPS index}"/>
           <Button Grid.Column="1" Content="{t:Translate Add}" Command="{Binding AddSourceCommand}"/>
+          <Button Grid.Column="2" Content="{t:Translate Folder…}" Command="{Binding AddFolderSourceCommand}"/>
+          <Button Grid.Column="3" Content="{t:Translate .zip file…}" Command="{Binding AddArchiveSourceCommand}"/>
         </Grid>
 
         <StackPanel Spacing="8" Margin="0,0,0,8" IsVisible="{Binding IsDiscoverTab}">

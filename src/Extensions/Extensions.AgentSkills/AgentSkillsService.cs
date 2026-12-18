@@ -75,7 +75,7 @@ public sealed partial class AgentSkillsService
 
     public static IReadOnlyList<SkillSourceLocator> GetConfiguredSources() =>
         (Settings.GetList<string>(SourcesListKey) ?? [])
-        .Select(SkillSourceLocator.Parse).OfType<SkillSourceLocator>()
+        .Select(SkillSourceLocator.ParseStored).OfType<SkillSourceLocator>()
         .DistinctBy(source => source.Name, StringComparer.Ordinal).ToArray();
 
     internal static SkillSourceLocator? GetConfiguredSource(string name) =>
@@ -413,8 +413,8 @@ public sealed partial class AgentSkillsService
     public async Task<SourceAddResult> AddSourceAsync(string address, IProgress<string>? progress = null, CancellationToken token = default)
     {
         token.ThrowIfCancellationRequested();
-        var source = SkillSourceLocator.ParseUserInput(address) ?? throw new ArgumentException(CoreTools.Translate(
-            "Enter a GitHub repository (owner/repo), a git repository URL, an HTTPS skills index, or a Notion database."));
+        var source = await Task.Run(() => ResolveLocalInput(address), token) ?? SkillSourceLocator.ParseUserInput(address) ?? throw new ArgumentException(CoreTools.Translate(
+            "Enter a GitHub repository (owner/repo), a git repository URL, an HTTPS skills index, a Notion database, or an existing folder or .zip file of this computer."));
         if (FindConfiguredSource(source) is { } existing) return new(existing, false);
         try
         {
@@ -422,6 +422,11 @@ public sealed partial class AgentSkillsService
             token.ThrowIfCancellationRequested();
             if (skills.Count == 0) throw new SkillsException(CoreTools.Translate("This source does not offer any skills."));
             _listings.Store(source, skills);
+        }
+        catch when (source.Kind is SkillSourceKind.Local)
+        {
+            DiscardExtracted(source);
+            throw;
         }
         catch (SkillsException ex) when (source.Kind is SkillSourceKind.Notion
             && ex.Failure is SkillsFailure.NotionCliMissing or SkillsFailure.NotionSignedOut)
@@ -441,8 +446,9 @@ public sealed partial class AgentSkillsService
     public void RemoveSource(SkillSourceLocator source)
     {
         Settings.SetList(SourcesListKey, (Settings.GetList<string>(SourcesListKey) ?? [])
-            .Where(entry => !(SkillSourceLocator.Parse(entry)?.Name ?? entry).Equals(source.Name, StringComparison.Ordinal)).ToList());
+            .Where(entry => !(SkillSourceLocator.ParseStored(entry)?.Name ?? entry).Equals(source.Name, StringComparison.Ordinal)).ToList());
         ClearRegistryResults();
         _listings.Forget(source);
+        DiscardExtracted(source);
     }
 }

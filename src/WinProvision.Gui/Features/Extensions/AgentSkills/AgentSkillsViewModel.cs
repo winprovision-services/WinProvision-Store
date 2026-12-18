@@ -108,7 +108,7 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
                 Source = source,
                 Icon = marketIcon,
                 Title = source.Name,
-                Subtitle = source.Url.AbsoluteUri,
+                Subtitle = source.Kind == SkillSourceKind.Local ? source.Name : source.Url.AbsoluteUri,
                 ActionLabel = Localizer.T("Remove"),
                 ItemActionCommand = _itemAction,
             }),
@@ -366,6 +366,26 @@ public sealed partial class AgentSkillsViewModel : ExtensionPageViewModelBase
 
     [RelayCommand]
     private void ShowAddSource() => SelectFilter(Filters[2]);
+
+    /// <summary>Seletores da janela, ligados pela view. Null cancela.</summary>
+    public Func<Task<string?>>? PickSourceFolder { get; set; }
+
+    public Func<Task<string?>>? PickSourceArchive { get; set; }
+
+    [RelayCommand]
+    private Task AddFolderSourceAsync() => AddPickedAsync(PickSourceFolder);
+
+    [RelayCommand]
+    private Task AddArchiveSourceAsync() => AddPickedAsync(PickSourceArchive);
+
+    private async Task AddPickedAsync(Func<Task<string?>>? pick)
+    {
+        if (IsBusy || pick is null || await pick() is not { } path)
+            return;
+
+        SourceInput = path;
+        await AddSourceAsync();
+    }
 
     [RelayCommand]
     private Task AddSourceAsync() => RunAsync(async (progress, token) =>

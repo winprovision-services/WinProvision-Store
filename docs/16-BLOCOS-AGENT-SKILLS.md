@@ -79,6 +79,7 @@ Textos novos entram em `src/Languages` (pt-BR e en).
 - Aceitar caminho de pasta e arquivo compactado como fonte.
 - Extração com a validação de arquivos da biblioteca (sem caminhos fora do destino).
 - **Pronto quando:** testes cobrem pasta inexistente, `.zip` sem `SKILL.md` e `.zip` com caminho malicioso.
+- **Feito:** caminho digitado ou pelos botões "Pasta…" e "Arquivo .zip…"; caminhos de rede são recusados; presets não levam skills de fonte local. Sem conferência visual.
 
 ### BLOCO-204 — Skills por projeto
 - Escolher uma pasta de projeto e listar, instalar e remover no escopo `Project`.

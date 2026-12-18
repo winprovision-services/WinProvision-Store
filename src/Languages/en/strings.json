@@ -4025,5 +4025,7 @@
   "{0} preset(s) imported.": "{0} preset(s) imported.",
   "{0} exported.": "{0} exported.",
   "Name of a preset with the installed skills": "Name of a preset with the installed skills",
-  "Save preset": "Save preset"
+  "Save preset": "Save preset",
+  "Folder…": "Folder…",
+  ".zip file…": ".zip file…"
 }

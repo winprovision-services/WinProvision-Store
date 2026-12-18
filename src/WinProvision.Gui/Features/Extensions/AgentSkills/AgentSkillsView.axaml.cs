@@ -15,6 +15,23 @@ public partial class AgentSkillsView : UserControl
             if (DataContext is not AgentSkillsViewModel model)
                 return;
 
+            model.PickSourceFolder = async () =>
+            {
+                if (TopLevel.GetTopLevel(this) is not { } top)
+                    return null;
+                var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions());
+                return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
+            };
+            model.PickSourceArchive = async () =>
+            {
+                if (TopLevel.GetTopLevel(this) is not { } top)
+                    return null;
+                var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+                {
+                    FileTypeFilter = [new FilePickerFileType("ZIP") { Patterns = ["*.zip"] }],
+                });
+                return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+            };
             model.PickPresetToImport = async () =>
             {
                 if (TopLevel.GetTopLevel(this) is not { } top)

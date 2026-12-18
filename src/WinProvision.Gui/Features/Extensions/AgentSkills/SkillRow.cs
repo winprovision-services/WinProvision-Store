@@ -17,7 +17,8 @@ public sealed class SkillRow : ExtensionItemViewModel
         Icon = (skill.Id.Split('-', '_').Any(word => word is "ui" or "ux" or "design" or "frontend")
             ? "icon:object.layout" : "icon:object.terminal");
 
-        var origin = skill.Source is { } source
+        var origin = skill.Source is { Kind: SkillSourceKind.Local } folder ? folder.Name
+            : skill.Source is { } source
             ? (source.Url.Host.Replace("www.", "") + source.Url.AbsolutePath).TrimEnd('/')
             : skill.Path is not null && !AgentSkills.AgentChips.IsInSharedFolder(skill.Path) ? Localizer.T("Local")
             : string.Format(Localizer.T("Local ({0})"), Destination);

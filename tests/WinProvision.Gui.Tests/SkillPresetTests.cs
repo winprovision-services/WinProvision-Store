@@ -4,6 +4,7 @@ using Xunit;
 
 namespace WinProvision.Gui.Tests;
 
+[Collection("AgentSkillsSettings")]
 public sealed class SkillPresetTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("wp-presets-").FullName;
