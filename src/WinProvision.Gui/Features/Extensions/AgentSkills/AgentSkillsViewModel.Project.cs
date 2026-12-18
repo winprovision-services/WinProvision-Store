@@ -73,12 +73,12 @@ public sealed partial class AgentSkillsViewModel
             var warnings = Warnings(await _service.PreviewAsync(skill, token));
             if (!await _confirm(Localizer.T("Install skill"),
                 warnings + string.Format(Localizer.T("Install {0} from {1} into this project? It will instruct the agents used there."),
-                    skill.Name, skill.SourceName), Localizer.T("Install")))
+                    skill.Id, skill.SourceName), Localizer.T("Install")))
                 return;
             await _service.InstallInProjectAsync(folder, skill, progress, token);
         }
 
         await LoadProjectAsync(folder, progress, token);
-        StatusMessage = string.Format(entry.InProject ? Localizer.T("{0} removed.") : Localizer.T("{0} installed."), skill.Name);
+        StatusMessage = string.Format(entry.InProject ? Localizer.T("{0} removed.") : Localizer.T("{0} installed."), skill.Id);
     });
 }
