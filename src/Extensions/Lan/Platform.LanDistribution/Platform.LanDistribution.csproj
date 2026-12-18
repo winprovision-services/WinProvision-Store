@@ -5,8 +5,8 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\WinProvision.Contracts\WinProvision.Contracts.csproj" />
-    <ProjectReference Include="..\..\WinProvision.Core\WinProvision.Core.csproj" />
+    <ProjectReference Include="..\..\..\WinProvision.Contracts\WinProvision.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\WinProvision.Core\WinProvision.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">

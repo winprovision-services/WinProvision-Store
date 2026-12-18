@@ -24,7 +24,6 @@
     <Project Path="src/Platform/Platform.Scheduler/Platform.Scheduler.csproj" />
     <Project Path="src/Platform/Platform.AutoUpdate/Platform.AutoUpdate.csproj" />
     <Project Path="src/Platform/Platform.CloudBackup/Platform.CloudBackup.csproj" />
-    <Project Path="src/Platform/Platform.LanDistribution/Platform.LanDistribution.csproj" />
     <Project Path="src/Platform/Platform.Icons/Platform.Icons.csproj" />
     <Project Path="src/Platform/Platform.Localization/Platform.Localization.csproj" />
     <Project Path="src/Platform/Platform.InstallOptions/Platform.InstallOptions.csproj" />
@@ -69,11 +68,14 @@
     <Project Path="src/Providers/PowerShell7/PowerShell7.Installer/PowerShell7.Installer.csproj" />
     <Project Path="src/Providers/PowerShell7/PowerShell7.Orchestrator/PowerShell7.Orchestrator.csproj" />
   </Folder>
-  <Folder Name="/src/Providers/Provisioning/">
-    <Project Path="src/Providers/Provisioning/Provisioning.SystemTweaks/Provisioning.SystemTweaks.csproj" />
-    <Project Path="src/Providers/Provisioning/Provisioning.AppxCleanup/Provisioning.AppxCleanup.csproj" />
-    <Project Path="src/Providers/Provisioning/Provisioning.Office/Provisioning.Office.csproj" />
-    <Project Path="src/Providers/Provisioning/Provisioning.Orchestrator/Provisioning.Orchestrator.csproj" />
+  <Folder Name="/src/Extensions/Lan/">
+    <Project Path="src/Extensions/Lan/Platform.LanDistribution/Platform.LanDistribution.csproj" />
+  </Folder>
+  <Folder Name="/src/Extensions/Provisioning/">
+    <Project Path="src/Extensions/Provisioning/Provisioning.SystemTweaks/Provisioning.SystemTweaks.csproj" />
+    <Project Path="src/Extensions/Provisioning/Provisioning.AppxCleanup/Provisioning.AppxCleanup.csproj" />
+    <Project Path="src/Extensions/Provisioning/Provisioning.Office/Provisioning.Office.csproj" />
+    <Project Path="src/Extensions/Provisioning/Provisioning.Orchestrator/Provisioning.Orchestrator.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WinProvision.Architecture.Tests/WinProvision.Architecture.Tests.csproj" />

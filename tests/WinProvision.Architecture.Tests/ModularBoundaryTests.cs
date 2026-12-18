@@ -105,7 +105,7 @@ public sealed class ModularBoundaryTests
     [Fact]
     public void ProvisioningDomainMustNotReferencePackageProviderDomains()
     {
-        var provisioningDir = Path.Combine(SrcRoot, "Providers", "Provisioning");
+        var provisioningDir = Path.Combine(SrcRoot, "Extensions", "Provisioning");
         if (!Directory.Exists(provisioningDir))
             return;
 
@@ -221,6 +221,10 @@ public sealed class ModularBoundaryTests
 
         foreach (var csproj in projects)
         {
+            // O domínio Provisioning tem orquestrador próprio (regras em ProvisioningDomainMustNotReferencePackageProviderDomains).
+            if (csproj.Contains(Path.Combine("Extensions", "Provisioning") + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                continue;
+
             var refs = GetProjectReferences(csproj).Select(Path.GetFileNameWithoutExtension);
             Assert.All(refs, r => Assert.True(
                 r is "WinProvision.Contracts" or "WinProvision.Core"

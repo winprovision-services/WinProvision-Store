@@ -8,7 +8,7 @@
 
 ### `BLOCO-26` — `Platform.LanDistribution`: Descoberta LAN e Transferência LocalSend v2 (`Apache-2.0`)
 - **O que fazer**:
-  - Criar `src/Platform/Platform.LanDistribution/` (sem referenciar outros módulos `Platform.*` nem `Providers/*`; apenas `Contracts` e `Core`).
+  - Criar `src/Extensions/Lan/Platform.LanDistribution/` (sem referenciar outros módulos `Platform.*` nem `Providers/*`; apenas `Contracts` e `Core`).
   - Implementar o protocolo aberto **LocalSend v2** nativamente em C# AOT-safe (streaming direto para disco, sem carregar instaladores inteiros na RAM):
     - `LanPeerDiscovery`: anúncio e descoberta via UDP Multicast (`224.0.0.167:53317`) + fallback HTTP explícito (`POST /api/localsend/v2/register`) para redes corporativas onde multicast esteja bloqueado.
     - `LanTransferServer` & `LanTransferClient`: endpoints `GET /api/localsend/v2/info`, `POST /api/localsend/v2/prepare-upload`, `POST /api/localsend/v2/upload` e `POST /api/localsend/v2/cancel`, além de suporte a `download` (modo *Seed* de instaladores em cache para múltiplas máquinas na mesma rede).

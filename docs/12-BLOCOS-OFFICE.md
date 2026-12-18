@@ -6,7 +6,7 @@
 
 ### `BLOCO-85` — Backend e CLI do Office (`Provisioning.Office` + `WinProvision.Cli`)
 - **O que fazer**:
-  1. **Expandir `OfficeDeploymentPlan` e `OfficeConfigurationBuilder`** em `src/Providers/Provisioning/Provisioning.Office/`:
+  1. **Expandir `OfficeDeploymentPlan` e `OfficeConfigurationBuilder`** em `src/Extensions/Provisioning/Provisioning.Office/`:
      - Suportar `Architecture` (`64` / `32`), `RemoveMsi` (`bool`), `UpdatesEnabled` (`bool`), múltiplos idiomas (`pt-br`, `en-us`, `MatchOS`) e lista de `ExcludedApps` (`Word`, `Excel`, `PowerPoint`, `Outlook`, `OneNote`, `Access`, `Publisher`, `Teams`, `OneDrive`).
      - Presets de catálogo oficial (`O365ProPlusRetail`, `ProPlus2024Volume`, `ProPlus2021Volume`, `HomeBusiness2024Retail`, `VisioPro2024Volume`, `ProjectPro2024Volume`).
      - Adicionar `DownloadAsync` (`setup.exe /download configuration.xml`) para gerar cache offline (integrável com `Platform.LanDistribution`), além de `InstallAsync` (`/configure`).
