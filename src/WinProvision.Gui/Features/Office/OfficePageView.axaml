@@ -106,8 +106,10 @@
           <Border Classes="of-card">
             <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="22">
               <CheckBox Classes="accent-toggle" IsChecked="{Binding IsSelected}" MinWidth="0" VerticalAlignment="Center"/>
-              <!-- Ícone próprio: folha em duas cores com a letra do aplicativo à frente. -->
-              <Panel Grid.Column="1" Width="32" Height="30" VerticalAlignment="Center">
+              <!-- Ícone do CDN; sem rede (ou sem arquivo), folha em duas cores com a letra do aplicativo. -->
+              <Image Grid.Column="1" Source="{Binding Image}" Width="32" Height="32" VerticalAlignment="Center"
+                     RenderOptions.BitmapInterpolationMode="HighQuality" IsVisible="{Binding !HasNoImage}"/>
+              <Panel Grid.Column="1" Width="32" Height="30" VerticalAlignment="Center" IsVisible="{Binding HasNoImage}">
                 <Border Width="24" Height="30" CornerRadius="3" HorizontalAlignment="Right" Background="{Binding LightColor}"/>
                 <Border Width="24" Height="15" CornerRadius="0,0,3,3" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                         Background="{Binding DarkColor}" Opacity="0.75"/>

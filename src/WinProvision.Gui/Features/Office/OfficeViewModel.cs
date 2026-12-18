@@ -4,6 +4,8 @@ using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Settings;
 using WinProvision.Gui.Shared.Controls;
+using WinProvision.Gui.Shared.Models;
+using Avalonia.Media.Imaging;
 using WinProvision.Providers.Provisioning.Office;
 
 namespace WinProvision.Gui.Features.Office;
@@ -23,9 +25,15 @@ public sealed record OfficeActions(
     Func<OfficeDeploymentToolSource, OfficeDeploymentPlan, string, IProgress<OperationProgress>, CancellationToken, Task<OperationResult>> Download,
     Func<OfficeInstallation?>? Detect = null);
 
-/// <summary>Linha de aplicativo: ícone próprio (letra sobre as cores do aplicativo).</summary>
-public sealed class OfficeRow : ExtensionItemViewModel
+/// <summary>Linha de aplicativo: ícone do CDN ou, sem ele, a letra sobre as cores do aplicativo.</summary>
+public sealed partial class OfficeRow : ExtensionItemViewModel
 {
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNoImage))]
+    private Bitmap? _image;
+
+    public bool HasNoImage => Image is null;
+
     public required string Letter { get; init; }
 
     public required string LightColor { get; init; }
@@ -195,6 +203,7 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
                     IsSelected = selected.Contains(app.Id),
                 };
                 Describe(row, app);
+                _ = LoadIconAsync(row, app.Id);
                 row.PropertyChanged += (_, e) =>
                 {
                     if (e.PropertyName != nameof(ExtensionItemViewModel.IsSelected))
@@ -207,6 +216,21 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
         ];
         SetItems(_apps);
         SelectionChanged();
+    }
+
+    /// <summary>Arquivo do aplicativo no CDN; nulo quando não há (OneDrive).</summary>
+    public static string? IconFile(string app) => app switch
+    {
+        "Word" or "Excel" or "PowerPoint" or "Outlook" or "OneNote" or "Access" or "Teams" =>
+            $"office/media/{app.ToLowerInvariant()}.png",
+        "Publisher" or "Visio" or "Project" => $"office/media/{app.ToLowerInvariant()}-normalized.png",
+        _ => null,
+    };
+
+    private static async Task LoadIconAsync(OfficeRow row, string app)
+    {
+        if (PackageIcons.Current is { } icons && IconFile(app) is { } file)
+            row.Image = await icons.LoadFileAsync(file);
     }
 
     private void Describe(OfficeRow row, OfficeApp app)

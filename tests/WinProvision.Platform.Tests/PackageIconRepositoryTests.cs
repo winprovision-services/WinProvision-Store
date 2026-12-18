@@ -54,6 +54,20 @@ public sealed class PackageIconRepositoryTests : IDisposable
         Assert.Null(await repository.GetPathAsync("winget", "Google.Chrome", "winget"));
     }
 
+    [Fact]
+    public async Task GetFileAsync_baixa_arquivo_fora_do_indice_uma_unica_vez()
+    {
+        var handler = new FakeCdn();
+        using var repository = new PackageIconRepository(
+            new BoundedIconCache(Path.Combine(_root, "icons")), Path.Combine(_root, "index.json"), handler);
+
+        var first = await repository.GetFileAsync("office/media/word.png");
+
+        Assert.NotNull(first);
+        Assert.Equal(first, await repository.GetFileAsync("office/media/word.png"));
+        Assert.Equal(["/v3/office/media/word.png"], handler.Requests);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_root))

@@ -37,9 +37,12 @@ public sealed class PackageIconRepository : IDisposable
     {
         var index = await LoadIndexAsync(cancellationToken).ConfigureAwait(false);
         var relative = index?.Find(providerId, packageId, source);
-        if (relative is null)
-            return null;
+        return relative is null ? null : await GetFileAsync(relative, cancellationToken).ConfigureAwait(false);
+    }
 
+    /// <summary>Caminho local de um arquivo do CDN fora do índice de pacotes (ex.: ícones do Office).</summary>
+    public async Task<string?> GetFileAsync(string relative, CancellationToken cancellationToken = default)
+    {
         // O nome do arquivo leva o hash do conteúdo: o que já está em cache nunca fica desatualizado.
         if (_cache.TryGetPath(relative) is { } cached)
             return cached;

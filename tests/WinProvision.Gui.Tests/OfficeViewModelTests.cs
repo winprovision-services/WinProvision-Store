@@ -27,6 +27,13 @@ public sealed class OfficeViewModelTests
         url,
         new string('a', 64));
 
+    [Theory]
+    [InlineData("Word", "office/media/word.png")]
+    [InlineData("Visio", "office/media/visio-normalized.png")]
+    [InlineData("OneDrive", null)]
+    public void IconFilePointsToTheCdnMedia(string app, string? expected) =>
+        Assert.Equal(expected, OfficeViewModel.IconFile(app));
+
     [Fact]
     public void DefaultsToHomeAndListsOnlyItsApps()
     {
