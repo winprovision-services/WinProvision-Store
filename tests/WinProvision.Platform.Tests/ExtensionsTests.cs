@@ -3,7 +3,7 @@ using WinProvision.Contracts.Operations;
 using WinProvision.Core.Elevation;
 using WinProvision.Core.Process;
 using WinProvision.Extensions.Drivers;
-using WinProvision.Extensions.GitRepositories;
+using WinProvision.Extensions.GitRepositories.Services;
 using WinProvision.Extensions.WindowsUpdate;
 using Xunit;
 
@@ -79,7 +79,7 @@ public sealed class ExtensionsTests
         var root = Directory.CreateTempSubdirectory("wp-git-");
         try
         {
-            var git = new GitRepositoriesExtension(Path.Combine(root.FullName, "list.json"));
+            var git = new GitWorkspaceService(Path.Combine(root.FullName, "list.json"));
 
             Assert.Equal(0, await git.AddFolderAsync(Path.Combine(root.FullName, "nada")));
             Assert.Empty(git.LoadRepositories());

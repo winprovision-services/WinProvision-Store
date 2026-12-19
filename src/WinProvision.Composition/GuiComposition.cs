@@ -2,7 +2,8 @@ using WinProvision.Contracts.Diagnostics;
 using WinProvision.Contracts.Extensions;
 using WinProvision.Extensions.AgentSkills;
 using WinProvision.Extensions.Drivers;
-using WinProvision.Extensions.GitRepositories;
+using WinProvision.Contracts.Git;
+using WinProvision.Extensions.GitRepositories.Services;
 using WinProvision.Extensions.WindowsUpdate;
 using WinProvision.Contracts.Notifications;
 using WinProvision.Contracts.Operations;
@@ -87,7 +88,8 @@ public sealed record GuiServices(
     Func<MaintenanceTaskKind, Task<OperationResult>> RunMaintenanceTask,
     ISystemUpdatesExtension SystemUpdates,
     IDriverUpdatesExtension Drivers,
-    IGitRepositoriesExtension GitRepositories,
+    IGitWorkspaceService GitRepositories,
+    IGitHubRepoProvider GitHubRepositories,
     AgentSkillsService AgentSkills,
     IReadOnlyList<IAgentPluginService> AgentPlugins,
     IAppSelfUpdater SelfUpdater,
@@ -298,7 +300,8 @@ public static class GuiComposition
             // Extensões: cada uma é um projeto isolado e só faz algo quando a página é usada.
             new SystemUpdatesExtension(processRunner, elevation),
             new DriverUpdatesExtension(processRunner, elevation),
-            new GitRepositoriesExtension(Path.Combine(userData, "git-repositories.json")),
+            new GitWorkspaceService(Path.Combine(userData, "git-repositories.json")),
+            new GitHubRepoProvider(backupHttp, secrets, CloudBackupService.TokenSecretName),
             new AgentSkillsService(),
             [new ClaudePluginService(), new CodexPluginService(), new CursorPluginService(), new CopilotPluginService()],
             selfUpdater,

@@ -11,6 +11,12 @@ public sealed class GitSyncOperation(GitRunner git, GitStatusReader status)
         GitFailures.RunAsync(async () =>
         {
             GitResult result = await RunAsync(path, ["fetch", "--prune"], cancellationToken).ConfigureAwait(false);
+            if (!result.Success && GitError.IsTransientFetchFailure(result.StandardError))
+            {
+                await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken).ConfigureAwait(false);
+                result = await RunAsync(path, ["fetch", "--prune"], cancellationToken).ConfigureAwait(false);
+            }
+
             return result.Success ? OperationResult.Ok() : GitFailures.From(result, "git fetch falhou.");
         });
 

@@ -1,5 +1,5 @@
-using CommunityToolkit.Mvvm.Input;
-using WinProvision.Contracts.Extensions;
+using WinProvision.Contracts.Git;
+using WinProvision.Contracts.Operations;
 using WinProvision.Gui.Features.Extensions.Git;
 using Xunit;
 
@@ -8,54 +8,54 @@ namespace WinProvision.Gui.Tests;
 public sealed class GitRepositoriesViewModelTests
 {
     [Fact]
-    public async Task Resume_filtra_e_atualiza_so_os_desatualizados_marcados()
+    public async Task Resume_filtra_e_commita_so_os_marcados()
     {
         var git = new FakeGit();
         var model = new GitRepositoriesViewModel(git, (_, _) => Task.FromResult(true));
         await model.EnsureLoadedAsync();
 
-        Assert.Equal("3 repositórios  •  2 desatualizados  •  1 worktree órfão", model.StatusMessage);
-        var update = model.Actions.Single(action => action.IsPrimary && action.IsVisible);
-        Assert.Equal("Atualizar todos (2)", update.Label);
-        Assert.Equal(["Pull", "Pull", "Limpar"], model.VisibleItems.Select(item => item.ActionLabel));
+        Assert.Equal("3 repositório(s)  •  1 com alterações  •  1 atrás do remoto", model.StatusMessage);
+        Assert.Equal("a", model.Selected!.Name);
+        Assert.Equal("Push (2)", model.PushLabel);
+
+        model.Changes[1].IsChecked = false;
+        model.CommitMessage = "feat: x";
+        await model.CommitAndPushCommand.ExecuteAsync(null);
+
+        Assert.Equal(["um.cs"], git.Commit!.Files.Select(file => file.Path));
+        Assert.True(git.Commit.Push);
+        Assert.Equal("", model.CommitMessage);
+        Assert.False(model.Changes[1].IsChecked);
+        model.MarkAllCommand.Execute(null);
+        Assert.All(model.Changes, change => Assert.True(change.IsChecked));
 
         model.SelectFilter(model.Filters[2]);
-        Assert.Equal("c", Assert.Single(model.VisibleItems).Title);
-
-        model.Repositories[1].IsSelected = false;
-        Assert.Equal("Atualizar todos (1)", update.Label);
-        await ((IAsyncRelayCommand)update.Command).ExecuteAsync(null);
-        Assert.Equal(["a"], git.Updated);
+        Assert.Equal("b", Assert.Single(model.VisibleItems).Title);
     }
 
     [Fact]
-    public async Task Limpar_so_remove_worktrees_orfaos_depois_de_confirmar()
+    public async Task Limpar_so_remove_depois_de_confirmar()
     {
         var git = new FakeGit();
         var answer = false;
         var model = new GitRepositoriesViewModel(git, (_, _) => Task.FromResult(answer));
         await model.EnsureLoadedAsync();
-        var row = model.Repositories[2];
 
-        await ((IAsyncRelayCommand)row.ItemActionCommand!).ExecuteAsync(row);
-        Assert.Empty(git.Removed);
+        await model.CleanBranchesCommand.ExecuteAsync(null);
+        Assert.Empty(git.Cleaned);
 
         answer = true;
-        await ((IAsyncRelayCommand)row.ItemActionCommand!).ExecuteAsync(row);
-        Assert.Equal(["x:/c-merged"], git.Removed);
-        Assert.False(row.NeedsCleanup);
+        await model.CleanBranchesCommand.ExecuteAsync(null);
+        Assert.Equal("velho", Assert.Single(git.Cleaned).Name);
+        Assert.DoesNotContain(model.Repositories, row => row.NeedsCleanup);
     }
 
-    /// <summary>a e b atrás do remoto; c em dia, com uma worktree incorporada e outra com alterações.</summary>
-    private sealed class FakeGit : IGitRepositoriesExtension
+    /// <summary>a tem alterações e commits a enviar; b está atrás; c tem um branch mesclado.</summary>
+    private sealed class FakeGit : IGitWorkspaceService
     {
-        public List<string> Updated { get; } = [];
+        public GitCommitRequest? Commit { get; private set; }
 
-        public List<string> Removed { get; } = [];
-
-        private static GitRepositoryStatus Status(string path) => path.EndsWith('c')
-            ? new(path, GitRepositoryState.UpToDate, "main")
-            : new(path, GitRepositoryState.Behind, "main", Behind: 4);
+        public List<GitCleanupCandidate> Cleaned { get; } = [];
 
         public Task<string?> GetGitVersionAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>("2");
 
@@ -65,43 +65,44 @@ public sealed class GitRepositoriesViewModelTests
 
         public void Remove(string path) { }
 
-        public Task<GitRepositoryStatus> InspectAsync(string path, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Status(path));
-
-        public Task<GitRepositoryStatus> CheckAsync(string path, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Status(path));
-
-        public Task<GitUpdateResult> UpdateAsync(string path, CancellationToken cancellationToken = default)
+        public Task<GitRepositorySummary> GetSummaryAsync(string path, CancellationToken cancellationToken = default)
         {
-            Updated.Add(Path.GetFileName(path));
-            return Task.FromResult(new GitUpdateResult(GitUpdateOutcome.Updated,
-                new(path, GitRepositoryState.UpToDate, "main"), ""));
+            var name = path[^1..];
+            List<GitFileChange> changes = name == "a"
+                ? [new("um.cs", GitChangeKind.Modified, false, true), new("dois.cs", GitChangeKind.Added, false, true)]
+                : [];
+            return Task.FromResult(new GitRepositorySummary(path, name, "main", "origin/main",
+                name == "a" ? 2 : 0, name == "b" ? 4 : 0, changes));
         }
 
-        public Task<IReadOnlyList<GitWorktree>> ListWorktreesAsync(string path, CancellationToken cancellationToken = default)
-        {
-            List<GitWorktree> trees = [new(path, null, "main", IsMain: true, IsLocked: false, null, IsPrunable: false)];
-            if (path.EndsWith('c'))
-            {
-                if (!Removed.Contains("x:/c-merged"))
-                    trees.Add(new("x:/c-merged", null, "f", false, false, null, false, UniqueCommits: 0));
-                trees.Add(new("x:/c-dirty", null, "g", false, false, null, false, HasLocalChanges: true, UniqueCommits: 0));
-            }
+        public Task<OperationResult> FetchAsync(string path, CancellationToken cancellationToken = default) => Ok();
 
-            return Task.FromResult<IReadOnlyList<GitWorktree>>(trees);
+        public Task<OperationResult> PullAsync(string path, CancellationToken cancellationToken = default) => Ok();
+
+        public Task<OperationResult> PushAsync(string path, CancellationToken cancellationToken = default) => Ok();
+
+        public Task<OperationResult> CommitAsync(GitCommitRequest request, CancellationToken cancellationToken = default)
+        {
+            Commit = request;
+            return Ok();
         }
 
-        public Task<IReadOnlyList<GitBranch>> ListBranchesAsync(string path, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<GitBranch>>([]);
+        public Task<IReadOnlyList<GitCleanupCandidate>> PreviewCleanupAsync(string path,
+            CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<GitCleanupCandidate>>(
+            path.EndsWith('c') && Cleaned.Count == 0 ? [new(path, GitCleanupKind.MergedBranch, "velho")] : []);
 
-        public Task<GitOperationResult> RemoveWorktreeAsync(string repositoryPath, string worktreePath,
+        public Task<OperationResult<int>> CleanupAsync(IReadOnlyList<GitCleanupCandidate> candidates,
             CancellationToken cancellationToken = default)
         {
-            Removed.Add(worktreePath);
-            return Task.FromResult(new GitOperationResult(true, ""));
+            Cleaned.AddRange(candidates);
+            return Task.FromResult(OperationResults.Ok(candidates.Count));
         }
 
-        public Task<GitOperationResult> DeleteBranchAsync(string repositoryPath, string branch,
-            CancellationToken cancellationToken = default) => Task.FromResult(new GitOperationResult(true, ""));
+        public GitClonePlan PlanClone(GitCloneRequest request) => new(null, false, "-");
+
+        public Task<OperationResult<string>> CloneAsync(GitCloneRequest request, IProgress<OperationProgress>? progress = null,
+            CancellationToken cancellationToken = default) => Task.FromResult(OperationResults.Cancelled<string>());
+
+        private static Task<OperationResult> Ok() => Task.FromResult(OperationResult.Ok());
     }
 }

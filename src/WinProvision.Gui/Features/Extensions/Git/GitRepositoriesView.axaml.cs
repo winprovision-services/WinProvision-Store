@@ -1,7 +1,7 @@
-using WinProvision.Platform.Localization;
-using Avalonia.Platform.Storage;
 using Avalonia.Controls;
-using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using WinProvision.Platform.Localization;
 
 namespace WinProvision.Gui.Features.Extensions.Git;
 
@@ -10,34 +10,43 @@ public partial class GitRepositoriesView : UserControl
     public GitRepositoriesView()
     {
         InitializeComponent();
-        ContextRequested += OnContextRequested;
         DataContextChanged += (_, _) =>
         {
             if (DataContext is GitRepositoriesViewModel model)
-                model.PickFolder = PickFolderAsync;
+                model.PickFolder = () => PickFolderAsync(Localizer.T("Folder of a clone or containing clones"));
         };
     }
 
-    /// <summary>Botão direito num clone: tirar da lista (a pasta não é apagada).</summary>
-    private void OnContextRequested(object? sender, ContextRequestedEventArgs e)
+    private void OnGearClick(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not GitRepositoriesViewModel model
-            || e.Source is not Control { DataContext: GitRepositoryRow row } target)
+        if (DataContext is not GitRepositoriesViewModel model || sender is not Control gear)
             return;
 
-        var remove = new MenuItem { Header = Localizer.T("Remove from list (Git)") };
-        remove.Click += async (_, _) => await model.RemoveFromListAsync(row);
-        new MenuFlyout { Items = { remove } }.ShowAt(target, showAtPointer: true);
-        e.Handled = true;
+        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+        foreach (var action in model.MenuActions)
+            menu.Items.Add(new MenuItem { Header = action.Label, Command = action.Command });
+        menu.Items.Add(new MenuItem { Header = Localizer.T("Extension settings"), Command = model.SettingsCommand });
+        menu.ShowAt(gear);
     }
 
-    private async Task<string?> PickFolderAsync()
+    private async void OnOpenFolderClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is GitRepositoriesViewModel { Selected: { } row })
+            await OpenFolderAsync(row.Path);
+    }
+
+    internal async Task OpenFolderAsync(string path)
+    {
+        if (Directory.Exists(path) && TopLevel.GetTopLevel(this) is { } top)
+            await top.Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(path));
+    }
+
+    internal async Task<string?> PickFolderAsync(string title)
     {
         if (TopLevel.GetTopLevel(this) is not { } top)
             return null;
 
-        var folders = await top.StorageProvider.OpenFolderPickerAsync(
-            new FolderPickerOpenOptions { Title = Localizer.T("Folder of a clone or containing clones") });
+        var folders = await top.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = title });
         return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
     }
 }

@@ -328,7 +328,7 @@ public partial class App : Application
             driversView.DataContext = driversModel;
             var gitView = new GitRepositoriesView();
             var gitModel = new GitRepositoriesViewModel(services.GitRepositories,
-                (title, message) => MessageDialog.ShowAsync(gitView, title, message, "Remover"));
+                (title, message) => MessageDialog.ShowAsync(gitView, title, message, Localizer.T("Remove")));
             gitView.DataContext = gitModel;
 
             var skillsView = new AgentSkillsView();
