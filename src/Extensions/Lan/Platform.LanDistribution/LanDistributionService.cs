@@ -173,7 +173,7 @@ public sealed class LanDistributionService(
     private async Task<OperationResult<Uri>> ResolvePeerAsync(string target, CancellationToken ct)
     {
         var text = target.Trim();
-        if (Uri.TryCreate(text, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttp)
+        if (Uri.TryCreate(text, UriKind.Absolute, out var url) && (url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps))
             return OperationResults.Ok(new Uri(url.GetLeftPart(UriPartial.Authority) + "/"));
 
         var (host, port) = SplitHostAndPort(text);

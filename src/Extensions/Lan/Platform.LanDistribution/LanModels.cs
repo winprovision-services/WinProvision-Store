@@ -24,7 +24,7 @@ public sealed record LanDeviceInfo(
     [property: JsonPropertyName("download")] bool Download,
     [property: JsonPropertyName("announce")] bool? Announce);
 
-/// <summary>Entrada do manifesto de <c>prepare-upload</c>. O SHA-256 é obrigatório nesta implementação.</summary>
+/// <summary>Entrada do manifesto de <c>prepare-upload</c>. O SHA-256 é opcional no protocolo; o WinProvision sempre o envia.</summary>
 public sealed record LanFileManifestEntry(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("fileName")] string FileName,

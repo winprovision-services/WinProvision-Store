@@ -107,6 +107,36 @@ public sealed class LanDistributionTests : IDisposable
     }
 
     [Fact]
+    public async Task UploadWithoutSha256IsAcceptedAsSentByPhones()
+    {
+        var data = Encoding.UTF8.GetBytes("foto do celular");
+        await using var server = StartServer(LanNodeIdentity.Create("Receptor", "PC"));
+        using var http = new HttpClient();
+        var prepared = await PrepareAsync(http, server.Port, Manifest("foto.jpg", data.Length, null));
+
+        using var content = new ByteArrayContent(data);
+        using var response = await http.PostAsync(new Uri(BaseUri(server.Port),
+            $"{LanProtocol.UploadPath}?sessionId={prepared!.SessionId}&fileId=f1&token={prepared.Files["f1"]}"), content);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(data, File.ReadAllBytes(Path.Combine(_receive, "foto.jpg")));
+    }
+
+    [Fact]
+    public void HttpsPeerIsAcceptedAndOnlyItsCertificateIsTrusted()
+    {
+        var phone = new LanDeviceInfo("Celular", "2.1", "Android", "mobile", "AB12", 53317, "https", false, true);
+        var registry = new LanPeerRegistry(TimeSpan.FromMinutes(2));
+
+        Assert.True(LanProtocol.ValidatePeer(phone).IsSuccess);
+        registry.Upsert(phone, IPAddress.Loopback, DateTimeOffset.UtcNow);
+
+        Assert.Equal("https", registry.Snapshot(DateTimeOffset.UtcNow)[0].BaseUri.Scheme);
+        Assert.True(LanTransferClient.IsAnnouncedCertificate(registry, "ab12"));
+        Assert.False(LanTransferClient.IsAnnouncedCertificate(registry, "CD34"));
+    }
+
+    [Fact]
     public async Task UploadWithWrongSha256IsRejectedAndLeavesNoFile()
     {
         var data = Encoding.UTF8.GetBytes("conteudo real");
@@ -249,13 +279,13 @@ public sealed class LanDistributionTests : IDisposable
     public void AnnouncementParsingAcceptsValidPeerAndRejectsInvalidOnes()
     {
         var valid = Encode(LanNodeIdentity.Create("Vizinho", "PC").ToInfo(53317, false, announce: true));
-        var httpsOnly = Encode(LanNodeIdentity.Create("Vizinho", "PC").ToInfo(53317, false) with { Protocol = "https" });
+        var unknownProtocol = Encode(LanNodeIdentity.Create("Vizinho", "PC").ToInfo(53317, false) with { Protocol = "ftp" });
         var oldVersion = Encode(LanNodeIdentity.Create("Vizinho", "PC").ToInfo(53317, false) with { Version = "1.0" });
         var oversized = new byte[LanProtocol.MaxAnnouncementBytes + 1];
         var garbage = Encoding.UTF8.GetBytes("{nao-e-json");
 
         Assert.True(LanPeerDiscovery.ParseAnnouncement(valid).IsSuccess);
-        Assert.False(LanPeerDiscovery.ParseAnnouncement(httpsOnly).IsSuccess);
+        Assert.False(LanPeerDiscovery.ParseAnnouncement(unknownProtocol).IsSuccess);
         Assert.False(LanPeerDiscovery.ParseAnnouncement(oldVersion).IsSuccess);
         Assert.False(LanPeerDiscovery.ParseAnnouncement(oversized).IsSuccess);
         Assert.False(LanPeerDiscovery.ParseAnnouncement(garbage).IsSuccess);
@@ -317,7 +347,7 @@ public sealed class LanDistributionTests : IDisposable
 
     private static string Sha256(byte[] data) => Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
 
-    private static byte[] Manifest(string fileName, long size, string sha256)
+    private static byte[] Manifest(string fileName, long size, string? sha256)
     {
         var info = Sender().ToInfo(0, false);
         var entry = new LanFileManifestEntry("f1", fileName, size, "application/octet-stream", sha256);

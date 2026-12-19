@@ -6,7 +6,7 @@ namespace WinProvision.Platform.LanDistribution;
 /// <summary>Peer visto na LAN. <see cref="BaseUri"/> aponta para a API HTTP do peer.</summary>
 public sealed record LanPeer(LanDeviceInfo Info, IPAddress Address, DateTimeOffset LastSeenUtc)
 {
-    public Uri BaseUri => LanProtocol.BuildBaseUri(Address, Info.Port);
+    public Uri BaseUri => LanProtocol.BuildBaseUri(Address, Info.Port, Info.Protocol);
 }
 
 /// <summary>Tabela de peers com expiração por TTL. Thread-safe; recebe o instante por parâmetro (testável).</summary>

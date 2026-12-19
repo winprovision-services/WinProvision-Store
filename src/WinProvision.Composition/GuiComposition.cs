@@ -227,7 +227,7 @@ public static class GuiComposition
         // LAN (BLOCO-35): descoberta, serve e envio/recebimento usando as mesmas pastas da CLI.
         var lanIdentity = LanNodeIdentity.Create(Environment.MachineName, "WinProvision");
         var lanRegistry = new LanPeerRegistry(TimeSpan.FromMinutes(2));
-        var lanClient = new LanTransferClient(new HttpClient { Timeout = Timeout.InfiniteTimeSpan });
+        var lanClient = new LanTransferClient(LanTransferClient.CreateHttpClient(lanRegistry));
         var lan = new LanDistributionService(lanIdentity, lanRegistry, lanClient, Path.Combine(userData, "lan"));
 
         // Configurações (BLOCO-36): mesmas preferências e segredos da CLI, lidos de %LOCALAPPDATA%\WinProvision.

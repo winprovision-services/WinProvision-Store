@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using WinProvision.Contracts.Operations;
@@ -14,6 +15,23 @@ namespace WinProvision.Platform.LanDistribution;
 public sealed class LanTransferClient(HttpClient http)
 {
     private const int MaxControlResponseBytes = 64 * 1024;
+
+    /// <summary>
+    /// Cliente HTTP exclusivo da LAN. Peers HTTPS usam certificado próprio: só é aceito aquele cujo SHA-256 é o
+    /// fingerprint que um peer conhecido anunciou.
+    /// </summary>
+    public static HttpClient CreateHttpClient(LanPeerRegistry registry) => new(new HttpClientHandler
+    {
+        ServerCertificateCustomValidationCallback = (_, certificate, _, _) => certificate is not null
+            && IsAnnouncedCertificate(registry, certificate.GetCertHashString(HashAlgorithmName.SHA256)),
+    })
+    {
+        Timeout = Timeout.InfiniteTimeSpan,
+    };
+
+    internal static bool IsAnnouncedCertificate(LanPeerRegistry registry, string certificateSha256) =>
+        registry.Snapshot(DateTimeOffset.UtcNow).Any(peer => peer.Info.Protocol == LanProtocol.SecureScheme
+            && string.Equals(peer.Info.Fingerprint, certificateSha256, StringComparison.OrdinalIgnoreCase));
 
     public Task<OperationResult<LanDeviceInfo>> GetInfoAsync(Uri peer, CancellationToken ct) =>
         ExchangeJsonAsync(HttpMethod.Get, BuildUri(peer, LanProtocol.InfoPath), null, ct);

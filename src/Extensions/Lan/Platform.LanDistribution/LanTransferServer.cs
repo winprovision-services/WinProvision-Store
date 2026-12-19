@@ -11,7 +11,7 @@ namespace WinProvision.Platform.LanDistribution;
 
 /// <summary>
 /// Servidor LocalSend v2 (HTTP em LAN). Recebe arquivos em streaming com token por arquivo, PIN opcional,
-/// verificação obrigatória de SHA-256 e nomes validados. Também serve o modo Seed (download de instaladores em cache).
+/// conferência de SHA-256 quando o remetente o informa e nomes validados. Também serve o modo Seed (download de instaladores em cache).
 /// </summary>
 public sealed class LanTransferServer : IAsyncDisposable
 {
@@ -283,10 +283,12 @@ public sealed class LanTransferServer : IAsyncDisposable
                 throw new LanHttpException(400, "nome de arquivo inválido");
             if (entry.Size < 0 || entry.Size > _options.MaxFileBytes)
                 throw new LanHttpException(413, "arquivo acima do limite permitido");
-            if (entry.Sha256 is not { } sha256 || !FileHashing.IsSha256Hex(sha256))
-                throw new LanHttpException(400, "SHA-256 obrigatório e válido para cada arquivo");
+            // Opcional no protocolo (o LocalSend de celular não envia); quando vem, precisa ser válido e é conferido.
+            var sha256 = string.IsNullOrEmpty(entry.Sha256) ? null : entry.Sha256;
+            if (sha256 is not null && !FileHashing.IsSha256Hex(sha256))
+                throw new LanHttpException(400, "SHA-256 inválido");
 
-            pending[id] = new PendingFile(entry.FileName, entry.Size, sha256.ToLowerInvariant(), NewToken());
+            pending[id] = new PendingFile(entry.FileName, entry.Size, sha256?.ToLowerInvariant(), NewToken());
         }
 
         var session = new UploadSession(NewToken(), pending, DateTimeOffset.UtcNow);
@@ -337,7 +339,7 @@ public sealed class LanTransferServer : IAsyncDisposable
         {
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, session.Cancellation.Token);
             var actualSha256 = await LanFileStore.CopyWithHashAsync(request.Body.ReadAsync, partPath, file.Size, linked.Token).ConfigureAwait(false);
-            if (!string.Equals(actualSha256, file.Sha256, StringComparison.Ordinal))
+            if (file.Sha256 is not null && !string.Equals(actualSha256, file.Sha256, StringComparison.Ordinal))
                 throw new LanHttpException(422, "SHA-256 divergente: arquivo rejeitado");
 
             LanFileStore.MoveToUniqueTarget(partPath, _options.ReceiveDirectory, file.FileName);
@@ -487,13 +489,13 @@ public sealed class LanTransferServer : IAsyncDisposable
         Received,
     }
 
-    private sealed class PendingFile(string fileName, long size, string sha256, string token)
+    private sealed class PendingFile(string fileName, long size, string? sha256, string token)
     {
         public string FileName { get; } = fileName;
 
         public long Size { get; } = size;
 
-        public string Sha256 { get; } = sha256;
+        public string? Sha256 { get; } = sha256;
 
         public string Token { get; } = token;
 
