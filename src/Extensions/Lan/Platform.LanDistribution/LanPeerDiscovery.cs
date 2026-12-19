@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text.Json;
 using WinProvision.Contracts.Operations;
@@ -52,17 +53,79 @@ public sealed class LanPeerDiscovery(
         udp.Client.Bind(new IPEndPoint(IPAddress.Any, _udpPort));
 
         var group = IPAddress.Parse(LanProtocol.MulticastAddress);
-        udp.JoinMulticastGroup(group);
+        var senders = OpenSenders(udp, group);
         var target = new IPEndPoint(group, _udpPort);
 
-        var announcer = AnnounceLoopAsync(udp, target, ct);
-        var listener = ListenLoopAsync(udp, target, ct);
+        var announcer = AnnounceLoopAsync(senders, target, ct);
+        var listener = ListenLoopAsync(udp, senders, target, ct);
         try
         {
             await Task.WhenAll(announcer, listener).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
+        }
+        finally
+        {
+            foreach (var sender in senders)
+            {
+                if (sender != udp.Client)
+                    sender.Dispose();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Entra no grupo em cada placa IPv4 ativa e devolve um socket de envio por placa: sem isso o Windows usa uma só,
+    /// que pode ser um adaptador virtual. Nenhuma placa utilizável cai no padrão do sistema.
+    /// </summary>
+    private static List<Socket> OpenSenders(UdpClient udp, IPAddress group)
+    {
+        var addresses = NetworkInterface.GetAllNetworkInterfaces()
+            .Where(nic => nic.OperationalStatus == OperationalStatus.Up && nic.SupportsMulticast
+                && nic.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+            .SelectMany(nic => nic.GetIPProperties().UnicastAddresses)
+            .Select(unicast => unicast.Address)
+            .Where(address => address.AddressFamily == AddressFamily.InterNetwork);
+
+        var senders = new List<Socket>();
+        foreach (var address in addresses)
+        {
+            var sender = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+            try
+            {
+                udp.JoinMulticastGroup(group, address);
+                sender.Bind(new IPEndPoint(address, 0));
+                sender.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, address.GetAddressBytes());
+                senders.Add(sender);
+            }
+            catch (SocketException)
+            {
+                sender.Dispose();
+            }
+        }
+
+        if (senders.Count == 0)
+        {
+            udp.JoinMulticastGroup(group);
+            senders.Add(udp.Client);
+        }
+
+        return senders;
+    }
+
+    /// <summary>Envia por todas as placas; a que falhar (cabo solto, VPN) não impede as demais.</summary>
+    private static async Task SendAllAsync(List<Socket> senders, byte[] payload, IPEndPoint target, CancellationToken ct)
+    {
+        foreach (var sender in senders)
+        {
+            try
+            {
+                await sender.SendToAsync(payload, SocketFlags.None, target, ct).ConfigureAwait(false);
+            }
+            catch (SocketException)
+            {
+            }
         }
     }
 
@@ -91,18 +154,18 @@ public sealed class LanPeerDiscovery(
         return OperationResults.Ok(new LanPeer(response.Value, addresses[0], seen), "peer registrado por HTTP.");
     }
 
-    private async Task AnnounceLoopAsync(UdpClient udp, IPEndPoint target, CancellationToken ct)
+    private async Task AnnounceLoopAsync(List<Socket> senders, IPEndPoint target, CancellationToken ct)
     {
         using var timer = new PeriodicTimer(_announceInterval);
         var payload = JsonSerializer.SerializeToUtf8Bytes(identity.ToInfo(port, download: allowSeed, announce: true), LanJsonContext.Default.LanDeviceInfo);
         do
         {
-            await udp.Client.SendToAsync(payload, SocketFlags.None, target, ct).ConfigureAwait(false);
+            await SendAllAsync(senders, payload, target, ct).ConfigureAwait(false);
         }
         while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false));
     }
 
-    private async Task ListenLoopAsync(UdpClient udp, IPEndPoint target, CancellationToken ct)
+    private async Task ListenLoopAsync(UdpClient udp, List<Socket> senders, IPEndPoint target, CancellationToken ct)
     {
         // announce=false: a resposta não gera outra resposta.
         var reply = JsonSerializer.SerializeToUtf8Bytes(identity.ToInfo(port, download: allowSeed, announce: false), LanJsonContext.Default.LanDeviceInfo);
@@ -121,7 +184,7 @@ public sealed class LanPeerDiscovery(
 
             // Quem serve responde na hora: a janela de busca é menor que o intervalo entre anúncios.
             if (allowSeed && parsed.Value.Announce == true)
-                await udp.Client.SendToAsync(reply, SocketFlags.None, target, ct).ConfigureAwait(false);
+                await SendAllAsync(senders, reply, target, ct).ConfigureAwait(false);
         }
     }
 }
