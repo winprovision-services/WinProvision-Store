@@ -2,6 +2,8 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using WinProvision.Contracts.Auth;
+using WinProvision.Contracts.Gist;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Providers;
 using WinProvision.Contracts.Scheduling;
@@ -15,8 +17,6 @@ namespace WinProvision.Platform.Tests;
 
 public sealed class CloudBackupTests : IDisposable
 {
-    private const string Token = "gho_secret_value_123";
-    private const string Description = "WinProvision package backups - DO NOT RENAME OR MODIFY @[WINPROVISION_BACKUP_V1]";
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"wp-cloudbackup-{Guid.NewGuid():N}");
     private DateTime _now = new(2026, 1, 1, 10, 0, 0);
@@ -28,125 +28,14 @@ public sealed class CloudBackupTests : IDisposable
     }
 
     [Fact]
-    public async Task BrowserLoginExchangesTheCodeAndStoresTheTokenOnlyInSecrets()
+    public async Task AutomaticSlotIsCreatedOnceAndThenUpdated()
     {
-        var http = new RouteHandler((request, _) => request.RequestUri!.AbsolutePath switch
-        {
-            "/login/oauth/access_token" => Json(new { access_token = Token }),
-            "/user" => Json(new { login = "octocat" }),
-            _ => Status(HttpStatusCode.NotFound),
-        });
-        var harness = Build(http);
-        using var browser = new HttpClient();
-        Task? visit = null;
-        Uri? opened = null;
+        var harness = Build(new RouteHandler((_, _) => Status(HttpStatusCode.NotFound)), loggedIn: true);
 
-        var result = await harness.Service.LoginAsync(url =>
-        {
-            opened = url;
-            var redirect = Query(url, "redirect_uri");
-            visit = Task.Run(async () =>
-            {
-                // Um retorno sem o state certo é ignorado; o login continua esperando.
-                using var forged = await browser.GetAsync($"{redirect}?code=forged&state=other");
-                Assert.Equal(HttpStatusCode.BadRequest, forged.StatusCode);
-                using var real = await browser.GetAsync($"{redirect}?code=good-code&state={Query(url, "state")}");
-                Assert.Equal(HttpStatusCode.OK, real.StatusCode);
-            });
-        }, CancellationToken.None);
-        await visit!;
+        await harness.Service.CloudBackupAsync(CancellationToken.None);
+        await harness.Service.CloudBackupAsync(CancellationToken.None);
 
-        Assert.True(result.IsSuccess, result.Message);
-        Assert.Equal("github.com", opened!.Host);
-        Assert.Equal("read:user gist", Query(opened, "scope"));
-        Assert.Equal(Token, harness.Secrets.Values[CloudBackupService.TokenSecretName]);
-        Assert.Equal("octocat", harness.Secrets.Values[CloudBackupService.LoginSecretName]);
-        var exchange = http.Calls.Single(call => call.Path == "/login/oauth/access_token").Body;
-        Assert.Contains("code=good-code", exchange);
-        Assert.Contains("client_secret=test-secret", exchange);
-    }
-
-    [Fact]
-    public async Task DeniedAuthorizationStoresNothing()
-    {
-        var harness = Build(new RouteHandler((_, _) => Status(HttpStatusCode.NotFound)));
-        using var browser = new HttpClient();
-
-        var result = await harness.Service.LoginAsync(url => _ = Task.Run(() =>
-            browser.GetAsync($"{Query(url, "redirect_uri")}?error=access_denied&state={Query(url, "state")}")), CancellationToken.None);
-
-        Assert.Equal(OperationErrorCode.Cancelled, result.ErrorCode);
-        Assert.Empty(harness.Secrets.Values);
-    }
-
-    [Fact]
-    public async Task LoginWithoutBuildCredentialsIsRefused()
-    {
-        var harness = Build(new RouteHandler((_, _) => Status(HttpStatusCode.NotFound)), credentials: new("", ""));
-
-        var result = await harness.Service.LoginAsync(_ => Assert.Fail("não deveria abrir o navegador"), CancellationToken.None);
-
-        Assert.Equal(OperationErrorCode.NotSupported, result.ErrorCode);
-    }
-
-    [Fact]
-    public async Task FirstCloudBackupCreatesAPrivateGistWithOneFilePerDevice()
-    {
-        var http = new RouteHandler((request, _) => (request.Method.Method, request.RequestUri!.AbsolutePath) switch
-        {
-            ("GET", "/gists") => Json("[]"),
-            ("POST", "/gists") => Json(new { id = "new-gist" }),
-            ("PATCH", "/gists/new-gist") => Json(new { id = "new-gist" }),
-            _ => Status(HttpStatusCode.NotFound),
-        });
-        var harness = Build(http, loggedIn: true);
-
-        var result = await harness.Service.CloudBackupAsync(CancellationToken.None);
-
-        Assert.True(result.IsSuccess, result.Message);
-        Assert.Contains("\"public\":false", http.Calls.Single(call => call.Method == "POST").Body);
-        var files = JsonNode.Parse(http.Calls.Single(call => call.Method == "PATCH").Body)!["files"]!.AsObject();
-        var file = Assert.Single(files);
-        Assert.Equal("@[PACKAGES] PC\\ana", file.Key);
-        Assert.Contains("Git.Git", (string)file.Value!["content"]!);
-        Assert.All(http.Calls, call => Assert.DoesNotContain(Token, call.Body));
-    }
-
-    [Fact]
-    public async Task CloudBackupsAreListedByDeviceAndDownloaded()
-    {
-        var files = new Dictionary<string, string>
-        {
-            ["- WinProvision Package Backups"] = "leia",
-            ["@[PACKAGES] PC\\ana"] = BundleJson("Git.Git"),
-            ["@[PACKAGES] NOTE\\ana"] = BundleJson("Mozilla.Firefox"),
-        };
-        var http = new RouteHandler((request, _) => request.RequestUri!.AbsolutePath switch
-        {
-            "/gists" => Json("[" + Gist("other", "outro gist", new Dictionary<string, string>()) + "," + Gist("g1", Description, files) + "]"),
-            "/gists/g1" => Json(Gist("g1", Description, files)),
-            _ => Status(HttpStatusCode.NotFound),
-        });
-        var harness = Build(http, loggedIn: true);
-
-        var listed = await harness.Service.ListCloudBackupsAsync(CancellationToken.None);
-        var contents = await harness.Service.GetCloudBackupAsync("NOTE\\ana", CancellationToken.None);
-
-        Assert.Equal(["NOTE\\ana", "PC\\ana"], listed.Value!.Select(entry => entry.Key));
-        Assert.True(contents.IsSuccess, contents.Message);
-        Assert.Contains("Mozilla.Firefox", contents.Value);
-    }
-
-    [Fact]
-    public async Task CloudBackupRequiresLogin()
-    {
-        var http = new RouteHandler((_, _) => Status(HttpStatusCode.NotFound));
-        var harness = Build(http);
-
-        var result = await harness.Service.CloudBackupAsync(CancellationToken.None);
-
-        Assert.False(result.IsSuccess);
-        Assert.Empty(http.Calls);
+        Assert.Equal(["create Auto - PC", "update 1"], harness.Gists.Calls);
     }
 
     [Fact]
@@ -204,58 +93,70 @@ public sealed class CloudBackupTests : IDisposable
         Assert.Empty(http.Calls); // sem login, a nuvem é ignorada
     }
 
-    private Harness Build(RouteHandler http, AppSettings? initial = null, bool loggedIn = false, GitHubOAuthCredentials? credentials = null)
+    private Harness Build(RouteHandler http, AppSettings? initial = null, bool loggedIn = false)
     {
-        var secrets = new FakeSecrets();
-        if (loggedIn)
-            secrets.Values[CloudBackupService.TokenSecretName] = Token;
-
-        var api = GitHubApiClient.ForGitHub(new HttpClient(http));
+        var gists = new FakeGists();
         var directory = Path.Combine(_root, "local");
-        var service = new CloudBackupService(
+        var service = new BackupService(
             new FakeSettings(initial ?? new AppSettings()),
-            secrets,
             new FakePackages(BundleEntries("Git.Git")),
-            api,
-            new GitHubOAuthLogin(api, credentials ?? new("test-client", "test-secret"), port: 0, timeout: TimeSpan.FromSeconds(20)),
+            new FakeAuth(loggedIn),
+            gists,
             directory,
-            "PC\\ana",
+            "PC",
             () => _now);
-        return new Harness(service, secrets, directory);
+        return new Harness(service, gists, directory);
     }
 
-    private static string Query(Uri url, string name) => Uri.UnescapeDataString(
-        url.Query.TrimStart('?').Split('&').Select(pair => pair.Split('=', 2)).Single(pair => pair[0] == name)[1]);
-
-    private static string BundleJson(params string[] ids)
+    private sealed class FakeGists : IGistBackupService
     {
-        using var buffer = new MemoryStream();
-        PackageBundleCodec.Write(buffer, new PackageBundle(BundleEntries(ids)), BundleFormat.UniGetUI);
-        return Encoding.UTF8.GetString(buffer.ToArray());
+        private readonly List<GistBackupSlot> _slots = [];
+
+        public List<string> Calls { get; } = [];
+
+        public Task<OperationResult<IReadOnlyList<GistBackupSlot>>> ListSlotsAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResults.Ok<IReadOnlyList<GistBackupSlot>>([.. _slots]));
+
+        public Task<OperationResult<GistBackupSlot>> CreateBackupAsync(string name, GistBackupKind kind, CancellationToken cancellationToken = default)
+        {
+            Calls.Add($"create {name}");
+            _slots.Add(new GistBackupSlot(1, "g", name, kind, DateTimeOffset.UnixEpoch, "2.0.0", 1, ""));
+            return Task.FromResult(OperationResults.Ok(_slots[0]));
+        }
+
+        public Task<OperationResult<GistBackupSlot>> UpdateSlotAsync(int slotNumber, CancellationToken cancellationToken = default)
+        {
+            Calls.Add($"update {slotNumber}");
+            return Task.FromResult(OperationResults.Ok(_slots[0]));
+        }
+
+        public Task<OperationResult<GistBackupPayload>> RestoreSlotAsync(int slotNumber, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<OperationResult> DeleteSlotAsync(int slotNumber, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    private sealed class FakeAuth(bool signedIn) : IGitHubAuthService
+    {
+        public bool IsConfigured => true;
+
+        public Task<OperationResult<GitHubAuthState>> GetStateAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResults.Ok(signedIn ? GitHubAuthState.SignedIn : GitHubAuthState.SignedOut));
+
+        public Task<OperationResult<GitHubDeviceCode>> BeginSignInAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<OperationResult<GitHubUserProfile>> CompleteSignInAsync(GitHubDeviceCode code, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<OperationResult<string>> GetTokenAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<OperationResult<GitHubUserProfile>> GetProfileAsync(bool refresh = false, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<byte[]?> GetAvatarAsync(string url, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<OperationResult> SignOutAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task InvalidateAsync(string token, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
     private static List<BundleEntry> BundleEntries(params string[] ids) =>
         ids.Select(id => new BundleEntry(ProviderIds.WinGet, id, id, "1.0", "winget")).ToList();
 
-    private static string Gist(string id, string description, IReadOnlyDictionary<string, string> files)
-    {
-        var entries = files.Select(entry => KeyValuePair.Create(entry.Key, (JsonNode?)new JsonObject
-        {
-            ["content"] = entry.Value,
-            ["truncated"] = false,
-            ["size"] = Encoding.UTF8.GetByteCount(entry.Value),
-        }));
-        return new JsonObject { ["id"] = id, ["description"] = description, ["files"] = new JsonObject(entries) }.ToJsonString();
-    }
-
-    private static HttpResponseMessage Json(object body) => Json(JsonSerializer.Serialize(body));
-
-    private static HttpResponseMessage Json(string body) =>
-        new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
-
     private static HttpResponseMessage Status(HttpStatusCode status) => new(status);
 
-    private sealed record Harness(CloudBackupService Service, FakeSecrets Secrets, string LocalDirectory);
+    private sealed record Harness(BackupService Service, FakeGists Gists, string LocalDirectory);
 
     private sealed class RouteHandler(Func<HttpRequestMessage, string, HttpResponseMessage> respond) : HttpMessageHandler
     {
@@ -282,26 +183,6 @@ public sealed class CloudBackupTests : IDisposable
 
         public Task<OperationResult<AppSettings>> ImportAsync(string sourcePath, CancellationToken cancellationToken = default) =>
             Task.FromResult(OperationResults.Ok(current));
-    }
-
-    private sealed class FakeSecrets : ISecureSettingsStore
-    {
-        public Dictionary<string, string> Values { get; } = new(StringComparer.Ordinal);
-
-        public Task<OperationResult<string?>> GetSecretAsync(string name, CancellationToken cancellationToken = default) =>
-            Task.FromResult(OperationResults.Ok<string?>(Values.GetValueOrDefault(name)));
-
-        public Task<OperationResult> SetSecretAsync(string name, string value, CancellationToken cancellationToken = default)
-        {
-            Values[name] = value;
-            return Task.FromResult(OperationResult.Ok());
-        }
-
-        public Task<OperationResult> RemoveSecretAsync(string name, CancellationToken cancellationToken = default)
-        {
-            Values.Remove(name);
-            return Task.FromResult(OperationResult.Ok());
-        }
     }
 
     private sealed class FakePackages(IReadOnlyList<BundleEntry> entries) : IBackupPackageSource
