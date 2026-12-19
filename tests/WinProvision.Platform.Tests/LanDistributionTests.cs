@@ -151,6 +151,27 @@ public sealed class LanDistributionTests : IDisposable
     }
 
     [Fact]
+    public async Task SecureNodeReceivesOverHttpsAndStillOverHttp()
+    {
+        var identity = LanNodeIdentity.CreateSecure("Receptor", "PC");
+        await using var server = StartServer(identity);
+        var registry = new LanPeerRegistry(TimeSpan.FromMinutes(2));
+        registry.Upsert(identity.ToInfo(server.Port, false), IPAddress.Loopback, DateTimeOffset.UtcNow);
+        using var https = LanTransferClient.CreateHttpClient(registry);
+        var source = WriteSource("seguro.txt", Encoding.UTF8.GetBytes("por tls"));
+
+        var sent = await new LanTransferClient(https).SendFilesAsync(
+            registry.Snapshot(DateTimeOffset.UtcNow)[0].BaseUri, Sender().ToInfo(0, false), [source], null, null, CancellationToken.None);
+        using var http = new HttpClient();
+        var plain = await new LanTransferClient(http).GetInfoAsync(BaseUri(server.Port), CancellationToken.None);
+
+        Assert.True(sent.IsSuccess, sent.Message);
+        Assert.Equal("por tls", File.ReadAllText(Path.Combine(_receive, "seguro.txt")));
+        Assert.True(plain.IsSuccess, plain.Message);
+        Assert.Equal("https", plain.Value!.Protocol);
+    }
+
+    [Fact]
     public async Task SenderBecomesAKnownPeer()
     {
         var registry = new LanPeerRegistry(TimeSpan.FromMinutes(2));

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
@@ -191,7 +192,9 @@ public sealed class LanTransferServer : IAsyncDisposable
 
             try
             {
-                using var stream = client.GetStream();
+                await using var stream = await OpenStreamAsync(client, ct).ConfigureAwait(false);
+                if (stream is null)
+                    return;
                 var remote = (client.Client.RemoteEndPoint as IPEndPoint)?.Address;
                 LanHttpRequest? request = null;
                 try
@@ -223,11 +226,58 @@ public sealed class LanTransferServer : IAsyncDisposable
                 {
                     await TryWriteAsync(stream, 500, "erro interno no servidor LAN", ct).ConfigureAwait(false);
                 }
+
+                if (stream is SslStream secure)
+                    await TryShutdownAsync(secure).ConfigureAwait(false);
             }
             finally
             {
                 _slots.Release();
             }
+        }
+    }
+
+    /// <summary>
+    /// HTTP e HTTPS na mesma porta: o primeiro byte de um handshake TLS é <c>0x16</c>. Devolve <c>null</c> quando a
+    /// conexão cai ou o handshake falha.
+    /// </summary>
+    private async Task<Stream?> OpenStreamAsync(TcpClient client, CancellationToken ct)
+    {
+        var network = client.GetStream();
+        if (_options.Identity.Certificate is not { } certificate)
+            return network;
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        SslStream? secure = null;
+        try
+        {
+            var first = new byte[1];
+            if (await client.Client.ReceiveAsync(first, SocketFlags.Peek, timeout.Token).ConfigureAwait(false) == 0)
+                return null;
+            if (first[0] != 0x16)
+                return network;
+
+            secure = new SslStream(network);
+            await secure.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = certificate }, timeout.Token).ConfigureAwait(false);
+            return secure;
+        }
+        catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or System.Security.Authentication.AuthenticationException)
+        {
+            if (secure is not null)
+                await secure.DisposeAsync().ConfigureAwait(false);
+            return null;
+        }
+    }
+
+    private static async Task TryShutdownAsync(SslStream stream)
+    {
+        try
+        {
+            await stream.ShutdownAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException or InvalidOperationException)
+        {
         }
     }
 

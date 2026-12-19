@@ -7,7 +7,7 @@ using WinProvision.Contracts.Operations;
 
 namespace WinProvision.Platform.LanDistribution;
 
-/// <summary>Constantes, rotas e validações compartilhadas do protocolo LocalSend v2 (serve em HTTP; fala HTTP ou HTTPS com os peers).</summary>
+/// <summary>Constantes, rotas e validações compartilhadas do protocolo LocalSend v2 (HTTP e HTTPS em LAN).</summary>
 public static class LanProtocol
 {
     public const int DefaultPort = 53317;

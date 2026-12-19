@@ -225,7 +225,7 @@ public static class GuiComposition
             packages: new ProfilePackageApplier(packages));
 
         // LAN (BLOCO-35): descoberta, serve e envio/recebimento usando as mesmas pastas da CLI.
-        var lanIdentity = LanNodeIdentity.Create(Environment.MachineName, "WinProvision");
+        var lanIdentity = LanNodeIdentity.CreateSecure(Environment.MachineName, "WinProvision");
         var lanRegistry = new LanPeerRegistry(TimeSpan.FromMinutes(2));
         var lanClient = new LanTransferClient(LanTransferClient.CreateHttpClient(lanRegistry));
         var lan = new LanDistributionService(lanIdentity, lanRegistry, lanClient, Path.Combine(userData, "lan"));

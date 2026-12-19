@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json.Serialization;
 
 namespace WinProvision.Platform.LanDistribution;
@@ -8,8 +10,28 @@ public sealed record LanNodeIdentity(string Alias, string DeviceModel, string De
     public static LanNodeIdentity Create(string alias, string deviceModel) =>
         new(alias, deviceModel, "desktop", LanProtocol.NewFingerprint());
 
+    /// <summary>Nó que recebe em HTTPS: certificado próprio, e o fingerprint anunciado é o SHA-256 dele.</summary>
+    public static LanNodeIdentity CreateSecure(string alias, string deviceModel)
+    {
+        var certificate = CreateCertificate();
+        return new(alias, deviceModel, "desktop", certificate.GetCertHashString(HashAlgorithmName.SHA256)) { Certificate = certificate };
+    }
+
+    /// <summary>Quando presente, o servidor atende TLS (além de HTTP) e os anúncios dizem <c>https</c>.</summary>
+    public X509Certificate2? Certificate { get; init; }
+
+    private static X509Certificate2 CreateCertificate()
+    {
+        using var key = RSA.Create(2048);
+        var request = new CertificateRequest("CN=WinProvision LAN", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var generated = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(10));
+        // O TLS do Windows não aceita chave efêmera: reimporta por PKCS#12.
+        return X509CertificateLoader.LoadPkcs12(generated.Export(X509ContentType.Pfx), null);
+    }
+
     public LanDeviceInfo ToInfo(int port, bool download, bool? announce = null) =>
-        new(Alias, LanProtocol.ProtocolVersion, DeviceModel, DeviceType, Fingerprint, port, LanProtocol.Scheme, download, announce);
+        new(Alias, LanProtocol.ProtocolVersion, DeviceModel, DeviceType, Fingerprint, port,
+            Certificate is null ? LanProtocol.Scheme : LanProtocol.SecureScheme, download, announce);
 }
 
 /// <summary>Objeto <c>info</c> do protocolo (anúncio UDP, <c>register</c> e <c>info</c>).</summary>
