@@ -57,6 +57,27 @@ public sealed class GitHubApiClient(HttpClient http, Uri webBase, Uri apiBase)
     public Task<OperationResult<GistDto[]>> ListGistsAsync(string token, CancellationToken cancellationToken) =>
         GetAsync(token, "gists?per_page=100", CloudBackupJsonContext.Default.GistDtoArray, cancellationToken);
 
+    public Task<OperationResult<GistDto[]>> ListGistsPageAsync(string token, int page, CancellationToken cancellationToken) =>
+        GetAsync(token, $"gists?per_page=100&page={page}", CloudBackupJsonContext.Default.GistDtoArray, cancellationToken);
+
+    public async Task<OperationResult> DeleteGistAsync(string token, string gistId, CancellationToken cancellationToken)
+    {
+        using var request = ApiRequest(HttpMethod.Delete, $"gists/{Uri.EscapeDataString(gistId)}", token);
+        request.Headers.UserAgent.ParseAdd(UserAgent);
+        try
+        {
+            using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            return response.IsSuccessStatusCode
+                ? OperationResult.Ok()
+                : OperationResult.Fail(OperationErrorCode.NetworkUnavailable,
+                    $"o GitHub respondeu HTTP {(int)response.StatusCode}.", (int)response.StatusCode);
+        }
+        catch (HttpRequestException ex)
+        {
+            return OperationResult.Fail(OperationErrorCode.NetworkUnavailable, $"falha ao falar com o GitHub: {ex.Message}");
+        }
+    }
+
     public Task<OperationResult<GistDto>> GetGistAsync(string token, string gistId, CancellationToken cancellationToken) =>
         GetAsync(token, $"gists/{Uri.EscapeDataString(gistId)}", CloudBackupJsonContext.Default.GistDto, cancellationToken);
 
@@ -125,7 +146,7 @@ public sealed class GitHubApiClient(HttpClient http, Uri webBase, Uri apiBase)
                 return response.StatusCode switch
                 {
                     HttpStatusCode.Unauthorized => OperationResults.Fail<T>(OperationErrorCode.InvalidArgument,
-                        "o login do GitHub expirou ou foi revogado; entre novamente."),
+                        "o login do GitHub expirou ou foi revogado; entre novamente.", status),
                     HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests => OperationResults.Fail<T>(OperationErrorCode.NetworkUnavailable,
                         $"limite ou permissão da API do GitHub (HTTP {status}); tente mais tarde."),
                     _ => OperationResults.Fail<T>(OperationErrorCode.NetworkUnavailable, $"o GitHub respondeu HTTP {status}."),
