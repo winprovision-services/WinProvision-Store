@@ -13,7 +13,7 @@ Todo código adaptado de projetos da comunidade sob licença permissiva e todos 
   - **Ícones das listas (BLOCO-193)**: `src/WinProvision.Gui/Shared/Models/PackageIcons.cs` ← carregamento preguiçoso e LRU de `UniGetUI.Avalonia/Models/PackageCollections.cs`, com cabeçalho de atribuição.
 
   - **Extensões (BLOCO-63)**, com cabeçalho de atribuição no topo de cada arquivo:
-    - `src/Extensions/Extensions.GitRepositories/{GitError,GitRunner,GitRepositoryService}.cs` ← `UniGetUI.Extensions.GitRepositories/`.
+    - `src/Extensions/Extensions.GitRepositories/{GitError.cs,Services/GitRunner.cs,Operations/GitRepositoryService.cs}` ← `UniGetUI.Extensions.GitRepositories/`.
     - `src/WinProvision.Contracts/Extensions/GitContracts.cs` ← `UniGetUI.Extensions.GitRepositories/GitModels.cs`.
     - `src/WinProvision.Core/WindowsUpdate/WindowsUpdateAgent.cs`, `src/WinProvision.Contracts/Extensions/WindowsUpdateContracts.cs` e `src/Extensions/Extensions.Drivers/` ← `UniGetUI.Extensions.Drivers/` (scripts WUA e modelos).
 

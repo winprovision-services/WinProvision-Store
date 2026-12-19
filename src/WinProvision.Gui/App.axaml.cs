@@ -329,6 +329,7 @@ public partial class App : Application
             var gitView = new GitRepositoriesView();
             var gitModel = new GitRepositoriesViewModel(services.GitRepositories,
                 (title, message) => MessageDialog.ShowAsync(gitView, title, message, Localizer.T("Remove")));
+            gitModel.ShowCloneDialog = () => CloneRepositoryView.ShowAsync(gitView, services.GitRepositories, services.GitHubRepositories);
             gitView.DataContext = gitModel;
 
             var skillsView = new AgentSkillsView();

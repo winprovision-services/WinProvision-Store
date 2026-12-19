@@ -44,6 +44,10 @@
     <Style Selector="ListBox.git-list ListBoxItem:selected Border.git-card">
       <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
     </Style>
+    <!-- A seleção é só a borda do cartão, sem preencher o fundo. -->
+    <Style Selector="ListBox.git-list ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
   </UserControl.Styles>
 
   <Grid RowDefinitions="Auto,Auto,*" Margin="24,16,24,12">
