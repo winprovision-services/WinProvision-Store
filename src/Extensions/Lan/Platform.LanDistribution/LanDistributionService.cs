@@ -41,7 +41,7 @@ public sealed class LanDistributionService(
     public static TimeSpan DiscoveryWindow { get; } = TimeSpan.FromSeconds(3);
 
     /// <summary>Porta do servidor ativo; a busca anuncia ela para que o registro dos peers chegue.</summary>
-    private int _servingPort = LanProtocol.DefaultPort;
+    private int? _servingPort;
 
     /// <summary>Vazio volta ao nome do computador; o limite de 64 é o do protocolo. Vale a partir do próximo anúncio.</summary>
     public string Alias
@@ -56,7 +56,18 @@ public sealed class LanDistributionService(
 
     public async Task<OperationResult<IReadOnlyList<LanPeer>>> DiscoverAsync(CancellationToken ct)
     {
-        var discovery = new LanPeerDiscovery(identity, registry, _servingPort, TimeSpan.FromSeconds(1), udpPort: LanProtocol.DefaultPort);
+        // O LocalSend responde à busca por HTTP: sem servidor ativo, abre uma porta temporária só para os registros.
+        await using var replies = _servingPort is null
+            ? new LanTransferServer(new LanServerOptions
+            {
+                Identity = identity,
+                ReceiveDirectory = Path.Combine(workRoot, "received"),
+                Port = 0,
+                AcceptUploads = false,
+            }, registry)
+            : null;
+        var port = _servingPort ?? (replies!.Start().IsSuccess ? replies.Port : LanProtocol.DefaultPort);
+        var discovery = new LanPeerDiscovery(identity, registry, port, TimeSpan.FromSeconds(1), udpPort: LanProtocol.DefaultPort);
         using var window = CancellationTokenSource.CreateLinkedTokenSource(ct);
         window.CancelAfter(DiscoveryWindow);
         try
@@ -171,7 +182,7 @@ public sealed class LanDistributionService(
         }
         finally
         {
-            _servingPort = LanProtocol.DefaultPort;
+            _servingPort = null;
         }
 
         return OperationResults.Ok(started.Value, "servidor LAN encerrado.");
