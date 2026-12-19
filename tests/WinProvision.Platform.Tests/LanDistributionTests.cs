@@ -122,6 +122,34 @@ public sealed class LanDistributionTests : IDisposable
         Assert.Equal(data, File.ReadAllBytes(Path.Combine(_receive, "foto.jpg")));
     }
 
+    [Theory]
+    [InlineData(0, HttpStatusCode.OK)]
+    [InlineData(-1, HttpStatusCode.BadRequest)]
+    [InlineData(1, HttpStatusCode.BadRequest)]
+    public async Task ChunkedRequestsFromPhonesAreAcceptedOnlyWithTheAnnouncedSize(int sizeError, HttpStatusCode expected)
+    {
+        var data = RandomNumberGenerator.GetBytes(200_000);
+        await using var server = StartServer(LanNodeIdentity.Create("Receptor", "PC"));
+        using var http = new HttpClient();
+        using var manifest = new ByteArrayContent(Manifest("foto.jpg", data.Length + sizeError, null));
+        using var prepare = new HttpRequestMessage(HttpMethod.Post, new Uri(BaseUri(server.Port), LanProtocol.PrepareUploadPath)) { Content = manifest };
+        prepare.Headers.TransferEncodingChunked = true;
+        using var prepareResponse = await http.SendAsync(prepare);
+        var prepared = JsonSerializer.Deserialize(await prepareResponse.Content.ReadAsByteArrayAsync(), LanJsonContext.Default.LanPrepareUploadResponse)!;
+
+        using var content = new ByteArrayContent(data);
+        using var upload = new HttpRequestMessage(HttpMethod.Post, new Uri(BaseUri(server.Port),
+            $"{LanProtocol.UploadPath}?sessionId={prepared.SessionId}&fileId=f1&token={prepared.Files["f1"]}")) { Content = content };
+        upload.Headers.TransferEncodingChunked = true;
+        using var response = await http.SendAsync(upload);
+
+        Assert.Equal(expected, response.StatusCode);
+        if (expected == HttpStatusCode.OK)
+            Assert.Equal(data, File.ReadAllBytes(Path.Combine(_receive, "foto.jpg")));
+        else
+            Assert.Empty(Directory.GetFiles(_receive));
+    }
+
     [Fact]
     public void HttpsPeerIsAcceptedAndOnlyItsCertificateIsTrusted()
     {

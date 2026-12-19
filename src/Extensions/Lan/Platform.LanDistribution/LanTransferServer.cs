@@ -323,9 +323,9 @@ public sealed class LanTransferServer : IAsyncDisposable
                 throw new LanHttpException(403, "token de arquivo inválido");
             if (candidate.State != FileState.Pending)
                 throw new LanHttpException(409, "arquivo já recebido ou em transferência");
-            if (request.ContentLength < 0)
+            if (request.ContentLength < 0 && !request.Body.IsChunked)
                 throw new LanHttpException(411, "Content-Length obrigatório");
-            if (request.ContentLength != candidate.Size)
+            if (!request.Body.IsChunked && request.ContentLength != candidate.Size)
                 throw new LanHttpException(400, "Content-Length diverge do tamanho anunciado");
 
             candidate.State = FileState.InProgress;
@@ -339,6 +339,9 @@ public sealed class LanTransferServer : IAsyncDisposable
         {
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, session.Cancellation.Token);
             var actualSha256 = await LanFileStore.CopyWithHashAsync(request.Body.ReadAsync, partPath, file.Size, linked.Token).ConfigureAwait(false);
+            // Em chunked o tamanho só se confirma no fim: nada pode sobrar além do anunciado.
+            if (await request.Body.ReadAsync(new byte[1], linked.Token).ConfigureAwait(false) != 0)
+                throw new LanHttpException(400, "corpo maior que o anunciado");
             if (file.Sha256 is not null && !string.Equals(actualSha256, file.Sha256, StringComparison.Ordinal))
                 throw new LanHttpException(422, "SHA-256 divergente: arquivo rejeitado");
 

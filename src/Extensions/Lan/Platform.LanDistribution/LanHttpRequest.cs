@@ -5,7 +5,7 @@ using System.Text;
 namespace WinProvision.Platform.LanDistribution;
 
 /// <summary>
-/// Requisição HTTP/1.1 mínima para o protocolo LocalSend: apenas <c>Content-Length</c> (sem chunked).
+/// Requisição HTTP/1.1 mínima para o protocolo LocalSend: corpo com <c>Content-Length</c> ou <c>chunked</c> (o LocalSend de celular usa).
 /// Cabeçalhos têm limite de tamanho; o corpo é exposto em streaming, nunca acumulado na RAM.
 /// </summary>
 internal sealed class LanHttpRequest
@@ -97,8 +97,11 @@ internal sealed class LanHttpRequest
             headers[lines[i][..colon].Trim()] = lines[i][(colon + 1)..].Trim();
         }
 
-        if (headers.ContainsKey("Transfer-Encoding"))
-            throw new LanHttpException(501, "Transfer-Encoding não suportado: envie Content-Length");
+        var chunked = headers.TryGetValue("Transfer-Encoding", out var encoding);
+        if (chunked && !string.Equals(encoding, "chunked", StringComparison.OrdinalIgnoreCase))
+            throw new LanHttpException(501, "Transfer-Encoding não suportado");
+        if (chunked && headers.ContainsKey("Content-Length"))
+            throw new LanHttpException(400, "Content-Length e Transfer-Encoding juntos");
 
         var contentLength = -1L;
         if (headers.TryGetValue("Content-Length", out var rawLength) &&
@@ -108,7 +111,7 @@ internal sealed class LanHttpRequest
         }
 
         var bodyStart = headerEnd + 4;
-        var body = new LanBodyReader(network, buffer, bodyStart, length - bodyStart, Math.Max(contentLength, 0));
+        var body = new LanBodyReader(network, buffer, bodyStart, length - bodyStart, chunked ? -1 : Math.Max(contentLength, 0));
         return new LanHttpRequest(requestLine[0], path, query, contentLength, body, remoteAddress);
     }
 
@@ -127,7 +130,7 @@ internal sealed class LanHttpRequest
 }
 
 /// <summary>
-/// Corpo de requisição com limite de <c>Content-Length</c>. Primeiro consome os bytes já lidos junto com os
+/// Corpo de requisição limitado por <c>Content-Length</c> ou decodificado de <c>chunked</c>. Primeiro consome os bytes já lidos junto com os
 /// cabeçalhos e depois lê do socket com timeout de inatividade.
 /// </summary>
 internal sealed class LanBodyReader
@@ -139,7 +142,11 @@ internal sealed class LanBodyReader
     private readonly int _prefixEnd;
     private int _prefixPosition;
     private long _remaining;
+    private long _chunkLeft;
+    private bool _chunkOpen;
+    private bool _ended;
 
+    /// <param name="length">Tamanho do corpo, ou <c>-1</c> quando vem em <c>chunked</c>.</param>
     public LanBodyReader(Stream network, byte[] prefix, int prefixStart, int prefixCount, long length)
     {
         _network = network;
@@ -149,20 +156,80 @@ internal sealed class LanBodyReader
         _remaining = length;
     }
 
-    public long Remaining => _remaining;
+    public bool IsChunked => _remaining < 0;
 
     public async ValueTask<int> ReadAsync(Memory<byte> destination, CancellationToken ct)
     {
-        if (_remaining <= 0 || destination.IsEmpty)
+        if (destination.IsEmpty)
+            return 0;
+        if (IsChunked)
+            return await ReadChunkedAsync(destination, ct).ConfigureAwait(false);
+        if (_remaining == 0)
             return 0;
 
-        var limit = (int)Math.Min(destination.Length, _remaining);
+        var read = await ReadRawAsync(destination[..(int)Math.Min(destination.Length, _remaining)], ct).ConfigureAwait(false);
+        _remaining -= read;
+        return read;
+    }
+
+    private async ValueTask<int> ReadChunkedAsync(Memory<byte> destination, CancellationToken ct)
+    {
+        if (_ended)
+            return 0;
+
+        if (_chunkLeft == 0)
+        {
+            if (_chunkOpen && (await ReadLineAsync(ct).ConfigureAwait(false)).Length != 0)
+                throw new LanHttpException(400, "chunk inválido");
+
+            var line = await ReadLineAsync(ct).ConfigureAwait(false);
+            var size = line.Split(';')[0].Trim();
+            if (!long.TryParse(size, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out _chunkLeft) || _chunkLeft < 0)
+                throw new LanHttpException(400, "tamanho de chunk inválido");
+            _chunkOpen = true;
+
+            if (_chunkLeft == 0)
+            {
+                // Trailers, se houver, até a linha vazia final.
+                for (var i = 0; (await ReadLineAsync(ct).ConfigureAwait(false)).Length != 0; i++)
+                {
+                    if (i == 32)
+                        throw new LanHttpException(400, "trailers demais");
+                }
+
+                _ended = true;
+                return 0;
+            }
+        }
+
+        var read = await ReadRawAsync(destination[..(int)Math.Min(destination.Length, _chunkLeft)], ct).ConfigureAwait(false);
+        _chunkLeft -= read;
+        return read;
+    }
+
+    private async ValueTask<string> ReadLineAsync(CancellationToken ct)
+    {
+        var line = new StringBuilder();
+        var one = new byte[1];
+        while (true)
+        {
+            await ReadRawAsync(one, ct).ConfigureAwait(false);
+            if (one[0] == '\n')
+                return line.ToString().TrimEnd('\r');
+            if (line.Length == 256)
+                throw new LanHttpException(400, "linha de chunk longa demais");
+            line.Append((char)one[0]);
+        }
+    }
+
+    private async ValueTask<int> ReadRawAsync(Memory<byte> destination, CancellationToken ct)
+    {
+        var limit = destination.Length;
         if (_prefixPosition < _prefixEnd)
         {
             var fromPrefix = Math.Min(limit, _prefixEnd - _prefixPosition);
             _prefix.AsMemory(_prefixPosition, fromPrefix).CopyTo(destination);
             _prefixPosition += fromPrefix;
-            _remaining -= fromPrefix;
             return fromPrefix;
         }
 
@@ -183,7 +250,6 @@ internal sealed class LanBodyReader
         if (read == 0)
             throw new EndOfStreamException("corpo incompleto");
 
-        _remaining -= read;
         return read;
     }
 
@@ -193,11 +259,17 @@ internal sealed class LanBodyReader
         if (_remaining > maxBytes)
             throw new LanHttpException(413, "corpo grande demais");
 
-        var bytes = new byte[(int)_remaining];
-        var offset = 0;
-        while (offset < bytes.Length)
-            offset += await ReadAsync(bytes.AsMemory(offset), ct).ConfigureAwait(false);
-        return bytes;
+        using var bytes = new MemoryStream();
+        var chunk = new byte[8192];
+        int read;
+        while ((read = await ReadAsync(chunk, ct).ConfigureAwait(false)) > 0)
+        {
+            if (bytes.Length + read > maxBytes)
+                throw new LanHttpException(413, "corpo grande demais");
+            bytes.Write(chunk, 0, read);
+        }
+
+        return bytes.ToArray();
     }
 
     /// <summary>Descarta o corpo pendente (até <paramref name="maxBytes"/>) para não fechar o socket com dados não lidos.</summary>
@@ -207,7 +279,9 @@ internal sealed class LanBodyReader
             return;
 
         var scratch = new byte[8192];
-        while (_remaining > 0)
-            await ReadAsync(scratch, ct).ConfigureAwait(false);
+        var total = 0L;
+        int read;
+        while (total <= maxBytes && (read = await ReadAsync(scratch, ct).ConfigureAwait(false)) > 0)
+            total += read;
     }
 }
