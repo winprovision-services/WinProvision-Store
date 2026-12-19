@@ -456,6 +456,11 @@ public partial class App : Application
             // O backdrop Mica é pedido no próprio MainWindow.axaml (TransparencyLevelHint="Mica"), junto do WindowsMicaStyles.
 
             desktop.MainWindow = window;
+            lanModel.ConfirmIncoming = (incoming, token) => Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                _background?.ShowFromTray();
+                return Features.Lan.LanDialogs.ConfirmIncomingAsync(window, incoming, token);
+            });
             var idleUpdate = new IdleSelfUpdate(
                 services.Settings, services.SelfUpdater, services.Notifications,
                 () => viewModel.Operations.Any(item => !item.Run.IsFinished) || updatesService.IsBusy,

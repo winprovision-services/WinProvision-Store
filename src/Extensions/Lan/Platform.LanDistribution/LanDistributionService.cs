@@ -6,7 +6,11 @@ using WinProvision.Core.Tools;
 namespace WinProvision.Platform.LanDistribution;
 
 /// <summary>Pedido de <c>lan serve</c>: pasta compartilhada (também recebe uploads), porta e PIN opcional.</summary>
-public sealed record LanServeRequest(string ShareDirectory, int Port, string? Pin);
+public sealed record LanServeRequest(
+    string ShareDirectory,
+    int Port,
+    string? Pin,
+    Func<LanIncomingRequest, CancellationToken, Task<bool>>? Approve = null);
 
 /// <summary>Operações de <c>winprovision lan</c>. A CLI depende só desta interface.</summary>
 public interface ILanDistributionService
@@ -146,6 +150,7 @@ public sealed class LanDistributionService(
             Port = request.Port,
             Pin = request.Pin,
             AcceptUploads = true,
+            Approve = request.Approve,
             AllowSeed = true,
         }, registry);
 

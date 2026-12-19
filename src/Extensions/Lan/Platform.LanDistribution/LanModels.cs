@@ -106,6 +106,11 @@ public sealed record LanSeedFile(string FileId, string FileName, string FullPath
 /// <summary>Descrição esperada de um arquivo semeado; o download só é aceito se bater com ela.</summary>
 public sealed record LanSeedDescriptor(string FileId, string FileName, long Size, string Sha256);
 
+/// <summary>Pedido de recebimento à espera de aceite: quem envia e o que será gravado.</summary>
+public sealed record LanIncomingRequest(string Alias, string Address, IReadOnlyList<LanIncomingFile> Files);
+
+public sealed record LanIncomingFile(string FileName, long Size);
+
 public sealed record LanSendResult(string SessionId, int FilesSent);
 
 /// <summary>

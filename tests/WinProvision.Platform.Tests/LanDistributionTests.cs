@@ -220,6 +220,50 @@ public sealed class LanDistributionTests : IDisposable
         listener.Stop();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task IncomingFilesAreOnlyWrittenWhenAccepted(bool accept)
+    {
+        LanIncomingRequest? asked = null;
+        await using var server = new LanTransferServer(new LanServerOptions
+        {
+            Identity = LanNodeIdentity.Create("Receptor", "PC"),
+            ReceiveDirectory = _receive,
+            Port = 0,
+            Approve = (request, _) => { asked = request; return Task.FromResult(accept); },
+        });
+        Assert.True(server.Start().IsSuccess);
+        using var http = new HttpClient();
+        var source = WriteSource("aceite.txt", Encoding.UTF8.GetBytes("abc"));
+
+        var sent = await new LanTransferClient(http).SendFilesAsync(
+            BaseUri(server.Port), Sender().ToInfo(0, false), [source], null, null, CancellationToken.None);
+
+        Assert.Equal(accept, sent.IsSuccess);
+        Assert.Equal("aceite.txt", Assert.Single(asked!.Files).FileName);
+        Assert.Equal(accept, File.Exists(Path.Combine(_receive, "aceite.txt")));
+    }
+
+    [Fact]
+    public async Task UnansweredRequestIsDeclined()
+    {
+        await using var server = new LanTransferServer(new LanServerOptions
+        {
+            Identity = LanNodeIdentity.Create("Receptor", "PC"),
+            ReceiveDirectory = _receive,
+            Port = 0,
+            Approve = (_, _) => new TaskCompletionSource<bool>().Task,
+            ApprovalTimeout = TimeSpan.FromMilliseconds(200),
+        });
+        Assert.True(server.Start().IsSuccess);
+        using var http = new HttpClient();
+
+        var status = await PostPrepareAsync(http, server.Port, Manifest("a.txt", 1, null));
+
+        Assert.Equal(HttpStatusCode.Forbidden, status);
+    }
+
     [Fact]
     public async Task SenderBecomesAKnownPeer()
     {

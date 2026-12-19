@@ -29,6 +29,7 @@ public sealed class LanTransferServer : IAsyncDisposable
     private readonly CancellationTokenSource _lifetime = new();
     private TcpListener? _listener;
     private Task? _acceptLoop;
+    private int _awaitingApproval;
 
     public LanTransferServer(LanServerOptions options, LanPeerRegistry? peers = null)
     {
@@ -346,6 +347,9 @@ public sealed class LanTransferServer : IAsyncDisposable
             && body.Info!.Fingerprint != _options.Identity.Fingerprint)
             _peers?.Upsert(body.Info, request.RemoteAddress, DateTimeOffset.UtcNow);
 
+        if (_options.Approve is { } approve)
+            await RequireApprovalAsync(approve, body.Info, request.RemoteAddress, pending.Values, ct).ConfigureAwait(false);
+
         var session = new UploadSession(NewToken(), pending, DateTimeOffset.UtcNow);
         lock (_sync)
         {
@@ -359,6 +363,44 @@ public sealed class LanTransferServer : IAsyncDisposable
             session.Id,
             pending.ToDictionary(pair => pair.Key, pair => pair.Value.Token, StringComparer.Ordinal));
         await LanHttpResponse.WriteJsonAsync(stream, 200, response, LanJsonContext.Default.LanPrepareUploadResponse, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Uma pergunta por vez: outro pedido durante a espera recebe 409, como no LocalSend.</summary>
+    private async Task RequireApprovalAsync(
+        Func<LanIncomingRequest, CancellationToken, Task<bool>> approve,
+        LanDeviceInfo? sender,
+        IPAddress? address,
+        IEnumerable<PendingFile> files,
+        CancellationToken ct)
+    {
+        if (Interlocked.Exchange(ref _awaitingApproval, 1) != 0)
+            throw new LanHttpException(409, "outro pedido aguarda resposta");
+
+        try
+        {
+            var source = address?.ToString() ?? "?";
+            var alias = sender?.Alias is { Length: > 0 and <= 64 } name ? name : source;
+            var request = new LanIncomingRequest(alias, source, files.Select(f => new LanIncomingFile(f.FileName, f.Size)).ToList());
+
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(_options.ApprovalTimeout);
+            bool accepted;
+            try
+            {
+                accepted = await approve(request, timeout.Token).WaitAsync(timeout.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                accepted = false;
+            }
+
+            if (!accepted)
+                throw new LanHttpException(403, "recebimento recusado");
+        }
+        finally
+        {
+            Volatile.Write(ref _awaitingApproval, 0);
+        }
     }
 
     private async Task HandleUploadAsync(LanHttpRequest request, Stream stream, CancellationToken ct)

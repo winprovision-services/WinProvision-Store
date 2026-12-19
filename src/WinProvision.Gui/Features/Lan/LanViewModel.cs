@@ -235,6 +235,7 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
         _manual = [.. lan.ManualPeers ?? []];
         AutoStart = lan.AutoStart;
         RequirePin = lan.RequirePin;
+        AskBeforeReceiving = !lan.AcceptWithoutAsking;
         if (RequirePin && _secrets is not null)
             ServePin = (await _secrets.GetSecretAsync(PinSecret)).Value ?? "";
 
@@ -245,8 +246,14 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
             _ = StartServeAsync();
     }
 
+    /// <summary>Desligado, o PC recebe sozinho. Vale a partir do próximo envio, com o servidor ligado.</summary>
+    public bool AskBeforeReceiving { get; private set; } = true;
+
+    /// <summary>Pergunta ao usuário se aceita os arquivos que outro dispositivo quer enviar.</summary>
+    public Func<LanIncomingRequest, CancellationToken, Task<bool>>? ConfirmIncoming { get; set; }
+
     /// <summary>Grava as preferências do diálogo. Devolve a mensagem de erro, ou <c>null</c> quando gravou.</summary>
-    public async Task<string?> SaveOptionsAsync(string alias, string port, string folder, bool requirePin, string pin, bool autoStart)
+    public async Task<string?> SaveOptionsAsync(string alias, string port, string folder, bool requirePin, string pin, bool autoStart, bool askBeforeReceiving = true)
     {
         if (!int.TryParse(port, out var number) || number is < 1 or > 65535)
             return Localizer.T("Invalid port. Use a number between 1 and 65535.");
@@ -260,6 +267,7 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
         ServePort = number.ToString(CultureInfo.InvariantCulture);
         ShareDirectory = folder;
         RequirePin = requirePin;
+        AskBeforeReceiving = askBeforeReceiving;
         ServePin = requirePin ? pin : "";
         AutoStart = autoStart;
         OnPropertyChanged(nameof(DeviceAlias));
@@ -280,6 +288,7 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
             Port = number,
             ShareDirectory = string.Equals(folder, _defaultShareDirectory, StringComparison.OrdinalIgnoreCase) ? "" : folder,
             RequirePin = requirePin,
+            AcceptWithoutAsking = !askBeforeReceiving,
             AutoStart = autoStart,
         });
     }
@@ -724,7 +733,11 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
         IsServing = true;
         try
         {
-            var request = new LanServeRequest(ShareDirectory.Trim(), port, NullIfBlank(ServePin));
+            // Sem tela para perguntar, recusa: a interface nunca aceita arquivo sem o usuário ver.
+            var request = new LanServeRequest(ShareDirectory.Trim(), port, NullIfBlank(ServePin),
+                (incoming, token) => !AskBeforeReceiving
+                    ? Task.FromResult(true)
+                    : ConfirmIncoming?.Invoke(incoming, token) ?? Task.FromResult(false));
             var result = await _lan.ServeAsync(request, message => StatusMessage = message, _serveCancellation.Token);
             StatusMessage = result.IsSuccess ? Localizer.T("Sharing ended.") : result.Message ?? Localizer.T("Serve mode failed.");
         }

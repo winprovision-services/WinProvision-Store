@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Threading;
 using WinProvision.Gui.Shared.Dialogs;
 using WinProvision.Platform.LanDistribution;
 using WinProvision.Platform.Localization;
@@ -22,6 +23,7 @@ internal static class LanDialogs
         var alias = new TextBox { Text = model.DeviceAlias, MaxLength = 64 };
         var port = new TextBox { Text = model.ServePort, MaxLength = 5 };
         var autoStart = new ToggleSwitch { IsChecked = model.AutoStart, OnContent = "", OffContent = "" };
+        var ask = new ToggleSwitch { IsChecked = model.AskBeforeReceiving, OnContent = "", OffContent = "" };
         var error = new TextBlock { Foreground = Brushes.IndianRed, TextWrapping = TextWrapping.Wrap };
 
         var folderRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 8, Children = { folder, change } };
@@ -34,7 +36,9 @@ internal static class LanDialogs
                 new TabItem
                 {
                     Header = Localizer.T("Receiving (tab)"),
-                    Content = Page(Field("Destination folder:", folderRow), Field("Require PIN:", requirePin), pin),
+                    Content = Page(Field("Destination folder:", folderRow),
+                        Field("Ask before receiving files:", ask),
+                        Field("Require PIN:", requirePin), pin),
                 },
                 new TabItem
                 {
@@ -52,6 +56,7 @@ internal static class LanDialogs
             var restore = ModalDialog.Button(Localizer.T("Restore defaults"), () =>
             {
                 folder.Text = "";
+                ask.IsChecked = true;
                 requirePin.IsChecked = false;
                 pin.Text = "";
                 alias.Text = Environment.MachineName;
@@ -61,7 +66,7 @@ internal static class LanDialogs
             var save = ModalDialog.Button(Localizer.T("Save and close"), async () =>
             {
                 error.Text = await model.SaveOptionsAsync(alias.Text ?? "", port.Text ?? "", folder.Text ?? "",
-                    requirePin.IsChecked == true, pin.Text ?? "", autoStart.IsChecked == true);
+                    requirePin.IsChecked == true, pin.Text ?? "", autoStart.IsChecked == true, ask.IsChecked == true);
                 if (error.Text is null)
                     close(true);
             }, accent: true);
@@ -73,6 +78,45 @@ internal static class LanDialogs
             };
         }, ModalDialog.OptionsWidth);
     }
+
+    /// <summary>Aceitar ou recusar um envio. Fecha sozinho (recusando) quando o prazo ou o servidor encerra.</summary>
+    public static async Task<bool> ConfirmIncomingAsync(Control anchor, LanIncomingRequest request, CancellationToken ct)
+    {
+        const int shown = 8;
+        var lines = request.Files.Take(shown).Select(file => $"{file.FileName} ({Size(file.Size)})").ToList();
+        if (request.Files.Count > shown)
+            lines.Add($"{Localizer.T("and more:")} {request.Files.Count - shown}");
+        var message = new TextBlock
+        {
+            Text = $"{request.Alias} ({request.Address}) {Localizer.T("wants to send you files:")}\n\n{string.Join('\n', lines)}",
+            TextWrapping = TextWrapping.Wrap,
+        };
+
+        CancellationTokenRegistration registration = default;
+        try
+        {
+            return await ModalDialog.ShowAsync<bool>(anchor, Localizer.T("Receive files?"), close =>
+            {
+                registration = ct.Register(() => Dispatcher.UIThread.Post(() => close(false)));
+                var decline = ModalDialog.Button(Localizer.T("Decline"), () => close(false));
+                ModalDialog.FocusWhenShown(decline);
+                return ModalDialog.Confirmation(
+                    message, ModalDialog.Button(Localizer.T("Accept"), () => close(true), accent: true), decline);
+            }, ModalDialog.ConfirmationWidth);
+        }
+        finally
+        {
+            await registration.DisposeAsync();
+        }
+    }
+
+    private static string Size(long bytes) => bytes switch
+    {
+        >= 1L << 30 => $"{bytes / (double)(1L << 30):0.#} GB",
+        >= 1L << 20 => $"{bytes / (double)(1L << 20):0.#} MB",
+        >= 1L << 10 => $"{bytes / (double)(1L << 10):0.#} KB",
+        _ => $"{bytes} B",
+    };
 
     public static async Task PullAsync(Control anchor, LanViewModel model, LanPeerRow peer)
     {

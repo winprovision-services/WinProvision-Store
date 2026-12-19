@@ -261,6 +261,9 @@ public sealed record LanSettings
     /// <summary>Exige PIN de quem envia ou baixa. O PIN fica no <see cref="ISecureSettingsStore"/>.</summary>
     public bool RequirePin { get; set; }
 
+    /// <summary>Recebe sem perguntar (processo autônomo). Desligado: cada envio espera o aceite na tela.</summary>
+    public bool AcceptWithoutAsking { get; set; }
+
     /// <summary>Alias dos dispositivos favoritos.</summary>
     public string[] Favorites { get; set; } = [];
 
@@ -276,6 +279,7 @@ public sealed record LanSettings
         && ShareDirectory == other.ShareDirectory
         && AutoStart == other.AutoStart
         && RequirePin == other.RequirePin
+        && AcceptWithoutAsking == other.AcceptWithoutAsking
         && Favorites.AsSpan().SequenceEqual(other.Favorites)
         && ManualPeers.AsSpan().SequenceEqual(other.ManualPeers);
 
