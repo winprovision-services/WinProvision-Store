@@ -21,7 +21,7 @@ public sealed class GitHubGistBackupService(
     IBackupPackageSource packages,
     string workDirectory,
     string appVersion,
-    Func<DateTimeOffset>? clock = null) : IGistBackupService
+    Func<DateTimeOffset>? clock = null) : IGistBackupService, IDisposable
 {
     public const string ManifestFile = "winprovision-backup-manifest.json";
     public const string PayloadFile = "winprovision-backup-payload.json";
@@ -36,6 +36,8 @@ public sealed class GitHubGistBackupService(
     private const int Max = GistBackupLimits.MaxGistBackupSlots;
 
     private readonly SemaphoreSlim _gate = new(1, 1);
+
+    public void Dispose() => _gate.Dispose();
 
     private sealed record Slot(int Number, string GistId);
 
@@ -143,6 +145,11 @@ public sealed class GitHubGistBackupService(
             if (result.NativeExitCode == 401)
                 await auth.InvalidateAsync(token.Value!, cancellationToken).ConfigureAwait(false);
             return result;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+            || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            return Fail<T>(OperationErrorCode.Unknown, "o backup falhou; verifique a rede e tente de novo.");
         }
         finally
         {

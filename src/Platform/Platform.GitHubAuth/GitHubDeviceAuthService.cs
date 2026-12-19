@@ -16,7 +16,7 @@ public sealed class GitHubDeviceAuthService(
     IGitHubSessionStore store,
     string clientId,
     Func<TimeSpan, CancellationToken, Task>? delay = null,
-    TimeProvider? time = null) : IGitHubAuthService
+    TimeProvider? time = null) : IGitHubAuthService, IDisposable
 {
     public const string Scope = "read:user gist";
 
@@ -29,6 +29,8 @@ public sealed class GitHubDeviceAuthService(
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private volatile bool _awaiting;
+
+    public void Dispose() => _gate.Dispose();
 
     public bool IsConfigured => !string.IsNullOrWhiteSpace(clientId);
 

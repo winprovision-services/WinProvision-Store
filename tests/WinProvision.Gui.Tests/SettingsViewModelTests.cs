@@ -315,6 +315,10 @@ public sealed class SettingsViewModelTests : IDisposable
         await vm.LoginAsync();
         await vm.PendingAccount;
 
+        // O navegador só abre pelo botão; o código some quando o login termina.
+        Assert.Empty(_openedUrls);
+        Assert.False(vm.IsAwaitingGitHub);
+        vm.OpenGitHub();
         Assert.Equal("github.com", Assert.Single(_openedUrls).Host);
         Assert.True(vm.IsLoggedIn);
         Assert.Equal("Conectado como Octo (@octocat)", vm.CloudStatusText);

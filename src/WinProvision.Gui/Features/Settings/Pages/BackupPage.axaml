@@ -10,7 +10,7 @@
   <s:SettingsSection Title="{t:Translate Package backup}">
     <s:SettingsCard Description="{t:Translate The backup includes the list of installed packages and their installation options. It does not include programs; data; or passwords.}"/>
   </s:SettingsSection>
-  <s:SettingsSection Title="{t:Translate Package backup in the cloud}" IsMajor="True">
+  <s:SettingsSection Title="{t:Translate GitHub account}" IsMajor="True">
     <s:SettingsCard Header="{Binding CloudStatusText}" Description="{Binding CloudSubtitle}">
       <s:SettingsCard.HeaderIcon>
         <Border Width="40" Height="40" CornerRadius="20" ClipToBounds="True">
@@ -24,6 +24,43 @@
         </Panel>
       </s:SettingsCard.Content>
     </s:SettingsCard>
+    <s:SettingsCard Header="{Binding DeviceUserCode}" Description="{t:Translate Waiting for you to authorize this code on GitHub}"
+                    IsVisible="{Binding IsAwaitingGitHub}">
+      <s:SettingsCard.Content>
+        <WrapPanel Orientation="Horizontal">
+          <Button x:Name="CopyCodeButton" Content="{t:Translate Copy code}" Margin="4"/>
+          <Button x:Name="OpenGitHubButton" Classes="accent" Content="{t:Translate Open GitHub}" Margin="4"/>
+          <Button Content="{t:Translate Cancel}" Command="{Binding LoginCancelCommand}" Margin="4"/>
+        </WrapPanel>
+      </s:SettingsCard.Content>
+    </s:SettingsCard>
+  </s:SettingsSection>
+  <s:SettingsSection Title="{t:Translate Backup in secret Gists}" IsMajor="True" IsVisible="{Binding IsLoggedIn}">
+    <s:SettingsCard Header="{Binding Gist.UsageText}" Description="{t:Translate Each backup is kept in its own secret Gist. Anyone with its link can read it.}">
+      <s:SettingsCard.Content>
+        <Button Content="{t:Translate Refresh}" Command="{Binding Gist.RefreshCommand}"/>
+      </s:SettingsCard.Content>
+    </s:SettingsCard>
+    <ItemsControl ItemsSource="{Binding Gist.Slots}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:GistSlotRow">
+          <s:SettingsCard Header="{Binding Title}" Description="{Binding Details}">
+            <s:SettingsCard.Content>
+              <WrapPanel Orientation="Horizontal">
+                <Button Content="{t:Translate Update this slot}" Command="{Binding UpdateCommand}" Margin="4"/>
+                <Button Content="{t:Translate Restore}" Command="{Binding RestoreCommand}" Margin="4"/>
+                <Button Content="{t:Translate Delete}" Command="{Binding DeleteCommand}" Margin="4"/>
+              </WrapPanel>
+            </s:SettingsCard.Content>
+          </s:SettingsCard>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <s:TextCard Text="{t:Translate Name of the new backup}" Value="{Binding Gist.NewName}"/>
+    <s:ComboCard Text="{t:Translate What to include}" ItemsSource="{Binding Gist.KindOptions}" SelectedItem="{Binding Gist.SelectedKind}"/>
+    <s:ButtonCard Text="{t:Translate New backup}" ButtonText="{t:Translate Make a backup}" Command="{Binding Gist.CreateCommand}"/>
+  </s:SettingsSection>
+  <s:SettingsSection Title="{t:Translate Package backup in the cloud}" IsMajor="True">
     <s:ToggleCard IsEnabled="{Binding IsLoggedIn}" IsChecked="{Binding CloudBackupEnabled}"
                   Text="{t:Translate Back up to the cloud periodically}" WarningText="{t:Translate Uses a private GitHub Gist to store the list of installed packages}"/>
   </s:SettingsSection>

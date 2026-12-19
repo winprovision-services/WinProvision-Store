@@ -251,6 +251,9 @@ public partial class App : Application
                 confirmUpdate: message => MessageDialog.ShowAsync(settingsView, "Atualização disponível", message, "Instalar"),
                 quitForUpdate: () => desktop.Shutdown(),
                 secrets: services.Secrets,
+                gists: services.GistBackups,
+                confirmGist: message => MessageDialog.ShowAsync(settingsView, Localizer.T("Backup in secret Gists"), message,
+                    Localizer.T("Confirm")),
                 preferencesReplaced: () =>
                 {
                     // Reapontar o arquivo descarta o cache em memória.

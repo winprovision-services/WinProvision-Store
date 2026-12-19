@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using WinProvision.Contracts.Gist;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Scheduling;
 using WinProvision.Contracts.Settings;
@@ -124,6 +125,41 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public IAsyncRelayCommand CheckForUpdatesCommand { get; }
 
+    /// <summary>Backups em Gist secreto; <c>null</c> quando a composição não oferece o serviço.</summary>
+    public GistBackupViewModel? Gist { get; }
+
+    /// <summary>Código do Device Flow enquanto o GitHub não confirma o login.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAwaitingGitHub))]
+    private string? _deviceUserCode;
+
+    public bool IsAwaitingGitHub => DeviceUserCode is not null;
+
+    private Uri? _verificationUri;
+
+    public void OpenGitHub()
+    {
+        if (_verificationUri is { } url)
+            _openUrl(url);
+    }
+
+    /// <summary>O serviço já gravou as configurações; a tela e o Agendador passam a segui-las.</summary>
+    private async Task ApplyRestoredBackupAsync(GistBackupPayload payload, CancellationToken cancellationToken = default)
+    {
+        if (payload.SettingsJson is not null
+            && await _settings.LoadAsync(cancellationToken) is { IsSuccess: true, Value: { } restored })
+        {
+            _preferencesReplaced();
+            ApplyToFields(restored);
+            if (await RegisterImportedSchedulesAsync(cancellationToken) is { } failure)
+                StatusMessage = failure;
+            await RefreshSchedulesAsync(cancellationToken);
+        }
+
+        if (payload.PackagesJson is { } packages)
+            await _openBundle(packages);
+    }
+
     [ObservableProperty]
     private string _updateCheckText = Localizer.T("Not checked yet in this session.");
 
@@ -206,8 +242,16 @@ public sealed partial class SettingsViewModel : ObservableObject
         IAppSelfUpdater? selfUpdater = null,
         Func<string, Task<bool>>? confirmUpdate = null,
         Action? quitForUpdate = null,
-        ISecureSettingsStore? secrets = null)
+        ISecureSettingsStore? secrets = null,
+        IGistBackupService? gists = null,
+        Func<string, Task<bool>>? confirmGist = null)
     {
+        if (gists is not null)
+        {
+            Gist = new GistBackupViewModel(gists, confirmGist ?? (_ => Task.FromResult(false)), () => PendingSave,
+                payload => ApplyRestoredBackupAsync(payload), message => StatusMessage = message);
+        }
+
         _secrets = secrets;
         _selfUpdater = selfUpdater;
         _confirmUpdate = confirmUpdate ?? (_ => Task.FromResult(false));
@@ -259,7 +303,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         ReleaseElevationCacheCommand = new AsyncRelayCommand(ReleaseElevationCacheAsync);
         LoadCommand = new AsyncRelayCommand(() => LoadAsync(), () => !IsBusy);
         SaveCommand = new AsyncRelayCommand(() => SaveAsync(), () => !IsBusy);
-        LoginCommand = new AsyncRelayCommand(() => LoginAsync(), () => !IsBusy);
+        LoginCommand = new AsyncRelayCommand(LoginAsync, () => !IsBusy);
+        LoginCancelCommand = new RelayCommand(LoginCommand.Cancel);
         LogoutCommand = new AsyncRelayCommand(() => LogoutAsync(), () => !IsBusy);
         CloudBackupNowCommand = new AsyncRelayCommand(() => CloudBackupNowAsync(), () => !IsBusy);
         RestoreCloudCommand = new AsyncRelayCommand(() => RestoreCloudAsync(), () => !IsBusy);
@@ -581,6 +626,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     public IAsyncRelayCommand SaveCommand { get; }
 
     public IAsyncRelayCommand LoginCommand { get; }
+
+    public IRelayCommand LoginCancelCommand { get; }
 
     public IAsyncRelayCommand LogoutCommand { get; }
 
@@ -1226,14 +1273,17 @@ public sealed partial class SettingsViewModel : ObservableObject
             StatusMessage = Localizer.T("Complete the login in the browser...");
             var result = await _cloud.LoginAsync(code => _onUiThread(() =>
             {
+                _verificationUri = code.VerificationUri;
+                DeviceUserCode = code.UserCode;
                 StatusMessage = string.Format(Localizer.T("Enter the code {0} on GitHub."), code.UserCode);
-                _openUrl(code.VerificationUri);
             }), cancellationToken);
             StatusMessage = result.Message ?? (result.IsSuccess ? Localizer.T("GitHub login completed.") : Localizer.T("GitHub login failed."));
-            await RefreshCloudStatusAsync(cancellationToken);
+            // Depois de "Cancelar" o token já está cancelado; o estado ainda precisa ser relido.
+            await RefreshCloudStatusAsync(CancellationToken.None);
         }
         finally
         {
+            DeviceUserCode = null;
             IsBusy = false;
         }
     }
@@ -1466,6 +1516,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (!IsLoggedIn)
         {
             Avatar = null;
+            Gist?.Clear();
             CloudStatusText = Localizer.T("Current state: not connected");
             CloudSubtitle = status.Value.LoginAvailable
                 ? Localizer.T("Sign in to enable cloud backup")
@@ -1475,7 +1526,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         CloudStatusText = status.Value.Login is { Length: > 0 } login ? string.Format(Localizer.T("Connected as @{0}"), login) : Localizer.T("Connected to GitHub");
         CloudSubtitle = Localizer.T("Backups are sent to a private Gist in your account");
-        PendingAccount = LoadAccountAsync(cancellationToken);
+        PendingAccount = Task.WhenAll(LoadAccountAsync(cancellationToken), Gist?.RefreshAsync() ?? Task.CompletedTask);
     }
 
     private async Task LoadAccountAsync(CancellationToken cancellationToken)
