@@ -13,7 +13,8 @@ public sealed record LanNodeIdentity(string Alias, string DeviceModel, string De
     /// <summary>Nó que recebe em HTTPS: certificado próprio, e o fingerprint anunciado é o SHA-256 dele.</summary>
     public static LanNodeIdentity CreateSecure(string alias, string deviceModel)
     {
-        var certificate = CreateCertificate();
+        // Fora da thread STA da interface: o CryptoAPI ali trava a inicialização antes da janela.
+        var certificate = Task.Run(CreateCertificate).GetAwaiter().GetResult();
         return new(alias, deviceModel, "desktop", certificate.GetCertHashString(HashAlgorithmName.SHA256)) { Certificate = certificate };
     }
 
