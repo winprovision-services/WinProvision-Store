@@ -14,23 +14,4 @@
       <_Parameter1>WinProvision.Platform.Tests</_Parameter1>
     </AssemblyAttribute>
   </ItemGroup>
-  <!-- Credenciais do OAuth App embutidas no build, como o generate-secrets do UniGetUI. Nunca vão para o repositório. -->
-  <Target Name="WinProvisionGenerateOAuthSecrets" BeforeTargets="CoreCompile">
-    <PropertyGroup>
-      <_OAuthSecretsFile>$(IntermediateOutputPath)GitHubOAuthSecrets.g.cs</_OAuthSecretsFile>
-    </PropertyGroup>
-    <ItemGroup>
-      <_OAuthSecretsLines Include="namespace WinProvision.Platform.CloudBackup%3B" />
-      <_OAuthSecretsLines Include="public sealed partial record GitHubOAuthCredentials" />
-      <_OAuthSecretsLines Include="{" />
-      <_OAuthSecretsLines Include="    private const string BuildClientId = &quot;$(WINPROVISION_GITHUB_CLIENT_ID)&quot;%3B" />
-      <_OAuthSecretsLines Include="    private const string BuildClientSecret = &quot;$(WINPROVISION_GITHUB_CLIENT_SECRET)&quot;%3B" />
-      <_OAuthSecretsLines Include="}" />
-    </ItemGroup>
-    <WriteLinesToFile File="$(_OAuthSecretsFile)" Lines="@(_OAuthSecretsLines)" Overwrite="true" WriteOnlyWhenDifferent="true" />
-    <ItemGroup>
-      <Compile Include="$(_OAuthSecretsFile)" />
-      <FileWrites Include="$(_OAuthSecretsFile)" />
-    </ItemGroup>
-  </Target>
 </Project>

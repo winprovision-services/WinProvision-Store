@@ -2,18 +2,18 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using WinProvision.Contracts.Auth;
 using WinProvision.Contracts.Git;
 using WinProvision.Contracts.Operations;
-using WinProvision.Contracts.Settings;
 using WinProvision.Extensions.GitRepositories.Models;
 
 namespace WinProvision.Extensions.GitRepositories.Services;
 
 /// <summary>
-/// Lista os repositórios da conta conectada. Usa o token que o login do app já guarda no DPAPI: ele vai só no
+/// Lista os repositórios da conta conectada, com o login de <see cref="IGitHubAuthService"/>. O token vai só no
 /// cabeçalho <c>Authorization</c> da API e nunca entra em mensagens nem em log.
 /// </summary>
-public sealed class GitHubRepoProvider(HttpClient http, ISecureSettingsStore secrets, string tokenSecretName) : IGitHubRepoProvider
+public sealed class GitHubRepoProvider(HttpClient http, IGitHubAuthService auth) : IGitHubRepoProvider
 {
     private const int PageSize = 100;
     private const int MaxPages = 10;
@@ -25,13 +25,11 @@ public sealed class GitHubRepoProvider(HttpClient http, ISecureSettingsStore sec
     public async Task<OperationResult<GitHubRepositoryList>> ListAsync(bool refresh = false,
         CancellationToken cancellationToken = default)
     {
-        var secret = await secrets.GetSecretAsync(tokenSecretName, cancellationToken).ConfigureAwait(false);
-        if (!secret.IsSuccess)
-            return Fail(secret.ErrorCode, "não foi possível ler o login do GitHub.");
-        if (secret.Value is not { Length: > 0 } token)
+        var secret = await auth.GetTokenAsync(cancellationToken).ConfigureAwait(false);
+        if (!secret.IsSuccess || secret.Value is not { Length: > 0 } token)
         {
             _cache = null;
-            return Fail(OperationErrorCode.InvalidArgument, "entre com o GitHub em Configurações > Backup.");
+            return Fail(secret.ErrorCode, "entre com o GitHub em Configurações > Backup.");
         }
 
         // A lista guardada só vale para o mesmo login.
@@ -43,7 +41,11 @@ public sealed class GitHubRepoProvider(HttpClient http, ISecureSettingsStore sec
             var user = await GetAsync(token, "user", GitJsonContext.Default.GitHubUserResponse, cancellationToken)
                 .ConfigureAwait(false);
             if (!user.IsSuccess)
+            {
+                if (user.NativeExitCode == (int)HttpStatusCode.Unauthorized)
+                    await auth.InvalidateAsync(token, cancellationToken).ConfigureAwait(false);
                 return Fail(user.ErrorCode, user.Message!);
+            }
 
             List<GitHubRepository> repositories = [];
             for (int page = 1; page <= MaxPages; page++)
@@ -95,7 +97,7 @@ public sealed class GitHubRepoProvider(HttpClient http, ISecureSettingsStore sec
         if (!response.IsSuccessStatusCode)
         {
             return response.StatusCode == HttpStatusCode.Unauthorized
-                ? OperationResults.Fail<T>(OperationErrorCode.InvalidArgument, "o login do GitHub expirou; entre novamente.")
+                ? OperationResults.Fail<T>(OperationErrorCode.InvalidArgument, "o login do GitHub expirou; entre novamente.", (int)response.StatusCode)
                 : OperationResults.Fail<T>(OperationErrorCode.NetworkUnavailable,
                     $"o GitHub respondeu HTTP {(int)response.StatusCode}.");
         }

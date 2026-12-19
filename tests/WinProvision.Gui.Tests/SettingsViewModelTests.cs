@@ -1,4 +1,5 @@
 // Testes da tela Configurações (BLOCO-36): ViewModel com JsonSettingsStore real (validação de verdade) e falsos de backup e agendador.
+using WinProvision.Contracts.Auth;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Scheduling;
 using WinProvision.Contracts.Settings;
@@ -351,9 +352,9 @@ public sealed class SettingsViewModelTests : IDisposable
         public Task<OperationResult<CloudBackupStatus>> StatusAsync(CancellationToken cancellationToken) =>
             Task.FromResult(OperationResults.Ok(new CloudBackupStatus(LoggedIn, true, "octocat", @"C:\tmp")));
 
-        public Task<OperationResult> LoginAsync(Action<Uri> openBrowser, CancellationToken cancellationToken)
+        public Task<OperationResult> LoginAsync(Action<GitHubDeviceCode> showCode, CancellationToken cancellationToken)
         {
-            openBrowser(new Uri("https://github.com/login/oauth/authorize"));
+            showCode(new GitHubDeviceCode("device", "ABCD-1234", new Uri("https://github.com/login/device"), 5, DateTimeOffset.MaxValue));
             LoggedIn = true;
             return Task.FromResult(OperationResult.Ok("ok"));
         }

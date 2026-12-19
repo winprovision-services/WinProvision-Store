@@ -9,47 +9,15 @@ using WinProvision.Contracts.Operations;
 namespace WinProvision.Platform.CloudBackup;
 
 /// <summary>
-/// Cliente da API do GitHub usada pelo login e pelo backup. O token vai só no cabeçalho <c>Authorization</c> do host
+/// Cliente da API do GitHub usada pelo backup. O token vai só no cabeçalho <c>Authorization</c> do host
 /// da API e nunca aparece em mensagens. Respostas são lidas com limite de tamanho.
 /// </summary>
-public sealed class GitHubApiClient(HttpClient http, Uri webBase, Uri apiBase)
+public sealed class GitHubApiClient(HttpClient http, Uri apiBase)
 {
     private const int MaxResponseBytes = 8 * 1024 * 1024;
     private const string UserAgent = "WinProvision-CloudBackup";
 
-    public static GitHubApiClient ForGitHub(HttpClient http) =>
-        new(http, new Uri("https://github.com/"), new Uri("https://api.github.com/"));
-
-    public Uri BuildAuthorizationUrl(string clientId, string redirectUri, string scope, string state) =>
-        new(webBase, "login/oauth/authorize" +
-            $"?client_id={Uri.EscapeDataString(clientId)}" +
-            $"&redirect_uri={Uri.EscapeDataString(redirectUri)}" +
-            $"&scope={Uri.EscapeDataString(scope)}" +
-            $"&state={Uri.EscapeDataString(state)}");
-
-    public async Task<OperationResult<string>> ExchangeCodeAsync(
-        string clientId, string clientSecret, string code, string redirectUri, CancellationToken cancellationToken)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(webBase, "login/oauth/access_token"))
-        {
-            Content = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["client_id"] = clientId,
-                ["client_secret"] = clientSecret,
-                ["code"] = code,
-                ["redirect_uri"] = redirectUri,
-            }),
-        };
-        request.Headers.Accept.ParseAdd("application/json");
-
-        var answer = await SendAsync(request, CloudBackupJsonContext.Default.AccessTokenDto, cancellationToken).ConfigureAwait(false);
-        if (!answer.IsSuccess)
-            return OperationResults.Fail<string>(answer.ErrorCode, answer.Message!);
-
-        return answer.Value?.AccessToken is { Length: > 0 } token
-            ? OperationResults.Ok(token)
-            : OperationResults.Fail<string>(OperationErrorCode.InvalidArgument, "o GitHub não devolveu um token de acesso.");
-    }
+    public static GitHubApiClient ForGitHub(HttpClient http) => new(http, new Uri("https://api.github.com/"));
 
     public Task<OperationResult<GitHubUserDto>> GetUserAsync(string token, CancellationToken cancellationToken) =>
         GetAsync(token, "user", CloudBackupJsonContext.Default.GitHubUserDto, cancellationToken);

@@ -1,14 +1,15 @@
 // Porte adaptado de UniGetUI (GitHubCloudBackupService) — Copyright (c) 2025 Martí Climent — MIT License.
 // Ver THIRD-PARTY-NOTICES.md.
 using System.Text;
+using WinProvision.Contracts.Auth;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Settings;
 using WinProvision.Engine.Base.Bundles;
 
 namespace WinProvision.Platform.CloudBackup;
 
-/// <param name="LoggedIn">Há um token salvo neste computador.</param>
-/// <param name="LoginAvailable">O build tem as credenciais do OAuth App.</param>
+/// <param name="LoggedIn">Há uma sessão do GitHub salva neste computador.</param>
+/// <param name="LoginAvailable">O build tem o client_id do OAuth App.</param>
 public sealed record CloudBackupStatus(bool LoggedIn, bool LoginAvailable, string? Login, string LocalDirectory);
 
 public sealed record GitHubAccount(string Login, string DisplayName, byte[]? Avatar);
@@ -27,7 +28,8 @@ public interface ICloudBackupService
 {
     Task<OperationResult<CloudBackupStatus>> StatusAsync(CancellationToken cancellationToken);
 
-    Task<OperationResult> LoginAsync(Action<Uri> openBrowser, CancellationToken cancellationToken);
+    /// <summary>Device Flow: entrega o código a <paramref name="showCode"/> e espera a autorização.</summary>
+    Task<OperationResult> LoginAsync(Action<GitHubDeviceCode> showCode, CancellationToken cancellationToken);
 
     Task<OperationResult> LogoutAsync(CancellationToken cancellationToken);
 
@@ -50,20 +52,20 @@ public interface ICloudBackupService
 
 /// <summary>
 /// O backup é só a lista de pacotes em formato <c>.ubundle</c>. Na nuvem, um Gist privado guarda um arquivo por
-/// computador e usuário. O token fica apenas no <see cref="ISecureSettingsStore"/> (DPAPI).
+/// computador e usuário. O login é o de <see cref="IGitHubAuthService"/>.
 /// </summary>
 public sealed class CloudBackupService(
     ISettingsStore settings,
     ISecureSettingsStore secrets,
     IBackupPackageSource packages,
     GitHubApiClient api,
-    GitHubOAuthLogin oauth,
+    IGitHubAuthService auth,
     string defaultLocalDirectory,
     string? deviceName = null,
     Func<DateTime>? clock = null) : ICloudBackupService
 {
-    public const string TokenSecretName = "github.token";
-    public const string LoginSecretName = "github.login";
+    /// <summary>Onde o login antigo (fluxo com client_secret) guardava o token; apagado ao entrar ou sair.</summary>
+    private static readonly string[] LegacySecretNames = ["github.token", "github.login"];
 
     private const string GistDescriptionKey = "@[WINPROVISION_BACKUP_V1]";
     private const string GistDescription = "WinProvision package backups - DO NOT RENAME OR MODIFY " + GistDescriptionKey;
@@ -79,38 +81,36 @@ public sealed class CloudBackupService(
 
     public async Task<OperationResult<CloudBackupStatus>> StatusAsync(CancellationToken cancellationToken)
     {
-        var token = await secrets.GetSecretAsync(TokenSecretName, cancellationToken).ConfigureAwait(false);
-        if (!token.IsSuccess)
-            return OperationResults.Fail<CloudBackupStatus>(token.ErrorCode, token.Message ?? "segredos indisponíveis.");
+        var state = await auth.GetStateAsync(cancellationToken).ConfigureAwait(false);
+        if (!state.IsSuccess)
+            return OperationResults.Fail<CloudBackupStatus>(state.ErrorCode, state.Message ?? "login indisponível.");
 
-        var login = await secrets.GetSecretAsync(LoginSecretName, cancellationToken).ConfigureAwait(false);
+        var loggedIn = state.Value == GitHubAuthState.SignedIn;
+        var login = loggedIn ? (await auth.GetProfileAsync(false, cancellationToken).ConfigureAwait(false)).Value?.Login : null;
         var preferences = await PreferencesAsync(cancellationToken).ConfigureAwait(false);
-        return OperationResults.Ok(new CloudBackupStatus(
-            !string.IsNullOrEmpty(token.Value), oauth.IsConfigured, login.Value, LocalDirectory(preferences)));
+        return OperationResults.Ok(new CloudBackupStatus(loggedIn, auth.IsConfigured, login, LocalDirectory(preferences)));
     }
 
-    public async Task<OperationResult> LoginAsync(Action<Uri> openBrowser, CancellationToken cancellationToken)
+    public async Task<OperationResult> LoginAsync(Action<GitHubDeviceCode> showCode, CancellationToken cancellationToken)
     {
-        var token = await oauth.RunAsync(openBrowser, cancellationToken).ConfigureAwait(false);
-        if (!token.IsSuccess || token.Value is null)
-            return OperationResult.Fail(token.ErrorCode, token.Message ?? "falha no login do GitHub.");
+        ArgumentNullException.ThrowIfNull(showCode);
+        var code = await auth.BeginSignInAsync(cancellationToken).ConfigureAwait(false);
+        if (!code.IsSuccess || code.Value is null)
+            return OperationResult.Fail(code.ErrorCode, code.Message ?? "falha no login do GitHub.");
 
-        var user = await api.GetUserAsync(token.Value, cancellationToken).ConfigureAwait(false);
-        if (!user.IsSuccess || user.Value?.Login is not { Length: > 0 } login)
-            return OperationResult.Fail(user.ErrorCode, user.Message ?? "o GitHub não informou a conta.");
+        showCode(code.Value);
+        var user = await auth.CompleteSignInAsync(code.Value, cancellationToken).ConfigureAwait(false);
+        if (!user.IsSuccess)
+            return OperationResult.Fail(user.ErrorCode, user.Message ?? "falha no login do GitHub.");
 
-        var stored = await secrets.SetSecretAsync(TokenSecretName, token.Value, cancellationToken).ConfigureAwait(false);
-        if (!stored.IsSuccess)
-            return stored;
-
-        await secrets.SetSecretAsync(LoginSecretName, login, cancellationToken).ConfigureAwait(false);
-        return OperationResult.Ok($"login concluído na conta '{login}'.");
+        await RemoveLegacySecretsAsync(cancellationToken).ConfigureAwait(false);
+        return OperationResult.Ok($"login concluído na conta '{user.Value!.Login}'.");
     }
 
     public async Task<OperationResult> LogoutAsync(CancellationToken cancellationToken)
     {
-        await secrets.RemoveSecretAsync(LoginSecretName, cancellationToken).ConfigureAwait(false);
-        var removed = await secrets.RemoveSecretAsync(TokenSecretName, cancellationToken).ConfigureAwait(false);
+        await RemoveLegacySecretsAsync(cancellationToken).ConfigureAwait(false);
+        var removed = await auth.SignOutAsync(cancellationToken).ConfigureAwait(false);
         return removed.IsSuccess
             ? OperationResult.Ok("login removido deste computador; o Gist de backup não foi apagado.")
             : removed;
@@ -118,17 +118,30 @@ public sealed class CloudBackupService(
 
     public async Task<OperationResult<GitHubAccount>> GetAccountAsync(CancellationToken cancellationToken)
     {
-        var token = await RequireTokenAsync(cancellationToken).ConfigureAwait(false);
-        if (!token.IsSuccess)
-            return OperationResults.Fail<GitHubAccount>(token.ErrorCode, token.Message!);
-
-        var user = await api.GetUserAsync(token.Value!, cancellationToken).ConfigureAwait(false);
-        if (!user.IsSuccess || user.Value?.Login is not { Length: > 0 } login)
+        var user = await auth.GetProfileAsync(true, cancellationToken).ConfigureAwait(false);
+        if (!user.IsSuccess)
+            user = await auth.GetProfileAsync(false, cancellationToken).ConfigureAwait(false); // offline: o perfil salvo
+        if (!user.IsSuccess || user.Value is not { } profile)
             return OperationResults.Fail<GitHubAccount>(user.ErrorCode, user.Message ?? "o GitHub não informou a conta.");
 
-        var avatar = user.Value.AvatarUrl is { } url ? await api.GetAvatarAsync(url, cancellationToken).ConfigureAwait(false) : null;
-        var name = string.IsNullOrWhiteSpace(user.Value.Name) ? login : user.Value.Name;
-        return OperationResults.Ok(new GitHubAccount(login, name, avatar));
+        var avatar = profile.AvatarUrl is { } url ? await api.GetAvatarAsync(url, cancellationToken).ConfigureAwait(false) : null;
+        var name = string.IsNullOrWhiteSpace(profile.Name) ? profile.Login : profile.Name;
+        return OperationResults.Ok(new GitHubAccount(profile.Login, name, avatar));
+    }
+
+    private async Task RemoveLegacySecretsAsync(CancellationToken cancellationToken)
+    {
+        foreach (var name in LegacySecretNames)
+            await secrets.RemoveSecretAsync(name, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Um 401 encerra a sessão salva.</summary>
+    private async Task<T> CheckSessionAsync<T>(T result, string token, CancellationToken cancellationToken)
+        where T : OperationResult
+    {
+        if (result.NativeExitCode == 401)
+            await auth.InvalidateAsync(token, cancellationToken).ConfigureAwait(false);
+        return result;
     }
 
     public async Task<OperationResult<string>> CloudBackupAsync(CancellationToken cancellationToken)
@@ -258,8 +271,8 @@ public sealed class CloudBackupService(
 
         if (preferences.CloudEnabled)
         {
-            var token = await secrets.GetSecretAsync(TokenSecretName, cancellationToken).ConfigureAwait(false);
-            if (!string.IsNullOrEmpty(token.Value))
+            var token = await auth.GetTokenAsync(cancellationToken).ConfigureAwait(false);
+            if (token.IsSuccess)
             {
                 var cloud = await CloudBackupAsync(cancellationToken).ConfigureAwait(false);
                 if (cloud.IsSuccess)
@@ -283,13 +296,10 @@ public sealed class CloudBackupService(
 
     private async Task<OperationResult<string>> RequireTokenAsync(CancellationToken cancellationToken)
     {
-        var token = await secrets.GetSecretAsync(TokenSecretName, cancellationToken).ConfigureAwait(false);
-        if (!token.IsSuccess)
-            return OperationResults.Fail<string>(token.ErrorCode, token.Message ?? "segredos indisponíveis.");
-
-        return string.IsNullOrEmpty(token.Value)
-            ? OperationResults.Fail<string>(OperationErrorCode.InvalidArgument, "entre com o GitHub para usar o backup em nuvem.")
-            : OperationResults.Ok(token.Value);
+        var token = await auth.GetTokenAsync(cancellationToken).ConfigureAwait(false);
+        return token.IsSuccess
+            ? token
+            : OperationResults.Fail<string>(token.ErrorCode, "entre com o GitHub para usar o backup em nuvem.");
     }
 
     private async Task<OperationResult<string>> BundleAsync(CancellationToken cancellationToken)
@@ -306,7 +316,8 @@ public sealed class CloudBackupService(
     /// <summary>O Gist é reconhecido pela marca na descrição. Conta sem backup resulta em <c>Ok(null)</c>.</summary>
     private async Task<OperationResult<GistDto?>> FindGistAsync(string token, CancellationToken cancellationToken)
     {
-        var listed = await api.ListGistsAsync(token, cancellationToken).ConfigureAwait(false);
+        var listed = await CheckSessionAsync(
+            await api.ListGistsAsync(token, cancellationToken).ConfigureAwait(false), token, cancellationToken).ConfigureAwait(false);
         return listed.IsSuccess
             ? OperationResults.Ok(listed.Value!.FirstOrDefault(gist =>
                 gist.Description?.EndsWith(GistDescriptionKey, StringComparison.Ordinal) == true))

@@ -1,3 +1,5 @@
+using WinProvision.Contracts.Auth;
+using WinProvision.Contracts.Gist;
 using WinProvision.Contracts.Diagnostics;
 using WinProvision.Contracts.Extensions;
 using WinProvision.Extensions.AgentSkills;
@@ -21,6 +23,7 @@ using WinProvision.Core.WindowsApi;
 using WinProvision.Engine.Base.NuGet;
 using WinProvision.Engine.Base.Bundles;
 using WinProvision.Platform.CloudBackup;
+using WinProvision.Platform.GitHubAuth;
 using WinProvision.Platform.LanDistribution;
 using WinProvision.Platform.Logs;
 using WinProvision.Platform.AutoUpdate;
@@ -94,7 +97,10 @@ public sealed record GuiServices(
     IReadOnlyList<IAgentPluginService> AgentPlugins,
     IAppSelfUpdater SelfUpdater,
     Func<string?> TakeReleaseNotes,
-    ISecureSettingsStore Secrets);
+    ISecureSettingsStore Secrets,
+    IGitHubAuthService GitHubAuth,
+    IGitHubSessionStore GitHubSessions,
+    IGistBackupService GistBackups);
 
 /// <summary>
 /// Raiz de composição da GUI. Espelha <c>CliComposition</c>: cada motor é criado sob demanda (<see cref="Lazy{T}"/>), e o
@@ -245,18 +251,22 @@ public static class GuiComposition
             clock: null,
             runners: []);
 
-        // Backup em nuvem (BLOCO-25): token no DPAPI, credenciais do OAuth embutidas no build do settings.json (ou variável de ambiente).
+        // Backup em nuvem/local (BLOCO-25): login por Device Flow com a sessão no DPAPI.
         var backupHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
         var secrets = new DpapiSecureSettingsStore(Path.Combine(userData, "secure.dat"), new DpapiDataProtector());
         // Proxy personalizado (BLOCO-135): vale para todo HttpClient e para os processos filhos antes da primeira requisição.
         Task.Run(() => WinProvision.Core.Network.ProxyRuntime.ApplyAsync(settings, secrets)).GetAwaiter().GetResult();
         var gitHub = GitHubApiClient.ForGitHub(backupHttp);
+        // Login único (Device Flow); a sessão salva é lida só quando alguém precisa dela.
+        var gitHubSessions = new DpapiGitHubSessionStore(
+            Path.Combine(userData, "auth", "github-session.dat"), new DpapiDataProtector());
+        var gitHubAuth = new GitHubDeviceAuthService(backupHttp, gitHubSessions, GitHubOAuthClient.ClientIdFromBuildOrEnvironment());
         var cloudBackup = new CloudBackupService(
             settings,
             secrets,
             new GuiPackageBackupSource(packages, decorateBackup),
             gitHub,
-            new GitHubOAuthLogin(gitHub, GitHubOAuthCredentials.FromBuildOrEnvironment()),
+            gitHubAuth,
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "WinProvision"));
 
         // Atualização do próprio app: a mesma cadeia da CLI, para o botão "Verificar agora".
@@ -301,13 +311,18 @@ public static class GuiComposition
             new SystemUpdatesExtension(processRunner, elevation),
             new DriverUpdatesExtension(processRunner, elevation),
             new GitWorkspaceService(Path.Combine(userData, "git-repositories.json")),
-            new GitHubRepoProvider(backupHttp, secrets, CloudBackupService.TokenSecretName),
+            new GitHubRepoProvider(backupHttp, gitHubAuth),
             new AgentSkillsService(),
             [new ClaudePluginService(), new CodexPluginService(), new CursorPluginService(), new CopilotPluginService()],
             selfUpdater,
             () => AppSelfUpdater.TakeReleaseNotes(Path.Combine(userData, "update"),
                 typeof(GuiComposition).Assembly.GetName().Version ?? new Version(0, 0, 0)),
-            secrets);
+            secrets,
+            gitHubAuth,
+            gitHubSessions,
+            new GitHubGistBackupService(gitHubAuth, gitHub, settings, new GuiPackageBackupSource(packages, decorateBackup),
+                Path.Combine(userData, "gist"),
+                (typeof(GuiComposition).Assembly.GetName().Version ?? new Version(0, 0, 0)).ToString(3)));
     }
 
     /// <summary>"Executar agora": a tarefa roda no processo da CLI, o mesmo que o agendador dispara.</summary>

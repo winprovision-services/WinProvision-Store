@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using WinProvision.Contracts.Auth;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Providers;
 using WinProvision.Contracts.Scheduling;
@@ -28,65 +29,17 @@ public sealed class CloudBackupTests : IDisposable
     }
 
     [Fact]
-    public async Task BrowserLoginExchangesTheCodeAndStoresTheTokenOnlyInSecrets()
-    {
-        var http = new RouteHandler((request, _) => request.RequestUri!.AbsolutePath switch
-        {
-            "/login/oauth/access_token" => Json(new { access_token = Token }),
-            "/user" => Json(new { login = "octocat" }),
-            _ => Status(HttpStatusCode.NotFound),
-        });
-        var harness = Build(http);
-        using var browser = new HttpClient();
-        Task? visit = null;
-        Uri? opened = null;
-
-        var result = await harness.Service.LoginAsync(url =>
-        {
-            opened = url;
-            var redirect = Query(url, "redirect_uri");
-            visit = Task.Run(async () =>
-            {
-                // Um retorno sem o state certo é ignorado; o login continua esperando.
-                using var forged = await browser.GetAsync($"{redirect}?code=forged&state=other");
-                Assert.Equal(HttpStatusCode.BadRequest, forged.StatusCode);
-                using var real = await browser.GetAsync($"{redirect}?code=good-code&state={Query(url, "state")}");
-                Assert.Equal(HttpStatusCode.OK, real.StatusCode);
-            });
-        }, CancellationToken.None);
-        await visit!;
-
-        Assert.True(result.IsSuccess, result.Message);
-        Assert.Equal("github.com", opened!.Host);
-        Assert.Equal("read:user gist", Query(opened, "scope"));
-        Assert.Equal(Token, harness.Secrets.Values[CloudBackupService.TokenSecretName]);
-        Assert.Equal("octocat", harness.Secrets.Values[CloudBackupService.LoginSecretName]);
-        var exchange = http.Calls.Single(call => call.Path == "/login/oauth/access_token").Body;
-        Assert.Contains("code=good-code", exchange);
-        Assert.Contains("client_secret=test-secret", exchange);
-    }
-
-    [Fact]
-    public async Task DeniedAuthorizationStoresNothing()
+    public async Task LoginShowsTheDeviceCodeAndForgetsTheLegacyToken()
     {
         var harness = Build(new RouteHandler((_, _) => Status(HttpStatusCode.NotFound)));
-        using var browser = new HttpClient();
+        harness.Secrets.Values["github.token"] = Token;
+        GitHubDeviceCode? shown = null;
 
-        var result = await harness.Service.LoginAsync(url => _ = Task.Run(() =>
-            browser.GetAsync($"{Query(url, "redirect_uri")}?error=access_denied&state={Query(url, "state")}")), CancellationToken.None);
+        var result = await harness.Service.LoginAsync(code => shown = code, CancellationToken.None);
 
-        Assert.Equal(OperationErrorCode.Cancelled, result.ErrorCode);
+        Assert.True(result.IsSuccess, result.Message);
+        Assert.Equal("ABCD-1234", shown!.UserCode);
         Assert.Empty(harness.Secrets.Values);
-    }
-
-    [Fact]
-    public async Task LoginWithoutBuildCredentialsIsRefused()
-    {
-        var harness = Build(new RouteHandler((_, _) => Status(HttpStatusCode.NotFound)), credentials: new("", ""));
-
-        var result = await harness.Service.LoginAsync(_ => Assert.Fail("não deveria abrir o navegador"), CancellationToken.None);
-
-        Assert.Equal(OperationErrorCode.NotSupported, result.ErrorCode);
     }
 
     [Fact]
@@ -204,28 +157,45 @@ public sealed class CloudBackupTests : IDisposable
         Assert.Empty(http.Calls); // sem login, a nuvem é ignorada
     }
 
-    private Harness Build(RouteHandler http, AppSettings? initial = null, bool loggedIn = false, GitHubOAuthCredentials? credentials = null)
+    private Harness Build(RouteHandler http, AppSettings? initial = null, bool loggedIn = false)
     {
         var secrets = new FakeSecrets();
-        if (loggedIn)
-            secrets.Values[CloudBackupService.TokenSecretName] = Token;
-
-        var api = GitHubApiClient.ForGitHub(new HttpClient(http));
         var directory = Path.Combine(_root, "local");
         var service = new CloudBackupService(
             new FakeSettings(initial ?? new AppSettings()),
             secrets,
             new FakePackages(BundleEntries("Git.Git")),
-            api,
-            new GitHubOAuthLogin(api, credentials ?? new("test-client", "test-secret"), port: 0, timeout: TimeSpan.FromSeconds(20)),
+            GitHubApiClient.ForGitHub(new HttpClient(http)),
+            new FakeAuth(loggedIn ? Token : null),
             directory,
             "PC\\ana",
             () => _now);
         return new Harness(service, secrets, directory);
     }
 
-    private static string Query(Uri url, string name) => Uri.UnescapeDataString(
-        url.Query.TrimStart('?').Split('&').Select(pair => pair.Split('=', 2)).Single(pair => pair[0] == name)[1]);
+    private sealed class FakeAuth(string? token) : IGitHubAuthService
+    {
+        public bool IsConfigured => true;
+
+        public Task<OperationResult<string>> GetTokenAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(token is null
+                ? OperationResults.Fail<string>(OperationErrorCode.InvalidArgument, "entre com o GitHub.")
+                : OperationResults.Ok(token));
+
+        public Task<OperationResult<GitHubDeviceCode>> BeginSignInAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResults.Ok(new GitHubDeviceCode(
+                "device", "ABCD-1234", new Uri("https://github.com/login/device"), 5, DateTimeOffset.MaxValue)));
+
+        public Task<OperationResult<GitHubUserProfile>> CompleteSignInAsync(
+            GitHubDeviceCode code, CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResults.Ok(new GitHubUserProfile("octocat")));
+
+        public Task InvalidateAsync(string token, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task<OperationResult<GitHubAuthState>> GetStateAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<OperationResult<GitHubUserProfile>> GetProfileAsync(bool refresh = false, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<OperationResult> SignOutAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
 
     private static string BundleJson(params string[] ids)
     {

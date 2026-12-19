@@ -877,10 +877,10 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
                 ]);
             }
             case "gist login":
-                return EmitBackup(cli, command, "GitHub", await backup.LoginAsync(url =>
+                return EmitBackup(cli, command, "GitHub", await backup.LoginAsync(code =>
                 {
-                    stderr.WriteLine($"Autorize no navegador: {url.AbsoluteUri}");
-                    Process.Start(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+                    stderr.WriteLine($"Abra {code.VerificationUri.AbsoluteUri} e digite o código {code.UserCode}");
+                    Process.Start(new ProcessStartInfo(code.VerificationUri.AbsoluteUri) { UseShellExecute = true })?.Dispose();
                 }, ct));
             case "gist logout":
                 return EmitBackup(cli, command, "GitHub", await backup.LogoutAsync(ct));

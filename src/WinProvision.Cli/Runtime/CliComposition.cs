@@ -8,6 +8,7 @@ using WinProvision.Core.Process;
 using WinProvision.Core.WindowsApi;
 using WinProvision.Platform.AutoUpdate;
 using WinProvision.Platform.CloudBackup;
+using WinProvision.Platform.GitHubAuth;
 using WinProvision.Core.Security;
 using WinProvision.Platform.Notifications;
 using WinProvision.Platform.Scheduler;
@@ -244,18 +245,22 @@ public static class CliComposition
             Path.Combine(userData, "update"),
             notifications);
 
-        // Backup em nuvem/local (BLOCO-25). Token no DPAPI; o Gist é privado; credenciais do OAuth embutidas no build vem do ambiente ou de settings.
+        // Backup em nuvem/local (BLOCO-25): login por Device Flow com a sessão no DPAPI.
         var backupHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
         var secrets = new DpapiSecureSettingsStore(Path.Combine(userData, "secure.dat"), new DpapiDataProtector());
         // Proxy personalizado (BLOCO-135): vale para todo HttpClient e para os processos filhos antes da primeira requisição.
         Task.Run(() => WinProvision.Core.Network.ProxyRuntime.ApplyAsync(settings, secrets)).GetAwaiter().GetResult();
         var gitHub = GitHubApiClient.ForGitHub(backupHttp);
+        // Login único (Device Flow); a sessão salva é lida só quando alguém precisa dela.
+        var gitHubSessions = new DpapiGitHubSessionStore(
+            Path.Combine(userData, "auth", "github-session.dat"), new DpapiDataProtector());
+        var gitHubAuth = new GitHubDeviceAuthService(backupHttp, gitHubSessions, GitHubOAuthClient.ClientIdFromBuildOrEnvironment());
         var cloudBackup = new CloudBackupService(
             settings,
             secrets,
             new CliPackageBackupSource(packages),
             gitHub,
-            new GitHubOAuthLogin(gitHub, GitHubOAuthCredentials.FromBuildOrEnvironment()),
+            gitHubAuth,
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "WinProvision"));
         var cloudBackupRunner = new CloudBackupRunner(cloudBackup);
 

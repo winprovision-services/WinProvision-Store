@@ -81,7 +81,7 @@ Diferente do UniGetUI (onde `GitHubCloudBackupService`, `MaintenanceScheduler`, 
 
 ## `BLOCO-59` — Login, Gist e backup iguais aos do UniGetUI (substitui o desenho do `BLOCO-25`)
 
-- **Login**: OAuth pelo navegador, com retorno em `http://127.0.0.1:58642/`, escopos `read:user gist`. Sem Device Flow e sem PAT. Token no DPAPI.
+- **Login**: OAuth Device Flow (BLOCO-229 a 233), escopos `read:user gist`, sem PAT e sem `client_secret`. Sessão cifrada com DPAPI em `%LOCALAPPDATA%\WinProvision\auth\`.
 - **Nuvem**: um Gist privado, reconhecido pela descrição, com um arquivo `.ubundle` por computador e usuário. Restaurar abre a lista em Coleções de pacotes.
 - **Local**: arquivos `.ubundle` em `Documentos\WinProvision` (ou pasta escolhida), com data opcional no nome e limite de cópias.
 - **Automático**: os backups ativados rodam ao abrir o aplicativo e na tarefa agendada `CloudBackup`.
@@ -89,5 +89,5 @@ Diferente do UniGetUI (onde `GitHubCloudBackupService`, `MaintenanceScheduler`, 
 
 ### OAuth App (obrigatório para o login)
 
-1. Crie um OAuth App em <https://github.com/settings/developers> com *Authorization callback URL* `http://127.0.0.1:58642/`.
-2. Antes do build ou publish, defina `WINPROVISION_GITHUB_CLIENT_ID` e `WINPROVISION_GITHUB_CLIENT_SECRET`. Os valores são embutidos no binário e não vão para o repositório. As mesmas variáveis, definidas na execução, têm prioridade.
+1. Crie um OAuth App em <https://github.com/settings/developers> (o formulário exige uma *callback URL*, que o Device Flow não usa).
+2. O login usa o OAuth Device Flow (BLOCO-229 a 233): marque **Enable Device Flow** no OAuth App. Antes do build ou publish, defina `WINPROVISION_GITHUB_CLIENT_ID` (público; não há `client_secret`). A mesma variável, definida na execução, tem prioridade.

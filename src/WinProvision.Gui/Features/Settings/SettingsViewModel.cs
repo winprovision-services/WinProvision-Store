@@ -1217,14 +1217,18 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     // ── Backup em nuvem e local ───────────────────────────────────────────
 
-    /// <summary>Login OAuth pelo navegador, como no UniGetUI.</summary>
+    /// <summary>Login no GitHub por Device Flow.</summary>
     public async Task LoginAsync(CancellationToken cancellationToken = default)
     {
         IsBusy = true;
         try
         {
             StatusMessage = Localizer.T("Complete the login in the browser...");
-            var result = await _cloud.LoginAsync(url => _onUiThread(() => _openUrl(url)), cancellationToken);
+            var result = await _cloud.LoginAsync(code => _onUiThread(() =>
+            {
+                StatusMessage = string.Format(Localizer.T("Enter the code {0} on GitHub."), code.UserCode);
+                _openUrl(code.VerificationUri);
+            }), cancellationToken);
             StatusMessage = result.Message ?? (result.IsSuccess ? Localizer.T("GitHub login completed.") : Localizer.T("GitHub login failed."));
             await RefreshCloudStatusAsync(cancellationToken);
         }

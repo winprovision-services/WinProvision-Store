@@ -2,11 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace WinProvision.Platform.CloudBackup;
 
-/// <summary>Resposta de <c>POST https://github.com/login/oauth/access_token</c>.</summary>
-public sealed record AccessTokenDto(
-    [property: JsonPropertyName("access_token")] string? AccessToken,
-    [property: JsonPropertyName("error")] string? Error);
-
 /// <summary>Subconjunto de <c>GET /user</c>.</summary>
 public sealed record GitHubUserDto(
     [property: JsonPropertyName("login")] string? Login,
@@ -34,7 +29,6 @@ public sealed record GistContentDto([property: JsonPropertyName("content")] stri
 
 /// <summary>Contexto source-generated (sem reflexão, compatível com NativeAOT).</summary>
 [JsonSourceGenerationOptions(DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
-[JsonSerializable(typeof(AccessTokenDto))]
 [JsonSerializable(typeof(GitHubUserDto))]
 [JsonSerializable(typeof(GistDto))]
 [JsonSerializable(typeof(GistDto[]))]
