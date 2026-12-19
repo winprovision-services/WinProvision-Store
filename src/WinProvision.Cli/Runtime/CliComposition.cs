@@ -88,7 +88,7 @@ public static class CliComposition
         // LAN (BLOCO-27): cache de instaladores consultado pelo download só quando lan.enabled está ligado.
         var lanIdentity = LanNodeIdentity.CreateSecure(Environment.MachineName, "WinProvision");
         var lanRegistry = new LanPeerRegistry(TimeSpan.FromMinutes(2));
-        var lanClient = new LanTransferClient(LanTransferClient.CreateHttpClient(lanRegistry));
+        var lanClient = new LanTransferClient(LanTransferClient.CreateHttpClient(lanRegistry, lanIdentity.Certificate));
         var lan = new LanDistributionService(lanIdentity, lanRegistry, lanClient, Path.Combine(userData, "lan"));
         var lanCache = new LanPeerCache(settings, lanRegistry, lanClient, ct => lan.DiscoverAsync(ct));
 

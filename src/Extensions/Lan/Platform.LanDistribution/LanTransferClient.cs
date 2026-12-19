@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using WinProvision.Contracts.Operations;
@@ -18,16 +19,20 @@ public sealed class LanTransferClient(HttpClient http)
 
     /// <summary>
     /// Cliente HTTP exclusivo da LAN. Peers HTTPS usam certificado próprio: só é aceito aquele cujo SHA-256 é o
-    /// fingerprint que um peer conhecido anunciou.
+    /// fingerprint que um peer conhecido anunciou. O LocalSend criptografado exige também o certificado de quem
+    /// conecta (<paramref name="clientCertificate"/>).
     /// </summary>
-    public static HttpClient CreateHttpClient(LanPeerRegistry registry) => new(new HttpClientHandler
+    public static HttpClient CreateHttpClient(LanPeerRegistry registry, X509Certificate2? clientCertificate = null)
     {
-        ServerCertificateCustomValidationCallback = (_, certificate, _, _) => certificate is not null
-            && IsAnnouncedCertificate(registry, certificate.GetCertHashString(HashAlgorithmName.SHA256)),
-    })
-    {
-        Timeout = Timeout.InfiniteTimeSpan,
-    };
+        var handler = new HttpClientHandler
+        {
+            ServerCertificateCustomValidationCallback = (_, certificate, _, _) => certificate is not null
+                && IsAnnouncedCertificate(registry, certificate.GetCertHashString(HashAlgorithmName.SHA256)),
+        };
+        if (clientCertificate is not null)
+            handler.ClientCertificates.Add(clientCertificate);
+        return new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+    }
 
     internal static bool IsAnnouncedCertificate(LanPeerRegistry registry, string certificateSha256) =>
         registry.Snapshot(DateTimeOffset.UtcNow).Any(peer => peer.Info.Protocol == LanProtocol.SecureScheme

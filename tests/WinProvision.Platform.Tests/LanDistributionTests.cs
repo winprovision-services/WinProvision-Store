@@ -172,6 +172,40 @@ public sealed class LanDistributionTests : IDisposable
     }
 
     [Fact]
+    public async Task HttpsClientPresentsItsCertificate()
+    {
+        var phone = LanNodeIdentity.CreateSecure("Celular", "Android");
+        var pc = LanNodeIdentity.CreateSecure("PC", "PC");
+        var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var presented = Task.Run(async () =>
+        {
+            using var socket = await listener.AcceptTcpClientAsync();
+            string? hash = null;
+            await using var tls = new System.Net.Security.SslStream(socket.GetStream(), false, (_, certificate, _, _) =>
+            {
+                hash = certificate?.GetCertHashString(HashAlgorithmName.SHA256);
+                return certificate is not null;
+            });
+            await tls.AuthenticateAsServerAsync(new System.Net.Security.SslServerAuthenticationOptions
+            {
+                ServerCertificate = phone.Certificate,
+                ClientCertificateRequired = true,
+            });
+            return hash;
+        });
+        var registry = new LanPeerRegistry(TimeSpan.FromMinutes(2));
+        registry.Upsert(phone.ToInfo(port, false), IPAddress.Loopback, DateTimeOffset.UtcNow);
+        using var http = LanTransferClient.CreateHttpClient(registry, pc.Certificate);
+
+        await new LanTransferClient(http).GetInfoAsync(registry.Snapshot(DateTimeOffset.UtcNow)[0].BaseUri, CancellationToken.None);
+
+        Assert.Equal(pc.Fingerprint, await presented);
+        listener.Stop();
+    }
+
+    [Fact]
     public async Task SenderBecomesAKnownPeer()
     {
         var registry = new LanPeerRegistry(TimeSpan.FromMinutes(2));

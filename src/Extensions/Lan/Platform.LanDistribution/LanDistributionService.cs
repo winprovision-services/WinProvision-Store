@@ -197,7 +197,17 @@ public sealed class LanDistributionService(
 
         var (host, port) = SplitHostAndPort(text);
         if (IPAddress.TryParse(host, out var address))
-            return OperationResults.Ok(LanProtocol.BuildBaseUri(address, port));
+        {
+            // O peer conhecido diz se fala HTTP ou HTTPS; se expirou, uma busca o atualiza. Sem resposta, HTTP.
+            var known = FindKnown(address, port);
+            if (known is null)
+            {
+                await DiscoverAsync(ct).ConfigureAwait(false);
+                known = FindKnown(address, port);
+            }
+
+            return OperationResults.Ok(known?.BaseUri ?? LanProtocol.BuildBaseUri(address, port));
+        }
 
         var discovered = await DiscoverAsync(ct).ConfigureAwait(false);
         if (!discovered.IsSuccess || discovered.Value is null)
@@ -223,6 +233,9 @@ public sealed class LanDistributionService(
 
         return OperationResults.Fail<Uri>(OperationErrorCode.NetworkUnavailable, $"peer '{host}' não encontrado na LAN nem por IP/DNS.");
     }
+
+    private LanPeer? FindKnown(IPAddress address, int port) =>
+        registry.Snapshot(DateTimeOffset.UtcNow).FirstOrDefault(peer => peer.Address.Equals(address) && peer.Info.Port == port);
 
     private static (string Host, int Port) SplitHostAndPort(string text)
     {
