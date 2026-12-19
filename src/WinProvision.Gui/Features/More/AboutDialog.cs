@@ -17,7 +17,7 @@ namespace WinProvision.Gui.Features.More;
 
 public static class AboutDialog
 {
-    private const string Repository = "https://github.com/winprovision-services/WinProvision-Store";
+    private const string Repository = "https://github.com/winprovision/WinProvision-Store";
 
     private static readonly (string Name, string License, string Url)[] Components =
     [

@@ -28,7 +28,7 @@ public sealed class GitHubReleaseFeed(
     Func<CancellationToken, Task<bool>>? includePrerelease = null) : IReleaseFeed
 {
     /// <summary>Repositório oficial, usado quando nenhuma URL foi configurada.</summary>
-    public const string DefaultUrl = "https://api.github.com/repos/winprovision-services/WinProvision-Store/releases/latest";
+    public const string DefaultUrl = "https://api.github.com/repos/winprovision/WinProvision-Store/releases/latest";
 
     private const string InstallerPrefix = "WinProvisionStore-";
     private const string InstallerSuffix = "-x64.msi";

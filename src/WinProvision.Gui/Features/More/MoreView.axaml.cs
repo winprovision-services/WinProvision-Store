@@ -34,7 +34,7 @@ public partial class MoreView : UserControl, INavigationDropTarget
 
     private const double DragThreshold = 6d;
     private const double TileSpacing = 8;
-    private const string Repository = "https://github.com/winprovision-services/WinProvision-Store";
+    private const string Repository = "https://github.com/winprovision/WinProvision-Store";
     private readonly Dictionary<NavItem, Button> _tiles = [];
     private readonly Dictionary<NavItem, (Border Badge, TextBlock Text)> _badges = [];
     private MainWindowViewModel? _viewModel;
