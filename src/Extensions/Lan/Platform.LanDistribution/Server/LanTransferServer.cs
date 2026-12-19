@@ -1,12 +1,11 @@
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using WinProvision.Contracts.Operations;
 using WinProvision.Core.Tools;
+using static WinProvision.Platform.LanDistribution.LanRequestGuards;
 
 namespace WinProvision.Platform.LanDistribution;
 
@@ -17,15 +16,11 @@ namespace WinProvision.Platform.LanDistribution;
 public sealed class LanTransferServer : IAsyncDisposable
 {
     private const int MaxConcurrentConnections = 32;
-    private const int MaxActiveSessions = 8;
-    private static readonly TimeSpan SessionTtl = TimeSpan.FromHours(1);
-
     private readonly LanServerOptions _options;
     private readonly LanPeerRegistry? _peers;
     private readonly SemaphoreSlim _slots = new(MaxConcurrentConnections);
-    private readonly Lock _sync = new();
-    private readonly Dictionary<string, UploadSession> _sessions = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, LanSeedFile> _seeds = new(StringComparer.Ordinal);
+    private readonly LanUploadSessionStore _sessions = new();
+    private readonly LanSeedHandler _seeds;
     private readonly CancellationTokenSource _lifetime = new();
     private TcpListener? _listener;
     private Task? _acceptLoop;
@@ -40,6 +35,7 @@ public sealed class LanTransferServer : IAsyncDisposable
         Directory.CreateDirectory(options.ReceiveDirectory);
         _options = options;
         _peers = peers;
+        _seeds = new LanSeedHandler(options);
     }
 
     /// <summary>Porta efetivamente aberta (útil quando <see cref="LanServerOptions.Port"/> é 0 em testes).</summary>
@@ -68,64 +64,12 @@ public sealed class LanTransferServer : IAsyncDisposable
     }
 
     /// <summary>Registra um arquivo do cache para ser servido no modo Seed. Calcula o SHA-256 uma única vez.</summary>
-    public Task<OperationResult<LanSeedFile>> RegisterSeedAsync(string fileId, string fullPath, CancellationToken ct = default)
-    {
-        if (string.IsNullOrWhiteSpace(fileId) || fileId.Length > 128)
-            return Task.FromResult(OperationResults.Fail<LanSeedFile>(OperationErrorCode.InvalidArgument, "identificador de seed inválido."));
+    public Task<OperationResult<LanSeedFile>> RegisterSeedAsync(string fileId, string fullPath, CancellationToken ct = default) =>
+        _seeds.RegisterSeedAsync(fileId, fullPath, ct);
 
-        return RegisterSeedCoreAsync(fileId, fullPath, ct);
-    }
-
-    /// <summary>
-    /// Registra um arquivo endereçado pelo conteúdo: o identificador é o próprio SHA-256. É o que o cache LAN do
-    /// download consulta (<c>fileId</c> = hash esperado). O hash é calculado uma única vez.
-    /// </summary>
+    /// <inheritdoc cref="LanSeedHandler.RegisterContentSeedAsync"/>
     public Task<OperationResult<LanSeedFile>> RegisterContentSeedAsync(string fullPath, CancellationToken ct = default) =>
-        RegisterSeedCoreAsync(null, fullPath, ct);
-
-    private async Task<OperationResult<LanSeedFile>> RegisterSeedCoreAsync(string? fileId, string fullPath, CancellationToken ct)
-    {
-        if (!_options.AllowSeed)
-            return OperationResults.Fail<LanSeedFile>(OperationErrorCode.NotSupported, "modo Seed desabilitado nas opções.");
-
-        var full = Path.GetFullPath(fullPath);
-        if (!File.Exists(full))
-            return OperationResults.Fail<LanSeedFile>(OperationErrorCode.PackageNotFound, "arquivo de seed inexistente.");
-
-        var name = Path.GetFileName(full);
-        if (!LanProtocol.IsSafeFileName(name))
-            return OperationResults.Fail<LanSeedFile>(OperationErrorCode.InvalidArgument, "nome de arquivo de seed inválido.");
-
-        var sha256 = await FileHashing.Sha256FileAsync(full, ct).ConfigureAwait(false);
-        var id = fileId ?? sha256;
-        var seed = new LanSeedFile(id, name, full, new FileInfo(full).Length, sha256);
-        lock (_sync)
-        {
-            _seeds[id] = seed;
-        }
-
-        return OperationResults.Ok(seed, "arquivo registrado para seed.");
-    }
-
-    /// <summary>Lista os seeds registrados. Não expõe caminhos locais, apenas identificador, nome, tamanho e SHA-256.</summary>
-    private Task HandleSeedsAsync(LanHttpRequest request, Stream stream, CancellationToken ct)
-    {
-        RequireMethod(request, "GET");
-        if (!_options.AllowSeed)
-            throw new LanHttpException(403, "modo Seed desabilitado neste dispositivo");
-        RequirePin(request);
-
-        LanSeedCatalogEntry[] catalog;
-        lock (_sync)
-        {
-            catalog = _seeds.Values
-                .Select(seed => new LanSeedCatalogEntry(seed.FileId, seed.FileName, seed.Size, seed.Sha256))
-                .OrderBy(entry => entry.FileName, StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-        }
-
-        return LanHttpResponse.WriteJsonAsync(stream, 200, catalog, LanJsonContext.Default.LanSeedCatalogEntryArray, ct);
-    }
+        _seeds.RegisterContentSeedAsync(fullPath, ct);
 
     public async ValueTask DisposeAsync()
     {
@@ -142,13 +86,7 @@ public sealed class LanTransferServer : IAsyncDisposable
             }
         }
 
-        lock (_sync)
-        {
-            foreach (var session in _sessions.Values)
-                session.Cancellation.Cancel();
-            _sessions.Clear();
-        }
-
+        _sessions.CancelAll();
         _lifetime.Dispose();
     }
 
@@ -289,8 +227,8 @@ public sealed class LanTransferServer : IAsyncDisposable
         LanProtocol.PrepareUploadPath => HandlePrepareUploadAsync(request, stream, ct),
         LanProtocol.UploadPath => HandleUploadAsync(request, stream, ct),
         LanProtocol.CancelPath => HandleCancelAsync(request, stream, ct),
-        LanProtocol.DownloadPath => HandleDownloadAsync(request, stream, ct),
-        LanProtocol.SeedsPath => HandleSeedsAsync(request, stream, ct),
+        LanProtocol.DownloadPath => _seeds.HandleDownloadAsync(request, stream, ct),
+        LanProtocol.SeedsPath => _seeds.HandleSeedsAsync(request, stream, ct),
         _ => throw new LanHttpException(404, "rota desconhecida"),
     };
 
@@ -319,7 +257,7 @@ public sealed class LanTransferServer : IAsyncDisposable
         RequireMethod(request, "POST");
         if (!_options.AcceptUploads)
             throw new LanHttpException(403, "recebimento desabilitado neste dispositivo");
-        RequirePin(request);
+        RequirePin(request, _options.Pin);
 
         var body = await ReadJsonAsync(request, LanJsonContext.Default.LanPrepareUploadRequest, ct).ConfigureAwait(false);
         if (body.Files is null || body.Files.Count == 0 || body.Files.Count > LanProtocol.MaxFilesPerSession)
@@ -339,7 +277,7 @@ public sealed class LanTransferServer : IAsyncDisposable
             if (sha256 is not null && !FileHashing.IsSha256Hex(sha256))
                 throw new LanHttpException(400, "SHA-256 inválido");
 
-            pending[id] = new PendingFile(entry.FileName, entry.Size, sha256?.ToLowerInvariant(), NewToken());
+            pending[id] = new PendingFile(entry.FileName, entry.Size, sha256?.ToLowerInvariant(), LanUploadSessionStore.NewToken());
         }
 
         // Quem envia fica conhecido, para o caminho de volta funcionar mesmo que não responda à busca.
@@ -350,15 +288,7 @@ public sealed class LanTransferServer : IAsyncDisposable
         if (_options.Approve is { } approve)
             await RequireApprovalAsync(approve, body.Info, request.RemoteAddress, pending.Values, ct).ConfigureAwait(false);
 
-        var session = new UploadSession(NewToken(), pending, DateTimeOffset.UtcNow);
-        lock (_sync)
-        {
-            PruneSessionsLocked(DateTimeOffset.UtcNow);
-            if (_sessions.Count >= MaxActiveSessions)
-                throw new LanHttpException(429, "muitas sessões de recebimento ativas");
-            _sessions[session.Id] = session;
-        }
-
+        var session = _sessions.Open(pending, DateTimeOffset.UtcNow);
         var response = new LanPrepareUploadResponse(
             session.Id,
             pending.ToDictionary(pair => pair.Key, pair => pair.Value.Token, StringComparer.Ordinal));
@@ -410,25 +340,13 @@ public sealed class LanTransferServer : IAsyncDisposable
         var fileId = RequireQuery(request, "fileId");
         var token = RequireQuery(request, "token");
 
-        UploadSession session;
-        PendingFile file;
-        lock (_sync)
+        var (session, file) = _sessions.Claim(sessionId, fileId, token, candidate =>
         {
-            if (!_sessions.TryGetValue(sessionId, out var found))
-                throw new LanHttpException(403, "sessão inválida ou cancelada");
-            if (!found.Files.TryGetValue(fileId, out var candidate) || !TokenMatches(candidate.Token, token))
-                throw new LanHttpException(403, "token de arquivo inválido");
-            if (candidate.State != FileState.Pending)
-                throw new LanHttpException(409, "arquivo já recebido ou em transferência");
             if (request.ContentLength < 0 && !request.Body.IsChunked)
                 throw new LanHttpException(411, "Content-Length obrigatório");
             if (!request.Body.IsChunked && request.ContentLength != candidate.Size)
                 throw new LanHttpException(400, "Content-Length diverge do tamanho anunciado");
-
-            candidate.State = FileState.InProgress;
-            session = found;
-            file = candidate;
-        }
+        });
 
         var completed = false;
         var partPath = LanFileStore.CreatePartPath(_options.ReceiveDirectory);
@@ -445,12 +363,7 @@ public sealed class LanTransferServer : IAsyncDisposable
             LanFileStore.MoveToUniqueTarget(partPath, _options.ReceiveDirectory, file.FileName);
             completed = true;
 
-            lock (_sync)
-            {
-                file.State = FileState.Received;
-                if (session.Files.Values.All(f => f.State == FileState.Received))
-                    _sessions.Remove(sessionId);
-            }
+            _sessions.MarkReceived(session, file);
 
             await LanHttpResponse.WriteTextAsync(stream, 200, "ok", ct).ConfigureAwait(false);
         }
@@ -462,11 +375,7 @@ public sealed class LanTransferServer : IAsyncDisposable
         {
             if (!completed)
             {
-                lock (_sync)
-                {
-                    if (file.State == FileState.InProgress)
-                        file.State = FileState.Pending;
-                }
+                _sessions.Release(file);
                 LanFileStore.DeleteQuiet(partPath);
             }
         }
@@ -477,68 +386,8 @@ public sealed class LanTransferServer : IAsyncDisposable
         RequireMethod(request, "POST");
         var sessionId = RequireQuery(request, "sessionId");
 
-        UploadSession? removed = null;
-        lock (_sync)
-        {
-            _sessions.Remove(sessionId, out removed);
-        }
-
-        removed?.Cancellation.Cancel(); // interrompe uploads em andamento; o parcial é apagado pelo próprio upload
+        _sessions.Cancel(sessionId);
         return LanHttpResponse.WriteTextAsync(stream, 200, "cancelado", ct);
-    }
-
-    private async Task HandleDownloadAsync(LanHttpRequest request, Stream stream, CancellationToken ct)
-    {
-        RequireMethod(request, "GET");
-        if (!_options.AllowSeed)
-            throw new LanHttpException(403, "modo Seed desabilitado neste dispositivo");
-        RequirePin(request);
-
-        var fileId = RequireQuery(request, "fileId");
-        LanSeedFile? seed;
-        lock (_sync)
-        {
-            _seeds.TryGetValue(fileId, out seed);
-        }
-
-        if (seed is null || !File.Exists(seed.FullPath))
-            throw new LanHttpException(404, "arquivo não disponível para seed");
-        if (new FileInfo(seed.FullPath).Length != seed.Size)
-            throw new LanHttpException(409, "arquivo semeado foi alterado; registre-o novamente");
-
-        await LanHttpResponse.WriteHeadAsync(stream, 200, "application/octet-stream", seed.Size, ct).ConfigureAwait(false);
-        await using var file = new FileStream(seed.FullPath, FileMode.Open, FileAccess.Read, FileShare.Read, LanFileStore.BufferSize, FileOptions.Asynchronous | FileOptions.SequentialScan);
-        await file.CopyToAsync(stream, LanFileStore.BufferSize, ct).ConfigureAwait(false);
-    }
-
-    private void PruneSessionsLocked(DateTimeOffset now)
-    {
-        foreach (var expired in _sessions.Where(pair => now - pair.Value.CreatedUtc > SessionTtl).Select(pair => pair.Key).ToList())
-        {
-            _sessions[expired].Cancellation.Cancel();
-            _sessions.Remove(expired);
-        }
-    }
-
-    private void RequirePin(LanHttpRequest request)
-    {
-        if (_options.Pin is null)
-            return;
-        if (!request.Query.TryGetValue("pin", out var pin) || !TokenMatches(_options.Pin, pin))
-            throw new LanHttpException(401, "PIN inválido ou ausente");
-    }
-
-    private static void RequireMethod(LanHttpRequest request, string method)
-    {
-        if (!string.Equals(request.Method, method, StringComparison.Ordinal))
-            throw new LanHttpException(405, $"use {method} nesta rota");
-    }
-
-    private static string RequireQuery(LanHttpRequest request, string key)
-    {
-        if (!request.Query.TryGetValue(key, out var value) || string.IsNullOrEmpty(value))
-            throw new LanHttpException(400, $"parâmetro '{key}' obrigatório");
-        return value;
     }
 
     private static async Task<T> ReadJsonAsync<T>(LanHttpRequest request, JsonTypeInfo<T> typeInfo, CancellationToken ct)
@@ -554,11 +403,6 @@ public sealed class LanTransferServer : IAsyncDisposable
             throw new LanHttpException(400, "JSON inválido");
         }
     }
-
-    private static bool TokenMatches(string expected, string actual) =>
-        CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(actual));
-
-    private static string NewToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
 
     private static async Task TryDrainAsync(LanBodyReader body, CancellationToken ct)
     {
@@ -580,36 +424,5 @@ public sealed class LanTransferServer : IAsyncDisposable
         catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException or OperationCanceledException)
         {
         }
-    }
-
-    private enum FileState
-    {
-        Pending,
-        InProgress,
-        Received,
-    }
-
-    private sealed class PendingFile(string fileName, long size, string? sha256, string token)
-    {
-        public string FileName { get; } = fileName;
-
-        public long Size { get; } = size;
-
-        public string? Sha256 { get; } = sha256;
-
-        public string Token { get; } = token;
-
-        public FileState State { get; set; } = FileState.Pending;
-    }
-
-    private sealed class UploadSession(string id, Dictionary<string, PendingFile> files, DateTimeOffset createdUtc)
-    {
-        public string Id { get; } = id;
-
-        public Dictionary<string, PendingFile> Files { get; } = files;
-
-        public DateTimeOffset CreatedUtc { get; } = createdUtc;
-
-        public CancellationTokenSource Cancellation { get; } = new();
     }
 }
