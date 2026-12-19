@@ -14,8 +14,12 @@ public sealed class LanPeerDiscovery(
     LanPeerRegistry registry,
     int port,
     TimeSpan? announceInterval = null,
-    bool allowSeed = false)
+    bool allowSeed = false,
+    int? udpPort = null)
 {
+    /// <summary>Porta UDP do anúncio. <c>port</c> é a porta TCP anunciada, que pode ser outra.</summary>
+    private readonly int _udpPort = udpPort ?? port;
+
     private readonly TimeSpan _announceInterval = announceInterval ?? TimeSpan.FromSeconds(5);
 
     /// <summary>Informações deste nó, usadas em anúncios e registros. <c>download</c> indica que ele serve seeds.</summary>
@@ -45,14 +49,14 @@ public sealed class LanPeerDiscovery(
     {
         using var udp = new UdpClient(AddressFamily.InterNetwork);
         udp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
-        udp.Client.Bind(new IPEndPoint(IPAddress.Any, port));
+        udp.Client.Bind(new IPEndPoint(IPAddress.Any, _udpPort));
 
         var group = IPAddress.Parse(LanProtocol.MulticastAddress);
         udp.JoinMulticastGroup(group);
-        var target = new IPEndPoint(group, port);
+        var target = new IPEndPoint(group, _udpPort);
 
         var announcer = AnnounceLoopAsync(udp, target, ct);
-        var listener = ListenLoopAsync(udp, ct);
+        var listener = ListenLoopAsync(udp, target, ct);
         try
         {
             await Task.WhenAll(announcer, listener).ConfigureAwait(false);
@@ -91,14 +95,17 @@ public sealed class LanPeerDiscovery(
     {
         using var timer = new PeriodicTimer(_announceInterval);
         var payload = JsonSerializer.SerializeToUtf8Bytes(identity.ToInfo(port, download: allowSeed, announce: true), LanJsonContext.Default.LanDeviceInfo);
-        while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
+        do
         {
             await udp.Client.SendToAsync(payload, SocketFlags.None, target, ct).ConfigureAwait(false);
         }
+        while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false));
     }
 
-    private async Task ListenLoopAsync(UdpClient udp, CancellationToken ct)
+    private async Task ListenLoopAsync(UdpClient udp, IPEndPoint target, CancellationToken ct)
     {
+        // announce=false: a resposta não gera outra resposta.
+        var reply = JsonSerializer.SerializeToUtf8Bytes(identity.ToInfo(port, download: allowSeed, announce: false), LanJsonContext.Default.LanDeviceInfo);
         while (!ct.IsCancellationRequested)
         {
             var datagram = await udp.ReceiveAsync(ct).ConfigureAwait(false);
@@ -111,6 +118,10 @@ public sealed class LanPeerDiscovery(
                 continue;
 
             registry.Upsert(parsed.Value, datagram.RemoteEndPoint.Address, DateTimeOffset.UtcNow);
+
+            // Quem serve responde na hora: a janela de busca é menor que o intervalo entre anúncios.
+            if (allowSeed && parsed.Value.Announce == true)
+                await udp.Client.SendToAsync(reply, SocketFlags.None, target, ct).ConfigureAwait(false);
         }
     }
 }

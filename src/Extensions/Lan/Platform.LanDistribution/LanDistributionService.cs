@@ -155,7 +155,7 @@ public sealed class LanDistributionService(
 
         status($"Servidor LAN na porta {started.Value}; {seeded} arquivo(s) em modo seed em {share}. Ctrl+C encerra.");
 
-        var announce = new LanPeerDiscovery(identity, registry, started.Value, allowSeed: true);
+        var announce = new LanPeerDiscovery(identity, registry, started.Value, allowSeed: true, udpPort: LanProtocol.DefaultPort);
         try
         {
             await announce.RunAsync(ct).ConfigureAwait(false);

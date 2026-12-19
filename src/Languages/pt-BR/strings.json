@@ -4071,7 +4071,6 @@
   "Require PIN:": "Exigir PIN:",
   "Device alias:": "Nome do dispositivo:",
   "Start the server when the app opens:": "Ligar o servidor ao abrir o aplicativo:",
-  "Discovery by other devices only works on port 53317.": "Outros dispositivos só encontram este pela porta 53317.",
   "Restore defaults": "Restaurar padrão",
   "Get a file": "Baixar arquivo",
   "Get": "Baixar",

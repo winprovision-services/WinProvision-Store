@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Layout;
 using Avalonia.Media;
 using WinProvision.Gui.Shared.Dialogs;
 using WinProvision.Platform.LanDistribution;
@@ -43,7 +42,6 @@ internal static class LanDialogs
                     Content = Page(
                         Field("Device alias:", alias),
                         Field("Port:", port),
-                        Note("Discovery by other devices only works on port 53317."),
                         Field("Start the server when the app opens:", autoStart)),
                 },
             },
@@ -105,7 +103,4 @@ internal static class LanDialogs
         Spacing = 4,
         Children = { new TextBlock { Text = Localizer.T(label) }, editor },
     };
-
-    private static TextBlock Note(string text) =>
-        new() { Text = Localizer.T(text), FontSize = 12, Opacity = 0.65, TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Left };
 }
