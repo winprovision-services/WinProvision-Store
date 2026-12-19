@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json.Serialization;
+using WinProvision.Contracts.Security;
 
 namespace WinProvision.Platform.LanDistribution;
 
@@ -11,23 +12,59 @@ public sealed record LanNodeIdentity(string Alias, string DeviceModel, string De
         new(alias, deviceModel, "desktop", LanProtocol.NewFingerprint());
 
     /// <summary>Nó que recebe em HTTPS: certificado próprio, e o fingerprint anunciado é o SHA-256 dele.</summary>
-    public static LanNodeIdentity CreateSecure(string alias, string deviceModel)
+    /// <remarks>
+    /// Com <paramref name="path"/> e <paramref name="protector"/>, o certificado é guardado cifrado e reaproveitado:
+    /// os outros dispositivos continuam reconhecendo este depois de reiniciar. Falha de leitura ou escrita gera um novo.
+    /// </remarks>
+    public static LanNodeIdentity CreateSecure(string alias, string deviceModel, string? path = null, IDataProtector? protector = null)
     {
         // Fora da thread STA da interface: o CryptoAPI ali trava a inicialização antes da janela.
-        var certificate = Task.Run(CreateCertificate).GetAwaiter().GetResult();
+        var certificate = Task.Run(() => LoadOrCreateCertificate(path, protector)).GetAwaiter().GetResult();
         return new(alias, deviceModel, "desktop", certificate.GetCertHashString(HashAlgorithmName.SHA256)) { Certificate = certificate };
     }
 
     /// <summary>Quando presente, o servidor atende TLS (além de HTTP) e os anúncios dizem <c>https</c>.</summary>
     public X509Certificate2? Certificate { get; init; }
 
-    private static X509Certificate2 CreateCertificate()
+    private static X509Certificate2 LoadOrCreateCertificate(string? path, IDataProtector? protector)
+    {
+        if (path is null || protector is null)
+            return Load(CreatePfx());
+
+        try
+        {
+            if (File.Exists(path) && protector.Unprotect(File.ReadAllBytes(path)) is { IsSuccess: true, Value: { } saved })
+                return Load(saved);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
+        {
+        }
+
+        var pfx = CreatePfx();
+        try
+        {
+            if (protector.Protect(pfx) is { IsSuccess: true, Value: { } sealedPfx })
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+                File.WriteAllBytes(path, sealedPfx);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        return Load(pfx);
+    }
+
+    // O TLS do Windows não aceita chave efêmera: sempre carrega por PKCS#12.
+    private static X509Certificate2 Load(byte[] pfx) => X509CertificateLoader.LoadPkcs12(pfx, null);
+
+    private static byte[] CreatePfx()
     {
         using var key = RSA.Create(2048);
         var request = new CertificateRequest("CN=WinProvision LAN", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         using var generated = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(10));
-        // O TLS do Windows não aceita chave efêmera: reimporta por PKCS#12.
-        return X509CertificateLoader.LoadPkcs12(generated.Export(X509ContentType.Pfx), null);
+        return generated.Export(X509ContentType.Pfx);
     }
 
     public LanDeviceInfo ToInfo(int port, bool download, bool? announce = null) =>

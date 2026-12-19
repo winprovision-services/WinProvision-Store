@@ -86,7 +86,8 @@ public static class CliComposition
         var processRunner = elevationModule.ProcessRunner;
 
         // LAN (BLOCO-27): cache de instaladores consultado pelo download só quando lan.enabled está ligado.
-        var lanIdentity = LanNodeIdentity.CreateSecure(Environment.MachineName, "WinProvision");
+        var lanIdentity = LanNodeIdentity.CreateSecure(Environment.MachineName, "WinProvision",
+            Path.Combine(userData, "lan", "identity.bin"), new DpapiDataProtector());
         var lanRegistry = new LanPeerRegistry(TimeSpan.FromMinutes(2));
         var lanClient = new LanTransferClient(LanTransferClient.CreateHttpClient(lanRegistry, lanIdentity.Certificate));
         var lan = new LanDistributionService(lanIdentity, lanRegistry, lanClient, Path.Combine(userData, "lan"));

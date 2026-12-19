@@ -172,6 +172,21 @@ public sealed class LanDistributionTests : IDisposable
     }
 
     [Fact]
+    public void SecureIdentitySurvivesRestartAndRecoversFromDamagedFile()
+    {
+        var path = Path.Combine(_root, "identity.bin");
+        var protector = new WinProvision.Core.Security.DpapiDataProtector();
+
+        var first = LanNodeIdentity.CreateSecure("PC", "PC", path, protector);
+        var again = LanNodeIdentity.CreateSecure("PC", "PC", path, protector);
+        File.WriteAllBytes(path, [1, 2, 3]);
+        var renewed = LanNodeIdentity.CreateSecure("PC", "PC", path, protector);
+
+        Assert.Equal(first.Fingerprint, again.Fingerprint);
+        Assert.NotEqual(first.Fingerprint, renewed.Fingerprint);
+    }
+
+    [Fact]
     public async Task HttpsClientPresentsItsCertificate()
     {
         var phone = LanNodeIdentity.CreateSecure("Celular", "Android");
