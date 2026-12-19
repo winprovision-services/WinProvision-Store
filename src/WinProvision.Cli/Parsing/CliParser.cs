@@ -44,7 +44,7 @@ public static class CliParser
     {
         "source", "query", "limit", "version", "scope", "override", "provider", "name", "url", "phase", "level", "lines",
         "interval", "file", "to", "from", "out", "dir", "port", "pin",
-        "product", "arch", "channel", "lang", "exclude", "odt-url", "odt-sha256",
+        "product", "arch", "channel", "lang", "exclude", "odt-url", "odt-sha256", "slot",
     };
 
     private static readonly HashSet<string> FlagOptions = new(StringComparer.Ordinal)
@@ -74,7 +74,7 @@ public static class CliParser
         ["logs"] = ["source", "level", "lines", "json"],
         ["schedule"] = ["interval", "background", "json"],
         ["self-update"] = ["check", "apply", "json"],
-        ["backup"] = ["name", "json"],
+        ["backup"] = ["name", "slot", "json"],
         ["lan"] = ["to", "from", "out", "dir", "port", "pin", "json"],
         ["office"] = ["product", "arch", "channel", "lang", "exclude", "remove-msi", "no-updates", "out", "odt-url", "odt-sha256", "json"],
     };
@@ -88,7 +88,7 @@ public static class CliParser
     private static readonly string[] BootstrapTargets = ["all", "winget", "msstore", "choco", "winps", "pwsh", "tools"];
     private static readonly string[] SourceActions = ["list", "add", "remove", "reset"];
     private static readonly string[] LocalBackupActions = ["push", "list", "status"];
-    private static readonly string[] GistBackupActions = ["login", "logout", "push", "pull", "list", "status"];
+    private static readonly string[] GistBackupActions = ["login", "logout", "push", "pull", "delete", "list", "status"];
 
     public static CliArguments Parse(IReadOnlyList<string> args)
     {
@@ -301,8 +301,22 @@ public static class CliParser
                 throw new CliUsageException($"ação '{action}' indisponível para 'backup {target}'. Use {string.Join(", ", actions)}.");
 
             subcommand = $"{target} {action}";
-            if (options.ContainsKey("name") && subcommand != "gist pull")
-                throw new CliUsageException("--name só se aplica a 'backup gist pull'.");
+            if (options.ContainsKey("name") && subcommand != "gist push")
+                throw new CliUsageException("--name só se aplica a 'backup gist push'.");
+
+            if (options.TryGetValue("slot", out var slot))
+            {
+                if (subcommand is not ("gist push" or "gist pull" or "gist delete"))
+                    throw new CliUsageException("--slot só se aplica a 'backup gist push|pull|delete'.");
+                if (slot is not ("1" or "2" or "3"))
+                    throw new CliUsageException("--slot deve ser 1, 2 ou 3.");
+                if (options.ContainsKey("name"))
+                    throw new CliUsageException("use --name (novo backup) ou --slot (backup existente), não os dois.");
+            }
+            else if (subcommand is "gist pull" or "gist delete")
+            {
+                throw new CliUsageException($"'backup {subcommand}' exige --slot.");
+            }
 
             if (rest.Count > 0)
                 throw new CliUsageException($"argumentos inesperados para 'backup {subcommand}': {string.Join(' ', rest)}.");

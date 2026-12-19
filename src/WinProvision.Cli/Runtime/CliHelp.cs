@@ -43,10 +43,11 @@ public static class CliHelp
         Atualização do WinProvision (URL de releases em WINPROVISION_RELEASE_API ou config update.releaseApiUrl; SHA-256 obrigatório):
           winprovision self-update [--check|--apply] [--json]
 
-        Backup da lista de pacotes (o token do GitHub fica no DPAPI):
+        Backup local e em até 3 Gists secretos (o login do GitHub fica no DPAPI):
           winprovision backup local push|list|status [--json]
-          winprovision backup gist login|logout|push|list|status [--json]
-          winprovision backup gist pull [--name <computador>] [--json]
+          winprovision backup gist login|logout|list|status [--json]
+          winprovision backup gist push [--slot <1-3> | --name <nome>] [--json]
+          winprovision backup gist pull|delete --slot <1-3> [--json]
           O login abre o navegador (OAuth do GitHub).
 
         Distribuição LAN (protocolo LocalSend v2; envio e pull conferidos por SHA-256):

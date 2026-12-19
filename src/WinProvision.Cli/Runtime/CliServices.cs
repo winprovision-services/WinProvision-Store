@@ -1,3 +1,5 @@
+using WinProvision.Contracts.Auth;
+using WinProvision.Contracts.Gist;
 using WinProvision.Contracts.Diagnostics;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Scheduling;
@@ -45,5 +47,7 @@ public sealed record CliServices(
     IDiagnosticsExporter? Diagnostics = null,
     ISchedulerService? Scheduler = null,
     IAppSelfUpdater? SelfUpdate = null,
-    ICloudBackupService? Backup = null,
-    ILanDistributionService? Lan = null);
+    IBackupService? Backup = null,
+    ILanDistributionService? Lan = null,
+    IGitHubAuthService? GitHubAuth = null,
+    IGistBackupService? Gists = null);

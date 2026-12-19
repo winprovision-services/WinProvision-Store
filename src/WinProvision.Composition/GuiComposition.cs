@@ -84,7 +84,7 @@ public sealed record GuiServices(
     ISettingsStore Settings,
     IElevationCache ElevationCache,
     ISchedulerService Scheduler,
-    ICloudBackupService CloudBackup,
+    IBackupService Backup,
     string CliExecutablePath,
     INotificationService Notifications,
     Func<AutoUpdateSettings, bool> DeferAutoUpdates,
@@ -261,12 +261,14 @@ public static class GuiComposition
         var gitHubSessions = new DpapiGitHubSessionStore(
             Path.Combine(userData, "auth", "github-session.dat"), new DpapiDataProtector());
         var gitHubAuth = new GitHubDeviceAuthService(backupHttp, gitHubSessions, GitHubOAuthClient.ClientIdFromBuildOrEnvironment());
-        var cloudBackup = new CloudBackupService(
+        var gistBackups = new GitHubGistBackupService(gitHubAuth, gitHub, settings, new GuiPackageBackupSource(packages, decorateBackup),
+            Path.Combine(userData, "gist"),
+            (typeof(GuiComposition).Assembly.GetName().Version ?? new Version(0, 0, 0)).ToString(3));
+        var backupService = new BackupService(
             settings,
-            secrets,
             new GuiPackageBackupSource(packages, decorateBackup),
-            gitHub,
             gitHubAuth,
+            gistBackups,
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "WinProvision"));
 
         // Atualização do próprio app: a mesma cadeia da CLI, para o botão "Verificar agora".
@@ -297,7 +299,7 @@ public static class GuiComposition
             settings,
             elevationModule.Cache,
             scheduler,
-            cloudBackup,
+            backupService,
             cliExecutable,
             new WindowsNotificationService(
                 settings,
@@ -320,9 +322,7 @@ public static class GuiComposition
             secrets,
             gitHubAuth,
             gitHubSessions,
-            new GitHubGistBackupService(gitHubAuth, gitHub, settings, new GuiPackageBackupSource(packages, decorateBackup),
-                Path.Combine(userData, "gist"),
-                (typeof(GuiComposition).Assembly.GetName().Version ?? new Version(0, 0, 0)).ToString(3)));
+            gistBackups);
     }
 
     /// <summary>"Executar agora": a tarefa roda no processo da CLI, o mesmo que o agendador dispara.</summary>

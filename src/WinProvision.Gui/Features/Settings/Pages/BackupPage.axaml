@@ -8,7 +8,7 @@
              x:DataType="vm:SettingsViewModel"
                   Title="{t:Translate Package backup}">
   <s:SettingsSection Title="{t:Translate Package backup}">
-    <s:SettingsCard Description="{t:Translate The backup includes the list of installed packages and their installation options. It does not include programs; data; or passwords.}"/>
+    <s:SettingsCard Description="{t:Translate The local backup includes the list of installed packages and their installation options. It does not include programs; data; or passwords.}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="{t:Translate GitHub account}" IsMajor="True">
     <s:SettingsCard Header="{Binding CloudStatusText}" Description="{Binding CloudSubtitle}">
@@ -58,15 +58,9 @@
     </ItemsControl>
     <s:TextCard Text="{t:Translate Name of the new backup}" Value="{Binding Gist.NewName}"/>
     <s:ComboCard Text="{t:Translate What to include}" ItemsSource="{Binding Gist.KindOptions}" SelectedItem="{Binding Gist.SelectedKind}"/>
+    <s:ToggleCard Text="{t:Translate Back up to the cloud periodically}" IsChecked="{Binding CloudBackupEnabled}"
+                  Description="{t:Translate Keeps one slot of this computer up to date with settings and package list}"/>
     <s:ButtonCard Text="{t:Translate New backup}" ButtonText="{t:Translate Make a backup}" Command="{Binding Gist.CreateCommand}"/>
-  </s:SettingsSection>
-  <s:SettingsSection Title="{t:Translate Package backup in the cloud}" IsMajor="True">
-    <s:ToggleCard IsEnabled="{Binding IsLoggedIn}" IsChecked="{Binding CloudBackupEnabled}"
-                  Text="{t:Translate Back up to the cloud periodically}" WarningText="{t:Translate Uses a private GitHub Gist to store the list of installed packages}"/>
-  </s:SettingsSection>
-  <s:SettingsSection>
-    <s:ButtonCard Text="{t:Translate Back up to the cloud now}" ButtonText="{t:Translate Make a backup}" Command="{Binding CloudBackupNowCommand}" IsEnabled="{Binding IsLoggedIn}"/>
-    <s:ButtonCard Text="{t:Translate Restore a cloud backup}" Description="{t:Translate Choose a backup and review the packages before installing}" ButtonText="{t:Translate Select backup}" Command="{Binding RestoreCloudCommand}" IsEnabled="{Binding IsLoggedIn}"/>
   </s:SettingsSection>
   <s:SettingsSection Title="{t:Translate Local package backup}" IsMajor="True">
     <s:ToggleCard Text="{t:Translate Back up locally periodically}" IsChecked="{Binding LocalBackupEnabled}"/>

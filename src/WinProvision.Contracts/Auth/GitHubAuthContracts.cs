@@ -43,6 +43,9 @@ public interface IGitHubAuthService
     /// <summary>Perfil guardado na sessão (sem rede). Com <paramref name="refresh"/>, consulta a API.</summary>
     Task<OperationResult<GitHubUserProfile>> GetProfileAsync(bool refresh = false, CancellationToken cancellationToken = default);
 
+    /// <summary>Foto do perfil (sem token). Falhas devolvem <c>null</c>: a foto é só enfeite.</summary>
+    Task<byte[]?> GetAvatarAsync(string url, CancellationToken cancellationToken = default);
+
     Task<OperationResult> SignOutAsync(CancellationToken cancellationToken = default);
 
     /// <summary>A API respondeu 401 a <paramref name="token"/>: apaga a sessão, se ainda for a mesma.</summary>

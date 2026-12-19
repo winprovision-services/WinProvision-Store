@@ -2,12 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace WinProvision.Platform.CloudBackup;
 
-/// <summary>Subconjunto de <c>GET /user</c>.</summary>
-public sealed record GitHubUserDto(
-    [property: JsonPropertyName("login")] string? Login,
-    [property: JsonPropertyName("name")] string? Name,
-    [property: JsonPropertyName("avatar_url")] string? AvatarUrl);
-
 /// <summary>Subconjunto de um Gist. O conteúdo dos arquivos só vem em <c>GET /gists/{id}</c>.</summary>
 public sealed record GistDto(
     [property: JsonPropertyName("id")] string? Id,
@@ -29,7 +23,6 @@ public sealed record GistContentDto([property: JsonPropertyName("content")] stri
 
 /// <summary>Contexto source-generated (sem reflexão, compatível com NativeAOT).</summary>
 [JsonSourceGenerationOptions(DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
-[JsonSerializable(typeof(GitHubUserDto))]
 [JsonSerializable(typeof(GistDto))]
 [JsonSerializable(typeof(GistDto[]))]
 [JsonSerializable(typeof(GistWriteRequest))]

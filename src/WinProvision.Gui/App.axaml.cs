@@ -232,14 +232,13 @@ public partial class App : Application
             var settingsView = new SettingsView();
             var settingsModel = new SettingsViewModel(
                 services.Settings,
-                services.CloudBackup,
+                services.Backup,
                 services.Scheduler,
                 services.CliExecutablePath,
                 message => MessageDialog.ShowAsync(settingsView, "Redefinir configurações", message, "Redefinir"),
                 action => Dispatcher.UIThread.Post(action),
                 services.ElevationCache,
                 url => Process.Start(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true })?.Dispose(),
-                backups => BackupSelectionDialog.ShowAsync(settingsView, backups),
                 async contents =>
                 {
                     viewModel.Navigate(NavKeys.Bundles);
@@ -251,6 +250,7 @@ public partial class App : Application
                 confirmUpdate: message => MessageDialog.ShowAsync(settingsView, "Atualização disponível", message, "Instalar"),
                 quitForUpdate: () => desktop.Shutdown(),
                 secrets: services.Secrets,
+                gitHub: services.GitHubAuth,
                 gists: services.GistBackups,
                 confirmGist: message => MessageDialog.ShowAsync(settingsView, Localizer.T("Backup in secret Gists"), message,
                     Localizer.T("Confirm")),
@@ -573,7 +573,7 @@ public partial class App : Application
                 if (!tasks.Any(task => task.Enabled
                     && task.Kind is MaintenanceTaskKind.LocalBackup or MaintenanceTaskKind.CloudBackup))
                 {
-                    var backup = await services.CloudBackup.RunAutomaticAsync(CancellationToken.None);
+                    var backup = await services.Backup.RunAutomaticAsync(CancellationToken.None);
                     AppLog.Info("Backup automático: " + backup.Message);
                 }
 

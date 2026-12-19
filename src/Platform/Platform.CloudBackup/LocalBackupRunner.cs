@@ -4,7 +4,7 @@ using WinProvision.Contracts.Scheduling;
 namespace WinProvision.Platform.CloudBackup;
 
 /// <summary>Tarefa <c>LocalBackup</c> do agendador: grava a lista de pacotes na pasta de backup local.</summary>
-public sealed class LocalBackupRunner(ICloudBackupService service) : IMaintenanceTaskRunner
+public sealed class LocalBackupRunner(IBackupService service) : IMaintenanceTaskRunner
 {
     public MaintenanceTaskKind Kind => MaintenanceTaskKind.LocalBackup;
 

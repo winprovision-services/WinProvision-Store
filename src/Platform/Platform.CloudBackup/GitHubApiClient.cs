@@ -9,7 +9,7 @@ using WinProvision.Contracts.Operations;
 namespace WinProvision.Platform.CloudBackup;
 
 /// <summary>
-/// Cliente da API do GitHub usada pelo backup. O token vai só no cabeçalho <c>Authorization</c> do host
+/// Cliente da API de Gists usada pelo backup. O token vai só no cabeçalho <c>Authorization</c> do host
 /// da API e nunca aparece em mensagens. Respostas são lidas com limite de tamanho.
 /// </summary>
 public sealed class GitHubApiClient(HttpClient http, Uri apiBase)
@@ -18,12 +18,6 @@ public sealed class GitHubApiClient(HttpClient http, Uri apiBase)
     private const string UserAgent = "WinProvision-CloudBackup";
 
     public static GitHubApiClient ForGitHub(HttpClient http) => new(http, new Uri("https://api.github.com/"));
-
-    public Task<OperationResult<GitHubUserDto>> GetUserAsync(string token, CancellationToken cancellationToken) =>
-        GetAsync(token, "user", CloudBackupJsonContext.Default.GitHubUserDto, cancellationToken);
-
-    public Task<OperationResult<GistDto[]>> ListGistsAsync(string token, CancellationToken cancellationToken) =>
-        GetAsync(token, "gists?per_page=100", CloudBackupJsonContext.Default.GistDtoArray, cancellationToken);
 
     public Task<OperationResult<GistDto[]>> ListGistsPageAsync(string token, int page, CancellationToken cancellationToken) =>
         GetAsync(token, $"gists?per_page=100&page={page}", CloudBackupJsonContext.Default.GistDtoArray, cancellationToken);
@@ -54,27 +48,6 @@ public sealed class GitHubApiClient(HttpClient http, Uri apiBase)
 
     public Task<OperationResult<GistDto>> EditGistAsync(string token, string gistId, GistWriteRequest body, CancellationToken cancellationToken) =>
         WriteGistAsync(HttpMethod.Patch, $"gists/{Uri.EscapeDataString(gistId)}", token, body, cancellationToken);
-
-    /// <summary>Foto do perfil (sem token). Falhas devolvem <c>null</c>: a foto é só enfeite.</summary>
-    public async Task<byte[]?> GetAvatarAsync(string url, CancellationToken cancellationToken)
-    {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
-            return null;
-
-        try
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-            request.Headers.UserAgent.ParseAdd(UserAgent);
-            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-            return response.IsSuccessStatusCode
-                ? await ReadLimitedAsync(response, MaxResponseBytes, cancellationToken).ConfigureAwait(false)
-                : null;
-        }
-        catch (HttpRequestException)
-        {
-            return null;
-        }
-    }
 
     private async Task<OperationResult<T>> GetAsync<T>(string token, string path, JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken)
     {

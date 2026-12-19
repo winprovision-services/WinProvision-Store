@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using WinProvision.Contracts.Auth;
+using WinProvision.Contracts.Gist;
 using WinProvision.Cli.Output;
 using WinProvision.Cli.Parsing;
 using WinProvision.Contracts.Execution;
@@ -825,19 +827,18 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
     }
 
     /// <summary>
-    /// Backup da lista de pacotes: <c>backup local|gist &lt;ação&gt;</c>. O token do GitHub fica no DPAPI e nunca
-    /// aparece na saída.
+    /// Backup: <c>backup local|gist &lt;ação&gt;</c>. O token do GitHub fica no DPAPI e nunca aparece na saída.
     /// </summary>
     private async Task<int> BackupAsync(CliArguments cli, CancellationToken ct)
     {
         var command = $"backup {cli.Subcommand}";
-        var backup = services.Backup;
-        if (backup is null)
+        if (services is not { Backup: { } backup, GitHubAuth: { } auth, Gists: { } gists })
         {
             return Emit(cli, command, ExitCodes.Failure, StatusFor(ExitCodes.Failure), null, null,
                 [new CliFailure("backup", nameof(OperationErrorCode.ProviderUnavailable), "backup indisponível.")]);
         }
 
+        var slot = cli.Value("slot") is { } raw ? int.Parse(raw, CultureInfo.InvariantCulture) : 0;
         switch (cli.Subcommand)
         {
             case "local push":
@@ -853,75 +854,84 @@ public sealed class CliRunner(CliServices services, TextWriter stdout, TextWrite
                         $"{file.CreatedAt:yyyy-MM-dd HH:mm} UTC · {file.SizeBytes} bytes"))
                     .ToList());
             }
+            case "local status":
+            case "gist status":
+            {
+                var state = await auth.GetStateAsync(ct);
+                if (!state.IsSuccess)
+                    return EmitBackup(cli, command, "estado", state);
+
+                var signedIn = state.Value == GitHubAuthState.SignedIn;
+                var login = signedIn ? (await auth.GetProfileAsync(cancellationToken: ct)).Value?.Login : null;
+                return EmitItems(cli, command,
+                [
+                    new("login", null, login ?? "github", null, null, null, signedIn ? "logged-in" : "logged-out", null),
+                    new("local", null, await backup.LocalDirectoryAsync(ct), null, null, null, "directory", null),
+                ]);
+            }
+            case "gist login":
+            {
+                var code = await auth.BeginSignInAsync(ct);
+                if (!code.IsSuccess || code.Value is null)
+                    return EmitBackup(cli, command, "GitHub", code);
+
+                stderr.WriteLine($"Abra {code.Value.VerificationUri.AbsoluteUri} e digite o código {code.Value.UserCode}");
+                Process.Start(new ProcessStartInfo(code.Value.VerificationUri.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+                var user = await auth.CompleteSignInAsync(code.Value, ct);
+                return EmitBackup(cli, command, "GitHub", user.IsSuccess
+                    ? OperationResult.Ok($"login concluído na conta '{user.Value!.Login}'.")
+                    : user);
+            }
+            case "gist logout":
+            {
+                var removed = await auth.SignOutAsync(ct);
+                return EmitBackup(cli, command, "GitHub", removed.IsSuccess
+                    ? OperationResult.Ok("login removido deste computador; os Gists não foram apagados.")
+                    : removed);
+            }
             case "gist list":
             {
-                var listed = await backup.ListCloudBackupsAsync(ct);
+                var listed = await gists.ListSlotsAsync(ct);
                 if (!listed.IsSuccess || listed.Value is null)
                     return EmitBackup(cli, command, "Gist", listed);
 
                 return EmitItems(cli, command, listed.Value
-                    .Select(entry => new CliItem("gist-backup", null, entry.Key, null, null, null, "remote", $"{entry.SizeBytes} bytes"))
+                    .Select(item => new CliItem("gist-backup", null, item.Name, null, null, null, "remote",
+                        $"slot {item.SlotNumber} · {item.Kind} · {item.UpdatedAt:yyyy-MM-dd HH:mm} UTC · {item.SizeBytes} bytes"))
                     .ToList());
             }
-            case "local status":
-            case "gist status":
-            {
-                var status = await backup.StatusAsync(ct);
-                if (!status.IsSuccess || status.Value is null)
-                    return EmitBackup(cli, command, "estado", status);
-
-                return EmitItems(cli, command,
-                [
-                    new("login", null, status.Value.Login ?? "github", null, null, null, status.Value.LoggedIn ? "logged-in" : "logged-out", null),
-                    new("local", null, status.Value.LocalDirectory, null, null, null, "directory", null),
-                ]);
-            }
-            case "gist login":
-                return EmitBackup(cli, command, "GitHub", await backup.LoginAsync(code =>
-                {
-                    stderr.WriteLine($"Abra {code.VerificationUri.AbsoluteUri} e digite o código {code.UserCode}");
-                    Process.Start(new ProcessStartInfo(code.VerificationUri.AbsoluteUri) { UseShellExecute = true })?.Dispose();
-                }, ct));
-            case "gist logout":
-                return EmitBackup(cli, command, "GitHub", await backup.LogoutAsync(ct));
             case "gist push":
-                return EmitBackup(cli, command, "Gist", await backup.CloudBackupAsync(ct));
+                return EmitBackup(cli, command, "Gist",
+                    slot > 0 ? await gists.UpdateSlotAsync(slot, ct)
+                    : cli.Value("name") is { } name ? await gists.CreateBackupAsync(name, GistBackupKind.Full, ct)
+                    : await backup.CloudBackupAsync(ct));
+            case "gist delete":
+                return EmitBackup(cli, command, "Gist", await gists.DeleteSlotAsync(slot, ct));
             default:
-                return await PullGistBackupAsync(cli, command, backup, ct);
+                return await PullGistBackupAsync(cli, command, slot, backup, gists, ct);
         }
     }
 
-    /// <summary>Baixa um backup da nuvem como arquivo <c>.ubundle</c>; a instalação segue por <c>import</c>.</summary>
-    private async Task<int> PullGistBackupAsync(CliArguments cli, string command, ICloudBackupService backup, CancellationToken ct)
+    /// <summary>
+    /// Restaura as configurações do slot e grava a coleção como <c>.ubundle</c>; a instalação segue por <c>import</c>.
+    /// </summary>
+    private async Task<int> PullGistBackupAsync(CliArguments cli, string command, int slot, IBackupService backup,
+        IGistBackupService gists, CancellationToken ct)
     {
-        var listed = await backup.ListCloudBackupsAsync(ct);
-        if (!listed.IsSuccess || listed.Value is null)
-            return EmitBackup(cli, command, "Gist", listed);
+        var restored = await gists.RestoreSlotAsync(slot, ct);
+        if (!restored.IsSuccess || restored.Value is null)
+            return EmitBackup(cli, command, "Gist", restored);
 
-        var name = cli.Value("name");
-        var matches = name is null
-            ? listed.Value
-            : listed.Value.Where(entry => string.Equals(entry.Key, name, StringComparison.OrdinalIgnoreCase)).ToList();
-        if (matches.Count != 1)
-        {
-            return EmitBackup(cli, command, "Gist", OperationResult.Fail(OperationErrorCode.InvalidArgument, matches.Count == 0
-                ? "backup não encontrado; veja 'backup gist list'."
-                : "há mais de um backup: escolha com --name (veja 'backup gist list')."));
-        }
+        var settingsNote = restored.Value.SettingsJson is null ? "" : "configurações restauradas. ";
+        if (restored.Value.PackagesJson is not { } packagesJson)
+            return EmitBackup(cli, command, "Gist", OperationResult.Ok(settingsNote.Trim()));
 
-        var contents = await backup.GetCloudBackupAsync(matches[0].Key, ct);
-        var status = await backup.StatusAsync(ct);
-        if (!contents.IsSuccess || contents.Value is null)
-            return EmitBackup(cli, command, "Gist", contents);
-        if (status.Value is null)
-            return EmitBackup(cli, command, "Gist", status);
-
-        var safeName = string.Join('_', matches[0].Key.Split(Path.GetInvalidFileNameChars()));
-        var path = Path.Combine(status.Value.LocalDirectory, $"{safeName} (nuvem).ubundle");
-        Directory.CreateDirectory(status.Value.LocalDirectory);
-        await File.WriteAllTextAsync(path, contents.Value, ct);
+        var directory = await backup.LocalDirectoryAsync(ct);
+        var path = Path.Combine(directory, $"slot {slot} (nuvem).ubundle");
+        Directory.CreateDirectory(directory);
+        await File.WriteAllTextAsync(path, packagesJson, ct);
         return Emit(cli, command, ExitCodes.Success, StatusName(OperationStatus.Success),
-            $"backup baixado. Para instalar os programas: winprovision import \"{path}\".",
+            $"{settingsNote}Para instalar os programas: winprovision import \"{path}\".",
             [new("restore", null, "packages", null, null, null, "saved", path)]);
     }
 

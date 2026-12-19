@@ -1,5 +1,6 @@
 // Testes da tela Configurações (BLOCO-36): ViewModel com JsonSettingsStore real (validação de verdade) e falsos de backup e agendador.
 using WinProvision.Contracts.Auth;
+using WinProvision.Contracts.Gist;
 using WinProvision.Contracts.Operations;
 using WinProvision.Contracts.Scheduling;
 using WinProvision.Contracts.Settings;
@@ -16,7 +17,8 @@ public sealed class SettingsViewModelTests : IDisposable
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "wp-settings-" + Guid.NewGuid().ToString("N"));
     private readonly JsonSettingsStore _store;
-    private readonly FakeCloud _cloud = new();
+    private readonly FakeBackup _backup = new();
+    private readonly FakeGitHub _gitHub = new();
     private readonly FakeScheduler _scheduler = new();
     private readonly List<string> _confirmations = [];
     private bool _confirmAnswer = true;
@@ -35,7 +37,7 @@ public sealed class SettingsViewModelTests : IDisposable
 
     private SettingsViewModel NewViewModel() => new(
         _store,
-        _cloud,
+        _backup,
         _scheduler,
         CliPath,
         message =>
@@ -45,12 +47,12 @@ public sealed class SettingsViewModelTests : IDisposable
         },
         action => action(),
         openUrl: _openedUrls.Add,
-        chooseBackup: backups => Task.FromResult(_confirmAnswer ? backups[0] : null),
         openBundle: contents =>
         {
             _openedBundles.Add(contents);
             return Task.CompletedTask;
-        });
+        },
+        gitHub: _gitHub);
 
     private readonly List<Uri> _openedUrls = [];
     private readonly List<string> _openedBundles = [];
@@ -65,7 +67,7 @@ public sealed class SettingsViewModelTests : IDisposable
             CloudBackup = new CloudBackupSettings { Timestamping = true, MaxLocalBackups = 7 },
         };
         await _store.SaveAsync(saved);
-        _cloud.LoggedIn = true;
+        _gitHub.SignedIn = true;
         _scheduler.Items = [new ScheduledTaskInfo(MaintenanceTaskKind.AutoUpdatePackages, true, 6, true)];
 
         var vm = NewViewModel();
@@ -327,59 +329,12 @@ public sealed class SettingsViewModelTests : IDisposable
         Assert.False(vm.IsLoggedIn);
     }
 
-    [Fact]
-    public async Task RestoreOpensTheChosenBackupAsABundle()
+    private sealed class FakeBackup : IBackupService
     {
-        var vm = NewViewModel();
+        public Task<string> LocalDirectoryAsync(CancellationToken cancellationToken) => Task.FromResult(@"C:\tmp");
 
-        await vm.RestoreCloudAsync();
-
-        Assert.Equal(["bundle de PC"], _openedBundles);
-    }
-
-    [Fact]
-    public async Task CancelledRestoreOpensNothing()
-    {
-        _confirmAnswer = false;
-        var vm = NewViewModel();
-
-        await vm.RestoreCloudAsync();
-
-        Assert.Empty(_openedBundles);
-        Assert.Equal("Restauração cancelada.", vm.StatusMessage);
-    }
-
-    private sealed class FakeCloud : ICloudBackupService
-    {
-        public bool LoggedIn { get; set; }
-
-        public Task<OperationResult<CloudBackupStatus>> StatusAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(OperationResults.Ok(new CloudBackupStatus(LoggedIn, true, "octocat", @"C:\tmp")));
-
-        public Task<OperationResult> LoginAsync(Action<GitHubDeviceCode> showCode, CancellationToken cancellationToken)
-        {
-            showCode(new GitHubDeviceCode("device", "ABCD-1234", new Uri("https://github.com/login/device"), 5, DateTimeOffset.MaxValue));
-            LoggedIn = true;
-            return Task.FromResult(OperationResult.Ok("ok"));
-        }
-
-        public Task<OperationResult> LogoutAsync(CancellationToken cancellationToken)
-        {
-            LoggedIn = false;
-            return Task.FromResult(OperationResult.Ok("ok"));
-        }
-
-        public Task<OperationResult<GitHubAccount>> GetAccountAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(OperationResults.Ok(new GitHubAccount("octocat", "Octo", null)));
-
-        public Task<OperationResult<string>> CloudBackupAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(OperationResults.Ok("PC", "backup enviado ao Gist privado."));
-
-        public Task<OperationResult<IReadOnlyList<CloudBackupEntry>>> ListCloudBackupsAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(OperationResults.Ok<IReadOnlyList<CloudBackupEntry>>([new("PC", 10)]));
-
-        public Task<OperationResult<string>> GetCloudBackupAsync(string key, CancellationToken cancellationToken) =>
-            Task.FromResult(OperationResults.Ok("bundle de " + key));
+        public Task<OperationResult<GistBackupSlot>> CloudBackupAsync(CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
 
         public Task<OperationResult<string>> LocalBackupAsync(CancellationToken cancellationToken) =>
             Task.FromResult(OperationResults.Ok(@"C:\tmp\a.ubundle", "backup local gravado."));
@@ -389,6 +344,44 @@ public sealed class SettingsViewModelTests : IDisposable
 
         public Task<OperationResult> RunAutomaticAsync(CancellationToken cancellationToken) =>
             Task.FromResult(OperationResult.Ok());
+    }
+
+    private sealed class FakeGitHub : IGitHubAuthService
+    {
+        public bool SignedIn { get; set; }
+
+        public bool IsConfigured => true;
+
+        public Task<OperationResult<GitHubAuthState>> GetStateAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResults.Ok(SignedIn ? GitHubAuthState.SignedIn : GitHubAuthState.SignedOut));
+
+        public Task<OperationResult<GitHubDeviceCode>> BeginSignInAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResults.Ok(new GitHubDeviceCode(
+                "device", "ABCD-1234", new Uri("https://github.com/login/device"), 5, DateTimeOffset.MaxValue)));
+
+        public Task<OperationResult<GitHubUserProfile>> CompleteSignInAsync(
+            GitHubDeviceCode code, CancellationToken cancellationToken = default)
+        {
+            SignedIn = true;
+            return GetProfileAsync(cancellationToken: cancellationToken);
+        }
+
+        public Task<OperationResult<GitHubUserProfile>> GetProfileAsync(
+            bool refresh = false, CancellationToken cancellationToken = default) =>
+            Task.FromResult(OperationResults.Ok(new GitHubUserProfile("octocat", "Octo")));
+
+        public Task<OperationResult> SignOutAsync(CancellationToken cancellationToken = default)
+        {
+            SignedIn = false;
+            return Task.FromResult(OperationResult.Ok());
+        }
+
+        public Task<byte[]?> GetAvatarAsync(string url, CancellationToken cancellationToken = default) =>
+            Task.FromResult<byte[]?>(null);
+
+        public Task<OperationResult<string>> GetTokenAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task InvalidateAsync(string token, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
     private sealed class FakeScheduler : ISchedulerService

@@ -255,14 +255,16 @@ public static class CliComposition
         var gitHubSessions = new DpapiGitHubSessionStore(
             Path.Combine(userData, "auth", "github-session.dat"), new DpapiDataProtector());
         var gitHubAuth = new GitHubDeviceAuthService(backupHttp, gitHubSessions, GitHubOAuthClient.ClientIdFromBuildOrEnvironment());
-        var cloudBackup = new CloudBackupService(
+        var gistBackups = new GitHubGistBackupService(gitHubAuth, gitHub, settings, new CliPackageBackupSource(packages),
+            Path.Combine(userData, "gist"),
+            (typeof(CliComposition).Assembly.GetName().Version ?? new Version(0, 0, 0)).ToString(3));
+        var backupService = new BackupService(
             settings,
-            secrets,
             new CliPackageBackupSource(packages),
-            gitHub,
             gitHubAuth,
+            gistBackups,
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "WinProvision"));
-        var cloudBackupRunner = new CloudBackupRunner(cloudBackup);
+        var cloudBackupRunner = new CloudBackupRunner(backupService);
 
         var scheduler = new SchedulerService(
             new MaintenanceScheduleStore(Path.Combine(userData, "schedule.json")),
@@ -272,7 +274,7 @@ public static class CliComposition
             runners: new IMaintenanceTaskRunner[]
             {
                 packageUpdater, selfUpdater, cloudBackupRunner,
-                new LocalBackupRunner(cloudBackup),
+                new LocalBackupRunner(backupService),
                 new UpdateCheckRunner(packages, notifications),
                 // Instaladores baixados para auto-update e cache LAN com mais de 7 dias.
                 new CacheCleanupRunner([Path.Combine(userData, "update"), Path.Combine(userData, "lan")], TimeSpan.FromDays(7)),
@@ -293,7 +295,7 @@ public static class CliComposition
             diagnostics,
             scheduler,
             selfUpdater,
-            cloudBackup,
+            backupService,
             lan);
     }
 
