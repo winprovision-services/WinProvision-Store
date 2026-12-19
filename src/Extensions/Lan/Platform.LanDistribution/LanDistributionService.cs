@@ -40,6 +40,9 @@ public sealed class LanDistributionService(
     /// <summary>Janela de escuta UDP usada por <c>lan peers</c> e pela resolução de alias.</summary>
     public static TimeSpan DiscoveryWindow { get; } = TimeSpan.FromSeconds(3);
 
+    /// <summary>Porta do servidor ativo; a busca anuncia ela para que o registro dos peers chegue.</summary>
+    private int _servingPort = LanProtocol.DefaultPort;
+
     /// <summary>Vazio volta ao nome do computador; o limite de 64 é o do protocolo. Vale a partir do próximo anúncio.</summary>
     public string Alias
     {
@@ -53,7 +56,7 @@ public sealed class LanDistributionService(
 
     public async Task<OperationResult<IReadOnlyList<LanPeer>>> DiscoverAsync(CancellationToken ct)
     {
-        var discovery = new LanPeerDiscovery(identity, registry, LanProtocol.DefaultPort, allowSeed: false);
+        var discovery = new LanPeerDiscovery(identity, registry, _servingPort, TimeSpan.FromSeconds(1), udpPort: LanProtocol.DefaultPort);
         using var window = CancellationTokenSource.CreateLinkedTokenSource(ct);
         window.CancelAfter(DiscoveryWindow);
         try
@@ -139,6 +142,7 @@ public sealed class LanDistributionService(
         if (!started.IsSuccess)
             return OperationResults.Fail<int>(started.ErrorCode, started.Message ?? "não foi possível iniciar o servidor LAN.");
 
+        _servingPort = started.Value;
         var seeded = 0;
         foreach (var file in Directory.EnumerateFiles(share))
         {
@@ -164,6 +168,10 @@ public sealed class LanDistributionService(
         {
             status("anúncio LAN indisponível: peers devem usar --from/--to com o IP deste computador.");
             await WaitForCancellationAsync(ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _servingPort = LanProtocol.DefaultPort;
         }
 
         return OperationResults.Ok(started.Value, "servidor LAN encerrado.");

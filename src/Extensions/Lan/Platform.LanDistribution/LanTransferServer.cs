@@ -291,6 +291,11 @@ public sealed class LanTransferServer : IAsyncDisposable
             pending[id] = new PendingFile(entry.FileName, entry.Size, sha256?.ToLowerInvariant(), NewToken());
         }
 
+        // Quem envia fica conhecido, para o caminho de volta funcionar mesmo que não responda à busca.
+        if (request.RemoteAddress is not null && LanProtocol.ValidatePeer(body.Info).IsSuccess
+            && body.Info!.Fingerprint != _options.Identity.Fingerprint)
+            _peers?.Upsert(body.Info, request.RemoteAddress, DateTimeOffset.UtcNow);
+
         var session = new UploadSession(NewToken(), pending, DateTimeOffset.UtcNow);
         lock (_sync)
         {

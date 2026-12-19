@@ -151,6 +151,23 @@ public sealed class LanDistributionTests : IDisposable
     }
 
     [Fact]
+    public async Task SenderBecomesAKnownPeer()
+    {
+        var registry = new LanPeerRegistry(TimeSpan.FromMinutes(2));
+        await using var server = new LanTransferServer(
+            new LanServerOptions { Identity = LanNodeIdentity.Create("Receptor", "PC"), ReceiveDirectory = _receive, Port = 0 }, registry);
+        Assert.True(server.Start().IsSuccess);
+        using var http = new HttpClient();
+        var phone = new LanDeviceInfo("Celular", "2.1", "Android", "mobile", "AB12", 53317, "https", false, null);
+        var files = new Dictionary<string, LanFileManifestEntry> { ["f1"] = new("f1", "a.txt", 1, "text/plain", null) };
+
+        await PrepareAsync(http, server.Port, JsonSerializer.SerializeToUtf8Bytes(
+            new LanPrepareUploadRequest(phone, files), LanJsonContext.Default.LanPrepareUploadRequest));
+
+        Assert.Equal("Celular", Assert.Single(registry.Snapshot(DateTimeOffset.UtcNow)).Info.Alias);
+    }
+
+    [Fact]
     public void HttpsPeerIsAcceptedAndOnlyItsCertificateIsTrusted()
     {
         var phone = new LanDeviceInfo("Celular", "2.1", "Android", "mobile", "AB12", 53317, "https", false, true);
