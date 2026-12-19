@@ -76,6 +76,12 @@ public partial class App : Application
     private static async Task<IReadOnlyList<ScheduledTaskInfo>> ScheduledTasksAsync(GuiServices services) =>
         (await services.Scheduler.ListAsync(inspectTaskScheduler: false)).Value ?? [];
 
+    private static async Task InitializeLanAsync(LanViewModel model, WinProvision.Contracts.Settings.ISettingsStore settings)
+    {
+        var enabled = (await settings.LoadAsync()).Value?.Extensions.Lan == true;
+        await model.InitializeAsync(enabled);
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
         Styles.Add(new ScrollBarStyles());
@@ -209,7 +215,10 @@ public partial class App : Application
             var lanModel = new LanViewModel(
                 services.Lan,
                 Path.Combine(appData, "lan", "share"),
-                Path.Combine(appData, "lan", "received"));
+                Path.Combine(appData, "lan", "received"),
+                services.Settings,
+                services.Secrets);
+            _ = InitializeLanAsync(lanModel, services.Settings);
             lanModel.ImportBundle = async path =>
             {
                 viewModel.Navigate(NavKeys.Bundles);

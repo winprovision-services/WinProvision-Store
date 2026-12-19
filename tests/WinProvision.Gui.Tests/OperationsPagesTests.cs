@@ -137,6 +137,54 @@ public sealed class OperationsPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task LanManualAddressAddsDeviceAndRejectsGarbage()
+    {
+        var vm = new LanViewModel(new FakeLan(), _root, _root) { ManualAddress = "pc" };
+        Assert.False(await vm.AddManualAsync());
+        Assert.Empty(vm.Peers);
+
+        vm.ManualAddress = "192.168.0.30:5000";
+        Assert.True(await vm.AddManualAsync());
+        await vm.DiscoverAsync();
+
+        Assert.Equal("192.168.0.30:5000", Assert.Single(vm.Peers).Address);
+
+        await vm.RemoveManualAsync(vm.Peers[0]);
+        await vm.DiscoverAsync();
+        Assert.Empty(vm.Peers);
+    }
+
+    [Fact]
+    public async Task LanQuickSendNeedsDestinationAndExpandsFolders()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "pacote", "sub")).FullName;
+        File.WriteAllText(Path.Combine(folder, "a.txt"), "a");
+        var lan = new FakeLan();
+        var vm = new LanViewModel(lan, _root, _root);
+
+        await vm.SendPathsAsync([folder]);
+        Assert.Empty(lan.Sends);
+
+        vm.SelectedPeer = new LanPeerRow("PC", "192.168.0.9", 53317, "x");
+        await vm.SendPathsAsync([Path.Combine(_root, "pacote")]);
+
+        var call = Assert.Single(lan.Sends);
+        Assert.Equal("192.168.0.9:53317", call.Target);
+        Assert.Equal("a.txt", Path.GetFileName(Assert.Single(call.Files)));
+    }
+
+    [Fact]
+    public async Task LanServeRefusesToStartWhenRequiredPinIsMissing()
+    {
+        var lan = new FakeLan();
+        var vm = new LanViewModel(lan, _root, _root) { RequirePin = true };
+
+        await vm.StartServeAsync();
+
+        Assert.Equal(0, lan.ServeCalls);
+    }
+
+    [Fact]
     public async Task LanServeRejectsInvalidPortBeforeListening()
     {
         var lan = new FakeLan();

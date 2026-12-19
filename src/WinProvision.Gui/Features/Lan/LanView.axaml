@@ -3,7 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="using:WinProvision.Gui.Shared.Controls"
              xmlns:vm="using:WinProvision.Gui.Features.Lan"
-             xmlns:ext="using:WinProvision.Extensions.AgentSkills"
              x:Class="WinProvision.Gui.Features.Lan.LanView"
              x:DataType="vm:LanViewModel">
 
@@ -13,112 +12,207 @@
       <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="8"/>
-      <Setter Property="Padding" Value="20,16"/>
+      <Setter Property="Padding" Value="20,14"/>
     </Style>
     <Style Selector="ToggleButton.segment">
-      <Setter Property="CornerRadius" Value="18"/>
-      <Setter Property="Padding" Value="18,6"/>
-      <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="CornerRadius" Value="16"/>
+      <Setter Property="Padding" Value="16,5"/>
+      <Setter Property="Background" Value="{DynamicResource SettingsCardBackground}"/>
     </Style>
-    <Style Selector="ToggleButton.segment:checked /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}"/>
-      <Setter Property="Foreground" Value="{DynamicResource TextControlForeground}"/>
+    <Style Selector="Button.tool">
+      <Setter Property="MinHeight" Value="34"/>
     </Style>
   </UserControl.Styles>
 
-  <!-- Molde único (BLOCO-87): a LAN troca só a barra de resumo e o cartão. -->
-  <c:ExtensionPageShell>
-    <c:ExtensionPageShell.SummaryContent>
-      <StackPanel Margin="0,0,0,10" Spacing="6">
-        <Border Classes="lan-card" Padding="20,12">
-          <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="12">
-            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-              <Panel Width="9" Height="9" VerticalAlignment="Center">
-                <Ellipse Fill="Gray"/>
-                <Ellipse Fill="#32C766" IsVisible="{Binding IsOnline}"/>
-              </Panel>
-              <TextBlock Text="{Binding Summary}" TextTrimming="CharacterEllipsis"/>
-            </StackPanel>
-            <Border Grid.Column="1" CornerRadius="22" Padding="4" Background="{DynamicResource SettingsCardBackground}">
-              <ItemsControl ItemsSource="{Binding Filters}">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="4"/>
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="c:ExtensionFilterTab">
-                    <ToggleButton Classes="segment" Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=OneWay}"
-                                  Command="{Binding $parent[c:ExtensionPageShell].((c:ExtensionPageViewModelBase)DataContext).SelectFilterCommand}"
-                                  CommandParameter="{Binding}"/>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </Border>
-          </Grid>
-        </Border>
-        <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="4,0"
-                   IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-      </StackPanel>
-    </c:ExtensionPageShell.SummaryContent>
-
-    <c:ExtensionPageShell.ItemTemplate>
-      <DataTemplate x:DataType="c:ExtensionItemViewModel">
-        <Border Classes="lan-card">
-          <StackPanel Spacing="14">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="18">
-              <c:SvgIcon Path="{Binding Icon}" Width="28" Height="28" VerticalAlignment="Center"/>
-              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="12">
-                  <TextBlock Text="{Binding Subtitle}" FontSize="12" Opacity="0.65" MaxWidth="460"
-                             TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                  <c:StatusBadge Grid.Column="1" Text="{Binding StatusText}" Severity="{Binding StatusTone}"
-                                 IsVisible="{Binding HasStatus}" ShowGlyph="False" CornerRadius="12" Padding="12,2"/>
-                </Grid>
+  <Grid RowDefinitions="Auto,Auto,*" Margin="24,16,24,8">
+    <!-- Cabeçalho -->
+    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,12">
+      <Button Command="{Binding BackCommand}" Background="Transparent" ToolTip.Tip="{t:Translate Back}">
+        <c:SvgIcon Path="icon:action.chevron-left" Width="16" Height="16"/>
+      </Button>
+      <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="26" FontWeight="Bold" VerticalAlignment="Center"/>
+      <ItemsControl Grid.Column="2" ItemsSource="{Binding Actions}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="Horizontal" Spacing="8"/>
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="c:ExtensionAction">
+            <Button Classes="tool" Classes.accent="{Binding IsPrimary}" Command="{Binding Command}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <c:SvgIcon Path="{Binding Icon}" Width="16" Height="16" Foreground="{Binding $parent[Button].Foreground}"/>
+                <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
               </StackPanel>
-              <Button Grid.Column="2" Content="{Binding ActionLabel}" Command="{Binding ItemActionCommand}"
-                      CommandParameter="{Binding}" IsVisible="{Binding HasAction}" VerticalAlignment="Center" MinHeight="34"/>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button Grid.Column="3" Classes="tool" Click="OnSettingsClick" ToolTip.Tip="{t:Translate LAN settings}">
+        <c:SvgIcon Path="icon:action.settings" Width="18" Height="18"/>
+      </Button>
+    </Grid>
+
+    <!-- Resumo e abas -->
+    <StackPanel Grid.Row="1" Spacing="6" Margin="0,0,0,12">
+      <Border Classes="lan-card" Padding="16,10">
+        <WrapPanel>
+          <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="0,4,24,4">
+            <Panel Width="9" Height="9" VerticalAlignment="Center">
+              <Ellipse Fill="Gray"/>
+              <Ellipse Fill="#32C766" IsVisible="{Binding IsOnline}"/>
+            </Panel>
+            <TextBlock Text="{Binding Summary}" TextTrimming="CharacterEllipsis"/>
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding Filters}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="6"/>
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="c:ExtensionFilterTab">
+                <ToggleButton Classes="segment accent-toggle" Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=OneWay}"
+                              Command="{Binding $parent[UserControl].((vm:LanViewModel)DataContext).SelectFilterCommand}"
+                              CommandParameter="{Binding}"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </WrapPanel>
+      </Border>
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" MinHeight="3" Height="3"/>
+      <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="4,0"
+                 IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+    </StackPanel>
+
+    <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+      <Grid x:Name="Body" ColumnDefinitions="*,300" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="12">
+        <StackPanel Spacing="12">
+          <Border Classes="lan-card" IsVisible="{Binding IsDevicesTab}">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+              <TextBlock Text="{t:Translate Nearby devices}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+              <Button Grid.Column="1" Classes="tool" Content="{t:Translate Manual IP}">
+                <Button.Flyout>
+                  <Flyout>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBox Text="{Binding ManualAddress}" PlaceholderText="192.168.0.10:53317" Width="220"/>
+                      <Button Content="{t:Translate Add}" Click="OnAddManualClick"/>
+                    </StackPanel>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+              <ToggleButton Grid.Column="2" Classes="tool accent-toggle" Content="{t:Translate Favorites}" IsChecked="{Binding ShowFavoritesOnly}" MinHeight="34"/>
             </Grid>
-            <ProgressBar IsVisible="{Binding ShowProgress}" IsIndeterminate="{Binding IsIndeterminate}" Value="{Binding ProgressValue}" Maximum="100" MinHeight="4" Height="4"/>
+          </Border>
+
+          <TextBlock Text="{Binding EmptyText}" IsVisible="{Binding HasNoItems}" Opacity="0.65" HorizontalAlignment="Center"
+                     TextWrapping="Wrap" Margin="0,12"/>
+
+          <ItemsControl x:Name="Cards" ItemsSource="{Binding VisibleItems}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Columns="2" ColumnSpacing="8" RowSpacing="8"/>
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:LanItemViewModel">
+                <Border Classes="lan-card" Padding="16,14">
+                  <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                      <c:SvgIcon Path="{Binding Icon}" Width="24" Height="24" VerticalAlignment="Center"/>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}"/>
+                        <TextBlock Text="{Binding Subtitle}" FontSize="12" Opacity="0.65" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                      <Button Grid.Column="2" Content="{Binding Star}" FontSize="18" Foreground="#F5C542" Background="Transparent"
+                              ToolTip.Tip="{t:Translate Favorite}" VerticalAlignment="Center" Tag="{Binding}"
+                              IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:LanItemKind.Device}}"
+                              Command="{Binding $parent[UserControl].((vm:LanViewModel)DataContext).ToggleFavoriteCommand}"
+                              CommandParameter="{Binding}"/>
+                    </Grid>
+                    <WrapPanel HorizontalAlignment="Right">
+                      <c:StatusBadge Text="{Binding StatusText}" Severity="{Binding StatusTone}" IsVisible="{Binding HasStatus}"
+                                     ShowGlyph="False" CornerRadius="12" Padding="12,2" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                      <Button Content="{t:Translate Remove}" Click="OnRemoveClick" IsVisible="{Binding IsManual}" Margin="0,0,8,0"/>
+                      <Button Content="{t:Translate Get a file}" Click="OnPullClick" Margin="0,0,8,0"
+                              IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:LanItemKind.Device}}"/>
+                      <Button Content="{Binding ActionLabel}" Command="{Binding ItemActionCommand}" CommandParameter="{Binding}"
+                              IsVisible="{Binding HasAction}"/>
+                    </WrapPanel>
+                    <ProgressBar IsVisible="{Binding ShowProgress}" IsIndeterminate="{Binding IsIndeterminate}"
+                                 Value="{Binding ProgressValue}" Maximum="100" MinHeight="4" Height="4"/>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <!-- Envio rápido -->
+          <Border x:Name="DropZone" IsVisible="{Binding IsDevicesTab}" Background="Transparent" CornerRadius="8">
+            <Panel>
+              <Rectangle Stroke="Gray" StrokeThickness="1.5" StrokeDashArray="4,3" RadiusX="8" RadiusY="8" Opacity="0.6"/>
+              <StackPanel Spacing="10" Margin="16,20" HorizontalAlignment="Center">
+                <TextBlock Text="{t:Translate Quick send}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                <TextBlock Text="{t:Translate Drag files or folders here}" Opacity="0.65" HorizontalAlignment="Center" TextWrapping="Wrap"/>
+                <WrapPanel HorizontalAlignment="Center">
+                  <TextBlock Text="{t:Translate To:}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                  <ComboBox ItemsSource="{Binding Peers}" SelectedItem="{Binding SelectedPeer}" MinWidth="220" Margin="0,0,8,0"/>
+                  <TextBox Text="{Binding SendPin}" PlaceholderText="{t:Translate PIN (if the destination requires it)}" Width="220"/>
+                </WrapPanel>
+                <WrapPanel HorizontalAlignment="Center">
+                  <Button Classes="tool" Content="{t:Translate File}" Command="{Binding SendFileCommand}" Margin="4"/>
+                  <Button Classes="tool" Content="{t:Translate Folder}" Click="OnFolderClick" Margin="4"/>
+                  <Button Classes="tool" Content="{t:Translate Text}" Margin="4">
+                    <Button.Flyout>
+                      <Flyout>
+                        <StackPanel Spacing="8" Width="280">
+                          <TextBox Text="{Binding TextToSend}" AcceptsReturn="True" Height="100" TextWrapping="Wrap"
+                                   PlaceholderText="{t:Translate Text to send}"/>
+                          <Button Content="{t:Translate Send}" Click="OnSendTextClick" HorizontalAlignment="Right"/>
+                        </StackPanel>
+                      </Flyout>
+                    </Button.Flyout>
+                  </Button>
+                  <Button Classes="tool" Content="{t:Translate Paste}" Click="OnPasteClick" Margin="4"/>
+                </WrapPanel>
+              </StackPanel>
+            </Panel>
+          </Border>
+        </StackPanel>
+
+        <!-- Este dispositivo -->
+        <Border x:Name="SidePanel" Grid.Column="1" Classes="lan-card" VerticalAlignment="Top">
+          <StackPanel Spacing="14">
+            <TextBlock Text="{t:Translate This device}" FontSize="16" FontWeight="SemiBold"/>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+              <c:SvgIcon Path="icon:profile.laptop" Width="24" Height="24" VerticalAlignment="Center"/>
+              <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock Text="{Binding DeviceAlias}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                <c:StatusBadge Text="{Binding VisibilityText}" Severity="{Binding VisibilityTone}" ShowGlyph="False"
+                               CornerRadius="12" Padding="12,2" HorizontalAlignment="Left"/>
+              </StackPanel>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="{t:Translate Active server}" VerticalAlignment="Center"/>
+              <ToggleSwitch Grid.Column="1" IsChecked="{Binding ServerEnabled}" OnContent="" OffContent="" MinWidth="0"/>
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+              <TextBlock Text="{t:Translate Local IP:}" Opacity="0.65"/>
+              <SelectableTextBlock Grid.Column="1" Text="{Binding LocalAddress}" HorizontalAlignment="Right"/>
+              <TextBlock Grid.Row="1" Text="{t:Translate Port:}" Opacity="0.65"/>
+              <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ServePort}" HorizontalAlignment="Right"/>
+              <TextBlock Grid.Row="2" Text="{t:Translate Protocol:}" Opacity="0.65"/>
+              <TextBlock Grid.Row="2" Grid.Column="1" Text="HTTP (LocalSend v2)" HorizontalAlignment="Right"/>
+            </Grid>
+            <TextBlock Text="{t:Translate Files sent to this computer are saved without asking while the server is on.}"
+                       FontSize="12" Opacity="0.65" TextWrapping="Wrap"/>
+            <Button Classes="tool" Content="{t:Translate Open receive folder}" Click="OnOpenFolderClick"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            <Button Classes="tool" Content="{t:Translate LAN settings}" Click="OnSettingsClick"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
           </StackPanel>
         </Border>
-      </DataTemplate>
-    </c:ExtensionPageShell.ItemTemplate>
-
-    <c:ExtensionPageShell.ExtraContent>
-      <StackPanel Margin="0,0,0,8">
-        <Border Classes="lan-card" IsVisible="{Binding ShowOptions}">
-          <StackPanel Spacing="8">
-            <TextBlock Text="{t:Translate Share folder}" FontWeight="SemiBold"/>
-            <Grid ColumnDefinitions="*,100,160" ColumnSpacing="8">
-              <TextBox Text="{Binding ShareDirectory}" PlaceholderText="{t:Translate Folder to share}" IsEnabled="{Binding !IsServing}"/>
-              <TextBox Grid.Column="1" Text="{Binding ServePort}" PlaceholderText="{t:Translate Port}" IsEnabled="{Binding !IsServing}"/>
-              <TextBox Grid.Column="2" Text="{Binding ServePin}" PlaceholderText="{t:Translate PIN (optional)}" IsEnabled="{Binding !IsServing}"/>
-            </Grid>
-
-            <TextBlock Text="{t:Translate Send files}" FontWeight="SemiBold"/>
-            <TextBox Text="{Binding SendFiles}" PlaceholderText="{t:Translate Files; separated by semicolons}"/>
-            <Grid ColumnDefinitions="*,160,Auto" ColumnSpacing="8">
-              <TextBox Text="{Binding SendTarget}" PlaceholderText="{t:Translate Destination (alias; IP or URL)}"/>
-              <TextBox Grid.Column="1" Text="{Binding SendPin}" PlaceholderText="{t:Translate PIN (optional)}"/>
-              <Button Grid.Column="2" Content="{t:Translate Send}" Command="{Binding SendCommand}"/>
-            </Grid>
-
-            <TextBlock Text="{t:Translate Receive file}" FontWeight="SemiBold"/>
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-              <TextBox Text="{Binding PullTarget}" PlaceholderText="{t:Translate Source (alias; IP or URL)}"/>
-              <TextBox Grid.Column="1" Text="{Binding PullFile}" PlaceholderText="{t:Translate File name or SHA-256}"/>
-            </Grid>
-            <Grid ColumnDefinitions="*,160,Auto" ColumnSpacing="8">
-              <TextBox Text="{Binding PullOutDirectory}" PlaceholderText="{t:Translate Destination folder}"/>
-              <TextBox Grid.Column="1" Text="{Binding PullPin}" PlaceholderText="{t:Translate PIN (optional)}"/>
-              <Button Grid.Column="2" Content="{t:Translate Receive}" Command="{Binding PullCommand}"/>
-            </Grid>
-          </StackPanel>
-        </Border>
-      </StackPanel>
-    </c:ExtensionPageShell.ExtraContent>
-  </c:ExtensionPageShell>
+      </Grid>
+    </ScrollViewer>
+  </Grid>
 </UserControl>

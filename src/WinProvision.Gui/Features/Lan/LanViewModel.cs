@@ -1,16 +1,25 @@
 using WinProvision.Platform.Localization;
 using System.Collections.ObjectModel;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinProvision.Contracts.Operations;
+using WinProvision.Contracts.Settings;
 using WinProvision.Gui.Shared.Controls;
 using WinProvision.Platform.LanDistribution;
 
 namespace WinProvision.Gui.Features.Lan;
 
 /// <summary>Peer da LAN exibido na tela (alias, endereço e porta). <see cref="Target"/> é o que o envio/recebimento aceita.</summary>
-public sealed record LanPeerRow(string Alias, string Target, int Port, string Model);
+public sealed record LanPeerRow(string Alias, string Target, int Port, string Model, string DeviceType = "desktop")
+{
+    public string Address => $"{Target}:{Port}";
+
+    public override string ToString() => Alias == Target ? Address : $"{Alias} ({Target})";
+}
 
 public enum LanItemKind
 {
@@ -23,11 +32,18 @@ public enum LanItemKind
 public sealed class LanItemViewModel : ExtensionItemViewModel
 {
     public required LanItemKind Kind { get; init; }
+
+    public bool IsFavorite { get; init; }
+
+    public string Star => IsFavorite ? "★" : "☆";
+
+    /// <summary>Adicionado à mão, portanto pode ser removido.</summary>
+    public bool IsManual { get; init; }
 }
 
 /// <summary>
-/// Tela LAN (BLOCO-35): descoberta de peers (LocalSend v2), modo <i>Serve</i> (pasta + PIN opcional) e envio/recebimento
-/// de instaladores. Toda a lógica de rede fica em <see cref="ILanDistributionService"/>; esta tela só valida a entrada.
+/// Tela LAN (BLOCO-35): dispositivos (LocalSend v2), envio rápido, recebidos, transferências e preferências da LAN.
+/// Toda a lógica de rede fica em <see cref="ILanDistributionService"/>; esta tela só valida a entrada.
 /// </summary>
 public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposable
 {
@@ -35,7 +51,13 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
     private CancellationTokenSource? _serveCancellation;
     private readonly List<LanTransfer> _transfers = [];
     private readonly AsyncRelayCommand<ExtensionItemViewModel> _fileAction;
-    private readonly RelayCommand<ExtensionItemViewModel> _connect;
+    private readonly AsyncRelayCommand<ExtensionItemViewModel> _sendTo;
+    private readonly ISettingsStore? _settings;
+    private readonly ISecureSettingsStore? _secrets;
+    private readonly string _defaultShareDirectory;
+    private const string PinSecret = "lan-pin";
+    private HashSet<string> _favorites = new(StringComparer.OrdinalIgnoreCase);
+    private List<string> _manual = [];
     private readonly RelayCommand<ExtensionItemViewModel> _cancel;
 
     /// <summary>Um envio ou recebimento desta sessão.</summary>
@@ -82,8 +104,12 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
         public string HistoryLine => $"{(Sending ? Localizer.T("Sending to") : Localizer.T("Receiving from"))} {Target}{Measure}";
     }
 
-    public LanViewModel(ILanDistributionService lan, string shareDirectory, string receiveDirectory)
+    public LanViewModel(ILanDistributionService lan, string shareDirectory, string receiveDirectory,
+        ISettingsStore? settings = null, ISecureSettingsStore? secrets = null)
     {
+        _settings = settings;
+        _secrets = secrets;
+        _defaultShareDirectory = shareDirectory;
         _lan = lan ?? throw new ArgumentNullException(nameof(lan));
         ShareDirectory = shareDirectory;
         ReceiveDirectory = receiveDirectory;
@@ -95,27 +121,24 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
         SendCommand = new AsyncRelayCommand(() => SendAsync(), () => !IsBusy);
         PullCommand = new AsyncRelayCommand(() => PullAsync(), () => !IsBusy);
 
-        _connect = new RelayCommand<ExtensionItemViewModel>(Connect);
+        _sendTo = new AsyncRelayCommand<ExtensionItemViewModel>(SendToAsync);
+        ToggleFavoriteCommand = new AsyncRelayCommand<ExtensionItemViewModel>(ToggleFavoriteAsync);
         _cancel = new RelayCommand<ExtensionItemViewModel>(item => (item?.Source as LanTransfer)?.Cancellation?.Cancel());
         _fileAction = new AsyncRelayCommand<ExtensionItemViewModel>(OpenFileAsync);
         SendFileCommand = new AsyncRelayCommand(PickAndSendAsync, () => !IsBusy);
 
         Title = "LAN";
         SearchPlaceholder = Localizer.T("Search computers on the network");
-        Actions.Add(new("Enviar arquivo", SendFileCommand, icon: "icon:action.send"));
-        Actions.Add(new("Buscar dispositivos", DiscoverCommand, IsPrimary: true, icon: "icon:nav.discover"));
-        MenuActions.Add(new(Localizer.T("Share folder"), StartServeCommand));
-        MenuActions.Add(new(Localizer.T("Stop sharing"), StopServeCommand));
-        MenuActions.Add(new(Localizer.T("Send and receive options"), new RelayCommand(() => ShowOptions = !ShowOptions)));
+        Actions.Add(new(Localizer.T("Send file"), SendFileCommand, icon: "icon:action.send"));
+        Actions.Add(new(Localizer.T("Search devices"), DiscoverCommand, IsPrimary: true, icon: "icon:action.search"));
         AddFilters(
-            new(Localizer.T("Devices"), item => item is LanItemViewModel { Kind: LanItemKind.Device } || _recent.Contains(item)),
+            new(Localizer.T("Devices"), item => item is LanItemViewModel { Kind: LanItemKind.Device }),
             new(Localizer.T("Received files"), item => item is LanItemViewModel { Kind: LanItemKind.File }),
             new(Localizer.T("Transfers"), item => item is LanItemViewModel { Kind: LanItemKind.Transfer }));
+        // A busca mexe na lista sem passar por Rebuild.
+        VisibleItems.CollectionChanged += (_, _) => UpdateEmpty();
         Rebuild();
     }
-
-    /// <summary>Arquivos mais novos, que também aparecem na aba Dispositivos.</summary>
-    private readonly HashSet<ExtensionItemViewModel> _recent = [];
 
     /// <summary>Ligados pela composição da janela e pela view.</summary>
     public Func<Task<IReadOnlyList<string>>>? PickFiles { get; set; }
@@ -134,35 +157,293 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
     private bool _isOnline;
 
     [ObservableProperty]
-    private bool _showOptions;
+    private bool _showFavoritesOnly;
 
-    private void Connect(ExtensionItemViewModel? item)
+    [ObservableProperty]
+    private bool _hasNoItems;
+
+    [ObservableProperty]
+    private string _emptyText = "";
+
+    [ObservableProperty]
+    private string _manualAddress = "";
+
+    [ObservableProperty]
+    private string _textToSend = "";
+
+    [ObservableProperty]
+    private LanPeerRow? _selectedPeer;
+
+    [ObservableProperty]
+    private bool _requirePin;
+
+    [ObservableProperty]
+    private bool _autoStart;
+
+    public string DeviceAlias => _lan.Alias;
+
+    public string LocalAddress { get; } = FindLocalAddress();
+
+    public string VisibilityText => IsServing ? Localizer.T("Visible") : Localizer.T("Hidden");
+
+    public StatusBadgeSeverity VisibilityTone => IsServing ? StatusBadgeSeverity.Success : StatusBadgeSeverity.Warning;
+
+    /// <summary>Interruptor do servidor: liga sem esperar o fim do modo Serve.</summary>
+    public bool ServerEnabled
+    {
+        get => IsServing;
+        set
+        {
+            if (value && !IsServing)
+                _ = StartServeAsync();
+            else if (!value)
+                StopServe();
+            OnPropertyChanged();
+        }
+    }
+
+    public IAsyncRelayCommand<ExtensionItemViewModel> ToggleFavoriteCommand { get; }
+
+    private static string FindLocalAddress()
+    {
+        try
+        {
+            return NetworkInterface.GetAllNetworkInterfaces()
+                .Where(nic => nic.OperationalStatus == OperationalStatus.Up && nic.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+                .Select(nic => nic.GetIPProperties())
+                .OrderByDescending(ip => ip.GatewayAddresses.Count > 0)
+                .SelectMany(ip => ip.UnicastAddresses)
+                .FirstOrDefault(a => a.Address.AddressFamily == AddressFamily.InterNetwork)?.Address.ToString() ?? "—";
+        }
+        catch (NetworkInformationException)
+        {
+            return "—";
+        }
+    }
+
+    /// <summary>Carrega as preferências da LAN e, se pedido, liga o servidor.</summary>
+    public async Task InitializeAsync(bool allowAutoStart)
+    {
+        if (_settings is null || (await _settings.LoadAsync()).Value is not { } loaded)
+            return;
+
+        var lan = loaded.Lan;
+        _lan.Alias = lan.Alias;
+        ServePort = lan.Port.ToString(CultureInfo.InvariantCulture);
+        ShareDirectory = string.IsNullOrWhiteSpace(lan.ShareDirectory) ? _defaultShareDirectory : lan.ShareDirectory;
+        _favorites = new HashSet<string>(lan.Favorites ?? [], StringComparer.OrdinalIgnoreCase);
+        _manual = [.. lan.ManualPeers ?? []];
+        AutoStart = lan.AutoStart;
+        RequirePin = lan.RequirePin;
+        if (RequirePin && _secrets is not null)
+            ServePin = (await _secrets.GetSecretAsync(PinSecret)).Value ?? "";
+
+        AddManualPeers();
+        OnPropertyChanged(nameof(DeviceAlias));
+        Rebuild();
+        if (allowAutoStart && AutoStart)
+            _ = StartServeAsync();
+    }
+
+    /// <summary>Grava as preferências do diálogo. Devolve a mensagem de erro, ou <c>null</c> quando gravou.</summary>
+    public async Task<string?> SaveOptionsAsync(string alias, string port, string folder, bool requirePin, string pin, bool autoStart)
+    {
+        if (!int.TryParse(port, out var number) || number is < 1 or > 65535)
+            return Localizer.T("Invalid port. Use a number between 1 and 65535.");
+
+        pin = pin.Trim();
+        if (requirePin && pin.Length is < 4 or > 16)
+            return Localizer.T("The PIN must have 4 to 16 characters.");
+
+        folder = string.IsNullOrWhiteSpace(folder) ? _defaultShareDirectory : folder.Trim();
+        _lan.Alias = alias;
+        ServePort = number.ToString(CultureInfo.InvariantCulture);
+        ShareDirectory = folder;
+        RequirePin = requirePin;
+        ServePin = requirePin ? pin : "";
+        AutoStart = autoStart;
+        OnPropertyChanged(nameof(DeviceAlias));
+        Rebuild();
+        if (IsServing)
+            StatusMessage = Localizer.T("Turn the server off and on to apply the changes.");
+
+        if (_secrets is not null)
+        {
+            var secret = requirePin ? await _secrets.SetSecretAsync(PinSecret, pin) : await _secrets.RemoveSecretAsync(PinSecret);
+            if (!secret.IsSuccess)
+                return secret.Message ?? Localizer.T("Could not save the options: ");
+        }
+
+        return await PersistAsync(lan => lan with
+        {
+            Alias = alias.Trim(),
+            Port = number,
+            ShareDirectory = string.Equals(folder, _defaultShareDirectory, StringComparison.OrdinalIgnoreCase) ? "" : folder,
+            RequirePin = requirePin,
+            AutoStart = autoStart,
+        });
+    }
+
+    private async Task<string?> PersistAsync(Func<LanSettings, LanSettings> change)
+    {
+        if (_settings is null)
+            return null;
+
+        var loaded = await _settings.LoadAsync();
+        if (loaded.Value is not { } current)
+            return loaded.Message ?? Localizer.T("Could not save the options: ");
+
+        var saved = await _settings.SaveAsync(current with { Lan = change(current.Lan) });
+        return saved.IsSuccess ? null : saved.Message ?? Localizer.T("Could not save the options: ");
+    }
+
+    private async Task ToggleFavoriteAsync(ExtensionItemViewModel? item)
+    {
+        var peer = item?.Source as LanPeerRow ?? Peers.FirstOrDefault(p => item?.Title == p.Alias);
+        if (peer is null)
+            return;
+
+        if (!_favorites.Remove(peer.Alias))
+            _favorites.Add(peer.Alias);
+        Rebuild();
+        if (await PersistAsync(lan => lan with { Favorites = [.. _favorites] }) is { } error)
+            StatusMessage = error;
+    }
+
+    /// <summary>Acrescenta um dispositivo por <c>ip</c> ou <c>ip:porta</c>, para redes sem multicast.</summary>
+    public async Task<bool> AddManualAsync()
+    {
+        var text = ManualAddress.Trim();
+        if (ParseManual(text) is not { } peer)
+        {
+            StatusMessage = Localizer.T("Invalid address. Use an IP or IP:port.");
+            return false;
+        }
+
+        ManualAddress = "";
+        if (!_manual.Contains(peer.Address))
+            _manual.Add(peer.Address);
+        AddManualPeers();
+        Rebuild();
+        StatusMessage = await PersistAsync(lan => lan with { ManualPeers = [.. _manual] }) ?? "";
+        return true;
+    }
+
+    public async Task RemoveManualAsync(LanPeerRow peer)
+    {
+        if (!_manual.Remove(peer.Address))
+            return;
+
+        Peers.Remove(peer);
+        Rebuild();
+        StatusMessage = await PersistAsync(lan => lan with { ManualPeers = [.. _manual] }) ?? "";
+    }
+
+    private static LanPeerRow? ParseManual(string text)
+    {
+        var parts = text.Split(':');
+        var port = LanProtocol.DefaultPort;
+        if (parts.Length > 2 || !IPAddress.TryParse(parts[0], out var address) || address.AddressFamily != AddressFamily.InterNetwork
+            || (parts.Length == 2 && (!int.TryParse(parts[1], out port) || port is < 1 or > 65535)))
+            return null;
+
+        return new LanPeerRow(address.ToString(), address.ToString(), port, Localizer.T("Manual IP"));
+    }
+
+    private void AddManualPeers()
+    {
+        foreach (var peer in _manual.Select(ParseManual).OfType<LanPeerRow>())
+        {
+            if (!Peers.Any(p => p.Target == peer.Target && p.Port == peer.Port))
+                Peers.Add(peer);
+        }
+    }
+
+    private async Task SendToAsync(ExtensionItemViewModel? item)
     {
         if (item?.Source is not LanPeerRow peer)
             return;
 
-        SendTarget = PullTarget = $"{peer.Target}:{peer.Port}";
-        ShowOptions = true;
-        StatusMessage = string.Format(Localizer.T("{0} selected: send or receive files below."), peer.Alias);
+        SelectedPeer = peer;
+        await PickAndSendAsync();
+    }
+
+    /// <summary>Envia ao destino escolhido; pastas entram com todos os arquivos dentro delas.</summary>
+    public async Task SendPathsAsync(IReadOnlyList<string> paths)
+    {
+        if (IsBusy || paths.Count == 0)
+            return;
+
+        if (SelectedPeer is null)
+        {
+            StatusMessage = Localizer.T("Choose the destination device first.");
+            return;
+        }
+
+        List<string> files;
+        try
+        {
+            files = [.. paths.SelectMany(path => Directory.Exists(path)
+                ? Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)
+                : [path])];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            StatusMessage = ex.Message;
+            return;
+        }
+
+        if (files.Count == 0 || files.Count > LanProtocol.MaxFilesPerSession)
+        {
+            StatusMessage = string.Format(Localizer.T("Choose between 1 and {0} files."), LanProtocol.MaxFilesPerSession);
+            return;
+        }
+
+        SendTarget = SelectedPeer.Address;
+        SendFiles = string.Join(';', files);
+        await SendAsync();
+    }
+
+    /// <summary>Texto vira um arquivo .txt temporário, apagado depois do envio.</summary>
+    public async Task SendTextAsync(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        var folder = Directory.CreateTempSubdirectory("winprovision-lan-").FullName;
+        try
+        {
+            var file = Path.Combine(folder, $"texto-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
+            await File.WriteAllTextAsync(file, text);
+            await SendPathsAsync([file]);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>Baixa de um dispositivo o arquivo pedido por nome ou SHA-256.</summary>
+    public async Task PullFromAsync(LanPeerRow peer, string file)
+    {
+        PullTarget = peer.Address;
+        PullFile = file;
+        await PullAsync();
     }
 
     private async Task PickAndSendAsync()
     {
-        if (PickFiles is null || await PickFiles() is not { Count: > 0 } files)
+        if (PickFiles is null)
             return;
 
-        SendFiles = string.Join(';', files);
-        if (string.IsNullOrWhiteSpace(SendTarget) && Peers.Count == 1)
-            SendTarget = $"{Peers[0].Target}:{Peers[0].Port}";
-
-        if (string.IsNullOrWhiteSpace(SendTarget))
+        SelectedPeer ??= Peers.Count == 1 ? Peers[0] : null;
+        if (SelectedPeer is null)
         {
-            ShowOptions = true;
-            StatusMessage = Localizer.T("Choose the destination: click Connect on a device and then Send.");
+            StatusMessage = Localizer.T("Choose the destination device first.");
             return;
         }
 
-        await SendAsync();
+        await SendPathsAsync(await PickFiles() ?? []);
     }
 
     private async Task OpenFileAsync(ExtensionItemViewModel? item)
@@ -213,21 +494,25 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
         var items = new List<ExtensionItemViewModel>();
         foreach (var peer in Peers)
         {
+            var favorite = _favorites.Contains(peer.Alias);
+            if (ShowFavoritesOnly && !favorite)
+                continue;
+
             var transfer = _transfers.LastOrDefault(t => t.Active && SameHost(t.Target, peer));
             items.Add(new LanItemViewModel
             {
                 Kind = LanItemKind.Device,
+                IsFavorite = favorite,
+                IsManual = _manual.Contains(peer.Address),
                 Source = (object?)transfer ?? peer,
-                Icon = "icon:nav.installed",
-                Title = $"{peer.Alias} ({peer.Target})",
-                Subtitle = transfer is null ? string.Format(Localizer.T("{0} • port {1}"), peer.Model, peer.Port) : transfer.DeviceLine,
-                StatusText = transfer?.Status ?? "Online",
-                StatusTone = transfer?.Tone ?? StatusBadgeSeverity.Success,
+                Icon = peer.DeviceType == "desktop" ? "icon:profile.laptop" : "icon:nav.installed",
+                Title = peer.Alias,
+                Subtitle = transfer is null ? $"{peer.Model} • {peer.Address}" : transfer.DeviceLine,
                 ShowProgress = transfer is not null,
                 IsIndeterminate = transfer?.Percentage is null,
                 ProgressValue = transfer?.Percentage ?? 0,
-                ActionLabel = transfer is null ? Localizer.T("Connect") : Localizer.T("Cancel"),
-                ItemActionCommand = transfer is null ? _connect : _cancel,
+                ActionLabel = transfer is null ? Localizer.T("Send") : Localizer.T("Cancel"),
+                ItemActionCommand = transfer is null ? _sendTo : _cancel,
             });
         }
 
@@ -250,7 +535,6 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
             });
         }
 
-        _recent.Clear();
         var receiveRoot = Path.GetFullPath(ReceiveDirectory);
         foreach (var file in LocalFiles())
         {
@@ -269,17 +553,37 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
                 ActionLabel = CanImport(file) ? Localizer.T("Import") : Localizer.T("Open folder"),
                 ItemActionCommand = _fileAction,
             };
-            if (_recent.Count < 3)
-                _recent.Add(item);
             items.Add(item);
         }
 
         SetItems(items);
+        SelectedPeer = SelectedPeer is null ? null : Peers.FirstOrDefault(p => p.Address == SelectedPeer.Address);
         IsOnline = Peers.Count > 0 || IsServing;
-        Summary = string.Format(Localizer.T("{0} online • Port {1} {2}"), Peers.Count == 1 ? Localizer.T("1 device") : string.Format(Localizer.T("{0} devices"), Peers.Count), ServePort, IsServing ? Localizer.T("active") : Localizer.T("inactive"));
+        var count = Peers.Count == 1 ? Localizer.T("1 device") : string.Format(Localizer.T("{0} devices"), Peers.Count);
+        Summary = string.Format(Localizer.T("{0} • Port {1} {2} (HTTP)"), count, ServePort, IsServing ? Localizer.T("active") : Localizer.T("inactive"));
+        UpdateEmpty();
     }
 
-    protected override void OnFilterChanged() => Rebuild();
+    private void UpdateEmpty()
+    {
+        HasNoItems = VisibleItems.Count == 0;
+        EmptyText = FilterIndex switch
+        {
+            1 => Localizer.T("No received files yet."),
+            2 => Localizer.T("No transfers in this session."),
+            _ => Localizer.T("No device found. Search the network or add an IP."),
+        };
+    }
+
+    partial void OnShowFavoritesOnlyChanged(bool value) => Rebuild();
+
+    protected override void OnFilterChanged()
+    {
+        OnPropertyChanged(nameof(IsDevicesTab));
+        Rebuild();
+    }
+
+    public bool IsDevicesTab => FilterIndex == 0;
 
     partial void OnServePortChanged(string value) => Rebuild();
 
@@ -344,6 +648,9 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
     {
         StartServeCommand.NotifyCanExecuteChanged();
         StopServeCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(ServerEnabled));
+        OnPropertyChanged(nameof(VisibilityText));
+        OnPropertyChanged(nameof(VisibilityTone));
         Rebuild();
     }
 
@@ -357,14 +664,16 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
             Peers.Clear();
             if (!result.IsSuccess || result.Value is null)
             {
+                AddManualPeers();
                 Rebuild();
                 StatusMessage = result.Message ?? Localizer.T("LAN discovery failed.");
                 return;
             }
 
             foreach (var peer in result.Value)
-                Peers.Add(new LanPeerRow(peer.Info.Alias, peer.Address.ToString(), peer.Info.Port, peer.Info.DeviceModel ?? Localizer.T("Device")));
+                Peers.Add(new LanPeerRow(peer.Info.Alias, peer.Address.ToString(), peer.Info.Port, peer.Info.DeviceModel ?? Localizer.T("Device"), peer.Info.DeviceType ?? "desktop"));
 
+            AddManualPeers();
             Rebuild();
             StatusMessage = Peers.Count == 0 ? Localizer.T("No device found on the local network.") : string.Empty;
         }
@@ -394,7 +703,23 @@ public sealed partial class LanViewModel : ExtensionPageViewModelBase, IDisposab
             return;
         }
 
-        Directory.CreateDirectory(ShareDirectory.Trim());
+        // PIN pedido mas ilegível: não abre o servidor desprotegido.
+        if (RequirePin && string.IsNullOrWhiteSpace(ServePin))
+        {
+            StatusMessage = Localizer.T("The PIN must have 4 to 16 characters.");
+            return;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(ShareDirectory.Trim());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            StatusMessage = ex.Message;
+            return;
+        }
+
         _serveCancellation = new CancellationTokenSource();
         IsServing = true;
         try

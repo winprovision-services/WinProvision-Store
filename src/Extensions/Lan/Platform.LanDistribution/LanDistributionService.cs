@@ -11,6 +11,9 @@ public sealed record LanServeRequest(string ShareDirectory, int Port, string? Pi
 /// <summary>Operações de <c>winprovision lan</c>. A CLI depende só desta interface.</summary>
 public interface ILanDistributionService
 {
+    /// <summary>Nome deste dispositivo nos anúncios e envios.</summary>
+    string Alias { get => Environment.MachineName; set { } }
+
     /// <summary>Escuta anúncios UDP por uma janela curta e devolve os peers conhecidos.</summary>
     Task<OperationResult<IReadOnlyList<LanPeer>>> DiscoverAsync(CancellationToken ct);
 
@@ -36,6 +39,17 @@ public sealed class LanDistributionService(
 {
     /// <summary>Janela de escuta UDP usada por <c>lan peers</c> e pela resolução de alias.</summary>
     public static TimeSpan DiscoveryWindow { get; } = TimeSpan.FromSeconds(3);
+
+    /// <summary>Vazio volta ao nome do computador; o limite de 64 é o do protocolo. Vale a partir do próximo anúncio.</summary>
+    public string Alias
+    {
+        get => identity.Alias;
+        set
+        {
+            var alias = string.IsNullOrWhiteSpace(value) ? Environment.MachineName : value.Trim();
+            identity = identity with { Alias = alias.Length > 64 ? alias[..64] : alias };
+        }
+    }
 
     public async Task<OperationResult<IReadOnlyList<LanPeer>>> DiscoverAsync(CancellationToken ct)
     {
