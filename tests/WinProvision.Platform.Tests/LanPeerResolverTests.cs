@@ -63,6 +63,17 @@ public sealed class LanPeerResolverTests
         Assert.Equal(OperationErrorCode.InvalidArgument, result.ErrorCode);
     }
 
+    [Theory]
+    [InlineData("[fd00::1]:6000", "http://[fd00::1]:6000/")]
+    [InlineData("[fd00::1]", "http://[fd00::1]:53317/")]
+    [InlineData("fd00::1", "http://[fd00::1]:53317/")]
+    public async Task Ipv6UsaColchetesEPortaInformada(string target, string expected)
+    {
+        var result = await Resolve(new FakeScanner(_registry), target);
+
+        Assert.Equal(expected, result.Value!.ToString());
+    }
+
     private Task<OperationResult<Uri>> Resolve(FakeScanner scanner, string target) =>
         new LanPeerResolver(_registry, scanner).ResolveAsync(target, CancellationToken.None);
 

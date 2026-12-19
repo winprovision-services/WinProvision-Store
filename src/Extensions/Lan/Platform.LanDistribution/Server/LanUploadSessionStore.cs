@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 
 namespace WinProvision.Platform.LanDistribution;
@@ -23,8 +24,11 @@ internal sealed class PendingFile(string fileName, long size, string? sha256, st
     public LanFileState State { get; set; } = LanFileState.Pending;
 }
 
-internal sealed class UploadSession(string id, Dictionary<string, PendingFile> files, DateTimeOffset createdUtc)
+internal sealed class UploadSession(string id, Dictionary<string, PendingFile> files, DateTimeOffset createdUtc, IPAddress? sender)
 {
+    /// <summary>Só este endereço envia ou cancela a sessão.</summary>
+    public IPAddress? Sender { get; } = sender;
+
     public string Id { get; } = id;
 
     public Dictionary<string, PendingFile> Files { get; } = files;
@@ -46,9 +50,9 @@ internal sealed class LanUploadSessionStore
     public static string NewToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
 
     /// <summary>Abre uma sessão, descartando antes as expiradas. Lotada, responde 429.</summary>
-    public UploadSession Open(Dictionary<string, PendingFile> files, DateTimeOffset now)
+    public UploadSession Open(Dictionary<string, PendingFile> files, DateTimeOffset now, IPAddress? sender)
     {
-        var session = new UploadSession(NewToken(), files, now);
+        var session = new UploadSession(NewToken(), files, now, sender);
         lock (_sync)
         {
             PruneLocked(now);
@@ -64,12 +68,15 @@ internal sealed class LanUploadSessionStore
     /// Reserva um arquivo para transferência. <paramref name="validate"/> roda antes da reserva e, se lançar, o arquivo
     /// continua pendente.
     /// </summary>
-    public (UploadSession Session, PendingFile File) Claim(string sessionId, string fileId, string token, Action<PendingFile> validate)
+    public (UploadSession Session, PendingFile File) Claim(
+        string sessionId, string fileId, string token, IPAddress? sender, Action<PendingFile> validate)
     {
         lock (_sync)
         {
             if (!_sessions.TryGetValue(sessionId, out var session))
                 throw new LanHttpException(403, "sessão inválida ou cancelada");
+            if (!Equals(session.Sender, sender))
+                throw new LanHttpException(403, "sessão de outro endereço");
             if (!session.Files.TryGetValue(fileId, out var file) || !LanRequestGuards.SecretMatches(file.Token, token))
                 throw new LanHttpException(403, "token de arquivo inválido");
             if (file.State != LanFileState.Pending)
@@ -103,15 +110,19 @@ internal sealed class LanUploadSessionStore
     }
 
     /// <summary>Encerra a sessão e interrompe os uploads em andamento (o parcial é apagado pelo próprio upload).</summary>
-    public void Cancel(string sessionId)
+    public void Cancel(string sessionId, IPAddress? sender)
     {
-        UploadSession? removed;
+        UploadSession? session;
         lock (_sync)
         {
-            _sessions.Remove(sessionId, out removed);
+            if (!_sessions.TryGetValue(sessionId, out session))
+                return;
+            if (!Equals(session.Sender, sender))
+                throw new LanHttpException(403, "sessão de outro endereço");
+            _sessions.Remove(sessionId);
         }
 
-        removed?.Cancellation.Cancel();
+        session.Cancellation.Cancel();
     }
 
     public void CancelAll()

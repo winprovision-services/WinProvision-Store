@@ -21,6 +21,9 @@ public sealed class LanTransferServer : IAsyncDisposable
     private readonly SemaphoreSlim _slots = new(MaxConcurrentConnections);
     private readonly LanUploadSessionStore _sessions = new();
     private readonly LanSeedHandler _seeds;
+    private readonly LanPinGuard _pin;
+    private readonly Lock _approvalSync = new();
+    private (IPAddress? Sender, CancellationTokenSource Cancel)? _pendingApproval;
     private readonly CancellationTokenSource _lifetime = new();
     private TcpListener? _listener;
     private Task? _acceptLoop;
@@ -35,7 +38,8 @@ public sealed class LanTransferServer : IAsyncDisposable
         Directory.CreateDirectory(options.ReceiveDirectory);
         _options = options;
         _peers = peers;
-        _seeds = new LanSeedHandler(options);
+        _pin = new LanPinGuard(options.Pin);
+        _seeds = new LanSeedHandler(options, _pin);
     }
 
     /// <summary>Porta efetivamente aberta (útil quando <see cref="LanServerOptions.Port"/> é 0 em testes).</summary>
@@ -257,7 +261,7 @@ public sealed class LanTransferServer : IAsyncDisposable
         RequireMethod(request, "POST");
         if (!_options.AcceptUploads)
             throw new LanHttpException(403, "recebimento desabilitado neste dispositivo");
-        RequirePin(request, _options.Pin);
+        _pin.Require(request);
 
         var body = await ReadJsonAsync(request, LanJsonContext.Default.LanPrepareUploadRequest, ct).ConfigureAwait(false);
         if (body.Files is null || body.Files.Count == 0 || body.Files.Count > LanProtocol.MaxFilesPerSession)
@@ -288,7 +292,7 @@ public sealed class LanTransferServer : IAsyncDisposable
         if (_options.Approve is { } approve)
             await RequireApprovalAsync(approve, body.Info, request.RemoteAddress, pending.Values, ct).ConfigureAwait(false);
 
-        var session = _sessions.Open(pending, DateTimeOffset.UtcNow);
+        var session = _sessions.Open(pending, DateTimeOffset.UtcNow, request.RemoteAddress);
         var response = new LanPrepareUploadResponse(
             session.Id,
             pending.ToDictionary(pair => pair.Key, pair => pair.Value.Token, StringComparer.Ordinal));
@@ -314,6 +318,11 @@ public sealed class LanTransferServer : IAsyncDisposable
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(_options.ApprovalTimeout);
+            lock (_approvalSync)
+            {
+                _pendingApproval = (address, timeout);
+            }
+
             bool accepted;
             try
             {
@@ -324,11 +333,17 @@ public sealed class LanTransferServer : IAsyncDisposable
                 accepted = false;
             }
 
-            if (!accepted)
+            // Cancelado pelo remetente vale como recusa, mesmo que o aceite chegue junto.
+            if (!accepted || timeout.IsCancellationRequested)
                 throw new LanHttpException(403, "recebimento recusado");
         }
         finally
         {
+            lock (_approvalSync)
+            {
+                _pendingApproval = null;
+            }
+
             Volatile.Write(ref _awaitingApproval, 0);
         }
     }
@@ -340,7 +355,7 @@ public sealed class LanTransferServer : IAsyncDisposable
         var fileId = RequireQuery(request, "fileId");
         var token = RequireQuery(request, "token");
 
-        var (session, file) = _sessions.Claim(sessionId, fileId, token, candidate =>
+        var (session, file) = _sessions.Claim(sessionId, fileId, token, request.RemoteAddress, candidate =>
         {
             if (request.ContentLength < 0 && !request.Body.IsChunked)
                 throw new LanHttpException(411, "Content-Length obrigatório");
@@ -384,10 +399,26 @@ public sealed class LanTransferServer : IAsyncDisposable
     private Task HandleCancelAsync(LanHttpRequest request, Stream stream, CancellationToken ct)
     {
         RequireMethod(request, "POST");
+        // Enquanto a pergunta está aberta o remetente ainda não tem sessionId: vale o endereço dele.
+        if (!request.Query.ContainsKey("sessionId") && TryCancelApproval(request.RemoteAddress))
+            return LanHttpResponse.WriteTextAsync(stream, 200, "cancelado", ct);
+
         var sessionId = RequireQuery(request, "sessionId");
 
-        _sessions.Cancel(sessionId);
+        _sessions.Cancel(sessionId, request.RemoteAddress);
         return LanHttpResponse.WriteTextAsync(stream, 200, "cancelado", ct);
+    }
+
+    private bool TryCancelApproval(IPAddress? sender)
+    {
+        lock (_approvalSync)
+        {
+            if (_pendingApproval is not { } pending || !Equals(pending.Sender, sender))
+                return false;
+
+            pending.Cancel.Cancel();
+            return true;
+        }
     }
 
     private static async Task<T> ReadJsonAsync<T>(LanHttpRequest request, JsonTypeInfo<T> typeInfo, CancellationToken ct)
@@ -419,7 +450,7 @@ public sealed class LanTransferServer : IAsyncDisposable
     {
         try
         {
-            await LanHttpResponse.WriteTextAsync(stream, status, text, ct).ConfigureAwait(false);
+            await LanHttpResponse.WriteJsonAsync(stream, status, new LanErrorResponse(text), LanJsonContext.Default.LanErrorResponse, ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException or OperationCanceledException)
         {

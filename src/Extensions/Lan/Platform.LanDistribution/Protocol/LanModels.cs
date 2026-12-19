@@ -123,11 +123,15 @@ public sealed record LanSeedCatalogEntry(
     [property: JsonPropertyName("size")] long Size,
     [property: JsonPropertyName("sha256")] string Sha256);
 
+/// <summary>Corpo das respostas de erro, no formato do LocalSend.</summary>
+internal sealed record LanErrorResponse([property: JsonPropertyName("message")] string Message);
+
 [JsonSourceGenerationOptions(DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(LanDeviceInfo))]
 [JsonSerializable(typeof(LanPrepareUploadRequest))]
 [JsonSerializable(typeof(LanPrepareUploadResponse))]
 [JsonSerializable(typeof(LanSeedCatalogEntry[]))]
+[JsonSerializable(typeof(LanErrorResponse))]
 internal sealed partial class LanJsonContext : JsonSerializerContext
 {
 }

@@ -64,6 +64,18 @@ internal sealed class LanPeerResolver(LanPeerRegistry registry, ILanPeerScanner 
 
     private static (string Host, int Port) SplitHostAndPort(string text)
     {
+        // [IPv6] ou [IPv6]:porta.
+        if (text.StartsWith('[') && text.IndexOf(']') is var end && end > 0)
+        {
+            var rest = text[(end + 1)..];
+            var bracketed = rest.StartsWith(':')
+                && int.TryParse(rest[1..], NumberStyles.None, CultureInfo.InvariantCulture, out var given)
+                && given is >= 1 and <= 65535
+                    ? given
+                    : LanProtocol.DefaultPort;
+            return (text[1..end], bracketed);
+        }
+
         var colon = text.LastIndexOf(':');
         if (colon > 0 && text.IndexOf(':') == colon
             && int.TryParse(text[(colon + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var port)

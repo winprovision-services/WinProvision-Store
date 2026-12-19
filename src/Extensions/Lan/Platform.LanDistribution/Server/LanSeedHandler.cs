@@ -5,7 +5,7 @@ using static WinProvision.Platform.LanDistribution.LanRequestGuards;
 namespace WinProvision.Platform.LanDistribution;
 
 /// <summary>Modo Seed: registro dos arquivos, catálogo (<c>/seeds</c>) e entrega (<c>/download</c>). Thread-safe.</summary>
-internal sealed class LanSeedHandler(LanServerOptions options)
+internal sealed class LanSeedHandler(LanServerOptions options, LanPinGuard pin)
 {
     private readonly Lock _sync = new();
     private readonly Dictionary<string, LanSeedFile> _seeds = new(StringComparer.Ordinal);
@@ -93,6 +93,6 @@ internal sealed class LanSeedHandler(LanServerOptions options)
     {
         if (!options.AllowSeed)
             throw new LanHttpException(403, "modo Seed desabilitado neste dispositivo");
-        RequirePin(request, options.Pin);
+        pin.Require(request);
     }
 }

@@ -19,15 +19,6 @@ internal static class LanRequestGuards
         return value;
     }
 
-    /// <summary>Sem PIN configurado, aceita qualquer pedido.</summary>
-    public static void RequirePin(LanHttpRequest request, string? expected)
-    {
-        if (expected is null)
-            return;
-        if (!request.Query.TryGetValue("pin", out var pin) || !SecretMatches(expected, pin))
-            throw new LanHttpException(401, "PIN inválido ou ausente");
-    }
-
     /// <summary>Comparação em tempo constante para PIN e tokens.</summary>
     public static bool SecretMatches(string expected, string actual) =>
         CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(actual));
