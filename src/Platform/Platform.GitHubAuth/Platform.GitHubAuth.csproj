@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>WinProvision.Platform.GitHubAuth</AssemblyName>
+    <RootNamespace>WinProvision.Platform.GitHubAuth</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\WinProvision.Contracts\WinProvision.Contracts.csproj" />
+  </ItemGroup>
+  <!-- client_id público do OAuth App (Device Flow), embutido no build. Não existe client_secret. -->
+  <Target Name="WinProvisionGenerateOAuthClientId" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_OAuthClientFile>$(IntermediateOutputPath)GitHubOAuthClient.g.cs</_OAuthClientFile>
+    </PropertyGroup>
+    <ItemGroup>
+      <_OAuthClientLines Include="namespace WinProvision.Platform.GitHubAuth%3B" />
+      <_OAuthClientLines Include="public static partial class GitHubOAuthClient" />
+      <_OAuthClientLines Include="{" />
+      <_OAuthClientLines Include="    private const string BuildClientId = &quot;$(WINPROVISION_GITHUB_CLIENT_ID)&quot;%3B" />
+      <_OAuthClientLines Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_OAuthClientFile)" Lines="@(_OAuthClientLines)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(_OAuthClientFile)" />
+      <FileWrites Include="$(_OAuthClientFile)" />
+    </ItemGroup>
+  </Target>
+</Project>
