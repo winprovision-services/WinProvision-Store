@@ -12,22 +12,48 @@
       <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="8"/>
-      <Setter Property="Padding" Value="16,14"/>
+      <Setter Property="Padding" Value="16,12"/>
+    </Style>
+    <Style Selector="TextBlock.of-section">
+      <Setter Property="FontSize" Value="17"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0,8,0,0"/>
     </Style>
     <Style Selector="ToggleButton.of-pill">
       <Setter Property="CornerRadius" Value="17"/>
       <Setter Property="Padding" Value="16,5"/>
       <Setter Property="MinHeight" Value="32"/>
     </Style>
-    <Style Selector="ToggleButton.of-pill:not(:checked) /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource SettingsCardBackground}"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}"/>
-    </Style>
     <Style Selector="ToggleButton.of-pill:checked /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderBrush" Value="#4CB4F5"/>
       <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
     </Style>
+
+    <!-- Escolha única em botões lado a lado (filtro de estado e arquitetura). -->
+    <Style Selector="ListBox.of-segment">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Padding" Value="0"/>
+    </Style>
+    <Style Selector="ListBox.of-segment ListBoxItem">
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="MinHeight" Value="34"/>
+    </Style>
+    <Style Selector="ListBox.of-segment ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SettingsCardBackground}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="14,6"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="ListBox.of-segment ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="#4CB4F5"/>
+    </Style>
+
     <!-- Selos contornados, como na referência. -->
     <Style Selector="c|StatusBadge.status-success">
       <Setter Property="BorderBrush" Value="#666CCB7F"/>
@@ -50,81 +76,189 @@
     <Style Selector="c|StatusBadge.status-info.neutral TextBlock.status-badge-text">
       <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
     </Style>
-    <Style Selector="ListBox.ext-list ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="Transparent"/>
-    </Style>
   </UserControl.Styles>
 
-  <Grid RowDefinitions="*,Auto">
-    <!-- Molde único (BLOCO-87): Office troca o resumo, o cartão e os painéis das abas. -->
-    <c:ExtensionPageShell>
-      <c:ExtensionPageShell.SummaryContent>
-        <StackPanel Spacing="6" Margin="0,0,0,8">
+  <UserControl.Resources>
+    <DataTemplate x:Key="AppCard" x:DataType="vm:OfficeRow">
+      <Border Classes="of-card" Margin="0,0,8,8">
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="14">
+          <CheckBox Classes="accent-toggle" IsChecked="{Binding IsSelected}" MinWidth="0" VerticalAlignment="Center"/>
+          <!-- Ícone do CDN; o Panel reserva o espaço enquanto ele não chega. -->
+          <Panel Grid.Column="1" Width="32" Height="32" VerticalAlignment="Center">
+            <Image Source="{Binding Image}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+          </Panel>
+          <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="3">
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding Subtitle}" FontSize="12" Opacity="0.65" TextTrimming="CharacterEllipsis"
+                       ToolTip.Tip="{Binding Subtitle}"/>
+            <ProgressBar IsVisible="{Binding ShowProgress}" IsIndeterminate="True"/>
+          </StackPanel>
+          <c:StatusBadge Grid.Column="3" Text="{Binding StatusText}" Severity="{Binding StatusTone}" Classes.neutral="{Binding IsNotChosen}"
+                         ShowGlyph="False" CornerRadius="12" Padding="12,3" BorderThickness="1" VerticalAlignment="Center"/>
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24,16,24,8">
+    <!-- Título e botões -->
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,0,0,12">
+      <Button Command="{Binding BackCommand}" Background="Transparent" ToolTip.Tip="{t:Translate Back}">
+        <c:SvgIcon Path="icon:action.chevron-down" Width="16" Height="16">
+          <c:SvgIcon.RenderTransform>
+            <RotateTransform Angle="90"/>
+          </c:SvgIcon.RenderTransform>
+        </c:SvgIcon>
+      </Button>
+      <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="26" FontWeight="Bold" VerticalAlignment="Center"/>
+      <ItemsControl Grid.Column="2" ItemsSource="{Binding Actions}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="Horizontal" Spacing="8"/>
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="c:ExtensionAction">
+            <Button Command="{Binding Command}" Classes.accent="{Binding IsPrimary}" IsVisible="{Binding IsVisible}" MinHeight="34">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <c:SvgIcon Path="{Binding Icon}" IsVisible="{Binding HasIcon}" Width="16" Height="16"
+                           Foreground="{Binding $parent[Button].Foreground}"/>
+                <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Grid>
+
+    <!-- Office encontrado e abas -->
+    <StackPanel Grid.Row="1" Spacing="6" Margin="0,0,0,12">
+      <Border Classes="of-card">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+          <c:SvgIcon Path="icon:status.success-filled" Foreground="#6CCB7F" Width="18" Height="18" VerticalAlignment="Center"
+                     IsVisible="{Binding HasInstalledOffice}"/>
+          <TextBlock Grid.Column="1" Text="{Binding InstalledSummary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          <ItemsControl Grid.Column="2" ItemsSource="{Binding Filters}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="12"/>
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="c:ExtensionFilterTab">
+                <ToggleButton Classes="of-pill" Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=OneWay}"
+                              Command="{Binding $parent[vm:OfficePageView].((vm:OfficeViewModel)DataContext).SelectFilterCommand}"
+                              CommandParameter="{Binding}"/>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Grid>
+      </Border>
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}"/>
+    </StackPanel>
+
+    <Panel Grid.Row="2">
+      <Grid ColumnDefinitions="*,300" ColumnSpacing="16" IsVisible="{Binding IsInstallTab}">
+        <!-- Lista de aplicativos -->
+        <Grid RowDefinitions="Auto,*" RowSpacing="8">
           <Border Classes="of-card">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-              <c:SvgIcon Path="icon:status.success-filled" Width="18" Height="18" VerticalAlignment="Center"/>
-              <TextBlock Grid.Column="1" Text="{Binding Summary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Opacity="0.8"/>
-              <ItemsControl Grid.Column="2" ItemsSource="{Binding Filters}">
+            <WrapPanel>
+              <CheckBox Content="{t:Translate Select all}" IsChecked="{Binding AllSelected, Mode=OneWay}"
+                        Command="{Binding SelectAllCommand}" Margin="0,0,16,0"/>
+              <Button Background="Transparent" BorderThickness="0" Command="{Binding ClearSelectionCommand}" Content="{t:Translate Clear}"
+                      VerticalAlignment="Center" Margin="0,0,16,0"/>
+              <TextBlock Text="{Binding SelectedCountText}" VerticalAlignment="Center" Opacity="0.7" Margin="0,0,24,0"/>
+              <ListBox Classes="of-segment" SelectedIndex="{Binding StatusFilter}">
+                <ListBox.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal"/>
+                  </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBoxItem Content="{t:Translate All}"/>
+                <ListBoxItem Content="{t:Translate Installed apps}"/>
+                <ListBoxItem Content="{t:Translate Apps not installed}"/>
+              </ListBox>
+            </WrapPanel>
+          </Border>
+
+          <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="8" x:Name="Cards">
+              <TextBlock Classes="of-section" Text="{Binding SuiteTitle}" IsVisible="{Binding HasSuiteRows}"/>
+              <ItemsControl ItemsSource="{Binding SuiteRows}" ItemTemplate="{StaticResource AppCard}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="12"/>
+                    <UniformGrid Columns="2"/>
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="c:ExtensionFilterTab">
-                    <ToggleButton Classes="of-pill" Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=OneWay}"
-                                  Command="{Binding $parent[c:ExtensionPageShell].((c:ExtensionPageViewModelBase)DataContext).SelectFilterCommand}"
-                                  CommandParameter="{Binding}"/>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
               </ItemsControl>
-            </Grid>
-          </Border>
-          <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}"/>
-        </StackPanel>
-      </c:ExtensionPageShell.SummaryContent>
-
-      <c:ExtensionPageShell.ExtraContent>
-        <Panel>
-          <Border Classes="of-card" IsVisible="{Binding IsConfigurationTab}">
-            <StackPanel Spacing="10">
-              <SelectableTextBlock Text="{Binding ConfigurationXml}" FontFamily="Cascadia Mono,Consolas" FontSize="12" TextWrapping="Wrap"/>
-              <Button Content="{t:Translate Edit installation options}" Command="{Binding EditOptionsCommand}"/>
+              <TextBlock Classes="of-section" Text="{t:Translate Additional products}" IsVisible="{Binding HasExtraRows}"/>
+              <ItemsControl ItemsSource="{Binding ExtraRows}" ItemTemplate="{StaticResource AppCard}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="2"/>
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+              </ItemsControl>
             </StackPanel>
-          </Border>
-          <Border Classes="of-card" IsVisible="{Binding IsComputerTab}">
-            <StackPanel Spacing="10">
-              <TextBlock Text="{Binding ComputerDetails}" TextWrapping="Wrap" LineHeight="22"/>
-              <Button Content="{t:Translate Check again}" Command="{Binding RefreshCommand}"/>
-            </StackPanel>
-          </Border>
-        </Panel>
-      </c:ExtensionPageShell.ExtraContent>
+          </ScrollViewer>
+        </Grid>
 
-      <c:ExtensionPageShell.ItemTemplate>
-        <DataTemplate x:DataType="vm:OfficeRow">
-          <Border Classes="of-card">
-            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="22">
-              <CheckBox Classes="accent-toggle" IsChecked="{Binding IsSelected}" MinWidth="0" VerticalAlignment="Center"/>
-              <!-- Ícone do CDN; o Panel reserva o espaço enquanto ele não chega. -->
-              <Panel Grid.Column="1" Width="32" Height="32" VerticalAlignment="Center">
-                <Image Source="{Binding Image}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-              </Panel>
-              <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="6">
-                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                <WrapPanel>
-                  <TextBlock Text="{Binding Subtitle}" FontSize="12" Opacity="0.65" VerticalAlignment="Center" Margin="0,0,16,0"/>
-                  <c:StatusBadge Text="{Binding StatusText}" Severity="{Binding StatusTone}" Classes.neutral="{Binding IsNotChosen}"
-                                 ShowGlyph="False" CornerRadius="12" Padding="12,3" BorderThickness="1"/>
-                </WrapPanel>
-                <ProgressBar IsVisible="{Binding ShowProgress}" IsIndeterminate="True"/>
+        <!-- Configuração -->
+        <Border Grid.Column="1" Classes="of-card">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="0,0,0,14">
+              <c:SvgIcon Path="icon:action.settings" Width="20" Height="20" VerticalAlignment="Center"/>
+              <TextBlock Text="{t:Translate Configuration}" FontSize="17" FontWeight="SemiBold"/>
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
+              <Button Content="{t:Translate View XML (ODT)}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                <Button.Flyout>
+                  <Flyout Placement="LeftEdgeAlignedBottom">
+                    <ScrollViewer MaxHeight="420" Width="420">
+                      <SelectableTextBlock Text="{Binding ConfigurationXml}" FontFamily="Cascadia Mono,Consolas"
+                                           FontSize="12" TextWrapping="Wrap"/>
+                    </ScrollViewer>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+              <!-- Remover versões MSI e a origem do ODT continuam no diálogo. -->
+              <Button Content="{t:Translate Installation options}" Command="{Binding EditOptionsCommand}"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            </StackPanel>
+            <ScrollViewer>
+              <StackPanel Spacing="6">
+                <TextBlock Text="{t:Translate Product}"/>
+                <ComboBox ItemsSource="{Binding Products}" SelectedItem="{Binding SelectedProduct}" HorizontalAlignment="Stretch" Margin="0,0,0,10"/>
+                <TextBlock Text="{t:Translate Channel}"/>
+                <ComboBox ItemsSource="{Binding Channels}" SelectedItem="{Binding SelectedChannel}" HorizontalAlignment="Stretch" Margin="0,0,0,10"/>
+                <TextBlock Text="{t:Translate Architecture}"/>
+                <ListBox Classes="of-segment" ItemsSource="{Binding Architectures}" SelectedItem="{Binding SelectedArchitecture}" Margin="0,0,-8,10">
+                  <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid Columns="2"/>
+                    </ItemsPanelTemplate>
+                  </ListBox.ItemsPanel>
+                </ListBox>
+                <TextBlock Text="{t:Translate Language}"/>
+                <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}" HorizontalAlignment="Stretch" Margin="0,0,0,10"/>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{t:Translate Automatic updates}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                  <ToggleSwitch Grid.Column="1" IsChecked="{Binding UpdatesEnabled}" OnContent="" OffContent="" MinWidth="0"/>
+                </Grid>
               </StackPanel>
-            </Grid>
-          </Border>
-        </DataTemplate>
-      </c:ExtensionPageShell.ItemTemplate>
-    </c:ExtensionPageShell>
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
+      </Grid>
 
-    <TextBlock Grid.Row="1" Text="{Binding StatusMessage}" Margin="24,0,24,10" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
+      <Border Classes="of-card" IsVisible="{Binding IsComputerTab}" VerticalAlignment="Top">
+        <StackPanel Spacing="10">
+          <TextBlock Text="{Binding ComputerDetails}" TextWrapping="Wrap" LineHeight="22"/>
+          <Button Content="{t:Translate Check again}" Command="{Binding RefreshCommand}"/>
+        </StackPanel>
+      </Border>
+    </Panel>
+
+    <TextBlock Grid.Row="3" Text="{Binding StatusMessage}" Margin="0,6,0,0" FontSize="12" Opacity="0.7" TextWrapping="Wrap"/>
   </Grid>
 </UserControl>

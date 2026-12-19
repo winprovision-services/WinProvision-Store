@@ -5,6 +5,9 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="WinProvision.Platform.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\WinProvision.Contracts\WinProvision.Contracts.csproj" />
     <ProjectReference Include="..\..\WinProvision.Core\WinProvision.Core.csproj" />
   </ItemGroup>

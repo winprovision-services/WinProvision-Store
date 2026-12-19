@@ -245,6 +245,45 @@ public sealed record LanSettings
 {
     /// <summary>Quando <c>true</c>, downloads consultam peers LAN com o SHA-256 esperado antes de baixar da internet.</summary>
     public bool Enabled { get; set; }
+
+    /// <summary>Nome anunciado aos outros dispositivos; vazio usa o nome do computador.</summary>
+    public string Alias { get; set; } = "";
+
+    /// <summary>Porta do servidor LAN.</summary>
+    public int Port { get; set; } = 53317;
+
+    /// <summary>Pasta compartilhada, onde caem os arquivos recebidos; vazio usa a pasta padrão.</summary>
+    public string ShareDirectory { get; set; } = "";
+
+    /// <summary>Liga o servidor ao abrir o aplicativo.</summary>
+    public bool AutoStart { get; set; }
+
+    /// <summary>Exige PIN de quem envia ou baixa. O PIN fica no <see cref="ISecureSettingsStore"/>.</summary>
+    public bool RequirePin { get; set; }
+
+    /// <summary>Recebe sem perguntar (processo autônomo). Desligado: cada envio espera o aceite na tela.</summary>
+    public bool AcceptWithoutAsking { get; set; }
+
+    /// <summary>Alias dos dispositivos favoritos.</summary>
+    public string[] Favorites { get; set; } = [];
+
+    /// <summary>Endereços (<c>ip:porta</c>) adicionados à mão.</summary>
+    public string[] ManualPeers { get; set; } = [];
+
+    // Arrays em records usam igualdade por referência; a comparação aqui é por conteúdo.
+    public bool Equals(LanSettings? other) =>
+        other is not null
+        && Enabled == other.Enabled
+        && Alias == other.Alias
+        && Port == other.Port
+        && ShareDirectory == other.ShareDirectory
+        && AutoStart == other.AutoStart
+        && RequirePin == other.RequirePin
+        && AcceptWithoutAsking == other.AcceptWithoutAsking
+        && Favorites.AsSpan().SequenceEqual(other.Favorites)
+        && ManualPeers.AsSpan().SequenceEqual(other.ManualPeers);
+
+    public override int GetHashCode() => HashCode.Combine(Enabled, Alias, Port, ShareDirectory, AutoStart, RequirePin, Favorites.Length, ManualPeers.Length);
 }
 
 /// <summary>Preferências de pacotes usadas por <c>install</c>/<c>upgrade</c> quando a CLI não recebe opções explícitas.</summary>

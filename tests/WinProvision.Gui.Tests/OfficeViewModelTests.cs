@@ -8,7 +8,6 @@ namespace WinProvision.Gui.Tests;
 public sealed class OfficeViewModelTests
 {
     private readonly List<OfficeDeploymentPlan> _installed = [];
-    private readonly List<string> _folders = [];
     private bool _confirm = true;
 
     private OfficeViewModel Create(string url = "https://example.test/odt.exe", OperationResult? result = null) => new(
@@ -16,11 +15,6 @@ public sealed class OfficeViewModelTests
             (_, plan, _, _) =>
             {
                 _installed.Add(plan);
-                return Task.FromResult(result ?? OperationResult.Ok());
-            },
-            (_, _, folder, _, _) =>
-            {
-                _folders.Add(folder);
                 return Task.FromResult(result ?? OperationResult.Ok());
             }),
         _ => Task.FromResult(_confirm),
@@ -97,13 +91,12 @@ public sealed class OfficeViewModelTests
     }
 
     [Fact]
-    public async Task DownloadShowsEngineFailure()
+    public async Task InstallShowsEngineFailure()
     {
         var vm = Create(result: OperationResult.Fail(OperationErrorCode.Timeout, "Tempo esgotado."));
 
-        await vm.DownloadAsync(["Word"], @"C:\cache");
+        await vm.InstallAsync(["Word"]);
 
-        Assert.Equal([@"C:\cache"], _folders);
         Assert.Equal("Tempo esgotado.", vm.StatusMessage);
         Assert.False(vm.IsBusy);
     }
@@ -132,7 +125,7 @@ public sealed class OfficeViewModelTests
             new Dictionary<string, IReadOnlyList<string>> { ["O365ProPlusRetail"] = ["teams"] });
         var ok = Task.FromResult(OperationResult.Ok());
         var vm = new OfficeViewModel(
-            new OfficeActions((_, _, _, _) => ok, (_, _, _, _, _) => ok, () => installed),
+            new OfficeActions((_, _, _, _) => ok, () => installed),
             _ => Task.FromResult(true));
 
         vm.Refresh();
@@ -145,5 +138,24 @@ public sealed class OfficeViewModelTests
         Assert.Contains("v16.0.1", vm.VisibleItems.First(row => row.Title == "Word").Subtitle);
         Assert.Equal("Instalado", vm.VisibleItems.First(row => row.Title == "Word").StatusText);
         Assert.Equal("Não instalado", vm.VisibleItems.First(row => row.Title == "Microsoft Teams").StatusText);
+    }
+
+    [Fact]
+    public void ToolbarFiltersSelectsAndClearsKeepingHiddenChoices()
+    {
+        var vm = Create();
+        vm.SelectAllCommand.Execute(null);
+
+        Assert.True(vm.AllSelected);
+        Assert.Equal(["Visio", "Project"], vm.ExtraRows.Select(row => (string)row.Source!));
+        Assert.DoesNotContain(vm.SuiteRows, row => row.IsExtra);
+
+        vm.StatusFilter = 1;
+        Assert.Empty(vm.VisibleItems);
+        Assert.False(vm.HasSuiteRows);
+        Assert.NotEmpty(vm.SelectedIds());
+
+        vm.ClearSelectionCommand.Execute(null);
+        Assert.Empty(vm.SelectedIds());
     }
 }

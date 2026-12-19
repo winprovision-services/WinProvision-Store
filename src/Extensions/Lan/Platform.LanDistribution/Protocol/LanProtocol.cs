@@ -7,13 +7,16 @@ using WinProvision.Contracts.Operations;
 
 namespace WinProvision.Platform.LanDistribution;
 
-/// <summary>Constantes, rotas e validações compartilhadas do protocolo LocalSend v2 (somente HTTP em LAN).</summary>
+/// <summary>Constantes, rotas e validações compartilhadas do protocolo LocalSend v2 (HTTP e HTTPS em LAN).</summary>
 public static class LanProtocol
 {
     public const int DefaultPort = 53317;
     public const string MulticastAddress = "224.0.0.167";
     public const string ProtocolVersion = "2.0";
     public const string Scheme = "http";
+
+    /// <summary>Padrão do LocalSend no celular: certificado próprio, identificado pelo fingerprint anunciado.</summary>
+    public const string SecureScheme = "https";
     public const string ApiPrefix = "/api/localsend/v2";
 
     public const string InfoPath = ApiPrefix + "/info";
@@ -66,8 +69,8 @@ public static class LanProtocol
             return OperationResults.Fail<LanDeviceInfo>(OperationErrorCode.InvalidArgument, "alias LAN inválido.");
         if (string.IsNullOrWhiteSpace(info.Version) || !info.Version.StartsWith("2.", StringComparison.Ordinal))
             return OperationResults.Fail<LanDeviceInfo>(OperationErrorCode.InvalidArgument, "versão de protocolo LAN não suportada.");
-        if (!string.Equals(info.Protocol, Scheme, StringComparison.Ordinal))
-            return OperationResults.Fail<LanDeviceInfo>(OperationErrorCode.InvalidArgument, "somente o protocolo http é suportado nesta versão.");
+        if (info.Protocol is not (Scheme or SecureScheme))
+            return OperationResults.Fail<LanDeviceInfo>(OperationErrorCode.InvalidArgument, "protocolo LAN não suportado.");
         if (string.IsNullOrWhiteSpace(info.Fingerprint) || info.Fingerprint.Length > 128)
             return OperationResults.Fail<LanDeviceInfo>(OperationErrorCode.InvalidArgument, "fingerprint LAN inválido.");
         if (info.Port is < 1 or > 65535)
@@ -79,10 +82,10 @@ public static class LanProtocol
     }
 
     /// <summary>Base HTTP de um peer. IPv6 recebe colchetes.</summary>
-    public static Uri BuildBaseUri(IPAddress address, int port)
+    public static Uri BuildBaseUri(IPAddress address, int port, string scheme = Scheme)
     {
         var host = address.AddressFamily == AddressFamily.InterNetworkV6 ? $"[{address}]" : address.ToString();
-        return new Uri($"{Scheme}://{host}:{port}/");
+        return new Uri($"{scheme}://{host}:{port}/");
     }
 
     private static HashSet<string> BuildReservedNames()

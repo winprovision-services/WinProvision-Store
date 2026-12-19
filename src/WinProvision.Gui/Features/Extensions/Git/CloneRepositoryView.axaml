@@ -1,0 +1,127 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:WinProvision.Gui.Shared.Controls"
+             xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
+             xmlns:vm="using:WinProvision.Gui.Features.Extensions.Git"
+             x:Class="WinProvision.Gui.Features.Extensions.Git.CloneRepositoryView"
+             x:DataType="vm:CloneRepositoryViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="ToggleButton.clone-tab">
+      <Setter Property="Padding" Value="16,8"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0,0,0,2"/>
+      <Setter Property="MinWidth" Value="220"/>
+      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+    </Style>
+    <Style Selector="ToggleButton.clone-tab /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0,0,0,2"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+    </Style>
+    <Style Selector="ToggleButton.clone-tab:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SettingsCardBackground}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="*,Auto" Margin="20,4,20,16" RowSpacing="12">
+    <ScrollViewer>
+      <StackPanel Spacing="12">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <c:SvgIcon Path="icon:object.branch" Width="28" Height="28"/>
+          <TextBlock Text="{t:Translate Clone repository}" FontSize="22" FontWeight="SemiBold"/>
+        </StackPanel>
+        <TextBlock Text="{t:Translate Clone a remote repository by URL or straight from your GitHub account.}" Opacity="0.65" TextWrapping="Wrap"/>
+
+        <StackPanel Orientation="Horizontal" Spacing="4" IsEnabled="{Binding IsIdle}">
+          <ToggleButton Classes="clone-tab" IsChecked="{Binding IsUrlTab, Mode=OneWay}" Command="{Binding ShowUrlCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <c:SvgIcon Path="icon:object.link" Width="20" Height="20"/>
+              <StackPanel>
+                <TextBlock Text="URL / SSH"/>
+                <TextBlock Text="{t:Translate Paste the repository link}" FontSize="12" Opacity="0.65"/>
+              </StackPanel>
+            </StackPanel>
+          </ToggleButton>
+          <ToggleButton Classes="clone-tab" IsChecked="{Binding IsGitHubTab, Mode=OneWay}" Command="{Binding ShowGitHubCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <c:SvgIcon Path="icon:brand.git" Width="20" Height="20"/>
+              <StackPanel>
+                <TextBlock Text="GitHub"/>
+                <TextBlock Text="{t:Translate Account repositories}" FontSize="12" Opacity="0.65"/>
+              </StackPanel>
+            </StackPanel>
+          </ToggleButton>
+        </StackPanel>
+
+        <StackPanel Spacing="10" IsEnabled="{Binding IsIdle}">
+          <Grid ColumnDefinitions="180,*" IsVisible="{Binding IsUrlTab}">
+            <TextBlock Text="{t:Translate Repository URL:}" VerticalAlignment="Center"/>
+            <TextBox Grid.Column="1" Text="{Binding Url}" PlaceholderText="https://github.com/…"/>
+          </Grid>
+
+          <StackPanel Spacing="8" IsVisible="{Binding IsGitHubTab}">
+            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+              <TextBlock Text="{Binding Account}" VerticalAlignment="Center"/>
+              <Button Grid.Column="1" Command="{Binding RefreshCommand}" ToolTip.Tip="{t:Translate Refresh}">
+                <c:SvgIcon Path="icon:action.refresh" Width="16" Height="16"/>
+              </Button>
+              <TextBox Grid.Column="2" Text="{Binding Filter}" PlaceholderText="{t:Translate Filter repositories...}"
+                       HorizontalAlignment="Right" Width="260"/>
+            </Grid>
+            <TextBlock Text="{Binding ListMessage}" TextWrapping="Wrap"
+                       IsVisible="{Binding ListMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            <ListBox Height="220" ItemsSource="{Binding Repositories}" SelectedItem="{Binding SelectedRepository}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:GitHubRepositoryItem">
+                  <StackPanel Spacing="2">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                      <TextBlock Text="{Binding FullName}" FontWeight="SemiBold"/>
+                      <Border CornerRadius="10" BorderThickness="1" Padding="8,0" BorderBrush="{DynamicResource SettingsCardBorderBrush}">
+                        <TextBlock Text="{Binding Visibility}" FontSize="12"/>
+                      </Border>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Details}" FontSize="12" Opacity="0.65"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </StackPanel>
+
+          <Grid ColumnDefinitions="180,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+            <TextBlock Text="{t:Translate Local folder:}" VerticalAlignment="Center"/>
+            <TextBox Grid.Column="1" Text="{Binding Folder}"/>
+            <Button Grid.Column="2" Content="{t:Translate Change}" Command="{Binding ChangeFolderCommand}"/>
+            <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding DestinationText}" FontSize="12"
+                       Opacity="0.65" TextWrapping="Wrap"/>
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{t:Translate Clone submodules:}" VerticalAlignment="Center"/>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding Submodules}" OnContent="" OffContent="" MinWidth="0"/>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{t:Translate Open folder when done:}" VerticalAlignment="Center"/>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding OpenWhenDone}" OnContent="" OffContent="" MinWidth="0"/>
+          </Grid>
+        </StackPanel>
+
+        <StackPanel Spacing="4" IsVisible="{Binding IsCloning}">
+          <TextBlock Text="{Binding Stage}" FontSize="12"/>
+          <ProgressBar Value="{Binding Percentage}" Maximum="100"/>
+        </StackPanel>
+        <SelectableTextBlock Text="{Binding Message}" TextWrapping="Wrap"
+                             IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+      </StackPanel>
+    </ScrollViewer>
+
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto">
+      <Button Content="{t:Translate Cancel}" Command="{Binding CancelCommand}" MinWidth="110" HorizontalContentAlignment="Center"/>
+      <Button Grid.Column="2" Classes="accent" Content="{t:Translate Clone}" Command="{Binding CloneCommand}"
+              MinWidth="110" HorizontalContentAlignment="Center"/>
+    </Grid>
+  </Grid>
+</UserControl>

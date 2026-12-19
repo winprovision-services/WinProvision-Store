@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using WinProvision.Contracts.Operations;
@@ -14,6 +16,27 @@ namespace WinProvision.Platform.LanDistribution;
 public sealed class LanTransferClient(HttpClient http)
 {
     private const int MaxControlResponseBytes = 64 * 1024;
+
+    /// <summary>
+    /// Cliente HTTP exclusivo da LAN. Peers HTTPS usam certificado próprio: só é aceito aquele cujo SHA-256 é o
+    /// fingerprint que um peer conhecido anunciou. O LocalSend criptografado exige também o certificado de quem
+    /// conecta (<paramref name="clientCertificate"/>).
+    /// </summary>
+    public static HttpClient CreateHttpClient(LanPeerRegistry registry, X509Certificate2? clientCertificate = null)
+    {
+        var handler = new HttpClientHandler
+        {
+            ServerCertificateCustomValidationCallback = (_, certificate, _, _) => certificate is not null
+                && IsAnnouncedCertificate(registry, certificate.GetCertHashString(HashAlgorithmName.SHA256)),
+        };
+        if (clientCertificate is not null)
+            handler.ClientCertificates.Add(clientCertificate);
+        return new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+    }
+
+    internal static bool IsAnnouncedCertificate(LanPeerRegistry registry, string certificateSha256) =>
+        registry.Snapshot(DateTimeOffset.UtcNow).Any(peer => peer.Info.Protocol == LanProtocol.SecureScheme
+            && string.Equals(peer.Info.Fingerprint, certificateSha256, StringComparison.OrdinalIgnoreCase));
 
     public Task<OperationResult<LanDeviceInfo>> GetInfoAsync(Uri peer, CancellationToken ct) =>
         ExchangeJsonAsync(HttpMethod.Get, BuildUri(peer, LanProtocol.InfoPath), null, ct);
@@ -61,12 +84,31 @@ public sealed class LanTransferClient(HttpClient http)
         if (!prepare.IsSuccess)
             return OperationResults.Fail<LanSendResult>(prepare.ErrorCode, prepare.Message ?? "falha ao preparar a transferência.");
 
-        var session = JsonSerializer.Deserialize(prepare.Value!, LanJsonContext.Default.LanPrepareUploadResponse);
-        if (session is null || session.Files is null || sources.Any(s => !session.Files.ContainsKey(s.Id)))
+        // 204 (corpo vazio): o destino não precisa de nenhum arquivo.
+        if (prepare.Value!.Length == 0)
+            return OperationResults.Ok(new LanSendResult(string.Empty, 0), "o destino não pediu nenhum arquivo.");
+
+        LanPrepareUploadResponse? session;
+        try
+        {
+            session = JsonSerializer.Deserialize(prepare.Value, LanJsonContext.Default.LanPrepareUploadResponse);
+        }
+        catch (JsonException)
+        {
+            session = null;
+        }
+
+        if (session?.SessionId is null || session.Files is null)
             return OperationResults.Fail<LanSendResult>(OperationErrorCode.ProviderUnavailable, "resposta de prepare-upload incompleta.");
 
+        // O destino pode aceitar só parte dos arquivos: envia os que receberam token.
+        var offered = sources.Count;
+        sources.RemoveAll(source => !session.Files.ContainsKey(source.Id));
+        if (sources.Count == 0)
+            return OperationResults.Fail<LanSendResult>(OperationErrorCode.ProviderUnavailable, "peer não aceitou nenhum arquivo.");
+
         var sent = 0;
-        var counter = new LanProgress(progress, "upload", manifest.Values.Sum(e => e.Size));
+        var counter = new LanProgress(progress, "upload", sources.Sum(source => manifest[source.Id].Size));
         try
         {
             foreach (var (id, path) in sources)
@@ -99,7 +141,11 @@ public sealed class LanTransferClient(HttpClient http)
             return OperationResults.Fail<LanSendResult>(OperationErrorCode.Unknown, "falha ao ler o arquivo de origem durante o envio.");
         }
 
-        return OperationResults.Ok(new LanSendResult(session.SessionId, sent), $"{sent} arquivo(s) enviado(s) e verificado(s).");
+        return OperationResults.Ok(
+            new LanSendResult(session.SessionId, sent),
+            sent == offered
+                ? $"{sent} arquivo(s) enviado(s) e verificado(s)."
+                : $"{sent} de {offered} arquivo(s) enviado(s); o destino recusou os demais.");
     }
 
     /// <summary>Cancela uma sessão de envio no peer. Idempotente: sessão inexistente também é sucesso.</summary>
@@ -199,6 +245,9 @@ public sealed class LanTransferClient(HttpClient http)
         try
         {
             var info = JsonSerializer.Deserialize(response.Value!, LanJsonContext.Default.LanDeviceInfo);
+            // As respostas de info e register do LocalSend não trazem porta nem protocolo: valem os da própria conexão.
+            if (info is not null)
+                info = info with { Port = info.Port == 0 ? uri.Port : info.Port, Protocol = info.Protocol ?? uri.Scheme };
             var validation = LanProtocol.ValidatePeer(info);
             return validation.IsSuccess
                 ? OperationResults.Ok(info!)
@@ -297,7 +346,7 @@ public sealed class LanTransferClient(HttpClient http)
 
     private static OperationResult<T> MapFailure<T>(HttpStatusCode status, byte[] body)
     {
-        var detail = Encoding.UTF8.GetString(body.AsSpan(0, Math.Min(body.Length, 200)));
+        var detail = ErrorDetail(body);
         var (code, message) = (int)status switch
         {
             401 => (OperationErrorCode.InvalidArgument, "peer exige PIN válido."),
@@ -305,10 +354,25 @@ public sealed class LanTransferClient(HttpClient http)
             404 => (OperationErrorCode.PackageNotFound, "arquivo não encontrado no peer."),
             409 => (OperationErrorCode.ProviderUnavailable, "peer em conflito: arquivo já transferido ou em uso."),
             422 => (OperationErrorCode.HashMismatch, "SHA-256 divergente no destino."),
-            429 => (OperationErrorCode.ProviderUnavailable, "peer ocupado com outras transferências."),
+            429 => (OperationErrorCode.ProviderUnavailable, "peer ocupado ou tentativas de PIN demais."),
             _ => (OperationErrorCode.Unknown, $"peer respondeu HTTP {(int)status}."),
         };
         return OperationResults.Fail<T>(code, string.IsNullOrWhiteSpace(detail) ? message : $"{message} ({detail})");
+    }
+
+    /// <summary>Texto do erro: o campo <c>message</c> do JSON ou o corpo cru, limitado a 200 caracteres.</summary>
+    private static string ErrorDetail(byte[] body)
+    {
+        var text = Encoding.UTF8.GetString(body);
+        try
+        {
+            text = JsonSerializer.Deserialize(body, LanJsonContext.Default.LanErrorResponse)?.Message ?? text;
+        }
+        catch (JsonException)
+        {
+        }
+
+        return text.Length > 200 ? text[..200] : text;
     }
 
     private static async Task<byte[]> ReadBodyAsync(HttpContent content, CancellationToken ct)

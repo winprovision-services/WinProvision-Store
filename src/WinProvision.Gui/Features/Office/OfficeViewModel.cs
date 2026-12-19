@@ -22,7 +22,6 @@ public sealed record OfficeApp(string Id, string Name, string? ProductId = null)
 /// <summary>As ações do motor que alteram o disco ou o sistema e a leitura do que já está instalado.</summary>
 public sealed record OfficeActions(
     Func<OfficeDeploymentToolSource, OfficeDeploymentPlan, IProgress<OperationProgress>, CancellationToken, Task<OperationResult>> Install,
-    Func<OfficeDeploymentToolSource, OfficeDeploymentPlan, string, IProgress<OperationProgress>, CancellationToken, Task<OperationResult>> Download,
     Func<OfficeInstallation?>? Detect = null);
 
 /// <summary>Linha de aplicativo, com o ícone vindo do CDN.</summary>
@@ -30,11 +29,14 @@ public sealed partial class OfficeRow : ExtensionItemViewModel
 {
     [ObservableProperty]
     private Bitmap? _image;
+
+    /// <summary>Produto à parte (Visio, Project): vai na seção de produtos adicionais.</summary>
+    public bool IsExtra { get; init; }
 }
 
 /// <summary>
 /// Motor da página Office: guarda as configurações gerais (as de "Opções de instalação") e monta um
-/// <see cref="OfficeDeploymentPlan"/> por produto para instalar, baixar ou exportar o <c>configuration.xml</c>.
+/// <see cref="OfficeDeploymentPlan"/> por produto para instalar ou exportar o <c>configuration.xml</c>.
 /// </summary>
 public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
 {
@@ -70,12 +72,21 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
             IsPrimary: true, icon: "icon:action.download");
         Actions.Add(_cancel);
         Actions.Add(new("Exportar XML", new AsyncRelayCommand(ExportSelectedAsync)));
-        Actions.Add(new(Localizer.T("Download offline"), new AsyncRelayCommand(DownloadSelectedAsync)));
         Actions.Add(_install);
         // Só a primeira aba lista cartões; as outras mostram o próprio painel.
-        AddFilters(new(Localizer.T("Apps")), new(Localizer.T("ODT configuration"), _ => false), new(Localizer.T("On this computer"), _ => false));
+        AddFilters(new(Localizer.T("Installation")), new(Localizer.T("On this computer"), _ => false));
         EditOptionsCommand = new RelayCommand(() => OpenSettings?.Invoke());
         RefreshCommand = new RelayCommand(Refresh);
+        SelectAllCommand = new RelayCommand(ToggleSelectAll);
+        ClearSelectionCommand = new RelayCommand(() => SetSelected(_apps, false));
+        VisibleItems.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(SuiteRows));
+            OnPropertyChanged(nameof(ExtraRows));
+            OnPropertyChanged(nameof(HasSuiteRows));
+            OnPropertyChanged(nameof(HasExtraRows));
+            OnPropertyChanged(nameof(AllSelected));
+        };
         _ready = true;
         PublishApps();
     }
@@ -86,25 +97,63 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
     private List<OfficeRow> _apps = [];
     private OfficeInstallation? _installed;
 
-    /// <summary>Seletores de arquivo, ligados pela view.</summary>
-    public Func<Task<string?>>? PickDownloadFolder { get; set; }
-
+    /// <summary>Seletor de arquivo, ligado pela view.</summary>
     public Func<Task<string?>>? PickExportPath { get; set; }
 
     public IRelayCommand EditOptionsCommand { get; }
 
     public IRelayCommand RefreshCommand { get; }
 
-    public bool IsConfigurationTab => FilterIndex == 1;
+    public bool IsInstallTab => FilterIndex == 0;
 
-    public bool IsComputerTab => FilterIndex == 2;
+    public bool IsComputerTab => FilterIndex == 1;
 
-    /// <summary>Linha de resumo: produto, canal, arquitetura e idioma escolhidos.</summary>
-    public string Summary => string.Join(" • ",
-        ProductName(SelectedProduct.Value),
-        ChannelName(ChannelFor(SelectedProduct.Value)),
-        $"{SelectedArchitecture.Value} bits",
-        LanguageName(SelectedLanguage.Value));
+    public bool HasInstalledOffice => _installed is not null;
+
+    /// <summary>Linha do topo: o Office encontrado neste computador e a versão.</summary>
+    public string InstalledSummary => _installed is not { } office
+        ? Localizer.T("No Office Click-to-Run was found on this computer.")
+        : string.Join(", ", office.ProductIds.Select(ProductName)) + (office.Version.Length > 0 ? $"  •  v{office.Version}" : "");
+
+    public string SuiteTitle => string.Format(Localizer.T("{0} apps"), ProductName(SelectedProduct.Value));
+
+    public IReadOnlyList<OfficeRow> SuiteRows => [.. VisibleItems.OfType<OfficeRow>().Where(row => !row.IsExtra)];
+
+    public IReadOnlyList<OfficeRow> ExtraRows => [.. VisibleItems.OfType<OfficeRow>().Where(row => row.IsExtra)];
+
+    public bool HasSuiteRows => SuiteRows.Count > 0;
+
+    public bool HasExtraRows => ExtraRows.Count > 0;
+
+    /// <summary>0 = todos, 1 = instalados, 2 = não instalados.</summary>
+    [ObservableProperty]
+    private int _statusFilter;
+
+    partial void OnStatusFilterChanged(int value) => ShowRows();
+
+    public bool AllSelected => VisibleItems.Count > 0 && VisibleItems.All(row => row.IsSelected);
+
+    public string SelectedCountText => string.Format(Localizer.T("{0} selected"), SelectedIds().Count);
+
+    public IRelayCommand SelectAllCommand { get; }
+
+    public IRelayCommand ClearSelectionCommand { get; }
+
+    private void ToggleSelectAll()
+    {
+        SetSelected([.. VisibleItems.OfType<OfficeRow>()], !AllSelected);
+        // O clique já trocou a marca da caixa; devolve o estado real.
+        OnPropertyChanged(nameof(AllSelected));
+    }
+
+    private static void SetSelected(IReadOnlyList<OfficeRow> rows, bool selected)
+    {
+        foreach (var row in rows)
+            row.IsSelected = selected;
+    }
+
+    private void ShowRows() => SetItems(_apps.Where(row => StatusFilter == 0
+        || (_installed?.HasApp((string)row.Source!) == true) == (StatusFilter == 1)));
 
     /// <summary>O <c>configuration.xml</c> de cada produto marcado.</summary>
     public string ConfigurationXml
@@ -149,13 +198,15 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
         }
 
         OnPropertyChanged(nameof(ComputerDetails));
+        OnPropertyChanged(nameof(InstalledSummary));
+        OnPropertyChanged(nameof(HasInstalledOffice));
     }
 
     public IReadOnlyList<string> SelectedIds() => [.. _apps.Where(row => row.IsSelected).Select(row => (string)row.Source!)];
 
     protected override void OnFilterChanged()
     {
-        OnPropertyChanged(nameof(IsConfigurationTab));
+        OnPropertyChanged(nameof(IsInstallTab));
         OnPropertyChanged(nameof(IsComputerTab));
     }
 
@@ -187,6 +238,7 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
                     Source = app.Id,
                     Title = app.Name,
                     ShowSelection = true,
+                    IsExtra = app.ProductId is not null,
                     IsSelected = selected.Contains(app.Id),
                 };
                 Describe(row, app);
@@ -201,7 +253,8 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
                 return row;
             }),
         ];
-        SetItems(_apps);
+        ShowRows();
+        OnPropertyChanged(nameof(SuiteTitle));
         SelectionChanged();
     }
 
@@ -223,12 +276,14 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
     private void Describe(OfficeRow row, OfficeApp app)
     {
         var installed = _installed?.HasApp(app.Id) == true;
-        row.Subtitle = app.ProductId is { } own
-            ? OfficeCatalog.DefaultChannel(own) + "  •  " + Localizer.T("Optional")
+        row.Subtitle = app.ProductId is not null
+            ? Localizer.T("Optional")
             : $"{ProductName(SelectedProduct.Value)}  •  {ChannelName(ChannelFor(SelectedProduct.Value))}";
         if (installed && _installed!.Version.Length > 0)
             row.Subtitle += $"  •  v{_installed.Version}";
         row.StatusText = installed ? Localizer.T("Installed") : row.IsSelected ? Localizer.T("Selected") : Localizer.T("Not installed");
+        if (app.ProductId is { } own)
+            row.StatusText = $"{OfficeCatalog.DefaultChannel(own)}  •  {row.StatusText}";
         row.StatusTone = installed ? StatusBadgeSeverity.Success : StatusBadgeSeverity.Info;
         row.IsNotChosen = !installed && !row.IsSelected;
     }
@@ -239,7 +294,8 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
             return;
 
         _install.Label = string.Format(Localizer.T("Install selected items ({0})"), SelectedIds().Count);
-        OnPropertyChanged(nameof(Summary));
+        OnPropertyChanged(nameof(SelectedCountText));
+        OnPropertyChanged(nameof(AllSelected));
         OnPropertyChanged(nameof(ConfigurationXml));
     }
 
@@ -266,12 +322,6 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
     {
         foreach (var row in _apps.Where(row => (string)row.Source! == id))
             row.ShowProgress = working;
-    }
-
-    private async Task DownloadSelectedAsync()
-    {
-        if (SelectedIds() is { Count: > 0 } ids && PickDownloadFolder is not null && await PickDownloadFolder() is { } folder)
-            await DownloadAsync(ids, folder, Mark);
     }
 
     private async Task ExportSelectedAsync()
@@ -402,17 +452,6 @@ public sealed partial class OfficeViewModel : ExtensionPageViewModelBase
 
         await RunAsync(Localizer.T("Installing Office…"), Localizer.T("Office installed."), appIds, plans, working,
             (plan, progress, ct) => _actions.Install(tool, plan, progress, ct));
-    }
-
-    /// <summary>Gera o cache offline na pasta escolhida (compartilhável pela página LAN).</summary>
-    public async Task DownloadAsync(IReadOnlyList<string> appIds, string folder, Action<string, bool>? working = null)
-    {
-        var plans = BuildPlans(appIds);
-        if (IsBusy || plans.Count == 0 || Tool() is not { } tool)
-            return;
-
-        await RunAsync(Localizer.T("Downloading Office files…"), string.Format(Localizer.T("Office files downloaded to {0}."), folder), appIds, plans, working,
-            (plan, progress, ct) => _actions.Download(tool, plan, folder, progress, ct));
     }
 
     public async Task ExportAsync(IReadOnlyList<string> appIds, string path)

@@ -1,10 +1,193 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="using:WinProvision.Gui.Shared.Controls"
+             xmlns:t="using:WinProvision.Gui.Shared.MarkupExtensions"
              xmlns:vm="using:WinProvision.Gui.Features.Extensions.Git"
              x:Class="WinProvision.Gui.Features.Extensions.Git.GitRepositoriesView"
              x:DataType="vm:GitRepositoriesViewModel">
 
-  <!-- Molde único (BLOCO-87). -->
-  <c:ExtensionPageShell/>
+  <!-- Mestre-detalhe (BLOCO-226): lista à esquerda, repositório em foco à direita. -->
+  <UserControl.Styles>
+    <Style Selector="Border.git-card">
+      <Setter Property="Background" Value="{DynamicResource SettingsCardBackground}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="8"/>
+    </Style>
+    <Style Selector="Border.git-chip">
+      <Setter Property="CornerRadius" Value="4"/>
+      <Setter Property="Padding" Value="8,2"/>
+      <Setter Property="Margin" Value="0,0,6,0"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorderBrush}"/>
+    </Style>
+    <Style Selector="Border.git-chip.warn">
+      <Setter Property="Background" Value="#33E8A33D"/>
+    </Style>
+    <Style Selector="Border.git-chip.info">
+      <Setter Property="Background" Value="#3360CDFF"/>
+    </Style>
+    <Style Selector="Border.git-chip.ok">
+      <Setter Property="Background" Value="#336CCB5F"/>
+    </Style>
+    <Style Selector="Border.git-chip.bad">
+      <Setter Property="Background" Value="#33FF6B6B"/>
+    </Style>
+    <Style Selector="ToggleButton.ext-pill">
+      <Setter Property="CornerRadius" Value="16"/>
+      <Setter Property="Padding" Value="16,5"/>
+      <Setter Property="Background" Value="{DynamicResource SettingsCardBackground}"/>
+    </Style>
+    <Style Selector="ListBox.git-list ListBoxItem">
+      <Setter Property="Padding" Value="0,0,0,6"/>
+    </Style>
+    <Style Selector="ListBox.git-list ListBoxItem:selected Border.git-card">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
+    </Style>
+    <!-- A seleção é só a borda do cartão, sem preencher o fundo. -->
+    <Style Selector="ListBox.git-list ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,Auto,*" Margin="24,16,24,12">
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="0,0,0,12">
+      <Button Command="{Binding BackCommand}" Background="Transparent" ToolTip.Tip="{t:Translate Back}">
+        <c:SvgIcon Path="icon:action.back" Width="16" Height="16"/>
+      </Button>
+      <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="26" FontWeight="Bold" VerticalAlignment="Center"/>
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+        <Button Command="{Binding CleanBranchesCommand}" IsVisible="{Binding HasRepositories}" IsEnabled="{Binding !IsBusy}" MinHeight="34">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <c:SvgIcon Path="icon:action.clean" Width="16" Height="16"/>
+            <TextBlock Text="{t:Translate Clean branches}"/>
+          </StackPanel>
+        </Button>
+        <Button Classes="accent" Command="{Binding CloneCommand}" IsEnabled="{Binding !IsBusy}" MinHeight="34">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <c:SvgIcon Path="icon:action.add" Width="16" Height="16" Foreground="{Binding $parent[Button].Foreground}"/>
+            <TextBlock Text="{t:Translate Clone repository}"/>
+          </StackPanel>
+        </Button>
+        <Button x:Name="Gear" Click="OnGearClick" ToolTip.Tip="{t:Translate Settings}" MinHeight="34">
+          <c:SvgIcon Path="icon:action.settings" Width="18" Height="18"/>
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="4,0,0,14">
+      <StackPanel VerticalAlignment="Center" Spacing="2">
+        <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap"/>
+        <SelectableTextBlock Text="{Binding Detail}" TextWrapping="Wrap" FontSize="12" Opacity="0.65" MaxLines="4"
+                             IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" HorizontalAlignment="Left" Width="160"/>
+      </StackPanel>
+      <ItemsControl Grid.Column="1" ItemsSource="{Binding Filters}" VerticalAlignment="Center">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="Horizontal" Spacing="8"/>
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="c:ExtensionFilterTab">
+            <ToggleButton Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=OneWay}" Classes="ext-pill accent-toggle"
+                          Command="{Binding $parent[UserControl].((vm:GitRepositoriesViewModel)DataContext).SelectFilterCommand}"
+                          CommandParameter="{Binding}"/>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Grid>
+
+    <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="16">
+      <ListBox Classes="git-list" Background="Transparent" ItemsSource="{Binding VisibleItems}" SelectedItem="{Binding Current}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:GitRepositoryRow">
+            <Border Classes="git-card" Padding="16,12">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <c:SvgIcon Path="icon:object.branch" Width="24" Height="24" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" Spacing="6">
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{Binding Subtitle}" FontSize="12" Opacity="0.65" TextTrimming="CharacterEllipsis"/>
+                  <WrapPanel>
+                    <Border Classes="git-chip"><TextBlock Text="{Binding BranchText}" FontSize="12"/></Border>
+                    <Border Classes="git-chip warn" IsVisible="{Binding HasChanges}"><TextBlock Text="{Binding ChangesText}" FontSize="12"/></Border>
+                    <Border Classes="git-chip info" IsVisible="{Binding IsAhead}"><TextBlock Text="{Binding AheadText}" FontSize="12"/></Border>
+                    <Border Classes="git-chip warn" IsVisible="{Binding IsBehind}"><TextBlock Text="{Binding BehindText}" FontSize="12"/></Border>
+                    <Border Classes="git-chip ok" IsVisible="{Binding IsSynced}"><TextBlock Text="{t:Translate Synchronized}" FontSize="12"/></Border>
+                    <Border Classes="git-chip" IsVisible="{Binding NeedsCleanup}"><TextBlock Text="{Binding CleanupText}" FontSize="12"/></Border>
+                    <Border Classes="git-chip bad" IsVisible="{Binding HasError}" ToolTip.Tip="{Binding ErrorText}"><TextBlock Text="{t:Translate Error}" FontSize="12"/></Border>
+                  </WrapPanel>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <Border Grid.Column="1" Classes="git-card" IsVisible="{Binding HasSelection}" Padding="16">
+        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="12">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock Text="{Binding Selected.Name}" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            <Border Grid.Column="1" Classes="git-chip" Margin="0" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Selected.BranchText}" FontSize="12"/>
+            </Border>
+          </Grid>
+
+          <Grid Grid.Row="1" ColumnDefinitions="*,*,*,Auto" ColumnSpacing="8">
+            <Button Command="{Binding FetchCommand}" IsEnabled="{Binding !IsBusy}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <c:SvgIcon Path="icon:action.refresh" Width="16" Height="16"/>
+                <TextBlock Text="Fetch"/>
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="1" Command="{Binding PullCommand}" IsEnabled="{Binding !IsBusy}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <c:SvgIcon Path="icon:action.download" Width="16" Height="16"/>
+                <TextBlock Text="Pull"/>
+                <TextBlock Text="ff-only" Opacity="0.6" FontSize="12" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Grid.Column="2" Classes="accent" Command="{Binding PushCommand}" IsEnabled="{Binding !IsBusy}" Content="{Binding PushLabel}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            <Button Grid.Column="3" ToolTip.Tip="{t:Translate More}">
+              <c:SvgIcon Path="icon:action.more" Width="16" Height="16"/>
+              <Button.Flyout>
+                <MenuFlyout>
+                  <MenuItem Header="{t:Translate Open folder}" Click="OnOpenFolderClick"/>
+                  <MenuItem Header="{t:Translate Remove from list (Git)}" Command="{Binding RemoveSelectedCommand}"/>
+                </MenuFlyout>
+              </Button.Flyout>
+            </Button>
+          </Grid>
+
+          <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding ChangesTitle}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            <Button Grid.Column="1" Classes="filter-hyperlink" Content="{t:Translate Mark all}" Command="{Binding MarkAllCommand}"/>
+          </Grid>
+
+          <ListBox Grid.Row="3" ItemsSource="{Binding Changes}" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:GitChangeRow">
+                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10">
+                  <CheckBox IsChecked="{Binding IsChecked}" MinWidth="0"/>
+                  <Border Grid.Column="1" Classes="git-chip" Classes.warn="{Binding !IsNew}" Classes.ok="{Binding IsNew}" Margin="0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Letter}" FontSize="12" FontWeight="SemiBold"/>
+                  </Border>
+                  <TextBlock Grid.Column="2" Text="{Binding Path}" ToolTip.Tip="{Binding Path}" VerticalAlignment="Center" TextTrimming="PrefixCharacterEllipsis"/>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <TextBox Grid.Row="4" Text="{Binding CommitMessage}" PlaceholderText="{t:Translate Commit summary}"/>
+          <Grid Grid.Row="5" ColumnDefinitions="*,*" ColumnSpacing="8">
+            <Button Command="{Binding CommitCommand}" IsEnabled="{Binding !IsBusy}" Content="Commit"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            <Button Grid.Column="1" Classes="accent" Command="{Binding CommitAndPushCommand}" IsEnabled="{Binding !IsBusy}"
+                    Content="{t:Translate Commit and Push}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+          </Grid>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
 </UserControl>

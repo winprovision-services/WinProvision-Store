@@ -22,5 +22,11 @@ public sealed record LanServerOptions
     /// <summary>Quando verdadeiro, serve os arquivos registrados com <c>RegisterSeedAsync</c>.</summary>
     public bool AllowSeed { get; init; }
 
+    /// <summary>Pergunta se o envio deve ser aceito. <c>null</c> aceita tudo (CLI sem interação).</summary>
+    public Func<LanIncomingRequest, CancellationToken, Task<bool>>? Approve { get; init; }
+
+    /// <summary>Sem resposta nesse prazo, o envio é recusado.</summary>
+    public TimeSpan ApprovalTimeout { get; init; } = TimeSpan.FromMinutes(2);
+
     public long MaxFileBytes { get; init; } = LanProtocol.DefaultMaxFileBytes;
 }

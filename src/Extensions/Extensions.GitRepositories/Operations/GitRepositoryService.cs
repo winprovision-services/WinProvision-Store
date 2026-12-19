@@ -7,14 +7,10 @@ using WinProvision.Core.Diagnostics;
 namespace WinProvision.Extensions.GitRepositories;
 
 /// <summary>
-/// Keeps main clones current and their worktrees tidy. A main clone is only ever fast-forwarded to its
-/// remote default branch, and only while it is checked out on that branch with no changed tracked files:
-/// anything that would need a merge, a rebase or touching local work is reported and left alone.
+/// Worktrees e branches de um clone principal: o que existe e o que é seguro remover.
 /// </summary>
 public sealed class GitRepositoryService
 {
-    public static readonly TimeSpan FetchTimeout = TimeSpan.FromMinutes(5);
-
     private static readonly StringComparison PathComparison =
         OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
 
@@ -64,126 +60,6 @@ public sealed class GitRepositoryService
         IReadOnlyList<GitWorktree> worktrees = await ReadWorktreesAsync(root, cancellationToken);
         string mainClone = worktrees.Count > 0 ? worktrees[0].Path : root;
         return new GitRepositoryLocation(root, mainClone, true);
-    }
-
-    /// <summary>Reads a clone's state against what was last fetched, without contacting the remote.</summary>
-    /// <param name="path">The main clone, or any folder in it or in one of its worktrees.</param>
-    /// <param name="defaultBranch">The branch to keep current, instead of the remote's default one.</param>
-    public async Task<GitRepositoryStatus> InspectAsync(string path, string? defaultBranch = null,
-        CancellationToken cancellationToken = default)
-    {
-        GitRepositoryLocation? location = await LocateAsync(path, cancellationToken);
-        if (location is null)
-            return new GitRepositoryStatus(path, GitRepositoryState.Error, Error: "Not a git working tree.");
-        string root = location.MainClonePath;
-
-        GitResult head = await RunAsync(root, ["symbolic-ref", "--quiet", "--short", "HEAD"], cancellationToken);
-        string? branch = head.Success ? head.StandardOutput.Trim() : null;
-        (string? remote, defaultBranch) = await ResolveDefaultBranchAsync(root, branch, defaultBranch, cancellationToken);
-        string? tracking = remote is not null && defaultBranch is not null ? $"{remote}/{defaultBranch}" : null;
-        var status = new GitRepositoryStatus(root, GitRepositoryState.UpToDate, branch, defaultBranch, remote, tracking);
-
-        if (branch is null)
-            return status with { State = GitRepositoryState.DetachedHead };
-        if (tracking is null)
-            return status with { State = GitRepositoryState.NoUpstream };
-        if (!string.Equals(branch, defaultBranch, StringComparison.Ordinal))
-            return status with { State = GitRepositoryState.NotOnDefaultBranch };
-
-        GitResult changes = await RunAsync(root,
-            ["--no-optional-locks", "status", "--porcelain", "--untracked-files=no"], cancellationToken);
-        if (!changes.Success)
-            return status with { State = GitRepositoryState.Error, Error = changes.Output };
-        bool dirty = changes.StandardOutput.Trim().Length > 0;
-
-        GitResult counts = await RunAsync(root,
-            ["rev-list", "--left-right", "--count", $"HEAD...refs/remotes/{tracking}"], cancellationToken);
-        string[] fields = counts.StandardOutput.Split((char[])['\t', ' '],
-            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (!counts.Success || fields.Length != 2
-            || !int.TryParse(fields[0], CultureInfo.InvariantCulture, out int ahead)
-            || !int.TryParse(fields[1], CultureInfo.InvariantCulture, out int behind))
-            return status with { State = GitRepositoryState.Error, Error = counts.Output, HasLocalChanges = dirty };
-
-        GitRepositoryState state = (dirty, ahead, behind) switch
-        {
-            (true, _, _) => GitRepositoryState.HasLocalChanges,
-            (_, > 0, > 0) => GitRepositoryState.Diverged,
-            (_, > 0, _) => GitRepositoryState.Ahead,
-            (_, _, > 0) => GitRepositoryState.Behind,
-            _ => GitRepositoryState.UpToDate,
-        };
-        return status with { State = state, Ahead = ahead, Behind = behind, HasLocalChanges = dirty };
-    }
-
-    /// <summary>Fetches the clone's remote, pruning deleted branches, then reads its state.</summary>
-    public async Task<GitRepositoryStatus> CheckAsync(string path, string? defaultBranch = null,
-        CancellationToken cancellationToken = default)
-    {
-        GitRepositoryStatus status = await InspectAsync(path, defaultBranch, cancellationToken);
-        if (status.Remote is null)
-            return status;
-
-        GitResult fetch;
-        try
-        {
-            fetch = await _run(status.Path, ["fetch", "--prune", status.Remote], FetchTimeout, cancellationToken);
-            if (!fetch.Success && GitError.IsTransientFetchFailure(fetch.StandardError))
-            {
-                AppLog.Warn($"Transient fetch failure in {status.Path}; retrying once: {fetch.Output}");
-                await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
-                fetch = await _run(status.Path, ["fetch", "--prune", status.Remote], FetchTimeout, cancellationToken);
-            }
-        }
-        catch (GitException ex)
-        {
-            AppLog.Warn($"Could not fetch {status.Path}: {ex.Message}");
-            return status with { State = GitRepositoryState.Error, Error = ex.Message, RemoteRefreshFailed = true };
-        }
-        if (!fetch.Success)
-        {
-            AppLog.Warn($"Could not fetch {status.Path}: {fetch.Output}");
-            return status with
-            {
-                State = GitRepositoryState.Error,
-                Error = string.IsNullOrWhiteSpace(fetch.Output) ? $"git fetch exited with code {fetch.ExitCode}." : fetch.Output,
-                RemoteRefreshFailed = true,
-            };
-        }
-        return await InspectAsync(status.Path, defaultBranch, cancellationToken);
-    }
-
-    /// <summary>
-    /// Fast-forwards a clone to its remote default branch, if that is all it takes. A clone that is on
-    /// another branch, has changed tracked files, or has commits of its own is refused, never merged.
-    /// </summary>
-    /// <param name="fetch">Whether to fetch first; pass false right after <see cref="CheckAsync"/>.</param>
-    public async Task<GitUpdateResult> UpdateAsync(string path, bool fetch = true, string? defaultBranch = null,
-        CancellationToken cancellationToken = default)
-    {
-        GitRepositoryStatus status = fetch
-            ? await CheckAsync(path, defaultBranch, cancellationToken)
-            : await InspectAsync(path, defaultBranch, cancellationToken);
-        switch (status.State)
-        {
-            case GitRepositoryState.UpToDate:
-                return new GitUpdateResult(GitUpdateOutcome.AlreadyUpToDate, status, "");
-            case GitRepositoryState.Error:
-                return new GitUpdateResult(GitUpdateOutcome.Failed, status, status.Error ?? "");
-            case not GitRepositoryState.Behind:
-                return new GitUpdateResult(GitUpdateOutcome.Refused, status, "");
-        }
-
-        GitResult merge = await RunAsync(status.Path,
-            ["merge", "--ff-only", "--no-edit", $"refs/remotes/{status.TrackingRef}"], cancellationToken);
-        GitRepositoryStatus after = await InspectAsync(status.Path, defaultBranch, cancellationToken);
-        if (!merge.Success)
-        {
-            AppLog.Warn($"Could not fast-forward {status.Path} to {status.TrackingRef}: {merge.Output}");
-            return new GitUpdateResult(GitUpdateOutcome.Failed, after, merge.Output);
-        }
-        AppLog.Info($"Fast-forwarded {status.Path} by {status.Behind} commit(s) to {status.TrackingRef}");
-        return new GitUpdateResult(GitUpdateOutcome.Updated, after, merge.Output);
     }
 
     /// <summary>Lists a clone's worktrees, the main one first, with what makes each safe to remove.</summary>

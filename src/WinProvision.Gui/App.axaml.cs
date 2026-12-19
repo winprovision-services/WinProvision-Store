@@ -76,6 +76,12 @@ public partial class App : Application
     private static async Task<IReadOnlyList<ScheduledTaskInfo>> ScheduledTasksAsync(GuiServices services) =>
         (await services.Scheduler.ListAsync(inspectTaskScheduler: false)).Value ?? [];
 
+    private static async Task InitializeLanAsync(LanViewModel model, WinProvision.Contracts.Settings.ISettingsStore settings)
+    {
+        var enabled = (await settings.LoadAsync()).Value?.Extensions.Lan == true;
+        await model.InitializeAsync(enabled);
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
         Styles.Add(new ScrollBarStyles());
@@ -209,7 +215,10 @@ public partial class App : Application
             var lanModel = new LanViewModel(
                 services.Lan,
                 Path.Combine(appData, "lan", "share"),
-                Path.Combine(appData, "lan", "received"));
+                Path.Combine(appData, "lan", "received"),
+                services.Settings,
+                services.Secrets);
+            _ = InitializeLanAsync(lanModel, services.Settings);
             lanModel.ImportBundle = async path =>
             {
                 viewModel.Navigate(NavKeys.Bundles);
@@ -319,7 +328,8 @@ public partial class App : Application
             driversView.DataContext = driversModel;
             var gitView = new GitRepositoriesView();
             var gitModel = new GitRepositoriesViewModel(services.GitRepositories,
-                (title, message) => MessageDialog.ShowAsync(gitView, title, message, "Remover"));
+                (title, message) => MessageDialog.ShowAsync(gitView, title, message, Localizer.T("Remove")));
+            gitModel.ShowCloneDialog = () => CloneRepositoryView.ShowAsync(gitView, services.GitRepositories, services.GitHubRepositories);
             gitView.DataContext = gitModel;
 
             var skillsView = new AgentSkillsView();
@@ -331,7 +341,6 @@ public partial class App : Application
             var officeView = new OfficeView(
                 new OfficeActions(
                     (tool, plan, progress, ct) => services.Provisioning.InstallOfficeAsync(tool, plan, progress, ct),
-                    (tool, plan, folder, progress, ct) => services.Provisioning.DownloadOfficeAsync(tool, plan, folder, progress, ct),
                     services.Provisioning.DetectOffice),
                 services.Settings,
                 Environment.GetEnvironmentVariable("WINPROVISION_ODT_URL"),
@@ -349,7 +358,7 @@ public partial class App : Application
                 };
             }
 
-            // Na página Office a engrenagem abre as opções de instalação.
+            // Página Office: volta pelo botão do próprio título.
             officeView.Model.GoBack = () => viewModel.NavigateBackCommand.Execute(null);
 
             var window = new MainWindow(
@@ -448,6 +457,11 @@ public partial class App : Application
             // O backdrop Mica é pedido no próprio MainWindow.axaml (TransparencyLevelHint="Mica"), junto do WindowsMicaStyles.
 
             desktop.MainWindow = window;
+            lanModel.ConfirmIncoming = (incoming, token) => Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                _background?.ShowFromTray();
+                return Features.Lan.LanDialogs.ConfirmIncomingAsync(window, incoming, token);
+            });
             var idleUpdate = new IdleSelfUpdate(
                 services.Settings, services.SelfUpdater, services.Notifications,
                 () => viewModel.Operations.Any(item => !item.Run.IsFinished) || updatesService.IsBusy,

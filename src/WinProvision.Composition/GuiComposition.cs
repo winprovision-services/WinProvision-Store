@@ -2,7 +2,8 @@ using WinProvision.Contracts.Diagnostics;
 using WinProvision.Contracts.Extensions;
 using WinProvision.Extensions.AgentSkills;
 using WinProvision.Extensions.Drivers;
-using WinProvision.Extensions.GitRepositories;
+using WinProvision.Contracts.Git;
+using WinProvision.Extensions.GitRepositories.Services;
 using WinProvision.Extensions.WindowsUpdate;
 using WinProvision.Contracts.Notifications;
 using WinProvision.Contracts.Operations;
@@ -87,7 +88,8 @@ public sealed record GuiServices(
     Func<MaintenanceTaskKind, Task<OperationResult>> RunMaintenanceTask,
     ISystemUpdatesExtension SystemUpdates,
     IDriverUpdatesExtension Drivers,
-    IGitRepositoriesExtension GitRepositories,
+    IGitWorkspaceService GitRepositories,
+    IGitHubRepoProvider GitHubRepositories,
     AgentSkillsService AgentSkills,
     IReadOnlyList<IAgentPluginService> AgentPlugins,
     IAppSelfUpdater SelfUpdater,
@@ -225,9 +227,10 @@ public static class GuiComposition
             packages: new ProfilePackageApplier(packages));
 
         // LAN (BLOCO-35): descoberta, serve e envio/recebimento usando as mesmas pastas da CLI.
-        var lanIdentity = LanNodeIdentity.Create(Environment.MachineName, "WinProvision");
+        var lanIdentity = LanNodeIdentity.CreateSecure(Environment.MachineName, "WinProvision",
+            Path.Combine(userData, "lan", "identity.bin"), new DpapiDataProtector());
         var lanRegistry = new LanPeerRegistry(TimeSpan.FromMinutes(2));
-        var lanClient = new LanTransferClient(new HttpClient { Timeout = Timeout.InfiniteTimeSpan });
+        var lanClient = new LanTransferClient(LanTransferClient.CreateHttpClient(lanRegistry, lanIdentity.Certificate));
         var lan = new LanDistributionService(lanIdentity, lanRegistry, lanClient, Path.Combine(userData, "lan"));
 
         // Configurações (BLOCO-36): mesmas preferências e segredos da CLI, lidos de %LOCALAPPDATA%\WinProvision.
@@ -297,7 +300,8 @@ public static class GuiComposition
             // Extensões: cada uma é um projeto isolado e só faz algo quando a página é usada.
             new SystemUpdatesExtension(processRunner, elevation),
             new DriverUpdatesExtension(processRunner, elevation),
-            new GitRepositoriesExtension(Path.Combine(userData, "git-repositories.json")),
+            new GitWorkspaceService(Path.Combine(userData, "git-repositories.json")),
+            new GitHubRepoProvider(backupHttp, secrets, CloudBackupService.TokenSecretName),
             new AgentSkillsService(),
             [new ClaudePluginService(), new CodexPluginService(), new CursorPluginService(), new CopilotPluginService()],
             selfUpdater,

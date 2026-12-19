@@ -8,76 +8,6 @@ namespace WinProvision.Contracts.Extensions;
 /// <param name="IsLinkedWorktree">Whether the folder belongs to a worktree made by <c>git worktree add</c>.</param>
 public sealed record GitRepositoryLocation(string Root, string MainClonePath, bool IsLinkedWorktree);
 
-/// <summary>What a main clone needs before it can be updated, most blocking first.</summary>
-public enum GitRepositoryState
-{
-    /// <summary>On its default branch, clean, and level with the remote.</summary>
-    UpToDate,
-
-    /// <summary>On its default branch, clean, and only missing remote commits: an update fast-forwards it.</summary>
-    Behind,
-
-    /// <summary>Has commits the remote does not; never updated, since that would need a merge.</summary>
-    Ahead,
-
-    /// <summary>Has commits the remote does not, and misses some it has; never updated.</summary>
-    Diverged,
-
-    /// <summary>Tracked files have been changed; never updated, the clone is meant to stay clean.</summary>
-    HasLocalChanges,
-
-    /// <summary>Checked out on another branch than its default one.</summary>
-    NotOnDefaultBranch,
-
-    /// <summary>No branch is checked out.</summary>
-    DetachedHead,
-
-    /// <summary>There is no remote branch to compare with.</summary>
-    NoUpstream,
-
-    /// <summary>Git failed; <see cref="GitRepositoryStatus.Error"/> says why.</summary>
-    Error,
-}
-
-/// <param name="Path">The main clone's root.</param>
-/// <param name="CurrentBranch">The checked-out branch, or null on a detached HEAD.</param>
-/// <param name="DefaultBranch">The remote's default branch: its HEAD, else main, else master.</param>
-/// <param name="Remote">The remote that branch comes from.</param>
-/// <param name="TrackingRef">The remote branch compared against and fast-forwarded to, such as origin/main.</param>
-/// <param name="RemoteRefreshFailed">The fetch failed, so remote-tracking information may be stale.</param>
-public sealed record GitRepositoryStatus(
-    string Path,
-    GitRepositoryState State,
-    string? CurrentBranch = null,
-    string? DefaultBranch = null,
-    string? Remote = null,
-    string? TrackingRef = null,
-    int Ahead = 0,
-    int Behind = 0,
-    bool HasLocalChanges = false,
-    string? Error = null,
-    bool RemoteRefreshFailed = false)
-{
-    public bool CanUpdate => State == GitRepositoryState.Behind;
-}
-
-public enum GitUpdateOutcome
-{
-    /// <summary>The clone was fast-forwarded.</summary>
-    Updated,
-
-    /// <summary>There was nothing to update.</summary>
-    AlreadyUpToDate,
-
-    /// <summary>The clone was left alone because updating it was not safe; the status says why.</summary>
-    Refused,
-
-    /// <summary>Git failed; the output says why.</summary>
-    Failed,
-}
-
-public sealed record GitUpdateResult(GitUpdateOutcome Outcome, GitRepositoryStatus Status, string Output);
-
 /// <summary>A working tree of a repository, as <c>git worktree list</c> reports it, with what makes it safe to remove.</summary>
 /// <param name="Path">The worktree's folder.</param>
 /// <param name="Head">The commit it has checked out, or null for a bare entry.</param>
@@ -132,20 +62,3 @@ public sealed record GitBranch(
 }
 
 public sealed record GitOperationResult(bool Success, string Output);
-
-/// <summary>Extensão Repositórios Git: mantém clones principais em dia e limpa worktrees e branches.</summary>
-public interface IGitRepositoriesExtension
-{
-    Task<string?> GetGitVersionAsync(CancellationToken cancellationToken = default);
-    IReadOnlyList<string> LoadRepositories();
-    /// <summary>Adiciona o clone da pasta, ou os clones das subpastas diretas; devolve quantos entraram.</summary>
-    Task<int> AddFolderAsync(string folder, CancellationToken cancellationToken = default);
-    void Remove(string path);
-    Task<GitRepositoryStatus> InspectAsync(string path, CancellationToken cancellationToken = default);
-    Task<GitRepositoryStatus> CheckAsync(string path, CancellationToken cancellationToken = default);
-    Task<GitUpdateResult> UpdateAsync(string path, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<GitWorktree>> ListWorktreesAsync(string path, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<GitBranch>> ListBranchesAsync(string path, CancellationToken cancellationToken = default);
-    Task<GitOperationResult> RemoveWorktreeAsync(string repositoryPath, string worktreePath, CancellationToken cancellationToken = default);
-    Task<GitOperationResult> DeleteBranchAsync(string repositoryPath, string branch, CancellationToken cancellationToken = default);
-}

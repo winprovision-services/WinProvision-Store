@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.Sockets;
 using WinProvision.Contracts.Operations;
 using WinProvision.Core.Tools;
@@ -6,11 +5,18 @@ using WinProvision.Core.Tools;
 namespace WinProvision.Platform.LanDistribution;
 
 /// <summary>Pedido de <c>lan serve</c>: pasta compartilhada (também recebe uploads), porta e PIN opcional.</summary>
-public sealed record LanServeRequest(string ShareDirectory, int Port, string? Pin);
+public sealed record LanServeRequest(
+    string ShareDirectory,
+    int Port,
+    string? Pin,
+    Func<LanIncomingRequest, CancellationToken, Task<bool>>? Approve = null);
 
 /// <summary>Operações de <c>winprovision lan</c>. A CLI depende só desta interface.</summary>
 public interface ILanDistributionService
 {
+    /// <summary>Nome deste dispositivo nos anúncios e envios.</summary>
+    string Alias { get => Environment.MachineName; set { } }
+
     /// <summary>Escuta anúncios UDP por uma janela curta e devolve os peers conhecidos.</summary>
     Task<OperationResult<IReadOnlyList<LanPeer>>> DiscoverAsync(CancellationToken ct);
 
@@ -28,38 +34,59 @@ public interface ILanDistributionService
 /// Fachada de <c>winprovision lan</c> sobre <see cref="LanTransferServer"/>, <see cref="LanPeerDiscovery"/> e
 /// <see cref="LanTransferClient"/>. <paramref name="workRoot"/> recebe as pastas padrão (<c>share</c> e <c>received</c>).
 /// </summary>
-public sealed class LanDistributionService(
-    LanNodeIdentity identity,
-    LanPeerRegistry registry,
-    LanTransferClient client,
-    string workRoot) : ILanDistributionService
+public sealed class LanDistributionService : ILanDistributionService
 {
     /// <summary>Janela de escuta UDP usada por <c>lan peers</c> e pela resolução de alias.</summary>
     public static TimeSpan DiscoveryWindow { get; } = TimeSpan.FromSeconds(3);
 
-    public async Task<OperationResult<IReadOnlyList<LanPeer>>> DiscoverAsync(CancellationToken ct)
-    {
-        var discovery = new LanPeerDiscovery(identity, registry, LanProtocol.DefaultPort, allowSeed: false);
-        using var window = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        window.CancelAfter(DiscoveryWindow);
-        try
-        {
-            await discovery.RunAsync(window.Token).ConfigureAwait(false);
-        }
-        catch (SocketException)
-        {
-            return OperationResults.Fail<IReadOnlyList<LanPeer>>(
-                OperationErrorCode.NetworkUnavailable,
-                "descoberta LAN indisponível (porta UDP 53317 ocupada ou bloqueada). Use --to/--from com IP.");
-        }
+    private LanNodeIdentity identity;
+    private readonly LanPeerRegistry registry;
+    private readonly LanTransferClient client;
+    private readonly string workRoot;
+    private readonly LanPeerResolver _resolver;
+    private readonly ILanPeerScanner _scanner;
 
-        ct.ThrowIfCancellationRequested();
-        return OperationResults.Ok<IReadOnlyList<LanPeer>>(registry.Snapshot(DateTimeOffset.UtcNow));
+    public LanDistributionService(LanNodeIdentity identity, LanPeerRegistry registry, LanTransferClient client, string workRoot)
+        : this(identity, registry, client, workRoot, scanner: null)
+    {
     }
+
+    /// <summary><paramref name="scanner"/> substitui a busca UDP (testes); <c>null</c> usa o multicast.</summary>
+    internal LanDistributionService(
+        LanNodeIdentity identity,
+        LanPeerRegistry registry,
+        LanTransferClient client,
+        string workRoot,
+        ILanPeerScanner? scanner)
+    {
+        this.identity = identity;
+        this.registry = registry;
+        this.client = client;
+        this.workRoot = workRoot;
+        _scanner = scanner ?? new LanMulticastScanner(
+            () => this.identity, registry, () => _servingPort, Path.Combine(workRoot, "received"), DiscoveryWindow);
+        _resolver = new LanPeerResolver(registry, _scanner);
+    }
+
+    /// <summary>Porta do servidor ativo; a busca anuncia ela para que o registro dos peers chegue.</summary>
+    private int? _servingPort;
+
+    /// <summary>Vazio volta ao nome do computador; o limite de 64 é o do protocolo. Vale a partir do próximo anúncio.</summary>
+    public string Alias
+    {
+        get => identity.Alias;
+        set
+        {
+            var alias = string.IsNullOrWhiteSpace(value) ? Environment.MachineName : value.Trim();
+            identity = identity with { Alias = alias.Length > 64 ? alias[..64] : alias };
+        }
+    }
+
+    public Task<OperationResult<IReadOnlyList<LanPeer>>> DiscoverAsync(CancellationToken ct) => _scanner.ScanAsync(ct);
 
     public async Task<OperationResult<LanSendResult>> SendAsync(string target, IReadOnlyList<string> filePaths, string? pin, IProgress<OperationProgress>? progress, CancellationToken ct)
     {
-        var peer = await ResolvePeerAsync(target, ct).ConfigureAwait(false);
+        var peer = await _resolver.ResolveAsync(target, ct).ConfigureAwait(false);
         if (!peer.IsSuccess || peer.Value is null)
             return OperationResults.Fail<LanSendResult>(peer.ErrorCode, peer.Message ?? "peer não encontrado.");
 
@@ -68,7 +95,7 @@ public sealed class LanDistributionService(
 
     public async Task<OperationResult<string>> PullAsync(string target, string fileNameOrSha256, string? outDirectory, string? pin, IProgress<OperationProgress>? progress, CancellationToken ct)
     {
-        var peer = await ResolvePeerAsync(target, ct).ConfigureAwait(false);
+        var peer = await _resolver.ResolveAsync(target, ct).ConfigureAwait(false);
         if (!peer.IsSuccess || peer.Value is null)
             return OperationResults.Fail<string>(peer.ErrorCode, peer.Message ?? "peer não encontrado.");
 
@@ -118,6 +145,7 @@ public sealed class LanDistributionService(
             Port = request.Port,
             Pin = request.Pin,
             AcceptUploads = true,
+            Approve = request.Approve,
             AllowSeed = true,
         }, registry);
 
@@ -125,6 +153,7 @@ public sealed class LanDistributionService(
         if (!started.IsSuccess)
             return OperationResults.Fail<int>(started.ErrorCode, started.Message ?? "não foi possível iniciar o servidor LAN.");
 
+        _servingPort = started.Value;
         var seeded = 0;
         foreach (var file in Directory.EnumerateFiles(share))
         {
@@ -141,7 +170,7 @@ public sealed class LanDistributionService(
 
         status($"Servidor LAN na porta {started.Value}; {seeded} arquivo(s) em modo seed em {share}. Ctrl+C encerra.");
 
-        var announce = new LanPeerDiscovery(identity, registry, started.Value, allowSeed: true);
+        var announce = new LanPeerDiscovery(identity, registry, started.Value, allowSeed: true, udpPort: LanProtocol.DefaultPort);
         try
         {
             await announce.RunAsync(ct).ConfigureAwait(false);
@@ -151,57 +180,12 @@ public sealed class LanDistributionService(
             status("anúncio LAN indisponível: peers devem usar --from/--to com o IP deste computador.");
             await WaitForCancellationAsync(ct).ConfigureAwait(false);
         }
+        finally
+        {
+            _servingPort = null;
+        }
 
         return OperationResults.Ok(started.Value, "servidor LAN encerrado.");
-    }
-
-    /// <summary>Converte o alvo em URL base: URL http, IP[:porta], alias descoberto ou nome DNS.</summary>
-    private async Task<OperationResult<Uri>> ResolvePeerAsync(string target, CancellationToken ct)
-    {
-        var text = target.Trim();
-        if (Uri.TryCreate(text, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttp)
-            return OperationResults.Ok(new Uri(url.GetLeftPart(UriPartial.Authority) + "/"));
-
-        var (host, port) = SplitHostAndPort(text);
-        if (IPAddress.TryParse(host, out var address))
-            return OperationResults.Ok(LanProtocol.BuildBaseUri(address, port));
-
-        var discovered = await DiscoverAsync(ct).ConfigureAwait(false);
-        if (!discovered.IsSuccess || discovered.Value is null)
-            return OperationResults.Fail<Uri>(discovered.ErrorCode, discovered.Message ?? "descoberta LAN falhou.");
-
-        var byAlias = discovered.Value.Where(peer => string.Equals(peer.Info.Alias, host, StringComparison.OrdinalIgnoreCase)).ToList();
-        if (byAlias.Count > 1)
-            return OperationResults.Fail<Uri>(OperationErrorCode.InvalidArgument, $"mais de um peer se chama '{host}'. Use o IP.");
-        if (byAlias.Count == 1)
-            return OperationResults.Ok(byAlias[0].BaseUri);
-
-        try
-        {
-            var addresses = await Dns.GetHostAddressesAsync(host, ct).ConfigureAwait(false);
-            var ipv4 = addresses.FirstOrDefault(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork) ?? addresses.FirstOrDefault();
-            if (ipv4 is not null)
-                return OperationResults.Ok(LanProtocol.BuildBaseUri(ipv4, port));
-        }
-        catch (SocketException)
-        {
-            // Sem resolução DNS: cai na mensagem abaixo.
-        }
-
-        return OperationResults.Fail<Uri>(OperationErrorCode.NetworkUnavailable, $"peer '{host}' não encontrado na LAN nem por IP/DNS.");
-    }
-
-    private static (string Host, int Port) SplitHostAndPort(string text)
-    {
-        var colon = text.LastIndexOf(':');
-        if (colon > 0 && text.IndexOf(':') == colon
-            && int.TryParse(text[(colon + 1)..], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var port)
-            && port is >= 1 and <= 65535)
-        {
-            return (text[..colon], port);
-        }
-
-        return (text, LanProtocol.DefaultPort);
     }
 
     private static async Task WaitForCancellationAsync(CancellationToken ct)
